@@ -8413,60 +8413,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* Vista previa ligera para el portal: una caja orientada (PCA) por pieza, en metros, base en y=0 y centrada */
-      function buildIfcPreview(pieces, off, ver) {
-        const acc = new Map();
-        for (const p of pieces) {
-          let a = acc.get(p.expressID);
-          if (!a) { a = { n: 0, s: [0, 0, 0], q: [0, 0, 0, 0, 0, 0], list: [] }; acc.set(p.expressID, a); }
-          a.list.push(p.pos);
-          const v = p.pos;
-          for (let k = 0; k < v.length; k += 3) {
-            const x = v[k], y = v[k + 1], z = v[k + 2];
-            a.n++; a.s[0] += x; a.s[1] += y; a.s[2] += z;
-            a.q[0] += x * x; a.q[1] += x * y; a.q[2] += x * z; a.q[3] += y * y; a.q[4] += y * z; a.q[5] += z * z;
-          }
-        }
-        const jacobi = (m) => {                       // valores/vectores propios de una matriz simétrica 3×3
-          const A = [[m[0], m[1], m[2]], [m[1], m[3], m[4]], [m[2], m[4], m[5]]], V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-          for (let it = 0; it < 24; it++) {
-            let p = 0, q = 1;
-            if (Math.abs(A[0][2]) > Math.abs(A[p][q])) { p = 0; q = 2; }
-            if (Math.abs(A[1][2]) > Math.abs(A[p][q])) { p = 1; q = 2; }
-            if (Math.abs(A[p][q]) < 1e-12) break;
-            const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), c = Math.cos(th), sn = Math.sin(th);
-            for (let k = 0; k < 3; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - sn * akq; A[k][q] = sn * akp + c * akq; }
-            for (let k = 0; k < 3; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - sn * aqk; A[q][k] = sn * apk + c * aqk; }
-            for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - sn * vkq; V[k][q] = sn * vkp + c * vkq; }
-          }
-          return [0, 1, 2].map((i) => new THREE.Vector3(V[0][i], V[1][i], V[2][i]).normalize());
-        };
-        const ids = [], out = [], mat = new THREE.Matrix4(), quat = new THREE.Quaternion();
-        acc.forEach((a, id) => {
-          if (a.n < 3) return;
-          const mx = a.s[0] / a.n, my = a.s[1] / a.n, mz = a.s[2] / a.n;
-          const cov = [a.q[0] / a.n - mx * mx, a.q[1] / a.n - mx * my, a.q[2] / a.n - mx * mz, a.q[3] / a.n - my * my, a.q[4] / a.n - my * mz, a.q[5] / a.n - mz * mz];
-          const ax = jacobi(cov);
-          let e2 = new THREE.Vector3().crossVectors(ax[0], ax[1]);
-          if (e2.lengthSq() < 1e-8) return;
-          ax[2] = e2.normalize(); ax[1] = new THREE.Vector3().crossVectors(ax[2], ax[0]).normalize();
-          const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-          for (const v of a.list) for (let k = 0; k < v.length; k += 3) {
-            const dx = v[k] - mx, dy = v[k + 1] - my, dz = v[k + 2] - mz;
-            for (let i = 0; i < 3; i++) { const t = dx * ax[i].x + dy * ax[i].y + dz * ax[i].z; if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
-          }
-          const hx = (hi[0] - lo[0]) / 2, hy = (hi[1] - lo[1]) / 2, hz = (hi[2] - lo[2]) / 2;
-          if (!(Math.max(hx, hy, hz) > 0.06)) return;          // tornillería y detalles menores no aportan a la vista general
-          const c = new THREE.Vector3(mx, my, mz).addScaledVector(ax[0], (hi[0] + lo[0]) / 2).addScaledVector(ax[1], (hi[1] + lo[1]) / 2).addScaledVector(ax[2], (hi[2] + lo[2]) / 2).add(off);
-          mat.makeBasis(ax[0], ax[1], ax[2]); quat.setFromRotationMatrix(mat);
-          ids.push(id); out.push(c.x, c.y, c.z, quat.x, quat.y, quat.z, quat.w, Math.max(hx, 0.01), Math.max(hy, 0.01), Math.max(hz, 0.01));
-        });
-        const n = ids.length, buf = new ArrayBuffer(8 + n * 4 + n * 40), dv = new DataView(buf);
-        dv.setUint32(0, 0x50563031, true); dv.setUint32(4, n, true);
-        new Int32Array(buf, 8, n).set(ids); new Float32Array(buf, 8 + n * 4, n * 10).set(out);
-        return { ver, n, buffer: buf };
-      }
-
       window.buildBatchedGpuModelFromString = async function(ifcString, titleLabel = 'Modelo IFC', isPaintedVersion = false) {
         const hud = document.getElementById('viewerHudTop');
         const ph = document.getElementById('viewerPlaceholder');
@@ -8569,7 +8515,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           });
           rawPieces.sort((a, b) => a.cls - b.cls || a.key - b.key || a.expressID - b.expressID);
           expressIdBoxesMap.forEach(box => box.translate(modelCenterOffset));
-          try { window.__ifcPreview = buildIfcPreview(rawPieces, modelCenterOffset, ver); } catch (e) { console.warn('Vista previa no generada:', e); window.__ifcPreview = null; }
+          try {
+            const pvc = window.__pvCompute || (window.__pvCompute = new Function(document.getElementById('pvComputeSrc').textContent + '\nreturn pvCompute;')());
+            const r = pvc(rawPieces.map(p => ({ id: p.expressID, pos: p.pos })), [modelCenterOffset.x, modelCenterOffset.y, modelCenterOffset.z]);
+            window.__ifcPreview = { ver, n: r.n, buffer: r.buffer };
+          } catch (e) { console.warn('Vista previa no generada:', e); window.__ifcPreview = null; }
 
           modelSt = new SlotTex(rawPieces.length);
           let totalVerts = 0; rawPieces.forEach(p => { totalVerts += p.vertCount; });
@@ -13452,9 +13402,7 @@ if (window.__mwSrc) {
         <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button></div>
       </div>
       <div class="pt-float" style="top:16px;right:16px"><div class="pt-chip" id="pHud">—</div></div>
-      <div class="pt-float" style="left:16px;bottom:16px"><div class="pt-chip pt-leg">
-        <span><i style="background:var(--ok)"></i>Montado (colores de la pestaña 5)</span><span><i style="background:var(--sum)"></i>Suministrado</span>
-        <span><i style="background:var(--plan)"></i>Planeado</span><span><i style="background:var(--none)"></i>Sin registro</span></div></div>
+      <div class="pt-float" style="left:16px;bottom:16px;max-width:calc(100% - 32px)"><div class="pt-chip pt-leg" id="pLeg"></div></div>
       <div class="pt-note" id="pNote"></div>
       <div class="pt-detail" id="pDetail" hidden></div>
       <div class="pt-load" id="pLoad">Cargando tus obras…</div>
@@ -13553,19 +13501,36 @@ if (window.__mwSrc) {
       else for (let i = 0; i < n; i++) out.push({ x: i * cell - (n - 1) * cell / 2, z: 0, yaw: 0 });
       return out;
     }
+    const GRAY = new THREE.Color(0xd9dce1);
+    function colorFn(o) {                                   // misma regla que la pestaña 5: remisión → su color; montado → su color; resto gris
+      const st = o.estado || {}, map = new Map(), cache = {};
+      const col = (h) => cache[h] || (cache[h] = new THREE.Color(h));
+      (st.supCol || []).forEach((b) => { const c = col(b.color); b.ids.forEach((id) => map.set(id, c)); });
+      (st.montCol || []).forEach((u) => { const c = col(u.color); u.ids.forEach((id) => map.set(id, c)); });
+      return (id) => map.get(id) || GRAY;
+    }
     function modelMesh(o, pv) {
-      const st = o.estado || {}, mont = new Map(), sum = new Set(st.sum), plan = new Set(st.plan);
-      (st.montCol || []).forEach((u) => { const c = new THREE.Color(u.color); u.ids.forEach((id) => mont.set(id, c)); });
-      (st.mont || []).forEach((id) => { if (!mont.has(id)) mont.set(id, new THREE.Color(COL.mont)); });
-      const geo = new THREE.BoxGeometry(2, 2, 2), mat = new THREE.MeshStandardMaterial({ roughness: .62, metalness: .25 });
-      const im = new THREE.InstancedMesh(geo, mat, pv.n); im.castShadow = true; im.receiveShadow = true;
-      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), f = pv.f;
-      for (let i = 0; i < pv.n; i++) {
-        const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]);
-        im.setMatrixAt(i, m.compose(p, q, s)); const id = pv.ids[i];
-        im.setColorAt(i, mont.has(id) ? mont.get(id) : c.setHex(sum.has(id) ? COL.sum : plan.has(id) ? COL.plan : COL.none));
+      const g = new THREE.Group(), colOf = colorFn(o);
+      if (pv.n) {
+        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ roughness: .6, metalness: .2 }), pv.n);
+        im.castShadow = im.receiveShadow = true;
+        const mt = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), f = pv.f;
+        for (let i = 0; i < pv.n; i++) {
+          const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]);
+          im.setMatrixAt(i, mt.compose(p, q, s)); im.setColorAt(i, colOf(pv.ids[i]));
+        }
+        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); g.add(im);
       }
-      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); return im;
+      if (pv.q && pv.q.length) {
+        const nv = pv.q.length / 3, pos = new Float32Array(nv * 3), colA = new Float32Array(nv * 3), sp = [0, 1, 2].map((i) => (pv.max[i] - pv.min[i]) / 65535);
+        for (let i = 0; i < nv * 3; i++) pos[i] = pv.min[i % 3] + pv.q[i] * sp[i % 3];
+        let v = 0;
+        for (let j = 0; j < pv.mIds.length; j++) { const c = colOf(pv.mIds[j]); for (let e = 0; e < pv.mCnt[j]; e++, v++) { colA[v * 3] = c.r; colA[v * 3 + 1] = c.g; colA[v * 3 + 2] = c.b; } }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(colA, 3)); geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .2, side: THREE.DoubleSide }));
+        mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+      }
+      return g;
     }
     function build() {
       if (!P.built || !P.data) return; const gen = ++P.gen;
@@ -13589,6 +13554,7 @@ if (window.__mwSrc) {
         if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
           P.h.loadPreview(o.preview).then((d) => {
             P.pv.set(o.id, { data: d, size: boxOf(d) });
+            if (d.v === 1 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
             if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); detail(); if (!P.moved) fit(); }, 120); }
           }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && P.h.genPreview) enqueue(o); });
         }
@@ -13599,6 +13565,7 @@ if (window.__mwSrc) {
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
     }
     function boxOf(d) {
+      if (d.v === 2) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
       const b = new THREE.Box3(), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements, lo = new THREE.Vector3(), hi = new THREE.Vector3(), f = d.f;
       for (let k = 0; k < d.n; k++) {
         const j = k * 10; R.makeRotationFromQuaternion(q.set(f[j + 3], f[j + 4], f[j + 5], f[j + 6]));
@@ -13615,7 +13582,7 @@ if (window.__mwSrc) {
     async function run() {
       if (P.busy || !P.queue.length) return; P.busy = true; const o = P.queue.shift();
       try {
-        setTag(o, 'Generando vista 3D…');
+        setTag(o, P.pv.has(o.id) ? 'Mejorando vista 3D…' : 'Generando vista 3D…');
         const r = await P.h.genPreview(o, (msg) => setTag(o, msg));
         o.preview = r.path; P.pv.set(o.id, { data: r.data, size: boxOf(r.data) }); o._genMsg = null;
         build(); detail(); if (!P.moved) fit();
@@ -13645,7 +13612,17 @@ if (window.__mwSrc) {
     function bar(fm, fs) { return '<div class="pt-bar"><span class="m" style="width:' + (fm * 100).toFixed(1) + '%"></span><span class="s" style="width:' + (Math.max(0, fs - fm) * 100).toFixed(1) + '%"></span></div>'; }
     function row(lbl, v, tot, txt, cls) { const pc = tot ? Math.min(100, v / tot * 100) : 0;
       return '<div class="pt-row"><div class="pt-rl"><b>' + lbl + '</b><span>' + esc(txt) + ' · ' + pc.toFixed(0) + '%</span></div><div class="pt-bar"><span class="' + cls + '" style="width:' + pc.toFixed(1) + '%;' + (cls === 'p' ? 'background:var(--plan)' : '') + '"></span></div></div>'; }
+    function legend() {
+      const o = P.data && P.data.obras.find((x) => x.id === P.sel), st = (o && o.estado) || {}, it = [], seen = new Set();
+      const add = (c, t) => { const k = c + t; if (seen.has(k) || it.length >= 7) return; seen.add(k); it.push('<span><i style="background:' + esc(c) + '"></i>' + esc(t) + '</span>'); };
+      const mc = [...new Set((st.montCol || []).map((u) => u.color))];
+      mc.forEach((c) => add(c, mc.length > 1 ? 'Montado · ' + ((st.montCol.find((u) => u.color === c) || {}).date || '') : 'Montado'));
+      (st.supCol || []).forEach((b) => add(b.color, b.name));
+      add('#D9DCE1', 'Pendiente');
+      $('pLeg').innerHTML = '<span style="color:#94a3b8">Como en la pestaña 5:</span>' + it.join('');
+    }
     function detail() {
+      legend();
       const o = P.data.obras.find((x) => x.id === P.sel), d = $('pDetail');
       if (!o) { d.hidden = true; return; }
       const s = stats(o), cur = P.data.actual === o.id, pv = P.pv.get(o.id);
@@ -13655,7 +13632,7 @@ if (window.__mwSrc) {
         (s.byKg ? row('Planeado', s.kp, s.base, fmtT(s.kp), 'p') + row('Suministrado', s.ks, s.base, fmtT(s.ks), 's') + row('Montado', s.km, s.base, fmtT(s.km), 'm')
                 : row('Planeado', s.ep, s.base, s.ep + ' ens.', 'p') + row('Suministrado', s.es, s.base, s.es + ' ens.', 's') + row('Montado', s.em, s.base, s.em + ' ens.', 'm')) + '</div>' +
         '<div class="pt-facts"><span>Último guardado: ' + esc(fmtD(o.guardado)) + '</span><span>Modelo: ' + esc(o.ifc || 'sin IFC en la nube') + '</span>' +
-        (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + pv.data.n.toLocaleString('es-MX') + ' piezas</span>'
+        (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + (pv.data.n + pv.data.mIds.length).toLocaleString('es-MX') + ' piezas</span>' + (o._queued && o._genMsg ? '<span id="pGenMsg">' + esc(o._genMsg) + '</span>' : '')
           : o._genErr ? '<span>No se pudo generar la vista 3D: ' + esc(o._genErr) + '</span>'
           : o.ifc ? '<span id="pGenMsg">' + esc(o._genMsg || 'En espera para generar la vista 3D…') + '</span>' : '') + '</div>' +
         '<button type="button" class="pt-b pri" id="pGo">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>';
@@ -13715,8 +13692,131 @@ if (window.__mwSrc) {
 </script>
 <!-- =================== FIN PORTAL DE INICIO =================== -->
 
+<script type="text/plain" id="pvComputeSrc">
+// Vista previa v2 para el portal. pieces: [{id, pos: Float32Array (x,y,z por vértice de triángulo, metros)}], off: [dx,dy,dz]
+// Cada pieza se guarda como caja orientada ajustada al mínimo; si no se parece a una caja (curva, varias partes), se guarda su malla real.
+function pvCompute(pieces, off) {
+  var MESH_TRI_CAP = 260000, MIN_HALF = 0.06;
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function nrm(a) { var l = Math.hypot(a[0], a[1], a[2]); return l < 1e-12 ? null : [a[0] / l, a[1] / l, a[2] / l]; }
+  function jacobi(c) {
+    var A = [[c[0], c[1], c[2]], [c[1], c[3], c[4]], [c[2], c[4], c[5]]], V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (var it = 0; it < 32; it++) {
+      var p = 0, q = 1;
+      if (Math.abs(A[0][2]) > Math.abs(A[p][q])) { p = 0; q = 2; }
+      if (Math.abs(A[1][2]) > Math.abs(A[p][q])) { p = 1; q = 2; }
+      if (Math.abs(A[p][q]) < 1e-14) break;
+      var th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), cs = Math.cos(th), sn = Math.sin(th), k, a, b;
+      for (k = 0; k < 3; k++) { a = A[k][p]; b = A[k][q]; A[k][p] = cs * a - sn * b; A[k][q] = sn * a + cs * b; }
+      for (k = 0; k < 3; k++) { a = A[p][k]; b = A[q][k]; A[p][k] = cs * a - sn * b; A[q][k] = sn * a + cs * b; }
+      for (k = 0; k < 3; k++) { a = V[k][p]; b = V[k][q]; V[k][p] = cs * a - sn * b; V[k][q] = sn * a + cs * b; }
+    }
+    var out = [0, 1, 2].map(function (i) { return { val: A[i][i], vec: nrm([V[0][i], V[1][i], V[2][i]]) || [1, 0, 0] }; });
+    out.sort(function (x, y) { return y.val - x.val; });
+    return out;
+  }
+  function quat(x, y, z) {
+    var m00 = x[0], m01 = y[0], m02 = z[0], m10 = x[1], m11 = y[1], m12 = z[1], m20 = x[2], m21 = y[2], m22 = z[2], tr = m00 + m11 + m22, s;
+    if (tr > 0) { s = 0.5 / Math.sqrt(tr + 1); return [(m21 - m12) * s, (m02 - m20) * s, (m10 - m01) * s, 0.25 / s]; }
+    if (m00 > m11 && m00 > m22) { s = 2 * Math.sqrt(1 + m00 - m11 - m22); return [0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
+    if (m11 > m22) { s = 2 * Math.sqrt(1 + m11 - m00 - m22); return [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s]; }
+    s = 2 * Math.sqrt(1 + m22 - m00 - m11); return [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
+  }
+  // giro de menor área alrededor del eje fijo f, usando una muestra de puntos
+  function bestAround(f, u, pos, mx, my, mz) {
+    var v = cross(f, u), step = Math.max(3, Math.floor(pos.length / 3 / 600)) * 3, best = Infinity, bu = u, bv = v;
+    for (var deg = 0; deg < 90; deg += 1.5) {
+      var r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+      var a = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s], b = cross(f, a);
+      var lo0 = Infinity, hi0 = -Infinity, lo1 = Infinity, hi1 = -Infinity;
+      for (var k = 0; k < pos.length; k += step) {
+        var dx = pos[k] - mx, dy = pos[k + 1] - my, dz = pos[k + 2] - mz;
+        var t0 = dx * a[0] + dy * a[1] + dz * a[2], t1 = dx * b[0] + dy * b[1] + dz * b[2];
+        if (t0 < lo0) lo0 = t0; if (t0 > hi0) hi0 = t0; if (t1 < lo1) lo1 = t1; if (t1 > hi1) hi1 = t1;
+      }
+      var area = (hi0 - lo0) * (hi1 - lo1);
+      if (area < best - 1e-9) { best = area; bu = a; bv = b; }
+    }
+    return [bu, bv];
+  }
+  var gmin = [Infinity, Infinity, Infinity], gmax = [-Infinity, -Infinity, -Infinity];
+  var boxIds = [], boxes = [], cand = [];
+  for (var pi = 0; pi < pieces.length; pi++) {
+    var P = pieces[pi], pos = P.pos, n = pos.length / 3;
+    if (n < 3) continue;
+    var sx = 0, sy = 0, sz = 0, xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0, k;
+    for (k = 0; k < pos.length; k += 3) { var x = pos[k], y = pos[k + 1], z = pos[k + 2]; sx += x; sy += y; sz += z; xx += x * x; xy += x * y; xz += x * z; yy += y * y; yz += y * z; zz += z * z; }
+    var mx = sx / n, my = sy / n, mz = sz / n;
+    var eg = jacobi([xx / n - mx * mx, xy / n - mx * my, xz / n - mx * mz, yy / n - my * my, yz / n - my * mz, zz / n - mz * mz]);
+    var ax = [eg[0].vec, eg[1].vec, eg[2].vec], e0 = Math.max(eg[0].val, 1e-12), e1 = Math.max(eg[1].val, 1e-12), e2 = Math.max(eg[2].val, 1e-12);
+    // ejes ambiguos (sección o placa casi cuadrada): buscar el giro de menor área
+    if (e2 / e1 > 0.45) { var r1 = bestAround(ax[0], ax[1], pos, mx, my, mz); ax = [ax[0], r1[0], r1[1]]; }
+    else if (e1 / e0 > 0.45) { var r2 = bestAround(ax[2], ax[0], pos, mx, my, mz); ax = [r2[0], r2[1], ax[2]]; }
+    var a2 = nrm(cross(ax[0], ax[1])); if (!a2) continue; ax[2] = a2; ax[1] = nrm(cross(ax[2], ax[0]));
+    var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], vol = 0;
+    for (k = 0; k < pos.length; k += 3) {
+      var dx = pos[k] - mx, dy = pos[k + 1] - my, dz = pos[k + 2] - mz;
+      for (var i = 0; i < 3; i++) { var t = dx * ax[i][0] + dy * ax[i][1] + dz * ax[i][2]; if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
+      if (pos[k] + off[0] < gmin[0]) gmin[0] = pos[k] + off[0]; if (pos[k] + off[0] > gmax[0]) gmax[0] = pos[k] + off[0];
+      if (pos[k + 1] + off[1] < gmin[1]) gmin[1] = pos[k + 1] + off[1]; if (pos[k + 1] + off[1] > gmax[1]) gmax[1] = pos[k + 1] + off[1];
+      if (pos[k + 2] + off[2] < gmin[2]) gmin[2] = pos[k + 2] + off[2]; if (pos[k + 2] + off[2] > gmax[2]) gmax[2] = pos[k + 2] + off[2];
+    }
+    for (k = 0; k + 8 < pos.length; k += 9) {            // volumen con signo de la malla (sólidos cerrados)
+      var ax_ = pos[k] - mx, ay = pos[k + 1] - my, az = pos[k + 2] - mz, bx = pos[k + 3] - mx, by = pos[k + 4] - my, bz = pos[k + 5] - mz, cx = pos[k + 6] - mx, cy = pos[k + 7] - my, cz = pos[k + 8] - mz;
+      vol += ax_ * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+    }
+    vol = Math.abs(vol) / 6;
+    var h = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2], hmax = Math.max(h[0], h[1], h[2]);
+    if (!(hmax > MIN_HALF)) continue;
+    var boxVol = 8 * Math.max(h[0], 0.005) * Math.max(h[1], 0.005) * Math.max(h[2], 0.005), fill = vol / boxVol;
+    var c = [mx + off[0], my + off[1], mz + off[2]];
+    for (i = 0; i < 3; i++) { var mid = (hi[i] + lo[i]) / 2; c[0] += ax[i][0] * mid; c[1] += ax[i][1] * mid; c[2] += ax[i][2] * mid; }
+    var q = quat(ax[0], ax[1], ax[2]), rec = [c[0], c[1], c[2], q[0], q[1], q[2], q[3], Math.max(h[0], 0.01), Math.max(h[1], 0.01), Math.max(h[2], 0.01)];
+    // ¿la sección cambia a lo largo de la pieza? (curvas, quiebres, huecos entre partes) — muestreo sobre las aristas
+    var dev = 0;
+    if (hmax > 0.6) {
+      var S = 8, L0 = hi[0] - lo[0], a1 = [], b1 = [], a2 = [], b2 = [], s, kk;
+      for (s = 0; s < S; s++) { a1.push(Infinity); b1.push(-Infinity); a2.push(Infinity); b2.push(-Infinity); }
+      var tstep = Math.max(1, Math.floor(pos.length / 9 / 4000)) * 9;
+      for (k = 0; k + 8 < pos.length; k += tstep) for (var ed = 0; ed < 3; ed++) {
+        var pa = k + ed * 3, pb = k + ((ed + 1) % 3) * 3;
+        for (kk = 0; kk <= 8; kk++) {
+          var fr = kk / 8, qx = pos[pa] + (pos[pb] - pos[pa]) * fr - mx, qy = pos[pa + 1] + (pos[pb + 1] - pos[pa + 1]) * fr - my, qz = pos[pa + 2] + (pos[pb + 2] - pos[pa + 2]) * fr - mz;
+          var u0 = qx * ax[0][0] + qy * ax[0][1] + qz * ax[0][2], u1 = qx * ax[1][0] + qy * ax[1][1] + qz * ax[1][2], u2 = qx * ax[2][0] + qy * ax[2][1] + qz * ax[2][2];
+          s = L0 > 0 ? Math.min(S - 1, Math.max(0, Math.floor((u0 - lo[0]) / L0 * S))) : 0;
+          if (u1 < a1[s]) a1[s] = u1; if (u1 > b1[s]) b1[s] = u1; if (u2 < a2[s]) a2[s] = u2; if (u2 > b2[s]) b2[s] = u2;
+        }
+      }
+      var full = (hi[1] - lo[1]) + (hi[2] - lo[2]), sum = 0;
+      for (s = 0; s < S; s++) if (b1[s] >= a1[s]) sum += (b1[s] - a1[s]) + (b2[s] - a2[s]);
+      dev = full > 1e-6 ? 1 - sum / S / full : 0;
+    }
+    // no parece caja (curva, quebrada, varias partes, celosía): candidata a malla real
+    if (hmax > 0.6 && (fill < 0.05 || dev > 0.3) && Math.min(h[0], h[1], h[2]) * 2 > 0.003) cand.push({ id: P.id, pos: pos, tris: n / 3, rec: rec, score: boxVol * (1 - fill) });
+    else { boxIds.push(P.id); for (i = 0; i < 10; i++) boxes.push(rec[i]); }
+  }
+  cand.sort(function (a, b) { return b.score - a.score; });
+  var meshes = [], used = 0;
+  cand.forEach(function (m) {
+    if (used + m.tris <= MESH_TRI_CAP) { meshes.push(m); used += m.tris; }
+    else { boxIds.push(m.id); for (var i = 0; i < 10; i++) boxes.push(m.rec[i]); }
+  });
+  if (!isFinite(gmin[0])) { gmin = [0, 0, 0]; gmax = [0, 0, 0]; }
+  var nb = boxIds.length, nm = meshes.length, nv = used * 3;
+  var bytes = 40 + nb * 4 + nb * 40 + nm * 8 + nv * 6, buf = new ArrayBuffer(bytes + (bytes % 4 ? 4 - bytes % 4 : 0)), dv = new DataView(buf), o = 0;
+  dv.setUint32(0, 0x50563032, true); dv.setUint32(4, nb, true); dv.setUint32(8, nm, true); dv.setUint32(12, nv, true);
+  for (i = 0; i < 3; i++) { dv.setFloat32(16 + i * 4, gmin[i], true); dv.setFloat32(28 + i * 4, gmax[i], true); }
+  o = 40; new Int32Array(buf, o, nb).set(boxIds); o += nb * 4; new Float32Array(buf, o, nb * 10).set(boxes); o += nb * 40;
+  var mIds = new Int32Array(buf, o, nm), mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8;
+  var qv = new Uint16Array(buf, o, nv * 3), span = [Math.max(gmax[0] - gmin[0], 1e-6), Math.max(gmax[1] - gmin[1], 1e-6), Math.max(gmax[2] - gmin[2], 1e-6)], w = 0;
+  meshes.forEach(function (m, j) {
+    mIds[j] = m.id; mCnt[j] = m.pos.length / 3;
+    for (var k = 0; k < m.pos.length; k += 3) for (var i = 0; i < 3; i++) qv[w++] = Math.round(((m.pos[k + i] + off[i]) - gmin[i]) / span[i] * 65535);
+  });
+  return { buffer: buf, n: nb + nm, boxes: nb, meshes: nm };
+}
+</script>
 <script type="text/plain" id="pvWorkerSrc">
-// Worker: recibe el texto de un IFC (ArrayBuffer) y devuelve la vista previa (una caja orientada por pieza, en metros)
 import * as WebIFC from 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/web-ifc-api.js';
 self.onmessage = async (ev) => {
   try {
@@ -13724,18 +13824,16 @@ self.onmessage = async (ev) => {
     api.SetWasmPath('https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/');
     await api.Init();
     self.postMessage({ t: 'p', msg: 'Procesando modelo…' });
-    const id = api.OpenModel(new Uint8Array(ev.data), { COORDINATE_TO_ORIGIN: true });
-    const acc = new Map(); let gmin = [Infinity, Infinity, Infinity], gmax = [-Infinity, -Infinity, -Infinity], meshes = 0;
+    const id = api.OpenModel(new Uint8Array(ev.data.ifc), { COORDINATE_TO_ORIGIN: true });
+    const pieces = []; const gmin = [Infinity, Infinity, Infinity], gmax = [-Infinity, -Infinity, -Infinity]; let cnt = 0;
     api.StreamAllMeshes(id, (fm) => {
       const pgs = fm.geometries, sz = pgs.size();
       for (let i = 0; i < sz; i++) {
         const pg = pgs.get(i), geom = api.GetGeometry(id, pg.geometryExpressID);
-        const v = api.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize());
-        const ix = api.GetIndexArray(geom.GetIndexData(), geom.GetIndexDataSize());
-        const m = pg.flatTransformation;
+        const v = api.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize()), ix = api.GetIndexArray(geom.GetIndexData(), geom.GetIndexDataSize()), m = pg.flatTransformation;
         if (v && v.length && ix && ix.length) {
-          const pos = new Float32Array(ix.length * 3); let ok = true;
-          for (let k = 0; k < ix.length; k++) {
+          const nt = ix.length - ix.length % 3, pos = new Float32Array(nt * 3); let ok = nt > 0;
+          for (let k = 0; k < nt; k++) {
             const o = ix[k] * 6, x = v[o], y = v[o + 1], z = v[o + 2];
             const X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = m[2] * x + m[6] * y + m[10] * z + m[14];
             if (!Number.isFinite(X + Y + Z)) { ok = false; break; }
@@ -13743,64 +13841,19 @@ self.onmessage = async (ev) => {
             if (X < gmin[0]) gmin[0] = X; if (Y < gmin[1]) gmin[1] = Y; if (Z < gmin[2]) gmin[2] = Z;
             if (X > gmax[0]) gmax[0] = X; if (Y > gmax[1]) gmax[1] = Y; if (Z > gmax[2]) gmax[2] = Z;
           }
-          if (ok) { let a = acc.get(fm.expressID); if (!a) acc.set(fm.expressID, a = []); a.push(pos); }
+          if (ok) pieces.push({ id: fm.expressID, pos });
         }
         geom.delete();
       }
-      if (++meshes % 2000 === 0) self.postMessage({ t: 'p', msg: 'Procesando modelo… ' + meshes.toLocaleString('es-MX') + ' piezas' });
+      if (++cnt % 2000 === 0) self.postMessage({ t: 'p', msg: 'Procesando modelo… ' + cnt.toLocaleString('es-MX') + ' piezas' });
     });
     api.CloseModel(id);
     self.postMessage({ t: 'p', msg: 'Calculando vista 3D…' });
-    const off = [-(gmin[0] + gmax[0]) / 2, -gmin[1], -(gmin[2] + gmax[2]) / 2];
-    const jacobi = (c) => {
-      const A = [[c[0], c[1], c[2]], [c[1], c[3], c[4]], [c[2], c[4], c[5]]], V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-      for (let it = 0; it < 24; it++) {
-        let p = 0, q = 1;
-        if (Math.abs(A[0][2]) > Math.abs(A[p][q])) { p = 0; q = 2; }
-        if (Math.abs(A[1][2]) > Math.abs(A[p][q])) { p = 1; q = 2; }
-        if (Math.abs(A[p][q]) < 1e-12) break;
-        const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), cs = Math.cos(th), sn = Math.sin(th);
-        for (let k = 0; k < 3; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = cs * a - sn * b; A[k][q] = sn * a + cs * b; }
-        for (let k = 0; k < 3; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = cs * a - sn * b; A[q][k] = sn * a + cs * b; }
-        for (let k = 0; k < 3; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = cs * a - sn * b; V[k][q] = sn * a + cs * b; }
-      }
-      return [0, 1, 2].map((i) => { const x = V[0][i], y = V[1][i], z = V[2][i], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; });
-    };
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l < 1e-9 ? null : [a[0] / l, a[1] / l, a[2] / l]; };
-    const quat = (x, y, z) => {                    // cuaternión de la matriz de columnas x, y, z
-      const m00 = x[0], m01 = y[0], m02 = z[0], m10 = x[1], m11 = y[1], m12 = z[1], m20 = x[2], m21 = y[2], m22 = z[2], tr = m00 + m11 + m22;
-      if (tr > 0) { const s = 0.5 / Math.sqrt(tr + 1); return [(m21 - m12) * s, (m02 - m20) * s, (m10 - m01) * s, 0.25 / s]; }
-      if (m00 > m11 && m00 > m22) { const s = 2 * Math.sqrt(1 + m00 - m11 - m22); return [0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
-      if (m11 > m22) { const s = 2 * Math.sqrt(1 + m11 - m00 - m22); return [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s]; }
-      const s = 2 * Math.sqrt(1 + m22 - m00 - m11); return [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
-    };
-    const ids = [], out = [];
-    acc.forEach((list, eid) => {
-      let n = 0, sx = 0, sy = 0, sz = 0, xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
-      for (const p of list) for (let k = 0; k < p.length; k += 3) { const x = p[k], y = p[k + 1], z = p[k + 2]; n++; sx += x; sy += y; sz += z; xx += x * x; xy += x * y; xz += x * z; yy += y * y; yz += y * z; zz += z * z; }
-      if (n < 3) return;
-      const mx = sx / n, my = sy / n, mz = sz / n;
-      const ax = jacobi([xx / n - mx * mx, xy / n - mx * my, xz / n - mx * mz, yy / n - my * my, yz / n - my * mz, zz / n - mz * mz]);
-      const a2 = norm(cross(ax[0], ax[1])); if (!a2) return; ax[2] = a2; ax[1] = norm(cross(ax[2], ax[0]));
-      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-      for (const p of list) for (let k = 0; k < p.length; k += 3) {
-        const dx = p[k] - mx, dy = p[k + 1] - my, dz = p[k + 2] - mz;
-        for (let i = 0; i < 3; i++) { const t = dx * ax[i][0] + dy * ax[i][1] + dz * ax[i][2]; if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
-      }
-      const h = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2];
-      if (!(Math.max(h[0], h[1], h[2]) > 0.06)) return;
-      const c = [mx + off[0], my + off[1], mz + off[2]];
-      for (let i = 0; i < 3; i++) { const m = (hi[i] + lo[i]) / 2; c[0] += ax[i][0] * m; c[1] += ax[i][1] * m; c[2] += ax[i][2] * m; }
-      const q = quat(ax[0], ax[1], ax[2]);
-      ids.push(eid); out.push(c[0], c[1], c[2], q[0], q[1], q[2], q[3], Math.max(h[0], 0.01), Math.max(h[1], 0.01), Math.max(h[2], 0.01));
-    });
-    const n = ids.length, buf = new ArrayBuffer(8 + n * 44), dv = new DataView(buf);
-    dv.setUint32(0, 0x50563031, true); dv.setUint32(4, n, true);
-    new Int32Array(buf, 8, n).set(ids); new Float32Array(buf, 8 + n * 4, n * 10).set(out);
-    self.postMessage({ t: 'ok', buf, n }, [buf]);
+    const r = pvCompute(pieces, [-(gmin[0] + gmax[0]) / 2, -gmin[1], -(gmin[2] + gmax[2]) / 2]);
+    self.postMessage({ t: 'ok', buf: r.buffer, n: r.n }, [r.buffer]);
   } catch (e) { self.postMessage({ t: 'err', msg: String(e && e.message || e) }); }
 };
+/*__PVCOMPUTE__*/
 </script>
 <!-- ===================== NUBE (Supabase) ===================== -->
 <style>
@@ -14054,7 +14107,9 @@ self.onmessage = async (ev) => {
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
         gu[e.obra_id] = e.guardado_en; var mt = e.mt || {};
-        st[e.obra_id] = { montCol: (mt.mounted || []).map(function (u) { return { ids: (u.ids || []).map(Number), color: u.color || mt.mountColor || '#16A34A' }; }), mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) };
+        st[e.obra_id] = { montCol: (mt.mounted || []).map(function (u) { return { ids: (u.ids || []).map(Number), color: u.color || mt.mountColor || '#16A34A', date: u.date || '' }; }),
+          supCol: ((mt.supply && mt.supply.blocks) || []).map(function (b) { return { ids: (b.ids || []).map(Number), color: b.color || '#2563EB', name: b.name || 'Remisión' }; }),
+          mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) };
       });
       (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f; });
       return {
@@ -14171,14 +14226,22 @@ self.onmessage = async (ev) => {
       if (!r.error) { S.ifc.preview_path = path; log('Vista previa del modelo guardada para la página de inicio.'); }
     }
     var PV_CACHE = {};
+    function parsePv(buf) {
+      var dv = new DataView(buf), mg = dv.getUint32(0, true);
+      if (mg === 0x50563031) { var n1 = dv.getUint32(4, true); return { v: 1, n: n1, ids: new Int32Array(buf, 8, n1), f: new Float32Array(buf, 8 + n1 * 4, n1 * 10), mIds: new Int32Array(0), mCnt: new Int32Array(0), q: new Uint16Array(0) }; }
+      if (mg !== 0x50563032) throw new Error('formato de vista previa desconocido');
+      var nb = dv.getUint32(4, true), nm = dv.getUint32(8, true), nv = dv.getUint32(12, true), o = 40, i;
+      var min = [], max = []; for (i = 0; i < 3; i++) { min.push(dv.getFloat32(16 + i * 4, true)); max.push(dv.getFloat32(28 + i * 4, true)); }
+      var ids = new Int32Array(buf, o, nb); o += nb * 4; var f = new Float32Array(buf, o, nb * 10); o += nb * 40;
+      var mIds = new Int32Array(buf, o, nm), mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8;
+      return { v: 2, n: nb, ids: ids, f: f, mIds: mIds, mCnt: mCnt, q: new Uint16Array(buf, o, nv * 3), min: min, max: max };
+    }
     async function loadPreview(path) {
       if (PV_CACHE[path]) return PV_CACHE[path];
       PV_CACHE[path] = (async function () {
         var d = await S.sb.storage.from(BUCKET).download(path); if (d.error) throw d.error;
         var buf = await new Response(d.data.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-        var dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x50563031) throw new Error('formato desconocido');
-        var n = dv.getUint32(4, true);
-        return { n: n, ids: new Int32Array(buf, 8, n), f: new Float32Array(buf, 8 + n * 4, n * 10) };
+        return parsePv(buf);
       })();
       try { return await PV_CACHE[path]; } catch (e) { delete PV_CACHE[path]; throw e; }
     }
@@ -14191,11 +14254,11 @@ self.onmessage = async (ev) => {
       }
       onMsg('Descomprimiendo…');
       var buf = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); parts = null;
-      var w = new Worker(URL.createObjectURL(new Blob([$('pvWorkerSrc').textContent], { type: 'text/javascript' })), { type: 'module' });
+      var w = new Worker(URL.createObjectURL(new Blob([$('pvWorkerSrc').textContent.replace('/*__PVCOMPUTE__*/', $('pvComputeSrc').textContent)], { type: 'text/javascript' })), { type: 'module' });
       var out = await new Promise(function (res, rej) {
         w.onmessage = function (e) { if (e.data.t === 'p') onMsg(e.data.msg); else if (e.data.t === 'ok') res(e.data.buf); else rej(new Error(e.data.msg)); };
         w.onerror = function (e) { rej(new Error(e.message || 'No se pudo procesar el modelo')); };
-        w.postMessage(buf, [buf]);
+        w.postMessage({ ifc: buf }, [buf]);
       });
       w.terminate();
       var path = row.storage_path + '/vista-previa.bin.gz';
@@ -14205,8 +14268,7 @@ self.onmessage = async (ev) => {
         if (!u.error) { var up = await S.sb.from('modelos_ifc').update({ preview_path: path }).eq('id', row.id); if (!up.error) log('Vista 3D generada para «' + o.nombre + '».'); }
         else log('No se pudo guardar la vista 3D de «' + o.nombre + '»: ' + errTxt(u.error), true);
       }
-      var dv = new DataView(out), cnt = dv.getUint32(4, true);
-      var pv = { n: cnt, ids: new Int32Array(out, 8, cnt), f: new Float32Array(out, 8 + cnt * 4, cnt * 10) };
+      var pv = parsePv(out);
       PV_CACHE[path] = Promise.resolve(pv);
       return { path: path, data: pv };
     }
