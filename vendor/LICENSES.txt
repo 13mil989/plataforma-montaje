@@ -1,0 +1,2 @@
+zstd.js / zstd.wasm — @bokuweb/zstd-wasm 0.0.28 (https://github.com/bokuweb/zstd-wasm), licencia MIT.
+Incluye Zstandard (https://github.com/facebook/zstd), licencia BSD.

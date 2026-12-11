@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211145702" />
+  <meta name="plataforma-build" content="20261211151328" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14700,6 +14700,11 @@ self.onmessage = async (ev) => {
   .cl-card { background: #fff; color: #0f172a; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.35); width: min(420px, calc(100vw - 24px));
     max-height: calc(100vh - 24px); overflow: auto; padding: 22px 22px 18px; }
   .cl-wide { width: min(820px, calc(100vw - 24px)); padding: 0; }
+  .esp-opt { margin-top: 14px; } .esp-h { font-size: 15px; margin: 0 0 8px; }
+  .esp-op { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .esp-op.col { flex-direction: column; align-items: stretch; } .esp-op b { display: block; } .esp-op span { font-size: 12px; color: #475569; } .esp-op > div { flex: 1 1 300px; }
+  .esp-vers { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; } .esp-vers li { padding: 3px 0; } .esp-vers b { display: inline; }
+  .esp-prog { margin: -2px 0 10px; } .esp-prog span { display: block; height: 6px; border-radius: 9px; background: #9a3b1f; width: 0; transition: width .3s; } .esp-prog em { font-size: 12px; color: #475569; font-style: normal; }
   .esp-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; }
   .esp-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; background: #f8fafc; }
   .esp-card > span { display: block; font-size: 12px; color: #475569; font-weight: 600; } .esp-card b { display: block; font-size: 22px; margin: 4px 0 6px; } .esp-card b small { font-size: 13px; color: #64748b; font-weight: 500; }
@@ -15358,15 +15363,15 @@ self.onmessage = async (ev) => {
       var t0 = Date.now(), base = S.obra.id + '/' + t0;
       try {
         prog(5, 'Comprimiendo IFC para la nube...');
-        var gz = await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
-        var n = Math.max(1, Math.ceil(gz.size / PART));
+        var Z = await zstdPartes(file, function (i, nb) { prog(5 + Math.round(15 * i / nb), 'Comprimiendo IFC para la nube' + (nb > 1 ? ' (' + (i + 1) + '/' + nb + ')' : '') + '...'); });
+        var n = Z.partes.length, gz = { size: Z.total };
         for (var i = 0; i < n; i++) {
-          prog(10 + Math.round(85 * i / n), 'Subiendo IFC a la nube: parte ' + (i + 1) + ' de ' + n + ' (' + (gz.size / 1048576).toFixed(1) + ' MB comprimido)');
-          var u = await S.sb.storage.from(BUCKET).upload(base + '/parte-' + pad(i) + '.gz', gz.slice(i * PART, (i + 1) * PART), { contentType: 'application/gzip', upsert: false });
+          prog(20 + Math.round(75 * i / n), 'Subiendo IFC a la nube: parte ' + (i + 1) + ' de ' + n + ' (' + (gz.size / 1048576).toFixed(1) + ' MB comprimido)');
+          var u = await S.sb.storage.from(BUCKET).upload(base + '/parte-' + pad(i) + '.zst', Z.partes[i], { contentType: 'application/zstd', upsert: false });
           if (u.error) throw u.error;
         }
         var pv = await uploadPreview(base), inf = await uploadInfo(base);
-        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'gz:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv, info_path: inf };
+        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'zst:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv, info_path: inf };
         var ins = await S.sb.from('modelos_ifc').insert(row).select().single();
         if (ins.error) throw ins.error;
         S.ifc = ins.data; prog(100, 'IFC guardado en la nube');
@@ -15378,6 +15383,33 @@ self.onmessage = async (ev) => {
       }
     }
     async function gzipBlob(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); }
+    /* Zstandard (vendor/zstd.wasm): el IFC ocupa ~la mitad que con gzip, en la nube y al descargarlo.
+       Se comprime en bloques de 64 MB (cada bloque es una parte independiente). */
+    var ZST = null, ZBLK = 64 * 1048576;
+    function zstd() { if (!ZST) ZST = import(new URL('vendor/zstd.js', location.href).href).then(function (m) { return m.init(new URL('vendor/zstd.wasm', location.href).href).then(function () { return m; }); }); ZST.catch(function () { ZST = null; }); return ZST; }
+    async function zstdPartes(file, onProg) {
+      var z = await zstd(), out = [], total = 0, nb = Math.max(1, Math.ceil(file.size / ZBLK));
+      for (var i = 0; i < nb; i++) {
+        onProg(i, nb);
+        await new Promise(function (r) { setTimeout(r, 0); });
+        var raw = new Uint8Array(await file.slice(i * ZBLK, (i + 1) * ZBLK).arrayBuffer());
+        var c = z.compress(raw, file.size > 150 * 1048576 ? 9 : 12); raw = null;
+        out.push(new Blob([c])); total += c.length;
+      }
+      return { partes: out, total: total };
+    }
+    async function bajarPartes(row, onProg) {                    // devuelve el IFC original (Blob), sea gzip o zstd
+      var v = String(row.version || ''), zs = /^zst:/.test(v), n = parseInt(v.split(':')[1], 10) || 1, parts = [];
+      for (var i = 0; i < n; i++) {
+        onProg(i, n);
+        var d = await S.sb.storage.from(BUCKET).download(row.storage_path + '/parte-' + pad(i) + (zs ? '.zst' : '.gz'));
+        if (d.error) throw d.error; parts.push(d.data);
+      }
+      if (!zs) return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      var z = await zstd(), outs = [];
+      for (var k = 0; k < parts.length; k++) { outs.push(new Blob([z.decompress(new Uint8Array(await parts[k].arrayBuffer()))])); parts[k] = null; }
+      return new Blob(outs);
+    }
     async function uploadPreview(base) {
       var pv = window.__ifcPreview;
       if (!pv || pv.ver !== window.__ifcVer || !pv.n) return null;
@@ -15443,13 +15475,8 @@ self.onmessage = async (ev) => {
     }
 
     async function genPreview(o, onMsg) {
-      var row = o.ifcRow, n = parseInt(String(row.version || '').split(':')[1], 10) || 1, parts = [];
-      for (var i = 0; i < n; i++) {
-        onMsg('Descargando modelo' + (n > 1 ? ' (' + (i + 1) + '/' + n + ')' : '') + '…');
-        var d = await S.sb.storage.from(BUCKET).download(row.storage_path + '/parte-' + pad(i) + '.gz'); if (d.error) throw d.error; parts.push(d.data);
-      }
-      onMsg('Descomprimiendo…');
-      var buf = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); parts = null;
+      var row = o.ifcRow;
+      var buf = await (await bajarPartes(row, function (i, n) { onMsg('Descargando modelo' + (n > 1 ? ' (' + (i + 1) + '/' + n + ')' : '') + '…'); })).arrayBuffer();
       var w = new Worker(URL.createObjectURL(new Blob([$('pvWorkerSrc').textContent.replace('/*__PVCOMPUTE__*/', $('pvComputeSrc').textContent)], { type: 'text/javascript' })), { type: 'module' });
       var out = await new Promise(function (res, rej) {
         w.onmessage = function (e) { if (e.data.t === 'p') onMsg(e.data.msg); else if (e.data.t === 'ok') res(e.data.buf); else rej(new Error(e.data.msg)); };
@@ -15475,14 +15502,8 @@ self.onmessage = async (ev) => {
 
     async function downloadIfc(row) {
       try {
-        var n = parseInt(String(row.version || '').split(':')[1], 10) || 1, parts = [];
-        for (var i = 0; i < n; i++) {
-          prog(5 + Math.round(40 * i / n), 'Descargando IFC de la nube: parte ' + (i + 1) + ' de ' + n + '...');
-          var d = await S.sb.storage.from(BUCKET).download(row.storage_path + '/parte-' + pad(i) + '.gz');
-          if (d.error) throw d.error; parts.push(d.data);
-        }
-        prog(48, 'Descomprimiendo IFC...');
-        var raw = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).blob(); parts = null;
+        var raw = await bajarPartes(row, function (i, n) { prog(5 + Math.round(40 * i / n), 'Descargando IFC de la nube: parte ' + (i + 1) + ' de ' + n + '...'); });
+        prog(48, 'Abriendo IFC...');
         var file = new File([raw], row.nombre, { type: 'application/octet-stream' }); raw = null;
         S.fromCloud = true; window.__pvSkipNext = !!row.preview_path;
         await window.handleIfcFile(file); file = null;
@@ -15526,6 +15547,74 @@ self.onmessage = async (ev) => {
       if (S.tab === 'espacio') return renderEspacio(B);
       if (S.tab === 'cuenta') return renderCuenta(B);
     }
+    /* ---------- optimizar el almacenamiento: archivos sin uso, versiones viejas de IFC y recompresión con zstd ---------- */
+    async function espOptimizar(box) {
+      var r = await S.sb.rpc('admin_limpieza');
+      if (r.error) { box.innerHTML = '<p class="cl-msg err">' + esc(errTxt(r.error)) + '</p>'; return; }
+      var L = r.data; if (!L || !L.huerfanos) { box.innerHTML = ''; return; }
+      var hb = L.huerfanos.reduce(function (a, x) { return a + x.bytes; }, 0), gzb = L.gzip.reduce(function (a, x) { return a + x.bytes; }, 0);
+      var fecha = function (d) { return new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); };
+      var h = '<h3 class="esp-h">Optimizar el espacio</h3>';
+      if (!L.huerfanos.length && !L.versiones.length && !L.gzip.length) h += '<p class="cl-note">No hay nada que optimizar: todos los archivos están en uso y comprimidos al máximo.</p>';
+      if (L.gzip.length) h += '<div class="esp-op"><div><b>Recomprimir modelos IFC</b><span>' + L.gzip.length + ' modelo(s) usan la compresión anterior (' + mb(gzb) + '). Con la nueva ocupan aproximadamente la mitad: se liberan unos <b>' + mb(gzb * 0.48) + '</b> y las obras se descargan el doble de rápido. Se hace en este navegador, modelo por modelo; no cierres la página.</span></div>' +
+        '<button type="button" class="cl-btn" id="espZst">Recomprimir ' + L.gzip.length + ' modelo(s)</button></div><div class="esp-prog" id="espZstP" hidden><span></span><em></em></div>';
+      if (L.huerfanos.length) h += '<div class="esp-op"><div><b>Archivos sin uso</b><span>' + L.huerfanos.length + ' archivo(s) que ya no usa ninguna obra, foto ni remisión (vistas 3D reemplazadas, subidas interrumpidas): ' + mb(hb) + '.</span></div>' +
+        '<button type="button" class="cl-btn sec" id="espHuer">Borrar archivos sin uso</button></div>';
+      if (L.versiones.length) h += '<div class="esp-op col"><div><b>Versiones anteriores de IFC</b><span>Cada obra usa solo su modelo más reciente. Estas versiones ya no se abren en ningún lado; borrarlas no se puede deshacer.</span></div>' +
+        '<ul class="esp-vers">' + L.versiones.map(function (v) { return '<li><label><input type="checkbox" value="' + esc(v.id) + '" data-base="' + esc(v.base) + '" data-b="' + v.bytes + '" checked /> <b>' + esc(v.obra) + '</b> · ' + esc(v.nombre) + ' · subido ' + esc(fecha(v.subido_en)) + ' · ' + mb(v.bytes) + '</label></li>'; }).join('') + '</ul>' +
+        '<button type="button" class="cl-btn sec" id="espVer">Borrar versiones marcadas</button></div>';
+      box.innerHTML = h;
+      var rehacer = function () { render(); };
+      var bH = $('espHuer'); if (bH) bH.addEventListener('click', async function () {
+        if (!confirm('¿Borrar ' + L.huerfanos.length + ' archivo(s) sin uso (' + mb(hb) + ')? No se puede deshacer.')) return;
+        bH.disabled = true; var porB = {};
+        L.huerfanos.forEach(function (x) { (porB[x.bucket] = porB[x.bucket] || []).push(x.name); });
+        for (var bk in porB) { var rr = await S.sb.storage.from(bk).remove(porB[bk]); if (rr.error) { toast('No se pudieron borrar: ' + errTxt(rr.error), true); bH.disabled = false; return; } }
+        toast('Se liberaron ' + mb(hb) + '.'); rehacer();
+      });
+      var bV = $('espVer'); if (bV) bV.addEventListener('click', async function () {
+        var marc = Array.prototype.filter.call(box.querySelectorAll('.esp-vers input'), function (i) { return i.checked; }); if (!marc.length) return;
+        var tot = marc.reduce(function (a, i) { return a + (+i.dataset.b); }, 0);
+        if (!confirm('¿Borrar ' + marc.length + ' versión(es) anterior(es) de IFC (' + mb(tot) + ')? Las obras siguen usando su modelo más reciente. No se puede deshacer.')) return;
+        bV.disabled = true;
+        for (var k = 0; k < marc.length; k++) {
+          var base = marc[k].dataset.base, ls = await S.sb.storage.from(BUCKET).list(base, { limit: 1000 });
+          if (ls.data && ls.data.length) { var rm = await S.sb.storage.from(BUCKET).remove(ls.data.map(function (x) { return base + '/' + x.name; })); if (rm.error) { toast('No se pudo borrar: ' + errTxt(rm.error), true); bV.disabled = false; return; } }
+          var dl = await S.sb.from('modelos_ifc').delete().eq('id', marc[k].value); if (dl.error) { toast('No se pudo borrar el registro: ' + errTxt(dl.error), true); bV.disabled = false; return; }
+        }
+        toast('Se liberaron ' + mb(tot) + '.'); rehacer();
+      });
+      var bZ = $('espZst'); if (bZ) bZ.addEventListener('click', async function () {
+        bZ.disabled = true; var P = $('espZstP'), bar = P.querySelector('span'), tx = P.querySelector('em'); P.hidden = false;
+        var antes = 0, despues = 0, fallas = [];
+        for (var k = 0; k < L.gzip.length; k++) {
+          var g = L.gzip[k], base0 = k / L.gzip.length * 100, paso = 100 / L.gzip.length;
+          var msg = function (t, f) { bar.style.width = (base0 + paso * f) + '%'; tx.textContent = (k + 1) + ' de ' + L.gzip.length + ' · ' + g.obra + ': ' + t; };
+          var nuevos = [];
+          try {
+            var q = await S.sb.from('modelos_ifc').select('*').eq('id', g.id).single(); if (q.error) throw q.error; var row = q.data;
+            if (!/^gz:/.test(row.version || '')) continue;
+            var raw = await bajarPartes(row, function (i, n) { msg('descargando ' + (i + 1) + '/' + n, 0.1); });
+            msg('comprimiendo…', 0.4);
+            var Z = await zstdPartes(new File([raw], row.nombre), function (i, n) { msg('comprimiendo ' + (i + 1) + '/' + n, 0.4 + 0.3 * i / n); }); raw = null;
+            for (var i = 0; i < Z.partes.length; i++) {
+              msg('subiendo ' + (i + 1) + '/' + Z.partes.length, 0.7 + 0.25 * i / Z.partes.length);
+              var p = row.storage_path + '/parte-' + pad(i) + '.zst', up = await S.sb.storage.from(BUCKET).upload(p, Z.partes[i], { contentType: 'application/zstd', upsert: true });
+              if (up.error) throw up.error; nuevos.push(p);
+            }
+            var viejo = row.version, u = await S.sb.from('modelos_ifc').update({ version: 'zst:' + Z.partes.length }).eq('id', row.id); if (u.error) throw u.error;
+            var nOld = parseInt(viejo.split(':')[1], 10) || 1, olds = []; for (var j = 0; j < nOld; j++) olds.push(row.storage_path + '/parte-' + pad(j) + '.gz');
+            await S.sb.storage.from(BUCKET).remove(olds);
+            if (S.ifc && S.ifc.id === row.id) S.ifc.version = 'zst:' + Z.partes.length;
+            antes += g.bytes; despues += Z.total;
+          } catch (e) { fallas.push(g.obra + ': ' + errTxt(e)); if (nuevos.length) S.sb.storage.from(BUCKET).remove(nuevos); }
+        }
+        bar.style.width = '100%';
+        tx.textContent = antes ? 'Listo: ' + mb(antes) + ' → ' + mb(despues) + ' (se liberaron ' + mb(antes - despues) + ').' : 'Sin cambios.';
+        if (fallas.length) toast('No se pudo recomprimir: ' + fallas.join(' · '), true, 12000); else toast('Modelos recomprimidos: se liberaron ' + mb(antes - despues) + '.');
+        setTimeout(rehacer, 2500);
+      });
+    }
     /* ---------- reporte de almacenamiento (solo administrador) ---------- */
     var PLANES = { free: { n: 'Gratis', arch: 1024 * 1024 * 1024, db: 500 * 1024 * 1024 }, pro: { n: 'Pro', arch: 100 * 1024 * 1024 * 1024, db: 8 * 1024 * 1024 * 1024 } };
     function mb(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' GB' : b >= 1048576 ? (b / 1048576).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B'; }
@@ -15558,8 +15647,9 @@ self.onmessage = async (ev) => {
         (d.sin_obra ? '<tr><th scope="row">Archivos sin obra<small>de obras borradas</small></th><td colspan="5"></td><td><b>' + mb(d.sin_obra) + '</b></td><td></td></tr>' : '') +
         '</tbody></table></div>' +
         '<p class="cl-note">Medido el ' + esc(new Date(d.generado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + ' · «Datos» es lo que ocupa cada obra en la base de datos (avance de montaje, remisiones, registro de fotos); el total de la base incluye además las tablas del sistema. El plan Gratis también limita la transferencia a 5 GB por mes (descargas de IFC y fotos).</p>';
-      B.innerHTML = h;
+      B.innerHTML = h + '<div id="espOpt" class="esp-opt"><p class="cl-note">Buscando qué se puede optimizar…</p></div>';
       $('espRef').addEventListener('click', function () { render(); });
+      espOptimizar($('espOpt'));
       $('espPlan').addEventListener('change', function () { lsSet('plat_plan', this.value); render(); });
     }
     async function renderObras(B) {
