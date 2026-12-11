@@ -4411,8 +4411,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     };
 
     window.handleIfcFile = function(file) {
-      if (!file) return;
-      if (/\.ifczip$/i.test(file.name)) {
+      // Devuelve una promesa que se cumple al terminar de leer, indexar y armar el modelo (antes regresaba de inmediato)
+      return new Promise(function (doneLoad) { window.__ifcLoadOk = false; ifcLoadBody(file, doneLoad); });
+    };
+    function ifcLoadBody(file, doneLoad) {
+      if (!file) return doneLoad();
+      if (/\.ifczip$/i.test(file.name)) { doneLoad();
         setProgressBar(0, '', false);
         logMsg(`"${file.name}" está comprimido (.ifczip). Descomprímelo a .ifc de texto plano para procesarlo.`, true);
         return;
@@ -4458,21 +4462,22 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
           if (window.remisionBlocks.length > 0) {
             await window.applyReconciliationAndGpuPaint();
-          } else {
-            setProgressBar(100, '¡Modelo listo!', false);
           }
+          setProgressBar(100, '¡Modelo listo!', false);
+          window.__ifcLoadOk = true;
         } catch (err) {
           setProgressBar(0, '', false);
           document.getElementById('ifcFileSummary').textContent = `Error al procesar "${file.name}". Revisa el log.`;
           logMsg(`Error procesando .IFC: ${err.message}`, true);
-        }
+        } finally { doneLoad(); }
       };
       reader.onerror = function() {
         setProgressBar(0, '', false);
         logMsg(`No se pudo leer el archivo "${file.name}" desde disco.`, true);
+        doneLoad();
       };
       reader.readAsText(file, 'UTF-8');
-    };
+    }
 
     window.applyReconciliationAndGpuPaint = async function() {
       if (!window.rawIfcText) {
@@ -14598,7 +14603,7 @@ self.onmessage = async (ev) => {
       var mine = !S.fromCloud;
       var r = await origHandle.apply(this, arguments);
       var hud = document.getElementById('viewerHudTop');
-      if (hud && /Error/.test(hud.textContent)) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); }
+      if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); }
       else if (window.ifcFileName) prog(100, '¡Modelo listo!');
       if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && S.obra) {
         setTimeout(function () {
