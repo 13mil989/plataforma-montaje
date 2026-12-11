@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211072737" />
+  <meta name="plataforma-build" content="20261211074340" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -2671,6 +2671,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
              PESTAÑA 3: MONTADAS · modelo coloreado + piezas montadas (color y fecha)
              ===================================================================== -->
         <div id="tabPaneMontadas" class="xp-tab-pane" role="tabpanel">
+          <div id="mtSubBar" role="tablist" aria-label="Secciones de montaje">
+            <button type="button" role="tab" data-sub="mont" class="on" aria-selected="true">🏗 Montaje</button>
+            <button type="button" role="tab" data-sub="album" aria-selected="false">📷 Álbum fotográfico <span id="albCount"></span></button>
+          </div>
+          <div id="albumHost"></div>
           <div class="xp-group">
             <div class="mt-bar">
               <div class="mt-sec">
@@ -13332,6 +13337,7 @@ if (window.__mwSrc) {
     <div class="vz-tt"><b id="vzTitle">Visor de montaje</b><span id="vzSub">Modelo de la pestaña 5</span></div>
   </div>
   <button type="button" class="vz-fab" id="vzFit" style="top:calc(70px + env(safe-area-inset-top))" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button>
+  <button type="button" class="vz-fab vz-foto" id="vzFotos" aria-label="Álbum de fotos de la obra" title="Álbum de fotos" onclick="window.__albumOpen && window.__albumOpen()">📷</button>
   <div class="vz-msg" id="vzMsg" hidden></div>
   <div class="vz-sheet" id="vzSheet"></div>
 </div>
@@ -14311,6 +14317,68 @@ self.onmessage = async (ev) => {
     <div class="cl-body" id="clBody"></div>
   </div>
 </div>
+<style>
+  /* ===== Álbum fotográfico ===== */
+  #mtSubBar { display: flex; gap: 4px; padding: 4px; margin: 0 0 6px; background: #eef2f6; border-radius: 10px; width: max-content; max-width: 100%; }
+  #mtSubBar button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font: 600 13px/1.2 Inter, system-ui, sans-serif; color: #334155; display: inline-flex; gap: 6px; align-items: center; }
+  #mtSubBar button.on { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+  #mtSubBar button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+  #albCount:not(:empty) { background: #9a3b1f; color: #fff; border-radius: 99px; padding: 0 7px; font-size: 11px; line-height: 18px; }
+  #albumHost { display: none; }
+  #tabPaneMontadas.alb-on > .xp-group { display: none !important; }
+  #tabPaneMontadas.alb-on > #albumHost { display: block; }
+  .alb { font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; min-height: 60vh; }
+  .alb * { box-sizing: border-box; }
+  .alb-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .alb-title b { display: block; font-size: 17px; } .alb-title span { font-size: 12px; color: #64748b; }
+  .alb-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .alb-btn { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-weight: 600; font-size: 14px; color: #0f172a; text-decoration: none; }
+  .alb-btn.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; } .alb-btn.danger { color: #b91c1c; border-color: #fecaca; }
+  .alb-btn:focus, .alb-btn:hover { background-image: none; } .alb-btn.pri:hover { background: #87321a; } .alb-btn:not(.pri):hover { background: #f8fafc; }
+  .alb-btn:focus-visible, .alb-th:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; } .alb-btn[disabled] { opacity: .5; cursor: default; }
+  .alb-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .alb-filters select, .alb-filters input { min-height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px 10px; font: inherit; background: #fff; flex: 1 1 200px; }
+  .alb-day h4 { margin: 18px 0 8px; font-size: 14px; position: sticky; top: 0; background: #fff; padding: 6px 0; z-index: 1; } .alb-day h4 span { color: #64748b; font-weight: 500; }
+  .alb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+  .alb-th { all: unset; cursor: pointer; position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #e2e8f0; display: block; }
+  .alb-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .alb-th span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 4px; font-size: 11px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alb-th i { position: absolute; top: 4px; right: 4px; font-style: normal; font-size: 11px; background: rgba(255,255,255,.9); border-radius: 6px; padding: 0 5px; }
+  .alb-empty { padding: 40px 16px; text-align: center; color: #64748b; } .alb-empty b { display: block; color: #0f172a; font-size: 16px; margin-bottom: 4px; }
+  .alb-up { margin-top: 12px; padding: 12px; border: 1px dashed #9a3b1f; border-radius: 12px; background: #fff7f3; }
+  .alb-up-h b { display: block; } .alb-up-h span { font-size: 12px; color: #64748b; }
+  .alb-up-prev { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0; } .alb-up-prev img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; }
+  .alb-fld { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-top: 8px; }
+  .alb-fld input, .alb-fld textarea { display: block; width: 100%; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font: 400 15px/1.4 inherit; font-family: inherit; color: #0f172a; background: #fff; }
+  .alb-up-a { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .alb-prog { margin-top: 10px; } .alb-prog span { display: block; height: 6px; border-radius: 9px; background: #9a3b1f; width: 0; transition: width .3s; } .alb-prog em { font-size: 12px; color: #475569; font-style: normal; }
+  #albumOv { position: fixed; inset: 0; z-index: 2147482600; background: #f1f5f9; display: none; flex-direction: column; }
+  #albumOv.on { display: flex; }
+  #albumOv .alb-ov-top { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: #fff; border-bottom: 1px solid #e2e8f0; font: 600 16px/1.2 Inter, system-ui, sans-serif; }
+  #albumOv .alb-ov-top button { all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 12px; background: #0f172a; color: #fff; display: grid; place-items: center; font-size: 20px; }
+  #albumOvHost { flex: 1; overflow: auto; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+  #albumOvHost .alb { border: 0; min-height: 0; } #albumOvHost .alb-day h4 { top: -10px; }
+  #albLight { position: fixed; inset: 0; z-index: 2147482700; background: rgba(2,6,23,.96); display: none; color: #fff; font: 14px/1.45 Inter, system-ui, sans-serif; }
+  #albLight.on { display: block; }
+  .alb-lb-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; z-index: 2; }
+  .alb-lb-x { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; font-size: 28px; border-radius: 12px; background: rgba(255,255,255,.12); }
+  .alb-lb-n { color: #cbd5e1; font-size: 13px; }
+  .alb-lb-img { position: absolute; inset: 60px 0 170px; display: grid; place-items: center; }
+  .alb-lb-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .alb-lb-load { position: absolute; bottom: 8px; font-size: 12px; color: #94a3b8; }
+  .alb-lb-nav { all: unset; cursor: pointer; position: absolute; top: 45%; width: 48px; height: 64px; display: grid; place-items: center; font-size: 40px; color: #fff; background: rgba(255,255,255,.1); border-radius: 12px; }
+  .alb-lb-nav.prev { left: 8px; } .alb-lb-nav.next { right: 8px; } .alb-lb-nav[disabled] { opacity: .2; cursor: default; }
+  .alb-lb-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(15,23,42,.9); max-height: 170px; overflow: auto; }
+  .alb-lb-info b { display: inline-block; } .alb-lb-info b::first-letter { text-transform: uppercase; } .alb-lb-info p { margin: 4px 0; } .alb-lb-info small { display: block; color: #94a3b8; margin-top: 4px; }
+  .alb-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: #9a3b1f; font-size: 12px; }
+  .alb-lb-acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; } .alb-lb-acts .alb-btn { min-height: 36px; background: transparent; color: #fff; border-color: #475569; } .alb-lb-acts .danger { color: #fca5a5; border-color: #7f1d1d; }
+  .vz-foto { top: calc(128px + env(safe-area-inset-top)) !important; font-size: 22px !important; }
+  @media (max-width: 600px) { .alb-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; } .alb { padding: 10px; } .alb-acts { width: 100%; } .alb-acts .alb-btn { flex: 1; white-space: nowrap; padding: 8px 10px; } .alb-acts .alb-ref { flex: 0 0 44px; padding: 0; } .alb-lb-nav { display: none; } }
+</style>
+<div id="albumOv" role="dialog" aria-label="Álbum fotográfico">
+  <div class="alb-ov-top"><button type="button" id="albOvBack" aria-label="Volver al visor">←</button><span>📷 Fotos · <span id="albOvTitle"></span></span></div>
+  <div id="albumOvHost"></div>
+</div>
 <div id="cloudToast" role="status"></div>
 
 <script>
@@ -14503,7 +14571,7 @@ self.onmessage = async (ev) => {
     }
     function abrirVisor(o, desdePortal) {
       if (!window.__visor) { toast('El visor todavía se está cargando; intenta de nuevo en un momento.', true); return; }
-      var cur = S.obra && S.obra.id === o.id;
+      var cur = S.obra && S.obra.id === o.id; S.visorObra = o;
       if (desdePortal && window.__portal) window.__portal.hide();
       window.__visor.open({
         nombre: o.nombre, sub: (o.ubicacion ? o.ubicacion + ' · ' : '') + 'Modelo de montaje',
@@ -14523,10 +14591,12 @@ self.onmessage = async (ev) => {
       if ($('v9ui')) return;
       var d = document.createElement('div'); d.id = 'v9ui'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Visor de montaje');
       d.innerHTML = '<div class="vz-top"><button type="button" class="vz-back" id="v9Back" aria-label="Volver a la plataforma">←</button><div class="vz-tt"><b id="v9Title"></b><span id="v9Sub">Modelo de montaje</span></div></div>' +
-        '<button type="button" class="vz-fab" id="v9Fit" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button><div class="vz-sheet" id="v9Sheet"></div>';
+        '<button type="button" class="vz-fab" id="v9Fit" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button>' +
+        '<button type="button" class="vz-fab vz-foto" id="v9Fotos" aria-label="Álbum de fotos de la obra" title="Álbum de fotos">📷</button><div class="vz-sheet" id="v9Sheet"></div>';
       document.body.appendChild(d);
       $('v9Back').addEventListener('click', v9Close);
       $('v9Fit').addEventListener('click', function () { if (window.fitCameraToModel) window.fitCameraToModel(); });
+      $('v9Fotos').addEventListener('click', function () { S.visorObra = null; window.__albumOpen(); });
       var cont = $('ifcCanvasContainer'), down = null;
       cont.addEventListener('pointerdown', function (e) { if (V9.on) down = { x: e.clientX, y: e.clientY }; }, true);
       cont.addEventListener('pointerup', function (e) { if (!V9.on || !down) return; var mv = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (mv < 8) setTimeout(v9Info, 80); }, true);
@@ -15097,6 +15167,217 @@ self.onmessage = async (ev) => {
     window.__cloudSave = function () { save(); };
     // recuerda el último IFC cargado a mano para «Subir IFC cargado»
     var h2 = window.handleIfcFile; window.handleIfcFile = function (f) { if (!S.fromCloud && f) window.__clLastIfc = f; return h2.apply(this, arguments); };
+
+    /* =====================================================================
+       ÁLBUM FOTOGRÁFICO (pestaña 5 · sub-pestaña «Álbum», y botón 📷 Fotos del visor en celular)
+       Fotos guardadas por obra en orden cronológico (fecha de la cámara). Se comprimen en el celular antes de subir.
+       ===================================================================== */
+    var FOTOS = 'fotos-obra';
+    var AL = { obra: null, rows: [], urls: {}, busy: false, host: null, filtro: '', mes: '', idx: -1, sel: [] };
+    function alPuedeBorrar(r) { return !!(S.user && (r.subido_por === S.user.id || (S.perfil && S.perfil.rol === 'admin') || (S.obra && AL.obra && S.obra.id === AL.obra.id && S.rolObra === 'admin'))); }
+    function alDia(d) { var t = new Date(d); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+    function alFmtDia(k) { var t = new Date(k + 'T12:00:00'); var s = t.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); }
+    function alHora(d) { return new Date(d).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
+    // fecha en que se tomó la foto (EXIF DateTimeOriginal); si no tiene, la del archivo
+    async function alExifFecha(file) {
+      try {
+        var b = new DataView(await file.slice(0, 196608).arrayBuffer());
+        if (b.getUint16(0) !== 0xFFD8) return null;
+        var o = 2;
+        while (o + 4 < b.byteLength) {
+          var mk = b.getUint16(o), len = b.getUint16(o + 2);
+          if (mk === 0xFFE1 && b.getUint32(o + 4) === 0x45786966) {
+            var t = o + 10, le = b.getUint16(t) === 0x4949, g16 = function (p) { return b.getUint16(p, le); }, g32 = function (p) { return b.getUint32(p, le); };
+            var leer = function (ifd, tags) { var n = g16(t + ifd), out = {}; for (var i = 0; i < n; i++) { var e = t + ifd + 2 + i * 12, tag = g16(e); if (tags.indexOf(tag) >= 0) out[tag] = g32(e + 8); } return out; };
+            var txt = function (off) { var s = ''; for (var i = 0; i < 19; i++) s += String.fromCharCode(b.getUint8(t + off + i)); return s; };
+            var i0 = leer(g32(t + 4), [0x8769, 0x0132]), f = null;
+            if (i0[0x8769]) { var ex = leer(i0[0x8769], [0x9003, 0x9004]); if (ex[0x9003]) f = txt(ex[0x9003]); else if (ex[0x9004]) f = txt(ex[0x9004]); }
+            if (!f && i0[0x0132]) f = txt(i0[0x0132]);
+            var m = f && /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(f);
+            return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
+          }
+          if ((mk & 0xFF00) !== 0xFF00) break; o += 2 + len;
+        }
+      } catch (e) {}
+      return null;
+    }
+    // reduce la foto en el celular: imagen de 2560 px y miniatura de 480 px (JPEG), con la orientación correcta
+    async function alPreparar(file) {
+      var img;
+      try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+      catch (e) { img = await new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { URL.revokeObjectURL(u); res(im); }; im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('No se pudo leer la imagen «' + file.name + '». Si es HEIC, configura la cámara en «Más compatible» o comparte la foto como JPG.')); }; im.src = u; }); }
+      var W = img.width, H = img.height;
+      var hacer = function (max, q) { var k = Math.min(1, max / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return new Promise(function (r) { c.toBlob(function (bb) { r({ blob: bb, w: c.width, h: c.height }); }, 'image/jpeg', q); }); };
+      var full = await hacer(2560, 0.85), th = await hacer(480, 0.72);
+      if (img.close) img.close();
+      var fecha = (await alExifFecha(file)) || (file.lastModified ? new Date(file.lastModified) : new Date());
+      return { full: full, th: th, fecha: fecha };
+    }
+    async function alUrls(paths) {
+      var falta = paths.filter(function (p) { var u = AL.urls[p]; return !u || u.exp < Date.now(); });
+      for (var i = 0; i < falta.length; i += 100) {
+        var r = await S.sb.storage.from(FOTOS).createSignedUrls(falta.slice(i, i + 100), 3600);
+        (r.data || []).forEach(function (x) { if (x.signedUrl) AL.urls[x.path] = { u: x.signedUrl, exp: Date.now() + 3300 * 1000 }; });
+      }
+    }
+    async function alCargar() {
+      if (!AL.obra) return;
+      var r = await S.sb.from('fotos').select('*').eq('obra_id', AL.obra.id).order('tomada_en', { ascending: false }).limit(5000);
+      if (r.error) { toast('No se pudo cargar el álbum: ' + errTxt(r.error), true); AL.rows = []; return; }
+      AL.rows = r.data || [];
+      await alUrls(AL.rows.map(function (x) { return x.thumb_path; }));
+      var c = $('albCount'); if (c) c.textContent = AL.rows.length ? AL.rows.length : '';
+    }
+    function alVisibles() {
+      var q = AL.filtro.trim().toLowerCase();
+      return AL.rows.filter(function (r) {
+        if (AL.mes && alDia(r.tomada_en).slice(0, 7) !== AL.mes) return false;
+        return !q || ((r.nota || '') + ' ' + (r.ensamble || '') + ' ' + (r.autor || '')).toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    function alPintar() {
+      var h = AL.host; if (!h) return;
+      var meses = {}; AL.rows.forEach(function (r) { meses[alDia(r.tomada_en).slice(0, 7)] = (meses[alDia(r.tomada_en).slice(0, 7)] || 0) + 1; });
+      var V = alVisibles(), dias = [], porDia = {};
+      V.forEach(function (r) { var k = alDia(r.tomada_en); if (!porDia[k]) { porDia[k] = []; dias.push(k); } porDia[k].push(r); });
+      var opt = Object.keys(meses).sort().reverse().map(function (m) { var t = new Date(m + '-15T12:00:00'); return '<option value="' + m + '"' + (AL.mes === m ? ' selected' : '') + '>' + esc(t.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })) + ' (' + meses[m] + ')</option>'; }).join('');
+      h.querySelector('.alb-body').innerHTML =
+        (AL.rows.length ? '<div class="alb-filters"><select class="alb-mes" aria-label="Mes"><option value="">Todos los meses (' + AL.rows.length + ')</option>' + opt + '</select>' +
+          '<input type="search" class="alb-q" placeholder="Buscar en notas, ensamble o autor" value="' + esc(AL.filtro) + '" aria-label="Buscar fotos" /></div>' : '') +
+        (!AL.rows.length ? '<div class="alb-empty"><b>Aún no hay fotos de esta obra</b>Toca «📷 Tomar foto» o «🖼 Subir fotos» para empezar el álbum. Se ordenan solas por la fecha en que se tomaron.</div>'
+          : !V.length ? '<div class="alb-empty">Ninguna foto coincide con el filtro.</div>'
+          : dias.map(function (k) {
+            return '<section class="alb-day"><h4>' + esc(alFmtDia(k)) + ' <span>· ' + porDia[k].length + (porDia[k].length === 1 ? ' foto' : ' fotos') + '</span></h4><div class="alb-grid">' +
+              porDia[k].map(function (r) { var u = AL.urls[r.thumb_path]; return '<button type="button" class="alb-th" data-id="' + esc(r.id) + '" aria-label="Foto de las ' + esc(alHora(r.tomada_en)) + (r.ensamble ? ', ' + esc(r.ensamble) : '') + '">' + (u ? '<img loading="lazy" decoding="async" alt="" src="' + esc(u.u) + '" />' : '') + '<span>' + esc(alHora(r.tomada_en)) + (r.ensamble ? ' · ' + esc(r.ensamble) : '') + '</span>' + (r.nota ? '<i title="Tiene nota">✎</i>' : '') + '</button>'; }).join('') +
+              '</div></section>';
+          }).join(''));
+      var ms = h.querySelector('.alb-mes'); if (ms) ms.addEventListener('change', function () { AL.mes = ms.value; alPintar(); });
+      var qq = h.querySelector('.alb-q'); if (qq) qq.addEventListener('input', function () { AL.filtro = qq.value; clearTimeout(alPintar.t); alPintar.t = setTimeout(function () { alPintar(); var n = AL.host.querySelector('.alb-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
+      h.querySelectorAll('.alb-th').forEach(function (b) { b.addEventListener('click', function () { alVer(b.dataset.id); }); });
+      h.querySelector('.alb-title b').textContent = 'Álbum fotográfico · ' + (AL.obra ? AL.obra.nombre : '');
+      h.querySelector('.alb-title span').textContent = AL.rows.length ? AL.rows.length + (AL.rows.length === 1 ? ' foto' : ' fotos') + ' · de la más reciente a la más antigua' : '';
+    }
+    function alMontar(host) {
+      AL.host = host;
+      host.innerHTML = '<div class="alb">' +
+        '<div class="alb-head"><div class="alb-title"><b>Álbum fotográfico</b><span></span></div>' +
+        '<div class="alb-acts"><label class="alb-btn pri">📷 Tomar foto<input type="file" accept="image/*" capture="environment" class="alb-in" hidden /></label>' +
+        '<label class="alb-btn">🖼 Subir fotos<input type="file" accept="image/*" multiple class="alb-in" hidden /></label>' +
+        '<button type="button" class="alb-btn alb-ref" title="Actualizar" aria-label="Actualizar álbum">↻</button></div></div>' +
+        '<div class="alb-up" hidden></div><div class="alb-body"><div class="alb-empty">Cargando álbum…</div></div></div>';
+      host.querySelectorAll('.alb-in').forEach(function (inp) { inp.addEventListener('change', function () { var f = Array.prototype.slice.call(inp.files || []); inp.value = ''; if (f.length) alElegidas(f); }); });
+      host.querySelector('.alb-ref').addEventListener('click', function () { alAbrir(AL.obra, host); });
+    }
+    async function alAbrir(obra, host) {
+      if (!S.user) return gate('login');
+      if (!obra) { toast('Primero abre una obra.', true); return; }
+      if (!host.querySelector('.alb')) alMontar(host); else AL.host = host;
+      if (!AL.obra || AL.obra.id !== obra.id) { AL.obra = obra; AL.rows = []; AL.mes = ''; AL.filtro = ''; host.querySelector('.alb-body').innerHTML = '<div class="alb-empty">Cargando álbum…</div>'; }
+      await alCargar(); alPintar();
+    }
+    // vista previa antes de subir: nota y ensamble opcionales para todo el lote
+    async function alElegidas(files) {
+      var up = AL.host.querySelector('.alb-up'); AL.sel = files.map(function (f) { return { f: f, url: URL.createObjectURL(f) }; });
+      up.hidden = false;
+      up.innerHTML = '<div class="alb-up-h"><b>' + files.length + (files.length === 1 ? ' foto lista' : ' fotos listas') + ' para subir</b><span>Se guardan con la fecha y hora en que se tomaron.</span></div>' +
+        '<div class="alb-up-prev">' + AL.sel.map(function (x) { return '<img alt="" src="' + x.url + '" />'; }).join('') + '</div>' +
+        '<label class="alb-fld">Ensamble, eje o zona (opcional)<input type="text" class="alb-ens" maxlength="120" placeholder="Ej. C-12, eje 4-B, cubierta" /></label>' +
+        '<label class="alb-fld">Nota (opcional)<textarea class="alb-nota" maxlength="1000" rows="2" placeholder="Qué se ve en la foto"></textarea></label>' +
+        '<div class="alb-up-a"><button type="button" class="alb-btn alb-cancel">Cancelar</button><button type="button" class="alb-btn pri alb-go">⬆ Subir ' + files.length + (files.length === 1 ? ' foto' : ' fotos') + '</button></div><div class="alb-prog" hidden><span></span><em></em></div>';
+      var limpiar = function () { AL.sel.forEach(function (x) { URL.revokeObjectURL(x.url); }); AL.sel = []; up.hidden = true; up.innerHTML = ''; };
+      up.querySelector('.alb-cancel').addEventListener('click', limpiar);
+      up.querySelector('.alb-go').addEventListener('click', async function () {
+        if (AL.busy) return; AL.busy = true;
+        var ens = up.querySelector('.alb-ens').value.trim() || null, nota = up.querySelector('.alb-nota').value.trim() || null;
+        up.querySelectorAll('button,input,textarea').forEach(function (x) { x.disabled = true; });
+        var pg = up.querySelector('.alb-prog'), bar = pg.querySelector('span'), tx = pg.querySelector('em'); pg.hidden = false;
+        var ok = 0, fallas = [];
+        for (var i = 0; i < AL.sel.length; i++) {
+          tx.textContent = 'Subiendo ' + (i + 1) + ' de ' + AL.sel.length + '…'; bar.style.width = (i / AL.sel.length * 100) + '%';
+          try {
+            var p = await alPreparar(AL.sel[i].f), y = p.fecha.getFullYear(), mm = String(p.fecha.getMonth() + 1).padStart(2, '0');
+            var id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)), base = AL.obra.id + '/' + y + '/' + mm + '/' + id;
+            var u1 = await S.sb.storage.from(FOTOS).upload(base + '.jpg', p.full.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (u1.error) throw u1.error;
+            var u2 = await S.sb.storage.from(FOTOS).upload(base + '_t.jpg', p.th.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+            if (u2.error) { S.sb.storage.from(FOTOS).remove([base + '.jpg']); throw u2.error; }
+            var ins = await S.sb.from('fotos').insert({ obra_id: AL.obra.id, path: base + '.jpg', thumb_path: base + '_t.jpg', tomada_en: p.fecha.toISOString(), subido_por: S.user.id,
+              autor: (S.perfil && (S.perfil.nombre || S.perfil.email)) || null, nota: nota, ensamble: ens, ancho: p.full.w, alto: p.full.h, bytes: p.full.blob.size });
+            if (ins.error) { S.sb.storage.from(FOTOS).remove([base + '.jpg', base + '_t.jpg']); throw ins.error; }
+            ok++;
+          } catch (e) { fallas.push(AL.sel[i].f.name + ': ' + errTxt(e)); }
+        }
+        bar.style.width = '100%'; AL.busy = false; limpiar();
+        if (ok) toast(ok + (ok === 1 ? ' foto subida al álbum.' : ' fotos subidas al álbum.'));
+        if (fallas.length) toast('No se pudieron subir ' + fallas.length + ': ' + fallas[0], true, 10000);
+        await alCargar(); alPintar();
+      });
+    }
+    // visor de una foto: fecha, autor, nota; anterior / siguiente; descargar; borrar
+    async function alVer(id) {
+      var V = alVisibles(), i = V.findIndex(function (r) { return r.id === id; }); if (i < 0) return;
+      var lb = $('albLight');
+      if (!lb) {
+        lb = document.createElement('div'); lb.id = 'albLight'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Foto');
+        lb.innerHTML = '<div class="alb-lb-top"><button type="button" class="alb-lb-x" aria-label="Cerrar">×</button><span class="alb-lb-n"></span></div><div class="alb-lb-img"><img alt="" /><div class="alb-lb-load">Cargando…</div></div>' +
+          '<button type="button" class="alb-lb-nav prev" aria-label="Foto anterior">‹</button><button type="button" class="alb-lb-nav next" aria-label="Foto siguiente">›</button><div class="alb-lb-info"></div>';
+        document.body.appendChild(lb);
+        lb.querySelector('.alb-lb-x').addEventListener('click', function () { lb.classList.remove('on'); });
+        lb.querySelector('.prev').addEventListener('click', function () { alPaso(-1); });
+        lb.querySelector('.next').addEventListener('click', function () { alPaso(1); });
+        document.addEventListener('keydown', function (e) { if (!lb.classList.contains('on')) return; if (e.key === 'Escape') lb.classList.remove('on'); if (e.key === 'ArrowLeft') alPaso(1); if (e.key === 'ArrowRight') alPaso(-1); });
+        var x0 = null; lb.addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+        lb.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) alPaso(dx > 0 ? -1 : 1); }, { passive: true });
+      }
+      AL.idx = i; lb.classList.add('on'); alMostrar();
+    }
+    function alPaso(d) { var V = alVisibles(), n = AL.idx + d; if (n < 0 || n >= V.length) return; AL.idx = n; alMostrar(); }
+    async function alMostrar() {
+      var lb = $('albLight'), V = alVisibles(), r = V[AL.idx]; if (!r) { lb.classList.remove('on'); return; }
+      var im = lb.querySelector('.alb-lb-img img'), ld = lb.querySelector('.alb-lb-load'), th = AL.urls[r.thumb_path];
+      im.src = th ? th.u : ''; ld.hidden = false; lb.querySelector('.alb-lb-n').textContent = (AL.idx + 1) + ' de ' + V.length;
+      lb.querySelector('.prev').disabled = AL.idx === 0; lb.querySelector('.next').disabled = AL.idx === V.length - 1;
+      var t = new Date(r.tomada_en), fecha = t.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + alHora(r.tomada_en);
+      lb.querySelector('.alb-lb-info').innerHTML = '<b>' + esc(fecha) + '</b>' + (r.ensamble ? '<span class="alb-tag">' + esc(r.ensamble) + '</span>' : '') +
+        (r.nota ? '<p>' + esc(r.nota) + '</p>' : '') + '<small>Subida por ' + esc(r.autor || '—') + ' el ' + esc(new Date(r.subida_en).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small>' +
+        '<div class="alb-lb-acts"><a class="alb-btn alb-dl" target="_blank" rel="noopener">⬇ Descargar</a>' + (alPuedeBorrar(r) ? '<button type="button" class="alb-btn alb-edit">✎ Nota</button><button type="button" class="alb-btn danger alb-del">🗑 Borrar</button>' : '') + '</div>';
+      await alUrls([r.path]); var full = AL.urls[r.path];
+      if (V[AL.idx] !== r) return;
+      if (full) { var pre = new Image(); pre.onload = function () { if (V[AL.idx] === r) { im.src = full.u; ld.hidden = true; } }; pre.src = full.u; lb.querySelector('.alb-dl').href = full.u; }
+      var del = lb.querySelector('.alb-del');
+      if (del) del.addEventListener('click', async function () {
+        if (!confirm('¿Borrar esta foto del álbum? No se puede deshacer.')) return;
+        var d = await S.sb.from('fotos').delete().eq('id', r.id);
+        if (d.error) return toast('No se pudo borrar: ' + errTxt(d.error), true);
+        S.sb.storage.from(FOTOS).remove([r.path, r.thumb_path]);
+        AL.rows = AL.rows.filter(function (x) { return x.id !== r.id; }); alPintar();
+        var W = alVisibles(); if (!W.length) lb.classList.remove('on'); else { AL.idx = Math.min(AL.idx, W.length - 1); alMostrar(); }
+        var c = $('albCount'); if (c) c.textContent = AL.rows.length || '';
+      });
+      var ed = lb.querySelector('.alb-edit');
+      if (ed) ed.addEventListener('click', async function () {
+        var n = prompt('Nota de la foto:', r.nota || ''); if (n === null) return;
+        var u = await S.sb.from('fotos').update({ nota: n.trim() || null }).eq('id', r.id);
+        if (u.error) return toast('No se pudo guardar la nota: ' + errTxt(u.error), true);
+        r.nota = n.trim() || null; alPintar(); alMostrar();
+      });
+    }
+    // sub-pestaña dentro de la pestaña 5
+    (function () {
+      var bar = $('mtSubBar'); if (!bar) return;
+      bar.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+        var alb = b.dataset.sub === 'album';
+        bar.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+        var pane = $('tabPaneMontadas'); pane.classList.toggle('alb-on', alb);
+        if (alb) alAbrir(S.obra, $('albumHost')); else requestAnimationFrame(function () { window.resizeViewerCanvas && window.resizeViewerCanvas(); });
+      }); });
+    })();
+    // pantalla completa (celular): desde el visor de montaje
+    window.__albumOpen = function () {
+      var o = S.visorObra || S.obra; if (!o) { toast('Primero abre una obra.', true); return; }
+      var ov = $('albumOv'); ov.classList.add('on'); $('albOvTitle').textContent = o.nombre;
+      alAbrir({ id: o.id, nombre: o.nombre }, $('albumOvHost'));
+    };
+    $('albOvBack').addEventListener('click', function () { $('albumOv').classList.remove('on'); });
 
     /* ---------- arranque ---------- */
     if (!window.supabase || !window.supabase.createClient) { gate('login', 'No se pudo cargar la conexión con la nube. Revisa tu internet y recarga la página.', true); return; }
