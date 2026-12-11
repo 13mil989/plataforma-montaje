@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211090253" />
+  <meta name="plataforma-build" content="20261211092551" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14058,6 +14058,295 @@ if (window.__mwSrc) {
 </script>
 <!-- =================== FIN PORTAL DE INICIO =================== -->
 
+<script type="text/plain" id="poseSolveSrc">
+// Ubicación automática de una foto en el modelo («de dónde se tomó»), por perspectiva.
+// 1) Bordes de la foto (Sobel + supresión de no máximos) y su mapa de distancias.
+// 2) Aristas del modelo (vista previa: caja de cada pieza + aristas vivas de su forma real), muestreadas en puntos.
+// 3) Se buscan posición y orientación de la cámara que hacen coincidir las aristas proyectadas con los bordes de la foto
+//    (búsqueda gruesa alrededor del modelo o del GPS, luego refinamiento fino de posición, giro, inclinación, alabeo y lente).
+// msg: { img:{w,h,data}, mode:'persp'|'equi', f35, pv:{n,pr,f,protos,min,max}, prior:{pos,radius}|null }
+function poseSolve(msg, prog) {
+  prog = prog || function () {};
+  var W = msg.img.w, H = msg.img.h, px = msg.img.data, EQ = msg.mode === 'equi';
+  // ---------- 1) bordes de la foto ----------
+  var N = W * H, g = new Float32Array(N), i, x, y;
+  for (i = 0; i < N; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  var b = new Float32Array(N);                                   // suavizado 3x3
+  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; b[i] = (g[i - W - 1] + 2 * g[i - W] + g[i - W + 1] + 2 * g[i - 1] + 4 * g[i] + 2 * g[i + 1] + g[i + W - 1] + 2 * g[i + W] + g[i + W + 1]) / 16; }
+  var mag = new Float32Array(N), ang = new Uint8Array(N), gang = new Float32Array(N);
+  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+    i = y * W + x;
+    var gx = (b[i - W + 1] + 2 * b[i + 1] + b[i + W + 1]) - (b[i - W - 1] + 2 * b[i - 1] + b[i + W - 1]);
+    var gy = (b[i + W - 1] + 2 * b[i + W] + b[i + W + 1]) - (b[i - W - 1] + 2 * b[i - W] + b[i - W + 1]);
+    mag[i] = Math.hypot(gx, gy); var a = Math.atan2(gy, gx); if (a < 0) a += Math.PI; gang[i] = a;
+    ang[i] = a < Math.PI / 8 || a >= 7 * Math.PI / 8 ? 0 : a < 3 * Math.PI / 8 ? 1 : a < 5 * Math.PI / 8 ? 2 : 3;
+  }
+  var nms = new Float32Array(N), hist = new Uint32Array(256), mmax = 0;
+  for (i = 0; i < N; i++) if (mag[i] > mmax) mmax = mag[i];
+  for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
+    i = y * W + x; var m = mag[i], d = ang[i], o1 = d === 0 ? 1 : d === 1 ? W + 1 : d === 2 ? W : W - 1;
+    if (m >= mag[i - o1] && m >= mag[i + o1]) { nms[i] = m; hist[Math.min(255, Math.floor(m / mmax * 255))]++; }
+  }
+  var objetivo = N * 0.05, acc = 0, thr = 0;                     // ~5 % de los píxeles son borde
+  for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= objetivo) { thr = i / 255 * mmax; break; } }
+  thr = Math.max(thr, mmax * 0.04);
+  var edge = new Uint8Array(N), epx = [];
+  for (i = 0; i < N; i++) if (nms[i] >= thr) { edge[i] = 1; epx.push(i); }
+  var BIG = 1e9, dt = new Float32Array(N);                       // distancia al borde más cercano (chaflán 3-4)
+  for (i = 0; i < N; i++) dt[i] = edge[i] ? 0 : BIG;
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; var v = dt[i];
+    if (x > 0 && dt[i - 1] + 3 < v) v = dt[i - 1] + 3; if (y > 0) { if (dt[i - W] + 3 < v) v = dt[i - W] + 3; if (x > 0 && dt[i - W - 1] + 4 < v) v = dt[i - W - 1] + 4; if (x < W - 1 && dt[i - W + 1] + 4 < v) v = dt[i - W + 1] + 4; } dt[i] = v; }
+  for (y = H - 1; y >= 0; y--) for (x = W - 1; x >= 0; x--) { i = y * W + x; var v2 = dt[i];
+    if (x < W - 1 && dt[i + 1] + 3 < v2) v2 = dt[i + 1] + 3; if (y < H - 1) { if (dt[i + W] + 3 < v2) v2 = dt[i + W] + 3; if (x < W - 1 && dt[i + W + 1] + 4 < v2) v2 = dt[i + W + 1] + 4; if (x > 0 && dt[i + W - 1] + 4 < v2) v2 = dt[i + W - 1] + 4; } dt[i] = v2; }
+  for (i = 0; i < N; i++) dt[i] /= 3;
+  // muestra de píxeles de borde para medir cuánto de la foto explica el modelo
+  var ES = Math.min(5000, epx.length), esx = new Int32Array(ES), esy = new Int32Array(ES), stp = epx.length / Math.max(1, ES);
+  for (i = 0; i < ES; i++) { var e0 = epx[Math.floor(i * stp)]; esx[i] = e0 % W; esy[i] = (e0 / W) | 0; }
+  prog(10, 'Bordes de la foto listos');
+
+  // ---------- 2) aristas del modelo ----------
+  var pv = msg.pv, BOXE = [];
+  var C8 = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+  [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(function (e) { BOXE.push(C8[e[0]].concat(C8[e[1]])); });
+  var protoE = [];
+  function aristasDe(P) {                                          // aristas vivas: borde abierto o quiebre > 25°
+    var pos = P.pos, idx = P.idx, nt = idx ? idx.length / 3 : pos.length / 9, key = new Map(), out = [];
+    var vid = function (k) { var a = idx ? idx[k] : k; return a; };
+    var weld = new Map(), wid = function (a) { var kx = Math.round(pos[a * 3] * 4096) + ',' + Math.round(pos[a * 3 + 1] * 4096) + ',' + Math.round(pos[a * 3 + 2] * 4096), w = weld.get(kx); if (w === undefined) { w = a; weld.set(kx, a); } return w; };
+    for (var t = 0; t < nt; t++) {
+      var a0 = wid(vid(t * 3)), a1 = wid(vid(t * 3 + 1)), a2 = wid(vid(t * 3 + 2));
+      var ux = pos[a1 * 3] - pos[a0 * 3], uy = pos[a1 * 3 + 1] - pos[a0 * 3 + 1], uz = pos[a1 * 3 + 2] - pos[a0 * 3 + 2];
+      var vx = pos[a2 * 3] - pos[a0 * 3], vy = pos[a2 * 3 + 1] - pos[a0 * 3 + 1], vz = pos[a2 * 3 + 2] - pos[a0 * 3 + 2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz); if (nl < 1e-12) continue;
+      nx /= nl; ny /= nl; nz /= nl;
+      [[a0, a1], [a1, a2], [a2, a0]].forEach(function (e) {
+        var lo = Math.min(e[0], e[1]), hi = Math.max(e[0], e[1]), k = lo * 1048576 + hi, r = key.get(k);
+        if (!r) key.set(k, { a: lo, b: hi, n: [nx, ny, nz], c: 1, viva: false });
+        else { r.c++; if (Math.abs(r.n[0] * nx + r.n[1] * ny + r.n[2] * nz) < 0.906) r.viva = true; }
+      });
+    }
+    key.forEach(function (r) { if (r.c === 1 || r.viva) out.push([pos[r.a * 3], pos[r.a * 3 + 1], pos[r.a * 3 + 2], pos[r.b * 3], pos[r.b * 3 + 1], pos[r.b * 3 + 2]]); });
+    if (out.length > 600) { out.sort(function (p, q) { return Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) - Math.hypot(p[3] - p[0], p[4] - p[1], p[5] - p[2]); }); out.length = 600; }
+    return out;
+  }
+  var segs = [], F = pv.f, totL = 0;
+  for (var j = 0; j < pv.n; j++) {
+    var p = pv.pr[j], E = p === 0 ? BOXE : (protoE[p] || (protoE[p] = aristasDe(pv.protos[p - 1]))), k = j * 10;
+    var cx = F[k], cy = F[k + 1], cz = F[k + 2], qx = F[k + 3], qy = F[k + 4], qz = F[k + 5], qw = F[k + 6], hx = F[k + 7], hy = F[k + 8], hz = F[k + 9];
+    var r00 = 1 - 2 * (qy * qy + qz * qz), r01 = 2 * (qx * qy - qz * qw), r02 = 2 * (qx * qz + qy * qw), r10 = 2 * (qx * qy + qz * qw), r11 = 1 - 2 * (qx * qx + qz * qz), r12 = 2 * (qy * qz - qx * qw), r20 = 2 * (qx * qz - qy * qw), r21 = 2 * (qy * qz + qx * qw), r22 = 1 - 2 * (qx * qx + qy * qy);
+    for (var t = 0; t < E.length; t++) {
+      var e = E[t], ax = e[0] * hx, ay = e[1] * hy, az = e[2] * hz, bx = e[3] * hx, by = e[4] * hy, bz = e[5] * hz;
+      var s = [cx + r00 * ax + r01 * ay + r02 * az, cy + r10 * ax + r11 * ay + r12 * az, cz + r20 * ax + r21 * ay + r22 * az,
+               cx + r00 * bx + r01 * by + r02 * bz, cy + r10 * bx + r11 * by + r12 * bz, cz + r20 * bx + r21 * by + r22 * bz];
+      var L = Math.hypot(s[3] - s[0], s[4] - s[1], s[5] - s[2]); if (L < 0.08) continue;
+      s.push(L); segs.push(s); totL += L;
+    }
+  }
+  if (!segs.length) return { error: 'El modelo no tiene geometría para comparar.' };
+  var min = pv.min, max = pv.max, diag = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) || 10;
+  function muestra(nObj) {                                         // puntos repartidos a lo largo de las aristas
+    var step = totL / nObj, out = [], resto = Math.random() * step;
+    for (var a = 0; a < segs.length; a++) {
+      var s = segs[a], L = s[6], tt = resto;
+      while (tt < L) { var f = tt / L; out.push(s[0] + (s[3] - s[0]) * f, s[1] + (s[4] - s[1]) * f, s[2] + (s[5] - s[2]) * f); tt += step; }
+      resto = tt - L;
+    }
+    return new Float32Array(out);
+  }
+  var PG = muestra(2500), PM = muestra(9000), PF = muestra(36000);
+  prog(20, 'Aristas del modelo listas');
+
+  // ---------- 3) cámara: proyección y puntaje ----------
+  var foc0 = EQ ? 0 : (msg.f35 ? msg.f35 / 36 * Math.max(W, H) : 26 / 36 * Math.max(W, H));
+  var T = Math.max(6, Math.max(W, H) / 40), GS = 4, GW = Math.ceil(W / GS), GH = Math.ceil(H / GS), mask = new Uint8Array(GW * GH), tocados = new Int32Array(40000);
+  function base(c) {
+    var cy = Math.cos(c[3]), sy = Math.sin(c[3]), cp = Math.cos(c[4]), sp = Math.sin(c[4]), cr = Math.cos(c[5]), sr = Math.sin(c[5]);
+    var fw = [sy * cp, sp, -cy * cp], r = [cy, 0, sy], u = [-sy * sp, cp, cy * sp];
+    return { fw: fw, r: [r[0] * cr + u[0] * sr, r[1] * cr + u[1] * sr, r[2] * cr + u[2] * sr], u: [u[0] * cr - r[0] * sr, u[1] * cr - r[1] * sr, u[2] * cr - r[2] * sr] };
+  }
+  function proyectar(c, B, X, Y, Z) {                              // → [u, v] o null
+    var dx = X - c[0], dy = Y - c[1], dz = Z - c[2];
+    var xc = dx * B.r[0] + dy * B.r[1] + dz * B.r[2], yc = dx * B.u[0] + dy * B.u[1] + dz * B.u[2], zc = dx * B.fw[0] + dy * B.fw[1] + dz * B.fw[2];
+    if (EQ) { var dl = Math.hypot(xc, yc, zc); if (dl < 0.3) return null; return [(0.5 + Math.atan2(xc, zc) / (2 * Math.PI)) * W, (0.5 - Math.asin(yc / dl) / Math.PI) * H]; }
+    if (zc < 0.3) return null; var f = foc0 * Math.exp(c[6]); return [W / 2 + f * xc / zc, H / 2 - f * yc / zc];
+  }
+  function puntaje(c, P) {
+    var B = base(c), n = P.length / 3, nin = 0, sum = 0, nt = 0;
+    for (var a = 0; a < n; a++) {
+      var q = proyectar(c, B, P[a * 3], P[a * 3 + 1], P[a * 3 + 2]); if (!q) continue;
+      var u = q[0] | 0, v = q[1] | 0; if (u < 0 || v < 0 || u >= W || v >= H) continue;
+      nin++; var d = dt[v * W + u]; sum += d < T ? d : T;
+      var gi = ((v / GS) | 0) * GW + ((u / GS) | 0); if (!mask[gi]) { mask[gi] = 1; if (nt < tocados.length) tocados[nt++] = gi; }
+    }
+    var cub = 0;
+    if (nin) for (var e = 0; e < ES; e++) {
+      var gx = (esx[e] / GS) | 0, gy = (esy[e] / GS) | 0, hit = 0;
+      for (var oy = -1; oy <= 1 && !hit; oy++) for (var ox = -1; ox <= 1; ox++) { var xx = gx + ox, yy = gy + oy; if (xx >= 0 && yy >= 0 && xx < GW && yy < GH && mask[yy * GW + xx]) { hit = 1; break; } }
+      cub += hit;
+    }
+    for (var z = 0; z < nt; z++) mask[tocados[z]] = 0;
+    var minIn = Math.max(40, n * 0.012);
+    if (nin < minIn) return { s: 2 - nin / minIn, cham: 1, cub: 0, nin: nin };
+    var cham = sum / nin / T, cov = ES ? cub / ES : 0;
+    return { s: 0.55 * cham + 0.45 * (1 - cov), cham: cham, cub: cov, nin: nin };
+  }
+
+
+  // ---------- puntos de fuga: orientación de la cámara por las líneas de la foto (columnas verticales, vigas horizontales) ----------
+  function segmentosFoto() {
+    var vis = new Uint8Array(N), out = [], cola = new Int32Array(N);
+    for (var e = 0; e < epx.length; e++) {
+      var s0 = epx[e]; if (vis[s0]) continue; var a0 = gang[s0], n = 0, h = 0; cola[n++] = s0; vis[s0] = 1;
+      var sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, cnt = 0;
+      while (h < n) {
+        var c = cola[h++], cx = c % W, cy = (c / W) | 0; sx += cx; sy += cy; sxx += cx * cx; syy += cy * cy; sxy += cx * cy; cnt++;
+        for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) {
+          var nx = cx + ox, ny = cy + oy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; var q = ny * W + nx;
+          if (vis[q] || !edge[q]) continue; var d = Math.abs(gang[q] - a0); if (d > Math.PI / 2) d = Math.PI - d; if (d > 0.35) continue;
+          vis[q] = 1; cola[n++] = q;
+        }
+      }
+      if (cnt < 18) continue;
+      var mx = sx / cnt, my = sy / cnt, vxx = sxx / cnt - mx * mx, vyy = syy / cnt - my * my, vxy = sxy / cnt - mx * my;
+      var tr = vxx + vyy, det = vxx * vyy - vxy * vxy, l1 = tr / 2 + Math.sqrt(Math.max(0, tr * tr / 4 - det)), l2 = tr - l1;
+      if (l2 / Math.max(l1, 1e-9) > 0.02) continue;
+      var dx = vxy, dy = l1 - vxx; if (Math.abs(dx) + Math.abs(dy) < 1e-9) { dx = 1; dy = 0; } var dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+      var L = Math.sqrt(12 * l1); if (L < 25) continue;
+      out.push({ x0: mx - dx * L / 2, y0: my - dy * L / 2, x1: mx + dx * L / 2, y1: my + dy * L / 2, L: L, dx: dx, dy: dy });
+    }
+    return out;
+  }
+  function norm3(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function cruz(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function punto(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  var rotHip = [];
+  if (!EQ) {
+    var SG = segmentosFoto(), fz = foc0;
+    // cámara derecha: x a la derecha, y arriba, z hacia atrás (mira hacia -z)
+    SG.forEach(function (g) { g.n = norm3(cruz([g.x0 - W / 2, -(g.y0 - H / 2), -fz], [g.x1 - W / 2, -(g.y1 - H / 2), -fz])); });
+    var verts = SG.filter(function (g) { return Math.abs(g.dy) > 0.85; }), mejorV = null, mejorP = 0, sem = 7;
+    var rnd = function () { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
+    for (var it = 0; it < 400 && verts.length >= 2; it++) {
+      var A = verts[(rnd() * verts.length) | 0], B = verts[(rnd() * verts.length) | 0]; if (A === B) continue;
+      var d = norm3(cruz(A.n, B.n)); if (d[1] < 0) d = [-d[0], -d[1], -d[2]]; if (d[1] < 0.5) continue;
+      var pz = 0; SG.forEach(function (g) { if (Math.abs(punto(g.n, d)) < 0.02) pz += g.L; });
+      if (pz > mejorP) { mejorP = pz; mejorV = d; }
+    }
+    if (mejorV) {
+      // dirección vertical afinada: la más perpendicular a los planos de todas las líneas que la apoyan
+      var Mx = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      SG.forEach(function (g) { if (Math.abs(punto(g.n, mejorV)) < 0.02) for (var a = 0; a < 3; a++) for (var b2 = 0; b2 < 3; b2++) Mx[a * 3 + b2] += g.L * g.n[a] * g.n[b2]; });
+      var vv = mejorV; for (var k = 0; k < 30; k++) {                       // potencia inversa aproximada: minimizar vᵀMv
+        var g2 = [Mx[0] * vv[0] + Mx[1] * vv[1] + Mx[2] * vv[2], Mx[3] * vv[0] + Mx[4] * vv[1] + Mx[5] * vv[2], Mx[6] * vv[0] + Mx[7] * vv[1] + Mx[8] * vv[2]];
+        var lam = punto(vv, g2); vv = norm3([vv[0] - 0.5 * (g2[0] - lam * vv[0]) / (Mx[0] + Mx[4] + Mx[8] + 1e-9), vv[1] - 0.5 * (g2[1] - lam * vv[1]) / (Mx[0] + Mx[4] + Mx[8] + 1e-9), vv[2] - 0.5 * (g2[2] - lam * vv[2]) / (Mx[0] + Mx[4] + Mx[8] + 1e-9)]);
+      }
+      var vC = vv, e1 = norm3([0 - vC[2] * vC[0], 0 - vC[2] * vC[1], 1 - vC[2] * vC[2]]), e2 = cruz(vC, e1);
+      var hist = new Float32Array(90);
+      SG.forEach(function (g) {
+        if (Math.abs(punto(g.n, vC)) < 0.05) return; var h = norm3(cruz(g.n, vC));
+        if (g.L < 35) return;
+        var al = Math.atan2(punto(h, e2), punto(h, e1)) * 180 / Math.PI; al = ((al % 90) + 90) % 90; hist[Math.floor(al) % 90] += g.L * g.L;
+      });
+      // los dos picos más fuertes (las líneas horizontales de la estructura)
+      var suav = new Float32Array(90); for (var a1 = 0; a1 < 90; a1++) for (var o = -2; o <= 2; o++) suav[a1] += hist[(a1 + o + 90) % 90] * (3 - Math.abs(o));
+      var picos = [], bestW = 0;
+      for (var pk = 0; pk < 2; pk++) { var ba = -1, bw0 = 0; for (var a4 = 0; a4 < 90; a4++) { if (picos.some(function (q) { var d = Math.abs(q - a4); return Math.min(d, 90 - d) < 10; })) continue; if (suav[a4] > bw0) { bw0 = suav[a4]; ba = a4; } } if (ba >= 0 && (pk === 0 || bw0 > bestW * 0.35)) { picos.push(ba); if (!pk) bestW = bw0; } }
+      // eje principal del modelo en planta (aristas horizontales largas)
+      var hm = new Float32Array(90);
+      segs.forEach(function (sg) { var dx = sg[3] - sg[0], dy = sg[4] - sg[1], dz = sg[5] - sg[2]; if (Math.abs(dy) > 0.2 * sg[6]) return; var be = Math.atan2(dz, dx) * 180 / Math.PI; be = ((be % 90) + 90) % 90; hm[Math.floor(be) % 90] += sg[6]; });
+      var beta = 0, bw = -1; for (var b1 = 0; b1 < 90; b1++) { var ws = 0; for (var o2 = -1; o2 <= 1; o2++) ws += hm[(b1 + o2 + 90) % 90]; if (ws > bw) { bw = ws; beta = b1; } }
+      picos.forEach(function (bestA) {
+        var alR = bestA * Math.PI / 180, h1 = [Math.cos(alR) * e1[0] + Math.sin(alR) * e2[0], Math.cos(alR) * e1[1] + Math.sin(alR) * e2[1], Math.cos(alR) * e1[2] + Math.sin(alR) * e2[2]];
+        var c1 = h1, c2 = vC, c3 = cruz(c1, c2);
+        for (var kq = 0; kq < 4; kq++) {
+          var bR = (beta + kq * 90) * Math.PI / 180, w1 = [Math.cos(bR), 0, Math.sin(bR)], w2 = [0, 1, 0], w3 = cruz(w1, w2);
+          // M = [w1 w2 w3] · [c1 c2 c3]ᵀ  (cámara → mundo)
+          var Mc = function (v) { var a = punto(c1, v), b3 = punto(c2, v), c = punto(c3, v); return [w1[0] * a + w2[0] * b3 + w3[0] * c, w1[1] * a + w2[1] * b3 + w3[1] * c, w1[2] * a + w2[2] * b3 + w3[2] * c]; };
+          var fwW = Mc([0, 0, -1]), rW = Mc([1, 0, 0]), th = Math.asin(Math.max(-1, Math.min(1, fwW[1]))), ps = Math.atan2(fwW[0], -fwW[2]);
+          var r0 = [Math.cos(ps), 0, Math.sin(ps)], u0 = [-Math.sin(ps) * Math.sin(th), Math.cos(th), Math.cos(ps) * Math.sin(th)];
+          rotHip.push([ps, th, Math.atan2(punto(rW, u0), punto(rW, r0))]);
+        }
+      });
+    }
+  }
+  if (msg.debug) msg.debug.rot = rotHip.map(function (r) { return r.map(function (x) { return Math.round(x * 573) / 10; }); });
+  if (msg.evaluar) return { verdad: puntaje(msg.evaluar, PF), verdadG: puntaje(msg.evaluar, PG) };
+  // ---------- búsqueda gruesa ----------
+  var ctr = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], piso = min[1];
+  var pos = [];
+  if (msg.prior && msg.prior.pos) {
+    var R = msg.prior.radius || 15, st = R / 6;
+    for (var ix = -6; ix <= 6; ix++) for (var iz = -6; iz <= 6; iz++) if (ix * ix + iz * iz <= 36) [0, 2.5].forEach(function (dy) { pos.push([msg.prior.pos[0] + ix * st, msg.prior.pos[1] + dy, msg.prior.pos[2] + iz * st]); });
+  } else {
+    var M = Math.max(15, diag * 0.35), x0 = min[0] - M, x1 = max[0] + M, z0 = min[2] - M, z1 = max[2] + M, n1 = rotHip.length ? 30 : 18, gx = (x1 - x0) / n1, gz = (z1 - z0) / n1;
+    var alturas = rotHip.length ? [piso + 1.6, piso + 4, piso + Math.max(8, (max[1] - min[1]) * 0.9)] : [piso + 1.6, piso + Math.max(4, (max[1] - min[1]) * 0.6)];
+    for (var ia = 0; ia < alturas.length; ia++) for (var ax2 = 0; ax2 <= n1; ax2++) for (var az2 = 0; az2 <= n1; az2++) pos.push([x0 + ax2 * gx, alturas[ia], z0 + az2 * gz]);
+  }
+  var cands = [], total = pos.length, hecho = 0;
+  pos.forEach(function (pp) {
+    var dx = ctr[0] - pp[0], dy = ctr[1] - pp[1], dz = ctr[2] - pp[2], yaw0 = Math.atan2(dx, -dz), pit0 = Math.atan2(dy, Math.hypot(dx, dz));
+    var yaws = [], pits = [];
+    if (rotHip.length) { rotHip.forEach(function (rh) { [-0.07, 0, 0.07].forEach(function (dy) { var c = [pp[0], pp[1], pp[2], rh[0] + dy, rh[1], rh[2], 0], r = puntaje(c, PG); cands.push({ c: c, s: r.s }); }); }); hecho++; if (hecho % 200 === 0) prog(20 + 45 * hecho / total, 'Probando puntos de vista…'); return; }
+    if (EQ) { for (var a = 0; a < 36; a++) yaws.push(a * Math.PI / 18); pits = [0]; }
+    else if (pp[0] > min[0] && pp[0] < max[0] && pp[2] > min[2] && pp[2] < max[2]) {   // dentro de la estructura: puede mirar a cualquier lado
+      for (var a3 = 0; a3 < 24; a3++) yaws.push(a3 * Math.PI / 12); pits = [-0.12, 0.12, 0.38];
+    }
+    else { for (var a2 = -5; a2 <= 5; a2++) yaws.push(yaw0 + a2 * Math.PI / 18); [-0.35, -0.17, 0, 0.17, 0.35].forEach(function (o) { pits.push(Math.max(-1.2, Math.min(1.2, pit0 + o))); }); }
+    yaws.forEach(function (yw) { pits.forEach(function (pt) { var c = [pp[0], pp[1], pp[2], yw, pt, 0, 0], r = puntaje(c, PG); cands.push({ c: c, s: r.s }); }); });
+    hecho++; if (hecho % 40 === 0) prog(20 + 45 * hecho / total, 'Probando puntos de vista…');
+  });
+  cands.sort(function (a, b) { return a.s - b.s; });
+  if (msg.debug) msg.debug.mejorGrueso = cands[0].s;
+  // los mejores, sin repetir casi el mismo lugar
+  var top = [], sep = Math.max(2, diag / 30);
+  for (var c1 = 0; c1 < cands.length && top.length < 20; c1++) {
+    var cc = cands[c1].c; if (top.some(function (t) { return Math.hypot(t.c[0] - cc[0], t.c[1] - cc[1], t.c[2] - cc[2]) < sep && Math.abs(t.c[3] - cc[3]) < 0.3; })) continue;
+    top.push(cands[c1]);
+  }
+  // ---------- refinamiento: búsqueda por patrones en 7 parámetros ----------
+  function refinar(c, P, pasos, maxEval) {
+    var cur = c.slice(), best = puntaje(cur, P), st = pasos.slice(), ev = 0;
+    while (ev < maxEval) {
+      var mejoro = false;
+      for (var k = 0; k < 7; k++) {
+        if (EQ && k === 6) continue; if (st[k] < 1e-4) continue;
+        for (var sg = -1; sg <= 1; sg += 2) {
+          var t = cur.slice(); t[k] += sg * st[k]; var r = puntaje(t, P); ev++;
+          if (r.s < best.s) { best = r; cur = t; mejoro = true; break; }
+        }
+      }
+      if (!mejoro) { var chico = true; for (var k2 = 0; k2 < 7; k2++) { st[k2] *= 0.5; if (st[k2] > pasos[k2] / 40) chico = false; } if (chico) break; }
+    }
+    return { c: cur, r: best };
+  }
+  var sp0 = Math.max(0.5, diag / 60), pasos = [sp0, sp0 * 0.5, sp0, 0.06, 0.05, 0.03, msg.f35 ? 0.01 : 0.08];   // con la lente de la foto (EXIF) casi fija
+  var ref = top.map(function (t, ii) { prog(65 + 20 * ii / top.length, 'Afinando la posición…'); return refinar(t.c, PM, pasos, 260); });
+  ref.sort(function (a, b) { return a.r.s - b.r.s; });
+  var fin = ref.slice(0, 3).map(function (t, ii) { prog(86 + 10 * ii / 3, 'Ajuste fino…'); var r = refinar(t.c, PF, pasos.map(function (v) { return v * 0.3; }), 200); return r; });
+  fin.sort(function (a, b) { return a.r.s - b.r.s; });
+  // ---------- resultado y dibujo de verificación ----------
+  function lineas(c) {
+    var B = base(c), out = [], orden = segs.slice().sort(function (a, b) { return b[6] - a[6]; }).slice(0, 25000);
+    orden.forEach(function (s) {
+      var piezas = EQ ? 8 : 1;
+      for (var q = 0; q < piezas; q++) {
+        var f0 = q / piezas, f1 = (q + 1) / piezas;
+        var A = proyectar(c, B, s[0] + (s[3] - s[0]) * f0, s[1] + (s[4] - s[1]) * f0, s[2] + (s[5] - s[2]) * f0), Bp = proyectar(c, B, s[0] + (s[3] - s[0]) * f1, s[1] + (s[4] - s[1]) * f1, s[2] + (s[5] - s[2]) * f1);
+        if (!A || !Bp) continue; if (EQ && Math.abs(A[0] - Bp[0]) > W / 2) continue;
+        out.push(A[0] / W, A[1] / H, Bp[0] / W, Bp[1] / H);
+      }
+    });
+    return new Float32Array(out);
+  }
+  var res = fin.map(function (t) {
+    var B = base(t.c), conf = t.r.s < 0.2 ? 'alta' : t.r.s < 0.32 ? 'media' : 'baja';
+    return { pos: [t.c[0], t.c[1], t.c[2]], mira: [t.c[0] + B.fw[0] * 10, t.c[1] + B.fw[1] * 10, t.c[2] + B.fw[2] * 10], yaw: t.c[3], pitch: t.c[4], roll: t.c[5],
+      f: EQ ? null : foc0 * Math.exp(t.c[6]) / Math.max(W, H), score: t.r.s, cobertura: t.r.cub, ajuste: 1 - t.r.cham, confianza: conf, lineas: lineas(t.c) };
+  });
+  prog(100, 'Listo');
+  return { opciones: res, w: W, h: H };
+}
+</script>
 <script type="text/plain" id="pvComputeSrc">
 // Vista previa v4 (portal y visor del contratista). pieces: [{id, pos: Float32Array (x,y,z por vértice de triángulo, metros)}], off: [dx,dy,dz]
 // Cada pieza se describe con su caja orientada (centro, giro, medias medidas) y un «prototipo»: su malla real normalizada a esa caja.
@@ -14463,6 +14752,19 @@ self.onmessage = async (ev) => {
   #fmBanner .alb-btn { min-height: 34px; background: transparent; color: #fff; border-color: #475569; }
   .fm-toggle.active-toggle { background: #9a3b1f !important; color: #fff !important; border-color: #9a3b1f !important; }
   #albLight [hidden], #fmBanner[hidden], .alb-fch-box[hidden], .fm-fechas[hidden], .fm-capa[hidden], .fm-pin[hidden], .alb-up[hidden] { display: none !important; }
+  #fmAuto { position: fixed; inset: 0; z-index: 2147482750; background: rgba(2,6,23,.75); display: none; align-items: center; justify-content: center; padding: 12px; font: 14px/1.45 Inter, system-ui, sans-serif; }
+  #fmAuto.on { display: flex; } #fmAuto [hidden] { display: none !important; }
+  .fa-box { background: #fff; color: #0f172a; border-radius: 14px; width: min(980px, 100%); max-height: 100%; overflow: auto; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+  .fa-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; } .fa-h b { font-size: 17px; }
+  .fa-x { all: unset; cursor: pointer; width: 40px; height: 40px; display: grid; place-items: center; font-size: 24px; border-radius: 10px; }
+  .fa-prog span { display: block; height: 8px; border-radius: 9px; background: #9a3b1f; width: 0; transition: width .3s; } .fa-prog { background: #eef2f6; border-radius: 9px; overflow: hidden; } .fa-prog em { display: block; padding: 8px 0 0; font-style: normal; color: #475569; background: #fff; }
+  .fa-nota { margin: 0 0 8px; font-size: 13px; color: #475569; }
+  .fa-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .fa-t { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 99px; border: 1px solid #cbd5e1; font-size: 13px; font-weight: 600; }
+  .fa-t.on { background: #0f172a; color: #fff; border-color: #0f172a; } .fa-t.alta::before { content: '● '; color: #16a34a; } .fa-t.media::before { content: '● '; color: #d97706; } .fa-t.baja::before { content: '● '; color: #dc2626; }
+  .fa-t:focus-visible, .fa-x:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .fa-vis { position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; } .fa-vis img { display: block; max-width: 100%; width: auto; height: auto; max-height: 65vh; margin: 0 auto; opacity: .85; } .fa-vis canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .fa-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
   .vz-pts { top: calc(186px + env(safe-area-inset-top)) !important; font-size: 20px !important; }
   .vz-foto { top: calc(128px + env(safe-area-inset-top)) !important; font-size: 22px !important; }
   @media (max-width: 600px) { .alb-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; } .alb { padding: 10px; } .alb-acts { width: 100%; } .alb-acts .alb-btn { flex: 1; white-space: nowrap; padding: 8px 10px; } .alb-acts .alb-ref { flex: 0 0 44px; padding: 0; } .alb-lb-nav { display: none; } }
@@ -15330,7 +15632,7 @@ self.onmessage = async (ev) => {
             var txt19 = function (en) { var p = t + off(en), s = ''; for (var i = 0; i < 19; i++) s += String.fromCharCode(b.getUint8(p + i)); return s; };
             var rat = function (p) { var d = g32(p + 4); return d ? g32(p) / d : 0; };
             var i0 = leer(g32(t + 4)), f = null;
-            if (i0[0x8769]) { var ex = leer(off(i0[0x8769])); if (ex[0x9003]) f = txt19(ex[0x9003]); else if (ex[0x9004]) f = txt19(ex[0x9004]); }
+            if (i0[0x8769]) { var ex = leer(off(i0[0x8769])); if (ex[0x9003]) f = txt19(ex[0x9003]); else if (ex[0x9004]) f = txt19(ex[0x9004]); if (ex[0xA405]) { var f35 = g16(ex[0xA405].at); if (f35 > 5 && f35 < 400) out.f35 = f35; } }
             if (!f && i0[0x0132]) f = txt19(i0[0x0132]);
             var m = f && /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(f);
             if (m) out.fecha = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
@@ -15359,7 +15661,7 @@ self.onmessage = async (ev) => {
       var hacer = function (max, q) { var k = Math.min(1, max / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return new Promise(function (r) { c.toBlob(function (bb) { r({ blob: bb, w: c.width, h: c.height }); }, 'image/jpeg', q); }); };
       var full = await hacer(es360 ? 4096 : 2560, es360 ? 0.88 : 0.85), th = await hacer(480, 0.72);
       if (img.close) img.close();
-      return { full: full, th: th, fecha: ex.fecha, archivo: file.lastModified ? new Date(file.lastModified) : null, gps: ex.gps, es360: es360 };
+      return { full: full, th: th, fecha: ex.fecha, archivo: file.lastModified ? new Date(file.lastModified) : null, gps: ex.gps, es360: es360, f35: ex.f35 || null };
     }
     async function alUrls(paths) {
       var falta = paths.filter(function (p) { var u = AL.urls[p]; return !u || u.exp < Date.now(); });
@@ -15470,7 +15772,7 @@ self.onmessage = async (ev) => {
             var pos = alGpsAPos(p.gps); if (pos) ubicadas++;
             var ins = await S.sb.from('fotos').insert({ obra_id: AL.obra.id, path: base + '.jpg', thumb_path: base + '_t.jpg', tomada_en: fecha.toISOString(), subido_por: S.user.id,
               autor: (S.perfil && (S.perfil.nombre || S.perfil.email)) || null, nota: nota, ensamble: ens, ancho: p.full.w, alto: p.full.h, bytes: p.full.blob.size,
-              es360: p.es360, gps: p.gps, pos: pos ? pos.pos : null, mira: pos ? pos.mira : null, pos_origen: pos ? 'gps' : null });
+              es360: p.es360, gps: p.gps, pos: pos ? pos.pos : null, mira: pos ? pos.mira : null, pos_origen: pos ? 'gps' : null, pose: p.f35 ? { f35: p.f35 } : null });
             if (ins.error) { S.sb.storage.from(FOTOS).remove([base + '.jpg', base + '_t.jpg']); throw ins.error; }
             ok++;
           } catch (e) { fallas.push(AL.sel[i].f.name + ': ' + errTxt(e)); }
@@ -15565,7 +15867,8 @@ self.onmessage = async (ev) => {
         (r.pos ? '<span class="alb-tag gris">📍 ' + (r.pos_origen === 'gps' ? 'ubicada por GPS' : 'ubicada en el modelo') + '</span>' : '') +
         (r.nota ? '<p>' + esc(r.nota) + '</p>' : '') + '<small>Subida por ' + esc(r.autor || '—') + ' el ' + esc(new Date(r.subida_en).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small>' +
         '<div class="alb-lb-acts"><a class="alb-btn alb-dl" target="_blank" rel="noopener"' + (full ? ' href="' + esc(full.u) + '"' : '') + '>⬇ Descargar</a>' +
-        (puedeUbicar ? '<button type="button" class="alb-btn alb-pos">📍 ' + (r.pos ? 'Reubicar' : 'Ubicar en el modelo') + '</button>' : '') +
+        (alPuedeEditar(r) ? '<button type="button" class="alb-btn alb-auto" title="Analiza la perspectiva de la foto y la hace coincidir con el modelo">🧠 Ubicar automáticamente</button>' : '') +
+        (puedeUbicar ? '<button type="button" class="alb-btn alb-pos">📍 ' + (r.pos ? 'Reubicar a mano' : 'Ubicar a mano') + '</button>' : '') +
         (alPuedeEditar(r) ? '<button type="button" class="alb-btn alb-fch">📅 Fecha</button><button type="button" class="alb-btn alb-edit">✎ Nota</button><button type="button" class="alb-btn danger alb-del">🗑 Borrar</button>' : '') + '</div>' +
         '<div class="alb-fch-box" hidden><input type="datetime-local" aria-label="Nueva fecha y hora" value="' + alLocalInput(r.tomada_en) + '" /><button type="button" class="alb-btn pri">Guardar fecha</button></div>';
       alPanoStop(); im.hidden = false;
@@ -15602,6 +15905,7 @@ self.onmessage = async (ev) => {
         toast('Fecha cambiada.'); alPintar(); FM.refrescar(); var W = alLista(); AL.idx = Math.max(0, W.indexOf(r)); alMostrar();
       });
       if (q('.alb-pos')) q('.alb-pos').addEventListener('click', function () { lb.classList.remove('on'); alPanoStop(); FM.ubicar(r); });
+      if (q('.alb-auto')) q('.alb-auto').addEventListener('click', function () { FM.auto(r); });
     }
 
     /* =====================================================================
@@ -15737,6 +16041,91 @@ self.onmessage = async (ev) => {
         r.pos = pos; r.mira = mira; r.pos_origen = 'manual'; toast('Foto ubicada en el modelo.'); alPintar();
         await FM.activar(true);
       }
+    };
+    /* ---------- ubicación automática por perspectiva (la foto se compara con las aristas del modelo) ---------- */
+    async function fmPreviewDe(obraId) {
+      if (S.obra && S.obra.id === obraId && window.__ifcPreview && window.__ifcPreview.ver === window.__ifcVer && window.__ifcPreview.buffer) return parsePv(window.__ifcPreview.buffer);
+      var row = S.obra && S.obra.id === obraId && S.ifc ? S.ifc : null;
+      if (!row) { var q = await S.sb.from('modelos_ifc').select('preview_path').eq('obra_id', obraId).order('subido_en', { ascending: false }).limit(1); row = q.data && q.data[0]; }
+      if (!row || !row.preview_path) return null;
+      return loadPreview(row.preview_path);
+    }
+    function fmImagen(url, es360) {
+      return new Promise(function (res, rej) {
+        var im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = function () {
+          var max = es360 ? 1600 : 960, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); var x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+          res({ img: x.getImageData(0, 0, c.width, c.height), url: url });
+        };
+        im.onerror = function () { rej(new Error('No se pudo leer la foto.')); }; im.src = url;
+      });
+    }
+    var POSE_W = null;
+    function fmResolver(msg, onProg) {
+      if (!POSE_W) POSE_W = URL.createObjectURL(new Blob([document.getElementById('poseSolveSrc').textContent +
+        '\nself.onmessage=function(e){try{var r=poseSolve(e.data,function(p,t){self.postMessage({t:"p",p:p,txt:t});});var tr=[];(r.opciones||[]).forEach(function(o){tr.push(o.lineas.buffer);});self.postMessage({t:"ok",r:r},tr);}catch(x){self.postMessage({t:"err",m:String(x&&x.message||x)});}};'], { type: 'text/javascript' }));
+      return new Promise(function (res, rej) {
+        var w = new Worker(POSE_W);
+        w.onmessage = function (e) { if (e.data.t === 'p') onProg(e.data.p, e.data.txt); else { w.terminate(); if (e.data.t === 'ok') res(e.data.r); else rej(new Error(e.data.m)); } };
+        w.onerror = function (e) { w.terminate(); rej(new Error(e.message || 'Falló el análisis')); };
+        w.postMessage(msg);
+      });
+    }
+    FM.auto = async function (r) {
+      var dlg = $('fmAuto');
+      if (!dlg) { dlg = document.createElement('div'); dlg.id = 'fmAuto'; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', 'Ubicación automática de la foto'); document.body.appendChild(dlg); }
+      dlg.classList.add('on');
+      dlg.innerHTML = '<div class="fa-box"><div class="fa-h"><b>🧠 Ubicación automática</b><button type="button" class="fa-x" aria-label="Cerrar">×</button></div>' +
+        '<div class="fa-prog" role="status"><span></span><em>Preparando…</em></div><div class="fa-res" hidden></div></div>';
+      var cerrar = function () { dlg.classList.remove('on'); dlg.innerHTML = ''; };
+      dlg.querySelector('.fa-x').addEventListener('click', cerrar);
+      var bar = dlg.querySelector('.fa-prog span'), tx = dlg.querySelector('.fa-prog em'), prog = function (p, t) { bar.style.width = p + '%'; tx.textContent = t; };
+      try {
+        prog(2, 'Cargando el modelo de la obra…');
+        var pv = await fmPreviewDe(r.obra_id); if (!pv || !pv.n) throw new Error('La obra todavía no tiene su vista 3D en la nube.');
+        prog(5, 'Leyendo la foto…'); await alUrls([r.path]);
+        var ph = await fmImagen(AL.urls[r.path].u, r.es360);
+        var prior = null;
+        if (r.gps && window.__mtViewerApi && window.__mtViewerApi.gpsToLocal && S.obra && S.obra.id === r.obra_id) { var g = window.__mtViewerApi.gpsToLocal(r.gps.lat, r.gps.lon, null); if (g) prior = { pos: g.pos, radius: 18 }; }
+        var t0 = Date.now();
+        var res = await fmResolver({ img: { w: ph.img.width, h: ph.img.height, data: ph.img.data }, mode: r.es360 ? 'equi' : 'persp', f35: r.pose && r.pose.f35 || null,
+          pv: { n: pv.n, pr: pv.pr, f: pv.f, protos: pv.protos, min: pv.min, max: pv.max }, prior: prior }, prog);
+        if (res.error) throw new Error(res.error);
+        if (!dlg.classList.contains('on')) return;
+        dlg.querySelector('.fa-prog').hidden = true; var R = dlg.querySelector('.fa-res'); R.hidden = false;
+        var sel = 0, nombres = { alta: 'Coincidencia alta', media: 'Coincidencia media', baja: 'Coincidencia baja' };
+        R.innerHTML = '<p class="fa-nota">Las líneas naranjas son el modelo visto desde el punto calculado' + (prior ? ' (búsqueda alrededor del GPS de la foto)' : '') + '. Si caen sobre la estructura de la foto, la ubicación es correcta. Análisis en ' + Math.round((Date.now() - t0) / 1000) + ' s.</p>' +
+          '<div class="fa-tabs" role="tablist">' + res.opciones.map(function (o, k) { return '<button type="button" role="tab" data-k="' + k + '" class="fa-t ' + o.confianza + '">Opción ' + (k + 1) + ' · ' + nombres[o.confianza] + '</button>'; }).join('') + '</div>' +
+          '<div class="fa-vis"><img alt="Foto" src="' + esc(ph.url) + '" /><canvas aria-hidden="true"></canvas></div>' +
+          '<div class="fa-acts"><button type="button" class="alb-btn fa-man">📍 Ubicar a mano</button><button type="button" class="alb-btn fa-cancel">Cancelar</button><button type="button" class="alb-btn pri fa-ok">✔ Usar esta ubicación</button></div>';
+        var cv = R.querySelector('canvas'), img = R.querySelector('img');
+        var dibujar = function () {
+          var o = res.opciones[sel], w = img.clientWidth, h = img.clientHeight; if (!w) return;
+          cv.width = w * (devicePixelRatio || 1); cv.height = h * (devicePixelRatio || 1); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.style.left = img.offsetLeft + 'px'; cv.style.top = img.offsetTop + 'px';
+          var x = cv.getContext('2d'); x.setTransform(devicePixelRatio || 1, 0, 0, devicePixelRatio || 1, 0, 0); x.clearRect(0, 0, w, h);
+          x.strokeStyle = 'rgba(249,115,22,.9)'; x.lineWidth = 1.2; x.beginPath(); var L = o.lineas;
+          for (var a = 0; a < L.length; a += 4) { x.moveTo(L[a] * w, L[a + 1] * h); x.lineTo(L[a + 2] * w, L[a + 3] * h); } x.stroke();
+          R.querySelectorAll('.fa-t').forEach(function (b) { b.classList.toggle('on', +b.dataset.k === sel); b.setAttribute('aria-selected', +b.dataset.k === sel ? 'true' : 'false'); });
+        };
+        if (img.complete) dibujar(); else img.onload = dibujar;
+        new ResizeObserver(dibujar).observe(img);
+        R.querySelectorAll('.fa-t').forEach(function (b) { b.addEventListener('click', function () { sel = +b.dataset.k; dibujar(); }); });
+        R.querySelector('.fa-cancel').addEventListener('click', cerrar);
+        R.querySelector('.fa-man').addEventListener('click', function () { cerrar(); FM.ubicar(r); });
+        R.querySelector('.fa-ok').addEventListener('click', async function () {
+          var o = res.opciones[sel], pose = Object.assign({}, r.pose || {}, { yaw: o.yaw, pitch: o.pitch, roll: o.roll, f: o.f, score: o.score, confianza: o.confianza });
+          var u = await S.sb.from('fotos').update({ pos: o.pos, mira: o.mira, pos_origen: 'auto', pose: pose }).eq('id', r.id);
+          if (u.error) return toast('No se pudo guardar la ubicación: ' + errTxt(u.error), true);
+          r.pos = o.pos; r.mira = o.mira; r.pos_origen = 'auto'; r.pose = pose; cerrar(); toast('Foto ubicada automáticamente en el modelo.'); alPintar();
+          var api = window.__mtViewerApi, enVisor = (window.__visor && window.__visor.isOpen && window.__visor.isOpen()) || (api && api.hasModel && api.hasModel() && S.obra && S.obra.id === r.obra_id);
+          if (enVisor) {                                         // se cierra la foto y se muestra el punto en el visor
+            var lb = $('albLight'); if (lb) lb.classList.remove('on'); alPanoStop(); $('albumOv').classList.remove('on');
+            var pane = $('tabPaneMontadas'); if (pane && pane.classList.contains('alb-on') && !(window.__visor && window.__visor.isOpen())) { var b0 = document.querySelector('#mtSubBar [data-sub=mont]'); if (b0) b0.click(); }
+            setTimeout(function () { FM.activar(true); }, 150);
+          } else alMostrar();
+        });
+      } catch (e) { prog(100, 'No se pudo ubicar: ' + errTxt(e)); }
     };
     window.__fotosModelo = function () { FM.activar(); };
 
