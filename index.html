@@ -8516,7 +8516,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           });
           rawPieces.sort((a, b) => a.cls - b.cls || a.key - b.key || a.expressID - b.expressID);
           expressIdBoxesMap.forEach(box => box.translate(modelCenterOffset));
-          try {
+          if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; } else try {
             const pvc = window.__pvCompute || (window.__pvCompute = new Function(document.getElementById('pvComputeSrc').textContent + '\nreturn pvCompute;')());
             const r = pvc(rawPieces.map(p => ({ id: p.expressID, pos: p.pos })), [modelCenterOffset.x, modelCenterOffset.y, modelCenterOffset.z]);
             window.__ifcPreview = { ver, n: r.n, buffer: r.buffer };
@@ -13322,6 +13322,17 @@ if (window.__mwSrc) {
 <script type="module">
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  // Una sola construcción del modelo 3D a la vez: si se pide otra del mismo IFC mientras se arma (p. ej. al cambiar de pestaña),
+  // se espera a que termine en lugar de reiniciarla, lo que duplicaba la memoria y dejaba la barra detenida.
+  if (window.buildBatchedGpuModelFromString && !window.__bbOnce) {
+    const orig = window.buildBatchedGpuModelFromString; let inflight = null; window.__bbOnce = true;
+    window.buildBatchedGpuModelFromString = async function (...args) {
+      const ver = window.__ifcVer || 0;
+      if (inflight && inflight.ver === ver) { try { await inflight.p; } catch (e) {} return orig.apply(this, args); }
+      const p = orig.apply(this, args); inflight = { ver, p };
+      try { return await p; } finally { if (inflight && inflight.p === p) inflight = null; }
+    };
+  }
   if (!window.__MW) {
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14467,7 +14478,7 @@ self.onmessage = async (ev) => {
         S.version = r.data; S.lastSig = bodySig; S.autoOff = false; S.savedAt = new Date(); label();
         if (!auto) toast('☁ Guardado en «' + S.obra.nombre + '» (versión ' + S.version + ').');
         log((auto ? 'Guardado automático' : 'Guardado') + ' en la nube, versión ' + S.version + '.');
-      } catch (e) { if (auto) { S.autoErr = (S.autoErr || 0) + 1; if (S.autoErr === 3) toast('No se pudo guardar automáticamente: ' + errTxt(e) + '. Revisa tu conexión.', true); } else toast('No se pudo guardar: ' + errTxt(e), true); }
+      } catch (e) { if (auto && /SIN_PERMISO/.test(e && e.message || '')) { S.autoOff = true; toast('Guardado automático en pausa: tu cuenta ya no tiene permiso de guardar esta obra.', true, 9000); } else if (auto) { S.autoErr = (S.autoErr || 0) + 1; if (S.autoErr === 3) toast('No se pudo guardar automáticamente: ' + errTxt(e) + '. Revisa tu conexión.', true); } else toast('No se pudo guardar: ' + errTxt(e), true); }
       finally { S.busy = false; }
     }
 
@@ -14511,7 +14522,7 @@ self.onmessage = async (ev) => {
     async function backfillPreview() {
       if (!S.ifc || !canEdit()) return;
       var upd = {};
-      if (!S.ifc.preview_path) { var path = await uploadPreview(S.ifc.storage_path); if (path) upd.preview_path = path; }
+      if (!S.ifc.preview_path && window.__ifcPreview) { var path = await uploadPreview(S.ifc.storage_path); if (path) upd.preview_path = path; }
       if (!S.ifc.info_path) { var ip = await uploadInfo(S.ifc.storage_path); if (ip) upd.info_path = ip; }
       if (!Object.keys(upd).length) return;
       var r = await S.sb.from('modelos_ifc').update(upd).eq('id', S.ifc.id);
@@ -14574,9 +14585,10 @@ self.onmessage = async (ev) => {
           if (d.error) throw d.error; parts.push(d.data);
         }
         prog(48, 'Descomprimiendo IFC...');
-        var raw = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-        S.fromCloud = true;
-        await window.handleIfcFile(new File([raw], row.nombre, { type: 'application/octet-stream' }));
+        var raw = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).blob(); parts = null;
+        var file = new File([raw], row.nombre, { type: 'application/octet-stream' }); raw = null;
+        S.fromCloud = true; window.__pvSkipNext = !!row.preview_path;
+        await window.handleIfcFile(file); file = null;
         backfillPreview();
       } catch (e) { prog(100, ''); toast('No se pudo descargar el IFC: ' + errTxt(e), true); }
       finally { S.fromCloud = false; }
@@ -14585,6 +14597,9 @@ self.onmessage = async (ev) => {
     if (typeof origHandle === 'function') window.handleIfcFile = async function (file) {
       var mine = !S.fromCloud;
       var r = await origHandle.apply(this, arguments);
+      var hud = document.getElementById('viewerHudTop');
+      if (hud && /Error/.test(hud.textContent)) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); }
+      else if (window.ifcFileName) prog(100, '¡Modelo listo!');
       if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && S.obra) {
         setTimeout(function () {
           if (confirm('¿Guardar «' + file.name + '» como el modelo IFC de la obra «' + S.obra.nombre + '»?\nAsí los demás usuarios de la obra lo abren sin cargarlo.')) uploadIfc(file);
