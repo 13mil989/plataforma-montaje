@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211212837" />
+  <meta name="plataforma-build" content="20261211214549" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -13516,6 +13516,7 @@ if (window.__mwSrc) {
   #cmpHost .cmp-btn { background: var(--t-btn-bg, #fff) !important; color: var(--t-btn-text, #0f172a) !important; box-shadow: none !important; }
   #cmpHost .cmp-btn.pri { background: #9a3b1f !important; border-color: #9a3b1f !important; color: #fff !important; }
   #cmpHost .cmp-btn:not([disabled]):hover { filter: brightness(.96); }
+  #cmpHost .cmp-btn.danger { color: #b91c1c !important; border-color: #fecaca !important; }
 </style>
 <script type="module">
   import * as THREE from 'three';
@@ -13563,7 +13564,7 @@ if (window.__mwSrc) {
     const box = $('cmpVers'), G = grupos(), n = C.filas.length;
     const c = $('verCount'); if (c) c.textContent = n > 1 ? n : '';
     if (!n) { box.innerHTML = '<h3>Versiones del IFC</h3><p>Esta obra todavía no tiene un IFC en la nube.</p>' + (window.__versionIfc && window.__versionIfc.puedeEditar() ? '<button type="button" class="cmp-btn pri" id="cmpSubir0">⬆ Cargar IFC</button>' : ''); const b0 = $('cmpSubir0'); if (b0) b0.addEventListener('click', () => window.__versionIfc.subir()); return; }
-    const V = window.__versionIfc || {}, activa = V.activa ? V.activa() : null, edita = V.puedeEditar && V.puedeEditar();
+    const V = window.__versionIfc || {}, activa = V.activa ? V.activa() : null, edita = V.puedeEditar && V.puedeEditar(), borra = V.puedeBorrar && V.puedeBorrar();
     const html = C.filas.map((r, k) => {
       const idem = r.sha256 ? G.porHuella[r.sha256].filter((x) => x !== r) : [];
       const prob = !r.sha256 ? (G.porTam[r.tamano_bytes] || []).filter((x) => x !== r) : C.filas.filter((x) => x !== r && !x.sha256 && x.tamano_bytes === r.tamano_bytes);
@@ -13576,6 +13577,7 @@ if (window.__mwSrc) {
         (enUso ? '<span class="cmp-tag vig" title="Versión con la que se trabaja en todas las pestañas">● En uso</span>' : '') +
         (k === 0 && !enUso ? '<span class="cmp-tag prob">Más reciente</span>' : '') +
         (!enUso && edita ? ' <button type="button" class="cmp-btn xs" data-usar="' + esc(r.id) + '" title="Recarga la plataforma con esta versión; los registros de montaje se trasladan a ella">▶ Trabajar con esta</button>' : '') +
+        (borra ? ' <button type="button" class="cmp-btn xs danger" data-del="' + esc(r.id) + '" title="Elimina este archivo IFC de la nube (no se puede deshacer)" aria-label="Eliminar ' + esc(r.nombre) + '">🗑 Eliminar</button>' : '') +
         (idem.length ? '<span class="cmp-tag idem" title="Misma huella SHA-256: los archivos son idénticos byte por byte">≡ Idéntico a ' + idem.map(nom).join(', ') + '</span>' : r.sha256 ? '<span class="cmp-tag unica" title="Huella SHA-256 calculada">✓ Huella única</span>' : '') +
         (prob.length ? '<span class="cmp-tag prob">Mismo tamaño que ' + prob.map(nom).join(', ') + ' · posible copia</span>' : '') +
         (!r.sha256 ? ' <button type="button" class="cmp-btn xs" data-h="' + esc(r.id) + '" title="Descarga el archivo y calcula su huella para saber si es idéntico a otro">Verificar huella</button>' : '') +
@@ -13589,6 +13591,12 @@ if (window.__mwSrc) {
     box.querySelectorAll('input[name=cmpB]').forEach((i) => i.addEventListener('change', () => { C.b = i.value; }));
     box.querySelectorAll('[data-usar]').forEach((b) => b.addEventListener('click', () => { const r = C.filas.find((x) => x.id === b.dataset.usar); if (r) window.__versionIfc.elegir(r); }));
     const sb = $('cmpSubir'); if (sb) sb.addEventListener('click', () => window.__versionIfc.subir());
+    box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const r = C.filas.find((x) => x.id === b.dataset.del); if (!r) return;
+      b.disabled = true; const ok = await window.__versionIfc.eliminar(r, C.filas);
+      if (ok) { if (C.a === r.id) C.a = null; if (C.b === r.id) C.b = null; if (C.res && (C.res.rA === r || C.res.rB === r)) { C.res = null; limpiar3d(); $('cmpRes').hidden = true; $('cmpMsg').hidden = false; } await abrir(); }
+      else b.disabled = false;
+    }));
     box.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', async () => {
       const r = C.filas.find((x) => x.id === b.dataset.h); b.disabled = true;
       try { await window.__cmpApi.huella(r, (t) => { b.textContent = t; }); } catch (e) { b.textContent = 'No se pudo: ' + e.message; return; }
@@ -16119,7 +16127,29 @@ self.onmessage = async (ev) => {
         i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; S.nuevaVersion = true; if (window.switchMainTab) window.switchMainTab('visor'); var b = document.querySelector('#ifcSubBar [data-sub=mod]'); if (b) b.click(); window.handleIfcFile(f); };
         i.click();
       },
-      puedeEditar: function () { return canEdit(); }
+      puedeEditar: function () { return canEdit(); },
+      puedeBorrar: function () { return !!(S.perfil && (S.perfil.rol === 'admin' || S.rolObra === 'admin')); },
+      // borra el IFC de la nube: sus partes, vista 3D e índice, y su registro. No se puede deshacer.
+      eliminar: async function (row, filas) {
+        if (!this.puedeBorrar()) { toast('Solo el responsable de la obra o un administrador puede eliminar modelos IFC.', true); return false; }
+        var enUso = S.ifc && S.ifc.id === row.id, otras = (filas || []).filter(function (f) { return f.id !== row.id; });
+        if (enUso && otras.length) { toast('Esta es la versión en uso. Primero elige otra con «▶ Trabajar con esta» y después elimínala.', true, 8000); return false; }
+        var aviso = '¿Eliminar definitivamente «' + row.nombre + '» (' + ((row.tamano_bytes || 0) / 1048576).toFixed(1) + ' MB) de la obra «' + S.obra.nombre + '»?\n\n' +
+          (enUso ? 'Es el único modelo de la obra: la obra se queda sin IFC hasta que cargues otro. Las remisiones y registros de montaje se conservan.\n\n' : 'Las demás versiones y los registros de la obra no se tocan.\n\n') + 'No se puede deshacer.';
+        if (!confirm(aviso)) return false;
+        var ls = await S.sb.storage.from(BUCKET).list(row.storage_path, { limit: 1000 });
+        if (ls.error) { toast('No se pudo eliminar: ' + errTxt(ls.error), true); return false; }
+        var arch = (ls.data || []).map(function (x) { return row.storage_path + '/' + x.name; });
+        if (arch.length) { var rm = await S.sb.storage.from(BUCKET).remove(arch); if (rm.error) { toast('No se pudieron borrar los archivos: ' + errTxt(rm.error), true); return false; } }
+        var dl = await S.sb.from('modelos_ifc').delete().eq('id', row.id);
+        if (dl.error) { toast('Se borraron los archivos, pero no el registro: ' + errTxt(dl.error), true); return false; }
+        delete CMP_CACHE[row.id];
+        if (S.filasIfc) S.filasIfc = S.filasIfc.filter(function (f) { return f.id !== row.id; });
+        if (enUso) { S.ifc = null; if (S.obra) S.obra.modelo_activo = null; }
+        toast('Se eliminó «' + row.nombre + '» de la nube.');
+        log('IFC eliminado de la obra: ' + row.nombre);
+        return true;
+      }
     };
     /* ---------- reporte de almacenamiento (solo administrador) ---------- */
     var PLANES = { free: { n: 'Gratis', arch: 1024 * 1024 * 1024, db: 500 * 1024 * 1024 }, pro: { n: 'Pro', arch: 100 * 1024 * 1024 * 1024, db: 8 * 1024 * 1024 * 1024 } };
