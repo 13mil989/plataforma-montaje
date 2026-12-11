@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211070744" />
+  <meta name="plataforma-build" content="20261211072157" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -13381,7 +13381,7 @@ if (window.__mwSrc) {
       camera.updateProjectionMatrix();
     }
     function loop() { if (!V.on) return; requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }
-    function clear() { root.children.slice().forEach((c) => { root.remove(c); c.traverse((o) => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); }); }
+    function clear() { root.children.slice().forEach((c) => { root.remove(c); if (c.userData.dispose) c.userData.dispose(); }); }
 
     /* ---------- datos: misma regla de color que la pestaña 5 ---------- */
     function indexes(est, info) {
@@ -13398,48 +13398,80 @@ if (window.__mwSrc) {
     const colOf = (I, id) => { const m = I.mont.get(id), s = I.sup.get(id); const h = m ? m.color : s ? s.color : null; return h ? (colCache[h] || (colCache[h] = new THREE.Color(h))) : null; };
     const GHOST = new THREE.Color(0x94a3b8), GHOST_A = 0.14;   // mismo fantasma de rayos X que la pestaña 5
     const BOX = new THREE.BoxGeometry(2, 2, 2);
-    function instances(pv, idxs, colorFn, mat) {
-      const im = new THREE.InstancedMesh(BOX, mat, Math.max(1, idxs.length)); im.count = idxs.length;
-      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), f = pv.f;
-      idxs.forEach((i, n) => { const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]); im.setMatrixAt(n, m.compose(p, q, s)); if (colorFn) im.setColorAt(n, colorFn(pv.ids[i])); });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.userData.idx = idxs; return im;
-    }
-    function meshOf(pv, js, colorFn, mat) {
-      let nv = 0; js.forEach((j) => { nv += pv.mCnt[j]; }); if (!nv) return null;
-      const pos = new Float32Array(nv * 3), col = colorFn ? new Float32Array(nv * 3) : null, sp = [0, 1, 2].map((i) => (pv.max[i] - pv.min[i]) / 65535), starts = [];
-      let v = 0;
-      js.forEach((j) => {
-        starts.push(v); const s0 = V.parts.mStart[j], c = colorFn ? colorFn(pv.mIds[j]) : null;
-        for (let e = 0; e < pv.mCnt[j]; e++, v++) { for (let a = 0; a < 3; a++) pos[v * 3 + a] = pv.min[a] + pv.q[(s0 + e) * 3 + a] * sp[a]; if (c) { col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; } }
+    /* Arma el modelo a partir de la vista previa (v4: prototipos de forma real + caja orientada de cada pieza).
+       colorOf(id) → color sólido o null (null = fantasma, o el color «resto» si se da). Las formas que se repiten van instanciadas;
+       las que aparecen pocas veces se hornean en una sola malla. Devuelve { group, pick, idOf(hit) }. */
+    function buildModel(pv, colorOf, opt) {
+      opt = opt || {};
+      const g = new THREE.Group(), pick = [], geoCache = new Map(), n = pv.n, f = pv.f;
+      const geoOf = (p) => { if (!p) return BOX; let ge = geoCache.get(p); if (!ge) { const P = pv.protos[p - 1]; ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); if (P.idx) ge.setIndex(new THREE.BufferAttribute(P.idx, 1)); ge.computeBoundingSphere(); geoCache.set(p, ge); } return ge; };
+      const solid = (vc) => opt.mat ? opt.mat() : new THREE.MeshStandardMaterial({ vertexColors: !!vc, roughness: .55, metalness: .15, flatShading: true, side: THREE.DoubleSide });
+      const ghost = () => new THREE.MeshBasicMaterial({ color: GHOST, transparent: true, opacity: GHOST_A, depthWrite: false, side: THREE.DoubleSide });
+      // agrupar por (forma, sólido/fantasma)
+      const groups = new Map();
+      for (let j = 0; j < n; j++) {
+        if (opt.only && !opt.only(j)) continue;
+        const c = opt.mat ? null : colorOf(pv.ids[j]), col = c || opt.rest || null, gh = !col && !opt.mat, key = pv.pr[j] * 2 + (gh ? 1 : 0);
+        let G = groups.get(key); if (!G) { G = { p: pv.pr[j], gh, js: [], cs: [] }; groups.set(key, G); } G.js.push(j); G.cs.push(col);
+      }
+      const list = [...groups.values()].sort((a, b) => b.js.length - a.js.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3();
+      const matOf = (j) => { const k = j * 10; p3.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s3.set(f[k + 7], f[k + 8], f[k + 9]); return m4.compose(p3, q, s3); };
+      let nInst = 0; const bake = { s: [], g: [] };
+      list.forEach((G) => {
+        if (G.p === 0 || (G.js.length >= 3 && nInst < 700)) {      // instanciado: una llamada de dibujo para todas las piezas iguales
+          nInst++;
+          const im = new THREE.InstancedMesh(geoOf(G.p), G.gh ? ghost() : solid(false), G.js.length);
+          G.js.forEach((j, i) => { im.setMatrixAt(i, matOf(j)); if (!G.gh && !opt.mat) im.setColorAt(i, G.cs[i]); });
+          im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere();
+          im.userData.js = G.js; if (G.gh) im.renderOrder = 2; g.add(im); pick.push(im);
+        } else (G.gh ? bake.g : bake.s).push(G);
       });
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, mat); mesh.userData.js = js; mesh.userData.starts = starts; return mesh;
+      [['s', false], ['g', true]].forEach(([k, gh]) => {
+        const Gs = bake[k]; if (!Gs.length) return;
+        let nv = 0, ni = 0; Gs.forEach((G) => { const P = pv.protos[G.p - 1], cnt = G.js.length; nv += P.pos.length / 3 * cnt; ni += (P.idx ? P.idx.length : P.pos.length / 3) * cnt; });
+        const pos = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), col = gh || opt.mat ? null : new Float32Array(nv * 3), starts = [], who = [];
+        const e = m4.elements; let v = 0, w = 0;
+        Gs.forEach((G) => {
+          const P = pv.protos[G.p - 1], pp = P.pos, pn = pp.length / 3;
+          G.js.forEach((j, i) => {
+            matOf(j); starts.push(w); who.push(j); const c = G.cs[i];
+            for (let a = 0; a < pn; a++) {
+              const x = pp[a * 3], y = pp[a * 3 + 1], z = pp[a * 3 + 2], o = (v + a) * 3;
+              pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+              if (col) { col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
+            }
+            if (P.idx) for (let t = 0; t < P.idx.length; t++) idx[w++] = v + P.idx[t]; else for (let t = 0; t < pn; t++) idx[w++] = v + t;
+            v += pn;
+          });
+        });
+        const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (col) ge.setAttribute('color', new THREE.BufferAttribute(col, 3)); ge.setIndex(new THREE.BufferAttribute(idx, 1)); ge.computeBoundingSphere();
+        const me = new THREE.Mesh(ge, gh ? ghost() : solid(!!col)); me.userData.starts = starts; me.userData.who = who; if (gh) me.renderOrder = 2; g.add(me); pick.push(me);
+      });
+      const idOf = (hit) => {
+        const o = hit.object;
+        if (o.isInstancedMesh && hit.instanceId != null) return pv.ids[o.userData.js[hit.instanceId]];
+        if (o.userData.starts && hit.faceIndex != null) { const t = hit.faceIndex * 3, vs = o.userData.starts; let lo = 0, hi = vs.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (vs[mid] <= t) lo = mid; else hi = mid - 1; } return pv.ids[o.userData.who[lo]]; }
+        return null;
+      };
+      g.userData.dispose = () => { geoCache.forEach((ge) => ge.dispose()); g.traverse((o) => { if (o.geometry && o.geometry !== BOX && !geoCache.has(o.geometry)) o.geometry.dispose(); if (o.material) o.material.dispose(); }); };
+      return { group: g, pick, idOf };
     }
-    const solidMat = (vc) => new THREE.MeshStandardMaterial({ vertexColors: !!vc, roughness: .55, metalness: .15, side: THREE.DoubleSide });
-    const ghostMat = () => new THREE.MeshBasicMaterial({ color: GHOST, transparent: true, opacity: GHOST_A, depthWrite: false, side: THREE.DoubleSide });
     // como la pestaña 5: lo montado y lo remisionado en su color sólido; lo pendiente en fantasma de rayos X
     function build(pv) {
-      clear(); const I = V.model.I, g = new THREE.Group(); V.parts = { pick: [], mStart: [], hl: null };
-      let acc = 0; for (let j = 0; j < pv.mIds.length; j++) { V.parts.mStart.push(acc); acc += pv.mCnt[j]; }
-      const solidI = [], ghostI = [], solidJ = [], ghostJ = [];
-      for (let i = 0; i < pv.n; i++) (colOf(I, pv.ids[i]) ? solidI : ghostI).push(i);
-      for (let j = 0; j < pv.mIds.length; j++) (colOf(I, pv.mIds[j]) ? solidJ : ghostJ).push(j);
-      const add = (o, ghost) => { if (!o) return; if (ghost) o.renderOrder = 2; g.add(o); V.parts.pick.push(o); };
-      if (solidI.length) add(instances(pv, solidI, (id) => colOf(I, id), solidMat(false)), false);
-      add(meshOf(pv, solidJ, (id) => colOf(I, id), solidMat(true)), false);
-      if (ghostI.length) add(instances(pv, ghostI, null, ghostMat()), true);
-      add(meshOf(pv, ghostJ, null, ghostMat()), true);
-      root.add(g); fit();
+      clear(); const I = V.model.I; V.parts = { hl: null };
+      const M = buildModel(pv, (id) => colOf(I, id)); V.parts.M = M;
+      root.add(M.group); fit();
     }
     function fit(ids) {
       const b = new THREE.Box3();
       if (ids && ids.size) {
-        const pv = V.model.pv, f = pv.f, set = ids;
-        for (let i = 0; i < pv.n; i++) if (set.has(pv.ids[i])) { const k = i * 10, r = Math.max(f[k + 7], f[k + 8], f[k + 9]); b.expandByPoint(new THREE.Vector3(f[k] - r, f[k + 1] - r, f[k + 2] - r)); b.expandByPoint(new THREE.Vector3(f[k] + r, f[k + 1] + r, f[k + 2] + r)); }
+        const pv = V.model.pv, f = pv.f;
+        for (let i = 0; i < pv.n; i++) if (ids.has(pv.ids[i])) { const k = i * 10, r = Math.max(f[k + 7], f[k + 8], f[k + 9]); b.expandByPoint(new THREE.Vector3(f[k] - r, f[k + 1] - r, f[k + 2] - r)); b.expandByPoint(new THREE.Vector3(f[k] + r, f[k + 1] + r, f[k + 2] + r)); }
         if (b.isEmpty()) return fit();
       } else b.setFromObject(root);
       if (b.isEmpty()) return;
-      const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, ids ? 3 : 10);
+      const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, ids ? 1.5 : 2);
       const d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.0 : 0.85);
       controls.target.copy(c); camera.position.set(c.x + d * .55, c.y + d * .55, c.z + d * .6); camera.near = Math.max(0.05, d / 500); camera.updateProjectionMatrix(); controls.update();
     }
@@ -13448,12 +13480,9 @@ if (window.__mwSrc) {
     const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
     function pick(x, y) {
       const r = $('vzCanvas').getBoundingClientRect(); nd.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(V.parts.pick, false)[0];
-      if (!hit) return select(null);
-      const pv = V.model.pv, o = hit.object; let id = null;
-      if (o.isInstancedMesh && hit.instanceId != null) id = pv.ids[o.userData.idx[hit.instanceId]];
-      else if (o.userData.js && hit.faceIndex != null) { const vtx = hit.faceIndex * 3, vs = o.userData.starts; let lo = 0, hi = vs.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (vs[mid] <= vtx) lo = mid; else hi = mid - 1; } id = pv.mIds[o.userData.js[lo]]; }
-      select(id);
+      ray.setFromCamera(nd, camera); const M = V.parts && V.parts.M; if (!M) return;
+      const hit = ray.intersectObjects(M.pick, false)[0];
+      select(hit ? M.idOf(hit) : null);
     }
     function groupOf(id) {
       const I = V.model.I, a = I.asmOf(id);
@@ -13464,15 +13493,10 @@ if (window.__mwSrc) {
     // la selección se dibuja encima en amarillo sólido, sin reconstruir el modelo
     function paint(selIds) {
       const P = V.parts, pv = V.model.pv;
-      if (P.hl) { root.remove(P.hl); P.hl.traverse((o) => { if (o.geometry && o.geometry !== BOX) o.geometry.dispose(); if (o.material) o.material.dispose(); }); P.hl = null; }
+      if (P.hl) { root.remove(P.hl.group); P.hl.group.userData.dispose(); P.hl = null; }
       if (!selIds || !selIds.size) return;
-      const g = new THREE.Group(), mat = () => new THREE.MeshStandardMaterial({ color: SEL, roughness: .5, metalness: .1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const is = [], js = [];
-      for (let i = 0; i < pv.n; i++) if (selIds.has(pv.ids[i])) is.push(i);
-      for (let j = 0; j < pv.mIds.length; j++) if (selIds.has(pv.mIds[j])) js.push(j);
-      if (is.length) g.add(instances(pv, is, null, mat()));
-      const m = meshOf(pv, js, null, mat()); if (m) g.add(m);
-      g.renderOrder = 3; root.add(g); P.hl = g;
+      P.hl = buildModel(pv, null, { only: (j) => selIds.has(pv.ids[j]), mat: () => new THREE.MeshStandardMaterial({ color: SEL, roughness: .5, metalness: .1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) });
+      P.hl.group.renderOrder = 3; root.add(P.hl.group);
     }
     /* ficha y resumen: los usa también la pestaña 9 en vivo, para que las dos se vean y cuenten igual */
     const TACTIL = matchMedia('(pointer: coarse)').matches;
@@ -13518,7 +13542,7 @@ if (window.__mwSrc) {
     function sheet() {
       const I = V.model.I, pv = V.model.pv; let ids;
       if (I.info) ids = Object.keys(I.info.p).map(Number);
-      else { const st = new Set(); if (pv) { for (let i = 0; i < pv.n; i++) st.add(pv.ids[i]); pv.mIds.forEach((x) => st.add(x)); } ids = [...st]; }
+      else { const st = new Set(); if (pv) for (let i = 0; i < pv.n; i++) st.add(pv.ids[i]); ids = [...st]; }
       let mo = 0, su = 0; ids.forEach((id) => { if (I.mont.has(id)) mo++; else if (I.sup.has(id)) su++; });
       $('vzSheet').innerHTML = resumenHtml(V.model.est, ids.length, mo, su);
     }
@@ -13540,7 +13564,7 @@ if (window.__mwSrc) {
       },
       close() { V.on = false; $('visor').classList.remove('on'); },
       isOpen() { return V.on; },
-      resumenHtml, fichaHtml,
+      resumenHtml, fichaHtml, buildModel,
     };
     window.__visor = api;
   }
@@ -13780,27 +13804,11 @@ if (window.__mwSrc) {
       return (id) => map.get(id) || GRAY;
     }
     function modelMesh(o, pv) {
-      const g = new THREE.Group(), colOf = colorFn(o);
-      if (pv.n) {
-        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ roughness: .6, metalness: .2 }), pv.n);
-        im.castShadow = im.receiveShadow = true;
-        const mt = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), f = pv.f;
-        for (let i = 0; i < pv.n; i++) {
-          const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]);
-          im.setMatrixAt(i, mt.compose(p, q, s)); im.setColorAt(i, colOf(pv.ids[i]));
-        }
-        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); g.add(im);
-      }
-      if (pv.q && pv.q.length) {
-        const nv = pv.q.length / 3, pos = new Float32Array(nv * 3), colA = new Float32Array(nv * 3), sp = [0, 1, 2].map((i) => (pv.max[i] - pv.min[i]) / 65535);
-        for (let i = 0; i < nv * 3; i++) pos[i] = pv.min[i % 3] + pv.q[i] * sp[i % 3];
-        let v = 0;
-        for (let j = 0; j < pv.mIds.length; j++) { const c = colOf(pv.mIds[j]); for (let e = 0; e < pv.mCnt[j]; e++, v++) { colA[v * 3] = c.r; colA[v * 3 + 1] = c.g; colA[v * 3 + 2] = c.b; } }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(colA, 3)); geo.computeVertexNormals();
-        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .2, side: THREE.DoubleSide }));
-        mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
-      }
-      return g;
+      const colOf = colorFn(o);
+      if (!window.__visor || !window.__visor.buildModel) return new THREE.Group();
+      const M = window.__visor.buildModel(pv, colOf);              // misma geometría real que el visor del contratista
+      M.group.traverse((x) => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; } });
+      return M.group;
     }
     function build() {
       if (!P.built || !P.data) return; const gen = ++P.gen;
@@ -13824,7 +13832,7 @@ if (window.__mwSrc) {
         if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
           P.h.loadPreview(o.preview).then((d) => {
             P.pv.set(o.id, { data: d, size: boxOf(d) });
-            if (d.v < 3 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
+            if (d.v < 4 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
             if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); detail(); if (!P.moved) fit(); }, 120); }
           }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && o.guardaPv && P.h.genPreview) enqueue(o); });
         }
@@ -13835,7 +13843,7 @@ if (window.__mwSrc) {
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
     }
     function boxOf(d) {
-      if (d.v >= 2) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
+      if (!d.legacyBoxes) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
       const b = new THREE.Box3(), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements, lo = new THREE.Vector3(), hi = new THREE.Vector3(), f = d.f;
       for (let k = 0; k < d.n; k++) {
         const j = k * 10; R.makeRotationFromQuaternion(q.set(f[j + 3], f[j + 4], f[j + 5], f[j + 6]));
@@ -13903,7 +13911,7 @@ if (window.__mwSrc) {
         (s.byKg ? row('Planeado', s.kp, s.base, fmtT(s.kp), 'p') + row('Suministrado', s.ks, s.base, fmtT(s.ks), 's') + row('Montado', s.km, s.base, fmtT(s.km), 'm')
                 : row('Planeado', s.ep, s.base, s.ep + ' ens.', 'p') + row('Suministrado', s.es, s.base, s.es + ' ens.', 's') + row('Montado', s.em, s.base, s.em + ' ens.', 'm')) + '</div>' +
         '<div class="pt-facts"><span>Último guardado: ' + esc(fmtD(o.guardado)) + '</span><span>Modelo: ' + esc(o.ifc || 'sin IFC en la nube') + '</span>' +
-        (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + (pv.data.n + pv.data.mIds.length).toLocaleString('es-MX') + ' piezas</span>' + (o._queued && o._genMsg ? '<span id="pGenMsg">' + esc(o._genMsg) + '</span>' : '')
+        (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + pv.data.n.toLocaleString('es-MX') + ' piezas</span>' + (o._queued && o._genMsg ? '<span id="pGenMsg">' + esc(o._genMsg) + '</span>' : '')
           : o._genErr ? '<span>No se pudo generar la vista 3D: ' + esc(o._genErr) + '</span>'
           : o.ifc ? '<span id="pGenMsg">' + esc(o._genMsg || 'En espera para generar la vista 3D…') + '</span>' : '') + '</div>' +
         (contra() ? '<button type="button" class="pt-b pri" id="pVer">👁 Ver modelo de montaje</button>'
@@ -13972,10 +13980,15 @@ if (window.__mwSrc) {
 <!-- =================== FIN PORTAL DE INICIO =================== -->
 
 <script type="text/plain" id="pvComputeSrc">
-// Vista previa v2 para el portal. pieces: [{id, pos: Float32Array (x,y,z por vértice de triángulo, metros)}], off: [dx,dy,dz]
-// Cada pieza se guarda como caja orientada ajustada al mínimo; si no se parece a una caja (curva, varias partes), se guarda su malla real.
+// Vista previa v4 (portal y visor del contratista). pieces: [{id, pos: Float32Array (x,y,z por vértice de triángulo, metros)}], off: [dx,dy,dz]
+// Cada pieza se describe con su caja orientada (centro, giro, medias medidas) y un «prototipo»: su malla real normalizada a esa caja.
+// Las piezas con la misma forma (anclas, tornillos, perfiles de la misma sección aunque cambie el largo…) comparten prototipo,
+// así el archivo guarda la geometría real de cada pieza sin repetirla. Las cajas macizas (placas, barras) usan el prototipo 0 = caja.
 function pvCompute(pieces, off) {
-  var MESH_TRI_CAP = 600000, MIN_HALF = 0.06, MESH_MIN_HALF = 0.12;
+  var MIN_HALF = 0.02,                 // piezas de menos de 4 cm (rondanas, soldaduras pequeñas) no se dibujan
+      PROTO_TRI_CAP = 1500000,         // triángulos únicos guardados (formas distintas)
+      RENDER_TRI_CAP = 7000000,        // triángulos que dibuja el celular; si se pasa, las piezas más chicas quedan como caja
+      MAX_PROTO_V = 65000;
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function nrm(a) { var l = Math.hypot(a[0], a[1], a[2]); return l < 1e-12 ? null : [a[0] / l, a[1] / l, a[2] / l]; }
   function jacobi(c) {
@@ -14001,7 +14014,6 @@ function pvCompute(pieces, off) {
     if (m11 > m22) { s = 2 * Math.sqrt(1 + m11 - m00 - m22); return [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s]; }
     s = 2 * Math.sqrt(1 + m22 - m00 - m11); return [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
   }
-  // giro de menor área alrededor del eje fijo f, usando una muestra de puntos
   function bestAround(f, u, pos, mx, my, mz) {
     var v = cross(f, u), step = Math.max(3, Math.floor(pos.length / 3 / 600)) * 3, best = Infinity, bu = u, bv = v;
     for (var deg = 0; deg < 90; deg += 1.5) {
@@ -14018,81 +14030,99 @@ function pvCompute(pieces, off) {
     }
     return [bu, bv];
   }
+  function fnv(h, x) { h ^= x & 0xffff; h = Math.imul(h, 16777619); h ^= x >>> 16; return Math.imul(h, 16777619); }
+
   var gmin = [Infinity, Infinity, Infinity], gmax = [-Infinity, -Infinity, -Infinity];
-  var boxIds = [], boxes = [], cand = [];
+  var inst = [], protos = [], byHash = new Map();
+  var qv = new Int16Array(3 * 65536), remap = new Map();
   for (var pi = 0; pi < pieces.length; pi++) {
-    var P = pieces[pi], pos = P.pos, n = pos.length / 3;
+    var P = pieces[pi], pos = P.pos, n = pos.length / 3, k, i;
     if (n < 3) continue;
-    var sx = 0, sy = 0, sz = 0, xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0, k;
+    var sx = 0, sy = 0, sz = 0, xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
     for (k = 0; k < pos.length; k += 3) { var x = pos[k], y = pos[k + 1], z = pos[k + 2]; sx += x; sy += y; sz += z; xx += x * x; xy += x * y; xz += x * z; yy += y * y; yz += y * z; zz += z * z; }
     var mx = sx / n, my = sy / n, mz = sz / n;
     var eg = jacobi([xx / n - mx * mx, xy / n - mx * my, xz / n - mx * mz, yy / n - my * my, yz / n - my * mz, zz / n - mz * mz]);
     var ax = [eg[0].vec, eg[1].vec, eg[2].vec], e0 = Math.max(eg[0].val, 1e-12), e1 = Math.max(eg[1].val, 1e-12), e2 = Math.max(eg[2].val, 1e-12);
-    // ejes ambiguos (sección o placa casi cuadrada): buscar el giro de menor área
     if (e2 / e1 > 0.45) { var r1 = bestAround(ax[0], ax[1], pos, mx, my, mz); ax = [ax[0], r1[0], r1[1]]; }
     else if (e1 / e0 > 0.45) { var r2 = bestAround(ax[2], ax[0], pos, mx, my, mz); ax = [r2[0], r2[1], ax[2]]; }
+    // signo canónico de los ejes (tercer momento): piezas iguales colocadas al revés quedan con la misma forma normalizada
+    var m3 = [0, 0];
+    for (k = 0; k < pos.length; k += 3) {
+      var ddx = pos[k] - mx, ddy = pos[k + 1] - my, ddz = pos[k + 2] - mz;
+      for (i = 0; i < 2; i++) { var tt = ddx * ax[i][0] + ddy * ax[i][1] + ddz * ax[i][2]; m3[i] += tt * tt * tt; }
+    }
+    for (i = 0; i < 2; i++) if (m3[i] < 0) ax[i] = [-ax[i][0], -ax[i][1], -ax[i][2]];
     var a2 = nrm(cross(ax[0], ax[1])); if (!a2) continue; ax[2] = a2; ax[1] = nrm(cross(ax[2], ax[0]));
     var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], vol = 0;
     for (k = 0; k < pos.length; k += 3) {
       var dx = pos[k] - mx, dy = pos[k + 1] - my, dz = pos[k + 2] - mz;
-      for (var i = 0; i < 3; i++) { var t = dx * ax[i][0] + dy * ax[i][1] + dz * ax[i][2]; if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
-      if (pos[k] + off[0] < gmin[0]) gmin[0] = pos[k] + off[0]; if (pos[k] + off[0] > gmax[0]) gmax[0] = pos[k] + off[0];
-      if (pos[k + 1] + off[1] < gmin[1]) gmin[1] = pos[k + 1] + off[1]; if (pos[k + 1] + off[1] > gmax[1]) gmax[1] = pos[k + 1] + off[1];
-      if (pos[k + 2] + off[2] < gmin[2]) gmin[2] = pos[k + 2] + off[2]; if (pos[k + 2] + off[2] > gmax[2]) gmax[2] = pos[k + 2] + off[2];
+      for (i = 0; i < 3; i++) { var t = dx * ax[i][0] + dy * ax[i][1] + dz * ax[i][2]; if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
+      for (i = 0; i < 3; i++) { var w = pos[k + i] + off[i]; if (w < gmin[i]) gmin[i] = w; if (w > gmax[i]) gmax[i] = w; }
     }
-    for (k = 0; k + 8 < pos.length; k += 9) {            // volumen con signo de la malla (sólidos cerrados)
+    for (k = 0; k + 8 < pos.length; k += 9) {
       var ax_ = pos[k] - mx, ay = pos[k + 1] - my, az = pos[k + 2] - mz, bx = pos[k + 3] - mx, by = pos[k + 4] - my, bz = pos[k + 5] - mz, cx = pos[k + 6] - mx, cy = pos[k + 7] - my, cz = pos[k + 8] - mz;
       vol += ax_ * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
     }
     vol = Math.abs(vol) / 6;
     var h = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2], hmax = Math.max(h[0], h[1], h[2]);
     if (!(hmax > MIN_HALF)) continue;
-    var boxVol = 8 * Math.max(h[0], 0.005) * Math.max(h[1], 0.005) * Math.max(h[2], 0.005), fill = vol / boxVol;
+    var hs = [Math.max(h[0], 0.0005), Math.max(h[1], 0.0005), Math.max(h[2], 0.0005)];
+    var fill = vol / (8 * hs[0] * hs[1] * hs[2]), mid = [(hi[0] + lo[0]) / 2, (hi[1] + lo[1]) / 2, (hi[2] + lo[2]) / 2];
     var c = [mx + off[0], my + off[1], mz + off[2]];
-    for (i = 0; i < 3; i++) { var mid = (hi[i] + lo[i]) / 2; c[0] += ax[i][0] * mid; c[1] += ax[i][1] * mid; c[2] += ax[i][2] * mid; }
-    var q = quat(ax[0], ax[1], ax[2]), rec = [c[0], c[1], c[2], q[0], q[1], q[2], q[3], Math.max(h[0], 0.01), Math.max(h[1], 0.01), Math.max(h[2], 0.01)];
-    // ¿la sección cambia a lo largo de la pieza? (curvas, quiebres, huecos entre partes) — muestreo sobre las aristas
-    var dev = 0;
-    if (hmax > MESH_MIN_HALF) {
-      var S = 8, L0 = hi[0] - lo[0], a1 = [], b1 = [], a2 = [], b2 = [], s, kk;
-      for (s = 0; s < S; s++) { a1.push(Infinity); b1.push(-Infinity); a2.push(Infinity); b2.push(-Infinity); }
-      var tstep = Math.max(1, Math.floor(pos.length / 9 / 4000)) * 9;
-      for (k = 0; k + 8 < pos.length; k += tstep) for (var ed = 0; ed < 3; ed++) {
-        var pa = k + ed * 3, pb = k + ((ed + 1) % 3) * 3;
-        for (kk = 0; kk <= 8; kk++) {
-          var fr = kk / 8, qx = pos[pa] + (pos[pb] - pos[pa]) * fr - mx, qy = pos[pa + 1] + (pos[pb + 1] - pos[pa + 1]) * fr - my, qz = pos[pa + 2] + (pos[pb + 2] - pos[pa + 2]) * fr - mz;
-          var u0 = qx * ax[0][0] + qy * ax[0][1] + qz * ax[0][2], u1 = qx * ax[1][0] + qy * ax[1][1] + qz * ax[1][2], u2 = qx * ax[2][0] + qy * ax[2][1] + qz * ax[2][2];
-          s = L0 > 0 ? Math.min(S - 1, Math.max(0, Math.floor((u0 - lo[0]) / L0 * S))) : 0;
-          if (u1 < a1[s]) a1[s] = u1; if (u1 > b1[s]) b1[s] = u1; if (u2 < a2[s]) a2[s] = u2; if (u2 > b2[s]) b2[s] = u2;
+    for (i = 0; i < 3; i++) { c[0] += ax[i][0] * mid[i]; c[1] += ax[i][1] * mid[i]; c[2] += ax[i][2] * mid[i]; }
+    var q = quat(ax[0], ax[1], ax[2]), rec = [c[0], c[1], c[2], q[0], q[1], q[2], q[3], hs[0], hs[1], hs[2]];
+    var proto = 0;
+    // caja maciza (placa, barra): basta la caja. Todo lo demás (perfiles, anclas en L, tuercas, curvas): su malla real.
+    if (!(fill > 0.93 && n <= 60)) {
+      remap.clear(); var nvp = 0, idx = new Uint32Array(n), ok = true, hA = 2166136261, hB = 2654435761;
+      for (k = 0; k < pos.length; k += 3) {
+        var ex = pos[k] - mx, ey = pos[k + 1] - my, ez = pos[k + 2] - mz, qq = [0, 0, 0];
+        for (i = 0; i < 3; i++) { var u = ((ex * ax[i][0] + ey * ax[i][1] + ez * ax[i][2]) - mid[i]) / hs[i]; qq[i] = Math.max(-32767, Math.min(32767, Math.round(u * 32767))); }
+        var key = ((qq[0] + 32768) * 65536 + (qq[1] + 32768)) * 65536 + (qq[2] + 32768), vi = remap.get(key);
+        if (vi === undefined) {
+          if (nvp >= MAX_PROTO_V) { ok = false; break; }
+          vi = nvp++; remap.set(key, vi); qv[vi * 3] = qq[0]; qv[vi * 3 + 1] = qq[1]; qv[vi * 3 + 2] = qq[2];
+          for (i = 0; i < 3; i++) { var cq = qq[i] >> 6; hA = fnv(hA, cq); hB = fnv(hB ^ 0x5bd1e995, cq); }
         }
+        idx[k / 3] = vi; hA = fnv(hA, vi); hB = fnv(hB, vi + 7);
       }
-      var full = (hi[1] - lo[1]) + (hi[2] - lo[2]), sum = 0;
-      for (s = 0; s < S; s++) if (b1[s] >= a1[s]) sum += (b1[s] - a1[s]) + (b2[s] - a2[s]);
-      dev = full > 1e-6 ? 1 - sum / S / full : 0;
+      if (ok) {
+        var hk = (hA >>> 0) + ':' + (hB >>> 0) + ':' + nvp + ':' + n, pr = byHash.get(hk);
+        if (pr === undefined) {
+          pr = protos.length + 1; byHash.set(hk, pr);
+          protos.push({ v: qv.slice(0, nvp * 3), i: nvp < 65536 ? Uint16Array.from(idx) : idx, tris: n / 3, score: 0, n: 0 });
+        }
+        proto = pr;
+      }
     }
-    // no parece caja (curva, quebrada, varias partes, celosía): candidata a malla real
-    if (hmax > MESH_MIN_HALF && (fill < 0.05 || dev > 0.3) && Math.min(h[0], h[1], h[2]) * 2 > 0.003) cand.push({ id: P.id, pos: pos, tris: n / 3, rec: rec, score: boxVol * (1 - fill) });
-    else { boxIds.push(P.id); for (i = 0; i < 10; i++) boxes.push(rec[i]); }
+    if (proto) { var PR = protos[proto - 1]; PR.score += hmax * hmax; PR.n++; }
+    inst.push({ id: P.id, pr: proto, rec: rec, h: hmax });
   }
-  cand.sort(function (a, b) { return b.score - a.score; });
-  var meshes = [], used = 0;
-  cand.forEach(function (m) {
-    if (used + m.tris <= MESH_TRI_CAP) { meshes.push(m); used += m.tris; }
-    else { boxIds.push(m.id); for (var i = 0; i < 10; i++) boxes.push(m.rec[i]); }
-  });
+  // 1) formas distintas que caben: las más visibles primero (tamaño × cuántas veces se repiten)
+  var order = protos.map(function (p, j) { return j; }).sort(function (a, b) { return protos[b].score - protos[a].score; });
+  var keep = new Int32Array(protos.length + 1), used = 0, np = 0;
+  order.forEach(function (j) { if (used + protos[j].tris <= PROTO_TRI_CAP) { used += protos[j].tris; keep[j + 1] = ++np; } });
+  inst.forEach(function (it) { it.pr = keep[it.pr] || 0; });
+  var finalP = []; order.forEach(function (j) { if (keep[j + 1]) finalP[keep[j + 1] - 1] = protos[j]; });
+  var rendered = 0; inst.forEach(function (it) { rendered += it.pr ? finalP[it.pr - 1].tris : 12; });
+  // 2) límite de dibujo del celular: las piezas más chicas con forma pasan a caja
+  if (rendered > RENDER_TRI_CAP) {
+    var bySize = inst.filter(function (it) { return it.pr; }).sort(function (a, b) { return a.h - b.h; });
+    for (var z2 = 0; z2 < bySize.length && rendered > RENDER_TRI_CAP; z2++) { rendered -= finalP[bySize[z2].pr - 1].tris - 12; bySize[z2].pr = 0; }
+  }
   if (!isFinite(gmin[0])) { gmin = [0, 0, 0]; gmax = [0, 0, 0]; }
-  var nb = boxIds.length, nm = meshes.length, nv = used * 3;
-  var bytes = 40 + nb * 4 + nb * 40 + nm * 8 + nv * 6, buf = new ArrayBuffer(bytes + (bytes % 4 ? 4 - bytes % 4 : 0)), dv = new DataView(buf), o = 0;
-  dv.setUint32(0, 0x50563033, true); dv.setUint32(4, nb, true); dv.setUint32(8, nm, true); dv.setUint32(12, nv, true);
-  for (i = 0; i < 3; i++) { dv.setFloat32(16 + i * 4, gmin[i], true); dv.setFloat32(28 + i * 4, gmax[i], true); }
-  o = 40; new Int32Array(buf, o, nb).set(boxIds); o += nb * 4; new Float32Array(buf, o, nb * 10).set(boxes); o += nb * 40;
-  var mIds = new Int32Array(buf, o, nm), mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8;
-  var qv = new Uint16Array(buf, o, nv * 3), span = [Math.max(gmax[0] - gmin[0], 1e-6), Math.max(gmax[1] - gmin[1], 1e-6), Math.max(gmax[2] - gmin[2], 1e-6)], w = 0;
-  meshes.forEach(function (m, j) {
-    mIds[j] = m.id; mCnt[j] = m.pos.length / 3;
-    for (var k = 0; k < m.pos.length; k += 3) for (var i = 0; i < 3; i++) qv[w++] = Math.round(((m.pos[k + i] + off[i]) - gmin[i]) / span[i] * 65535);
-  });
-  return { buffer: buf, n: nb + nm, boxes: nb, meshes: nm };
+  var ni = inst.length, nV = 0, nI = 0;
+  finalP.forEach(function (p) { nV += p.v.length / 3; nI += p.i.length; });
+  var o = 48, oIds = o; o += ni * 4; var oPr = o; o += ni * 4; var oF = o; o += ni * 40;
+  var oPV = o; o += np * 4; var oPI = o; o += np * 4; var oV = o; o += nV * 6; o += (4 - o % 4) % 4; var oI = o; o += nI * 2; o += (4 - o % 4) % 4;
+  var buf = new ArrayBuffer(o), dv = new DataView(buf);
+  dv.setUint32(0, 0x50563034, true); dv.setUint32(4, ni, true); dv.setUint32(8, np, true); dv.setUint32(12, nV, true); dv.setUint32(16, nI, true);
+  for (i = 0; i < 3; i++) { dv.setFloat32(20 + i * 4, gmin[i], true); dv.setFloat32(32 + i * 4, gmax[i], true); }
+  var Ids = new Int32Array(buf, oIds, ni), Pr = new Int32Array(buf, oPr, ni), F = new Float32Array(buf, oF, ni * 10);
+  inst.forEach(function (it, j) { Ids[j] = it.id; Pr[j] = it.pr; F.set(it.rec, j * 10); });
+  var PV = new Int32Array(buf, oPV, np), PI = new Int32Array(buf, oPI, np), V = new Int16Array(buf, oV, nV * 3), I = new Uint16Array(buf, oI, nI), wv = 0, wi = 0;
+  finalP.forEach(function (p, j) { PV[j] = p.v.length / 3; PI[j] = p.i.length; V.set(p.v, wv); wv += p.v.length; I.set(p.i, wi); wi += p.i.length; });
+  return { buffer: buf, n: ni, protos: np, uniqueTris: used, renderTris: rendered };
 }
 </script>
 <script type="text/plain" id="pvWorkerSrc">
@@ -14702,15 +14732,39 @@ self.onmessage = async (ev) => {
       if (!r.error) { Object.assign(S.ifc, upd); log('Vista 3D e índice de ensambles guardados para «Mis obras» y el visor.'); }
     }
     var PV_CACHE = {};
+    /* Vista previa → forma común { v, n, ids, pr, f, protos[{pos, idx}], min, max }.
+       v4: cada pieza = caja orientada + prototipo de su forma real. v1–v3 (anteriores): cajas + mallas en coordenadas del modelo. */
     function parsePv(buf) {
-      var dv = new DataView(buf), mg = dv.getUint32(0, true);
-      if (mg === 0x50563031) { var n1 = dv.getUint32(4, true); return { v: 1, n: n1, ids: new Int32Array(buf, 8, n1), f: new Float32Array(buf, 8 + n1 * 4, n1 * 10), mIds: new Int32Array(0), mCnt: new Int32Array(0), q: new Uint16Array(0) }; }
-      if (mg !== 0x50563032 && mg !== 0x50563033) throw new Error('formato de vista previa desconocido');
-      var nb = dv.getUint32(4, true), nm = dv.getUint32(8, true), nv = dv.getUint32(12, true), o = 40, i;
-      var min = [], max = []; for (i = 0; i < 3; i++) { min.push(dv.getFloat32(16 + i * 4, true)); max.push(dv.getFloat32(28 + i * 4, true)); }
-      var ids = new Int32Array(buf, o, nb); o += nb * 4; var f = new Float32Array(buf, o, nb * 10); o += nb * 40;
-      var mIds = new Int32Array(buf, o, nm), mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8;
-      return { v: mg === 0x50563033 ? 3 : 2, n: nb, ids: ids, f: f, mIds: mIds, mCnt: mCnt, q: new Uint16Array(buf, o, nv * 3), min: min, max: max };
+      var dv = new DataView(buf), mg = dv.getUint32(0, true), i, o;
+      if (mg === 0x50563034) {
+        var ni = dv.getUint32(4, true), np = dv.getUint32(8, true), nV = dv.getUint32(12, true), nI = dv.getUint32(16, true), min = [], max = [];
+        for (i = 0; i < 3; i++) { min.push(dv.getFloat32(20 + i * 4, true)); max.push(dv.getFloat32(32 + i * 4, true)); }
+        o = 48; var ids = new Int32Array(buf, o, ni); o += ni * 4; var pr = new Int32Array(buf, o, ni); o += ni * 4; var f = new Float32Array(buf, o, ni * 10); o += ni * 40;
+        var PV = new Int32Array(buf, o, np); o += np * 4; var PI = new Int32Array(buf, o, np); o += np * 4; var V = new Int16Array(buf, o, nV * 3); o += nV * 6; o += (4 - o % 4) % 4; var I = new Uint16Array(buf, o, nI);
+        var protos = [], av = 0, ai = 0;
+        for (var j = 0; j < np; j++) {
+          var pos = new Float32Array(PV[j] * 3); for (var k = 0; k < pos.length; k++) pos[k] = V[av * 3 + k] / 32767;
+          protos.push({ pos: pos, idx: I.subarray(ai, ai + PI[j]) }); av += PV[j]; ai += PI[j];
+        }
+        return { v: 4, n: ni, ids: ids, pr: pr, f: f, protos: protos, min: min, max: max };
+      }
+      var nb, nm = 0, nv = 0, ids0, f0, mIds = new Int32Array(0), mCnt = new Int32Array(0), q = new Uint16Array(0), mn = [0, 0, 0], mx = [0, 0, 0], ver;
+      if (mg === 0x50563031) { nb = dv.getUint32(4, true); ids0 = new Int32Array(buf, 8, nb); f0 = new Float32Array(buf, 8 + nb * 4, nb * 10); ver = 1; }
+      else if (mg === 0x50563032 || mg === 0x50563033) {
+        nb = dv.getUint32(4, true); nm = dv.getUint32(8, true); nv = dv.getUint32(12, true); o = 40; mn = []; mx = [];
+        for (i = 0; i < 3; i++) { mn.push(dv.getFloat32(16 + i * 4, true)); mx.push(dv.getFloat32(28 + i * 4, true)); }
+        ids0 = new Int32Array(buf, o, nb); o += nb * 4; f0 = new Float32Array(buf, o, nb * 10); o += nb * 40;
+        mIds = new Int32Array(buf, o, nm); mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8; q = new Uint16Array(buf, o, nv * 3);
+        ver = mg === 0x50563033 ? 3 : 2;
+      } else throw new Error('formato de vista previa desconocido');
+      // formato anterior: las mallas pasan a ser prototipos en coordenadas del modelo, con caja identidad
+      var n = nb + nm, ids2 = new Int32Array(n), pr2 = new Int32Array(n), f2 = new Float32Array(n * 10), pr0 = [], sp = [0, 1, 2].map(function (a) { return (mx[a] - mn[a]) / 65535; }), w = 0;
+      ids2.set(ids0); f2.set(f0);
+      for (var m = 0; m < nm; m++) {
+        var cnt = mCnt[m], ps = new Float32Array(cnt * 3); for (var e = 0; e < cnt * 3; e++, w++) ps[e] = mn[e % 3] + q[w] * sp[e % 3];
+        pr0.push({ pos: ps, idx: null }); ids2[nb + m] = mIds[m]; pr2[nb + m] = m + 1; f2.set([0, 0, 0, 0, 0, 0, 1, 1, 1, 1], (nb + m) * 10);
+      }
+      return { v: ver, n: n, ids: ids2, pr: pr2, f: f2, protos: pr0, min: mn, max: mx, legacyBoxes: ver === 1 };
     }
     async function loadPreview(path) {
       if (PV_CACHE[path]) return PV_CACHE[path];
