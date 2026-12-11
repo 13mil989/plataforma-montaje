@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211153834" />
+  <meta name="plataforma-build" content="20261211160806" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -16215,7 +16215,7 @@ self.onmessage = async (ev) => {
       box.innerHTML = '<form id="admNewF" class="adm-new"><div class="cl-sect" style="margin-top:0">Nueva cuenta</div>' +
         '<div class="adm-g"><div><label for="nuNom">Nombre</label><input id="nuNom" required maxlength="120" autocomplete="off"></div>' +
         '<div><label for="nuMail">Correo</label><input id="nuMail" type="email" required autocomplete="off"></div>' +
-        '<div><label for="nuRol">Tipo de cuenta</label><select id="nuRol"><option value="supervisor">Supervisor</option><option value="gerente">Gerente</option><option value="contratista">Contratista</option><option value="admin">Administrador</option></select></div>' +
+        '<div><label for="nuRol">Tipo de cuenta</label><select id="nuRol"><option value="supervisor">Supervisor</option><option value="gerente">Gerente</option><option value="contratista" selected>Contratista</option><option value="admin">Administrador</option></select></div>' +
         '<div><label for="nuPass">Contraseña inicial</label><div class="adm-pw"><input id="nuPass" type="text" required minlength="8" autocomplete="new-password" spellcheck="false"><button class="cl-btn sec" type="button" id="nuGen">Generar</button></div></div></div>' +
         '<label style="margin-top:12px">Obras</label><div id="nuObras" class="adm-obras">' +
         (S.obras.length ? S.obras.map(function (o) {
