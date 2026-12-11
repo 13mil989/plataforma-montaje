@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211160806" />
+  <meta name="plataforma-build" content="20261211212837" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -13562,27 +13562,33 @@ if (window.__mwSrc) {
   function lista() {
     const box = $('cmpVers'), G = grupos(), n = C.filas.length;
     const c = $('verCount'); if (c) c.textContent = n > 1 ? n : '';
-    if (!n) { box.innerHTML = '<h3>Versiones del IFC</h3><p>Esta obra todavía no tiene un IFC en la nube.</p>'; return; }
+    if (!n) { box.innerHTML = '<h3>Versiones del IFC</h3><p>Esta obra todavía no tiene un IFC en la nube.</p>' + (window.__versionIfc && window.__versionIfc.puedeEditar() ? '<button type="button" class="cmp-btn pri" id="cmpSubir0">⬆ Cargar IFC</button>' : ''); const b0 = $('cmpSubir0'); if (b0) b0.addEventListener('click', () => window.__versionIfc.subir()); return; }
+    const V = window.__versionIfc || {}, activa = V.activa ? V.activa() : null, edita = V.puedeEditar && V.puedeEditar();
     const html = C.filas.map((r, k) => {
       const idem = r.sha256 ? G.porHuella[r.sha256].filter((x) => x !== r) : [];
       const prob = !r.sha256 ? (G.porTam[r.tamano_bytes] || []).filter((x) => x !== r) : C.filas.filter((x) => x !== r && !x.sha256 && x.tamano_bytes === r.tamano_bytes);
       const nom = (x) => esc(x.nombre) + ' (' + fecha(x.subido_en) + ')';
-      return '<li class="' + (k === 0 ? 'vig' : '') + '"><div class="ab">' +
+      const enUso = activa ? r.id === activa : k === 0;
+      return '<li class="' + (enUso ? 'vig' : '') + '"><div class="ab">' +
         '<label title="Versión A (anterior)"><input type="radio" name="cmpA" value="' + esc(r.id) + '"' + (C.a === r.id ? ' checked' : '') + ' /> A</label>' +
         '<label title="Versión B (nueva)"><input type="radio" name="cmpB" value="' + esc(r.id) + '"' + (C.b === r.id ? ' checked' : '') + ' /> B</label></div>' +
         '<div><div class="nm">' + esc(r.nombre) + '</div><small>' + fecha(r.subido_en) + ' · ' + mb(r.tamano_bytes || 0) + (r.version && /^zst/.test(r.version) ? ' · zstd' : '') + '</small>' +
-        (k === 0 ? '<span class="cmp-tag vig">Vigente</span>' : '') +
+        (enUso ? '<span class="cmp-tag vig" title="Versión con la que se trabaja en todas las pestañas">● En uso</span>' : '') +
+        (k === 0 && !enUso ? '<span class="cmp-tag prob">Más reciente</span>' : '') +
+        (!enUso && edita ? ' <button type="button" class="cmp-btn xs" data-usar="' + esc(r.id) + '" title="Recarga la plataforma con esta versión; los registros de montaje se trasladan a ella">▶ Trabajar con esta</button>' : '') +
         (idem.length ? '<span class="cmp-tag idem" title="Misma huella SHA-256: los archivos son idénticos byte por byte">≡ Idéntico a ' + idem.map(nom).join(', ') + '</span>' : r.sha256 ? '<span class="cmp-tag unica" title="Huella SHA-256 calculada">✓ Huella única</span>' : '') +
         (prob.length ? '<span class="cmp-tag prob">Mismo tamaño que ' + prob.map(nom).join(', ') + ' · posible copia</span>' : '') +
         (!r.sha256 ? ' <button type="button" class="cmp-btn xs" data-h="' + esc(r.id) + '" title="Descarga el archivo y calcula su huella para saber si es idéntico a otro">Verificar huella</button>' : '') +
         '</div></li>';
     }).join('');
-    box.innerHTML = '<h3>Versiones del IFC <small style="font-weight:500;color:var(--t-muted,#64748b)">' + n + '</small></h3>' +
+    box.innerHTML = '<h3>Versiones del IFC <small style="font-weight:500;color:var(--t-muted,#64748b)">' + n + '</small>' + (edita ? '<button type="button" class="cmp-btn xs" id="cmpSubir" title="Carga un IFC nuevo: queda como la versión de trabajo y las anteriores se conservan">⬆ Cargar nueva versión</button>' : '') + '</h3>' +
       '<ul class="cmp-ver">' + html + '</ul>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="cmp-btn pri" id="cmpGo"' + (n < 2 ? ' disabled' : '') + '>⇄ Comparar A con B</button>' +
       (n < 2 ? '<small style="color:var(--t-muted,#64748b);align-self:center">Se necesitan al menos dos versiones.</small>' : '') + '</div><div class="cmp-prog" id="cmpProg" hidden><span></span></div><small id="cmpProgT" style="color:var(--t-muted,#64748b)"></small>';
     box.querySelectorAll('input[name=cmpA]').forEach((i) => i.addEventListener('change', () => { C.a = i.value; }));
     box.querySelectorAll('input[name=cmpB]').forEach((i) => i.addEventListener('change', () => { C.b = i.value; }));
+    box.querySelectorAll('[data-usar]').forEach((b) => b.addEventListener('click', () => { const r = C.filas.find((x) => x.id === b.dataset.usar); if (r) window.__versionIfc.elegir(r); }));
+    const sb = $('cmpSubir'); if (sb) sb.addEventListener('click', () => window.__versionIfc.subir());
     box.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', async () => {
       const r = C.filas.find((x) => x.id === b.dataset.h); b.disabled = true;
       try { await window.__cmpApi.huella(r, (t) => { b.textContent = t; }); } catch (e) { b.textContent = 'No se pudo: ' + e.message; return; }
@@ -15392,7 +15398,7 @@ self.onmessage = async (ev) => {
 
     /* ---------- obras ---------- */
     async function loadObras() {
-      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en').order('nombre');
+      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo').order('nombre');
       if (r.error) { toast(errTxt(r.error), true); S.obras = []; return; }
       S.obras = r.data;
       var s = await S.sb.from('resumen_obra').select('*');
@@ -15414,13 +15420,24 @@ self.onmessage = async (ev) => {
       var e = await S.sb.from('estado_obra').select('datos,version,guardado_en').eq('obra_id', id).maybeSingle();
       if (e.error) toast(errTxt(e.error), true);
       S.version = e.data ? e.data.version : 0; S.ready = false;
+      S.estadoIfcId = e.data && e.data.datos ? e.data.datos.ifcId || null : null;
       if (e.data && e.data.datos) { try { window.__cloudApply(e.data.datos); log('Obra «' + o.nombre + '» cargada (versión ' + S.version + ', guardada ' + new Date(e.data.guardado_en).toLocaleString('es-MX') + ').'); } catch (x) { toast('No se pudo aplicar lo guardado: ' + x.message, true); } }
       else log('Obra «' + o.nombre + '» sin registros todavía.');
-      var f = await S.sb.from('modelos_ifc').select('*').eq('obra_id', id).order('subido_en', { ascending: false }).limit(1);
-      S.ifc = f.data && f.data[0] || null;
+      var f = await S.sb.from('modelos_ifc').select('*').eq('obra_id', id).order('subido_en', { ascending: false });
+      S.filasIfc = f.data || []; S.ifc = filaActiva(S.filasIfc, o);
+      var previa = S.estadoIfcId && S.ifc && S.estadoIfcId !== S.ifc.id ? S.filasIfc.filter(function (x) { return x.id === S.estadoIfcId; })[0] : null;
+      if (!S.estadoIfcId && S.ifc) S.estadoIfcId = S.ifc.id;      // lo guardado antes de manejar versiones corresponde a esta
       docsCargar();
       try { S.lastSig = sig(window.__cloudBody()); } catch (x) {} S.ready = true; S.autoOff = false;
       if (S.ifc && !window.ifcFileName) await downloadIfc(S.ifc);
+      if (previa && window.__ifcLoadOk && e.data && e.data.datos && e.data.datos.mt) {
+        try {
+          prog(60, 'Trasladando registros de montaje a la versión «' + S.ifc.nombre + '»…');
+          var gV = await guidsDeFila(previa, function (t) { prog(70, t); }), gN = guidsDelModelo();
+          if (gV && gN) { var T = trasladarMt(window.__cloudBody(), gV, gN); window.__cloudApply(T.datos); avisoTraslado(T, previa.nombre, S.ifc.nombre); if (canEdit()) save('auto'); }
+          prog(100, '');
+        } catch (x) { prog(100, ''); toast('No se pudieron trasladar los registros de montaje: ' + errTxt(x), true); }
+      }
       else if (!S.ifc) toast(canEdit() ? 'Obra «' + o.nombre + '» abierta. Carga el .IFC en la pestaña IFC; se te ofrecerá subirlo a la obra.' : 'Obra «' + o.nombre + '» abierta. Aún no tiene modelo IFC en la nube.', false, 6000);
     }
     /* ---------- estado de montaje (pestaña 5) para portal y visor ---------- */
@@ -15604,6 +15621,8 @@ self.onmessage = async (ev) => {
         st[e.obra_id] = Object.assign(estadoDeMt(mt), {
           mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) });
       });
+      var activo = {}; S.obras.forEach(function (o) { if (o.modelo_activo) activo[o.id] = o.modelo_activo; });
+      (res[2].data || []).forEach(function (f) { if (activo[f.obra_id] === f.id) ifc[f.obra_id] = f; });
       (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f; });
       if (S.perfil.rol === 'admin' || S.perfil.rol === 'supervisor') {
         var mig = Object.keys(ifc).map(function (k) { return ifc[k]; }).filter(function (f) { return S.perfil.rol === 'admin' || rol[f.obra_id] === 'admin' || rol[f.obra_id] === 'editor'; });
@@ -15729,7 +15748,13 @@ self.onmessage = async (ev) => {
         var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'zst:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv, info_path: inf, sha256: sha };
         var ins = await S.sb.from('modelos_ifc').insert(row).select().single();
         if (ins.error) throw ins.error;
-        S.ifc = ins.data; prog(100, 'IFC guardado en la nube');
+        var anterior = S.ifc; S.ifc = ins.data; S.filasIfc = [ins.data].concat(S.filasIfc || []);
+        await S.sb.rpc('elegir_modelo', { p_obra: S.obra.id, p_modelo: ins.data.id }); S.obra.modelo_activo = ins.data.id;
+        if (S.gAntes && anterior && anterior.id !== ins.data.id) {
+          var gN2 = guidsDelModelo(); if (gN2) { var T2 = trasladarMt(window.__cloudBody(), S.gAntes, gN2); window.__cloudApply(T2.datos); avisoTraslado(T2, anterior.nombre, file.name); }
+        }
+        S.gAntes = null; save('auto');
+        prog(100, 'IFC guardado en la nube');
         toast('IFC «' + file.name + '» guardado en la obra (' + (file.size / 1048576).toFixed(1) + ' MB → ' + (gz.size / 1048576).toFixed(1) + ' MB comprimido).', false, 6000);
         log('IFC subido: ' + file.name + ' en ' + n + ' parte(s).');
       } catch (e) {
@@ -15869,13 +15894,16 @@ self.onmessage = async (ev) => {
     var origHandle = window.handleIfcFile;
     if (typeof origHandle === 'function') window.handleIfcFile = async function (file) {
       var mine = !S.fromCloud;
+      if (mine) { var gPrev = guidsDelModelo(); if (gPrev) S.gAntes = gPrev; else if (S.ifc && S.ifc.info_path) guidsDeFila(S.ifc).then(function (g) { if (!S.gAntes) S.gAntes = g; }).catch(function () {}); }
       var r = await origHandle.apply(this, arguments);
       var hud = document.getElementById('viewerHudTop');
       if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); }
       else if (window.ifcFileName) prog(100, '¡Modelo listo!');
       if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && S.obra) {
+        var auto = S.nuevaVersion; S.nuevaVersion = false;
         setTimeout(function () {
-          if (confirm('¿Guardar «' + file.name + '» como el modelo IFC de la obra «' + S.obra.nombre + '»?\nAsí los demás usuarios de la obra lo abren sin cargarlo.')) uploadIfc(file);
+          if (auto || confirm('¿Guardar «' + file.name + '» como nueva versión del modelo IFC de la obra «' + S.obra.nombre + '»?\nQueda como la versión de trabajo; las anteriores se conservan en «1. IFC → Versiones y comparación».')) uploadIfc(file);
+          else S.gAntes = null;
         }, 400);
       }
       return r;
@@ -16031,6 +16059,67 @@ self.onmessage = async (ev) => {
         CMP_CACHE[row.id] = p; p.catch(function () { delete CMP_CACHE[row.id]; });
         return p;
       }
+    };
+    /* =====================================================================
+       VERSIÓN DEL IFC CON LA QUE SE TRABAJA
+       Cada obra guarda todas sus versiones de IFC; se trabaja con la elegida (por omisión, la última que se subió).
+       Lo registrado en planeación, suministro y montaje se traslada entre versiones por el identificador de cada pieza (GlobalId).
+       ===================================================================== */
+    (function () { var cb0 = window.__cloudBody; window.__cloudBody = function () { var b = cb0(); b.ifcId = S.ifc ? S.ifc.id : (S.estadoIfcId || null); return b; }; })();
+    function filaActiva(filas, obra) {
+      if (!filas || !filas.length) return null;
+      var act = obra && obra.modelo_activo ? filas.filter(function (f) { return f.id === obra.modelo_activo; })[0] : null;
+      return act || filas[0];
+    }
+    function guidsDelModelo() {                                  // id → GlobalId del modelo cargado en el visor
+      var X = window.ifcIndex, g = {}; if (!X || !X.parts) return null;
+      X.parts.forEach(function (r, id) { if (r.guid) g[id] = r.guid; }); X.assemblies.forEach(function (r, id) { if (r.guid) g[id] = r.guid; });
+      return Object.keys(g).length ? g : null;
+    }
+    async function guidsDeFila(row, onMsg) {                      // de su índice en la nube; si no lo tiene, leyendo el IFC
+      if (row.info_path) { try { var inf = await loadInfo(row.info_path); if (inf && inf.g) return inf.g; } catch (e) {} }
+      var D = await window.__cmpApi.cargar(row, onMsg || function () {}); return D.g;
+    }
+    // traslada los ids de piezas registrados en la pestaña 5 (planeación, suministro, montaje) de una versión a otra
+    function trasladarMt(datos, gViejo, gNuevo) {
+      var inv = {}; Object.keys(gNuevo).forEach(function (id) { inv[gNuevo[id]] = +id; });
+      var tot = 0, ok = 0, perdidas = [], conv = function (id) { var g = gViejo[id]; return g != null && inv[g] != null ? inv[g] : null; };
+      var d = JSON.parse(JSON.stringify(datos)), mt = d.mt; if (!mt) return { datos: d, tot: 0, ok: 0, perdidas: [] };
+      var grupo = function (u) {
+        if (!u) return;
+        if (Array.isArray(u.ids)) { var nv = []; u.ids.forEach(function (id) { tot++; var n = conv(id); if (n != null) { ok++; nv.push(n); } }); if (nv.length < u.ids.length && u.mark) perdidas.push(u.mark); u.ids = nv; }
+        if (u.key != null) { var nk = conv(u.key); if (nk != null) { u.key = nk; if (u.uid) u.uid = String(u.uid).replace(/\d+$/, String(nk)); } }
+      };
+      (mt.seq || []).forEach(function (st) { (st.items || []).forEach(grupo); });
+      (mt.mounted || []).forEach(grupo);
+      ((mt.supply && mt.supply.blocks) || []).forEach(grupo);
+      return { datos: d, tot: tot, ok: ok, perdidas: perdidas };
+    }
+    function avisoTraslado(T, de, a) {
+      if (!T.tot) return;
+      var msg = 'Registros de montaje trasladados de «' + de + '» a «' + a + '»: ' + T.ok + ' de ' + T.tot + ' piezas.';
+      if (T.ok < T.tot) msg += ' ' + (T.tot - T.ok) + ' ya no existen en esta versión' + (T.perdidas.length ? ' (p. ej. ' + T.perdidas.slice(0, 5).join(', ') + ')' : '') + '.';
+      toast(msg, T.ok < T.tot, 12000); log(msg, T.ok < T.tot);
+    }
+    async function elegirVersion(row, recargar) {
+      var r = await S.sb.rpc('elegir_modelo', { p_obra: S.obra.id, p_modelo: row.id });
+      if (r.error) { toast('No se pudo cambiar la versión: ' + errTxt(r.error), true); return false; }
+      S.obra.modelo_activo = row.id;
+      if (recargar) {
+        if (dirty() && !S.autoOff) await save('auto');
+        lsSet('plat_cloud_abrir', S.obra.id); location.reload();
+      }
+      return true;
+    }
+    window.__versionIfc = {
+      activa: function () { return S.ifc ? S.ifc.id : null; },
+      elegir: function (row) { if (!confirm('¿Trabajar con «' + row.nombre + '»?\nLa plataforma se recarga con esa versión del modelo y los registros de montaje se trasladan a ella.')) return; elegirVersion(row, true); },
+      subir: function () {                                        // cargar una nueva versión: se abre en el visor, se sube y queda como la versión de trabajo
+        var i = document.createElement('input'); i.type = 'file'; i.accept = '.ifc,.IFC';
+        i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; S.nuevaVersion = true; if (window.switchMainTab) window.switchMainTab('visor'); var b = document.querySelector('#ifcSubBar [data-sub=mod]'); if (b) b.click(); window.handleIfcFile(f); };
+        i.click();
+      },
+      puedeEditar: function () { return canEdit(); }
     };
     /* ---------- reporte de almacenamiento (solo administrador) ---------- */
     var PLANES = { free: { n: 'Gratis', arch: 1024 * 1024 * 1024, db: 500 * 1024 * 1024 }, pro: { n: 'Pro', arch: 100 * 1024 * 1024 * 1024, db: 8 * 1024 * 1024 * 1024 } };
