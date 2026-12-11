@@ -13314,6 +13314,23 @@ if (window.__mwSrc) {
   #cloudToast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2147483001; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
     font: 13px Tahoma, Arial, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.3); display: none; max-width: calc(100vw - 24px); }
   #cloudToast.err { background: #991b1b; } #cloudToast.on { display: block; }
+  .adm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .adm-kpis div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #475569; }
+  .adm-kpis b { display: block; font-size: 22px; color: #0b3d91; line-height: 1.1; }
+  .adm-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .adm-bar input { flex: 1 1 220px; width: auto; } .adm-bar select { width: auto; }
+  .adm-u { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; }
+  .adm-u.off { background: #f8fafc; border-style: dashed; } .adm-u.off .adm-who b { color: #64748b; }
+  .adm-top { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .adm-who small { display: block; color: #475569; margin-top: 2px; }
+  .adm-ctl { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .adm-ctl select { width: auto; font-size: 14px; }
+  .adm-ctl .cl-btn { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+  .adm-u details { margin-top: 8px; } .adm-u summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #0b3d91; padding: 4px 0; }
+  .adm-obra { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+  .adm-obra:nth-child(odd) { background: #f8fafc; } .adm-obra.on span { font-weight: 700; }
+  .adm-obra small { color: #64748b; font-weight: 400; } .adm-obra select { width: auto; font-size: 13px; padding: 4px 8px; }
+  .cl-pill.ok { background: #dcfce7; color: #166534; } .cl-pill.off { background: #e2e8f0; color: #475569; } .cl-pill.warn { background: #ffedd5; color: #9a3412; }
+  @media (max-width: 600px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   body.cloud-ro .cloud-edit { display: none !important; }
   @media (max-width: 600px) { .cl-grid2 { grid-template-columns: 1fr; } .cl-item { grid-template-columns: 1fr; } }
 </style>
@@ -13356,7 +13373,7 @@ if (window.__mwSrc) {
     <div class="cl-tabs" role="tablist">
       <button type="button" data-tab="obra" class="on">🏗️ Obras</button>
       <button type="button" data-tab="miembros">👥 Miembros de la obra</button>
-      <button type="button" data-tab="usuarios" id="clTabUsers" hidden>🔑 Usuarios</button>
+      <button type="button" data-tab="usuarios" id="clTabUsers" hidden>🔑 Administración</button>
     </div>
     <div class="cl-body" id="clBody"></div>
   </div>
@@ -13384,6 +13401,7 @@ if (window.__mwSrc) {
     function errTxt(e) {
       var m = (e && (e.message || e.error_description || e.msg)) || String(e);
       if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+      if (/banned/i.test(m)) return 'Tu cuenta está suspendida. Habla con el administrador.';
       if (/Email not confirmed/i.test(m)) return 'Confirma tu correo con el enlace que te enviamos antes de entrar.';
       if (/User already registered/i.test(m)) return 'Ese correo ya tiene cuenta; inicia sesión.';
       if (/rate limit/i.test(m)) return 'Demasiados intentos; espera unos minutos.';
@@ -13441,9 +13459,10 @@ if (window.__mwSrc) {
 
     async function afterLogin(user) {
       S.user = user; $('cloudGate').classList.remove('on');
-      var r = await S.sb.from('perfiles').select('user_id,email,nombre,rol').eq('user_id', user.id).maybeSingle();
+      var r = await S.sb.from('perfiles').select('user_id,email,nombre,rol,activo').eq('user_id', user.id).maybeSingle();
       if (r.error || !r.data) { gate('login', 'Tu cuenta no tiene perfil todavía. Intenta de nuevo en un momento. ' + (r.error ? errTxt(r.error) : ''), true); return; }
       S.perfil = r.data;
+      if (S.perfil.activo === false) { await S.sb.auth.signOut(); gate('login', 'Tu cuenta está suspendida. Habla con el administrador.', true); return; }
       $('cloudBtn').style.display = ''; $('clTabUsers').hidden = S.perfil.rol !== 'admin';
       $('clWho').textContent = (S.perfil.nombre || S.perfil.email) + ' · ' + TIPO[S.perfil.rol];
       setRO(); label();
@@ -13640,20 +13659,87 @@ if (window.__mwSrc) {
         toast('Agregado a la obra.'); render();
       });
     }
-    async function renderUsuarios(B) {
+    /* ---------- suite de administración ---------- */
+    var PERM = { '': 'Sin acceso', lector: 'Consulta', editor: 'Edita', admin: 'Responsable' };
+    function fecha(d) { return d ? new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : 'nunca'; }
+    async function renderUsuarios(B, keep) {
       if (S.perfil.rol !== 'admin') { B.innerHTML = ''; return; }
-      var r = await S.sb.from('perfiles').select('user_id,email,nombre,rol,creado_en').order('creado_en');
-      if (r.error) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(r.error)) + '</p>'; return; }
-      B.innerHTML = '<div class="cl-sect">Tipos de cuenta</div><p class="cl-note">Administrador: todo. Supervisor: crea y trabaja sus obras. Gerente: solo consulta las obras que le asignes (en «Miembros de la obra»). Para agregar a alguien, pídele que cree su cuenta con el enlace de la plataforma y aquí le das el tipo.</p><div class="cl-list" style="margin-top:10px">' +
-        r.data.map(function (p) {
-          return '<div class="cl-item"><div><b>' + esc(p.nombre || p.email) + '</b> <span class="cl-pill ' + p.rol + '">' + TIPO[p.rol] + '</span><small>' + esc(p.email) + '</small></div>' +
-            '<select data-u="' + esc(p.user_id) + '" aria-label="Tipo de cuenta de ' + esc(p.email) + '" style="width:auto">' +
-            ['admin', 'supervisor', 'gerente'].map(function (k) { return '<option value="' + k + '"' + (k === p.rol ? ' selected' : '') + '>' + TIPO[k] + '</option>'; }).join('') + '</select></div>';
-        }).join('') + '</div>';
-      B.querySelectorAll('select[data-u]').forEach(function (s) { s.addEventListener('change', async function () {
-        var a = await S.sb.rpc('asignar_rol_cuenta', { p_user: s.dataset.u, p_rol: s.value });
-        if (a.error) { toast(errTxt(a.error).replace(/^ULTIMO_ADMIN:\s*/, ''), true); render(); } else toast('Tipo de cuenta actualizado.');
-      }); });
+      if (!keep || !S.users) {
+        var u = await S.sb.rpc('admin_usuarios');
+        if (u.error) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(u.error)) + '</p>'; return; }
+        await loadObras();
+        var m = await S.sb.from('obra_miembros').select('obra_id,user_id,rol');
+        S.users = u.data; S.mem = {};
+        (m.data || []).forEach(function (x) { (S.mem[x.user_id] = S.mem[x.user_id] || {})[x.obra_id] = x.rol; });
+      }
+      S.uq = S.uq || ''; S.uf = S.uf || 'todos';
+      var all = S.users, n = { t: all.length, a: 0, s: 0, c: 0 };
+      all.forEach(function (x) { x.activo ? n.a++ : n.s++; if (!x.confirmado) n.c++; });
+      B.innerHTML = '<div class="adm-kpis"><div><b>' + n.t + '</b>usuarios</div><div><b>' + n.a + '</b>activos</div><div><b>' + n.s + '</b>suspendidos</div><div><b>' + n.c + '</b>sin confirmar</div></div>' +
+        '<div class="adm-bar"><input id="admQ" type="search" placeholder="Buscar por nombre o correo" value="' + esc(S.uq) + '" aria-label="Buscar usuario">' +
+        '<select id="admF" aria-label="Filtrar usuarios">' + [['todos', 'Todos'], ['admin', 'Administradores'], ['supervisor', 'Supervisores'], ['gerente', 'Gerentes'], ['susp', 'Suspendidos'], ['conf', 'Sin confirmar']]
+          .map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === S.uf ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+        '<button class="cl-btn sec" type="button" id="admRef">↻ Actualizar</button></div>' +
+        '<p class="cl-note">Para dar de alta a alguien, pídele que cree su cuenta con el link de la plataforma; aparecerá aquí como Gerente sin obras. Si no le llega el correo, usa «Confirmar correo».</p>' +
+        '<div class="cl-list" id="admList" style="margin-top:10px"></div>';
+      var q = S.uq.toLowerCase(), f = S.uf;
+      var vis = all.filter(function (x) {
+        if (q && (String(x.nombre || '') + ' ' + x.email).toLowerCase().indexOf(q) < 0) return false;
+        if (f === 'susp') return !x.activo; if (f === 'conf') return !x.confirmado;
+        return f === 'todos' || x.rol === f;
+      });
+      $('admList').innerHTML = vis.length ? vis.map(card).join('') : '<p class="cl-note">Ningún usuario coincide.</p>';
+      $('admQ').addEventListener('input', function (e) { S.uq = e.target.value; clearTimeout(S.uqT); S.uqT = setTimeout(function () { renderUsuarios(B, true).then(function () { var i = $('admQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); });
+      $('admF').addEventListener('change', function (e) { S.uf = e.target.value; renderUsuarios(B, true); });
+      $('admRef').addEventListener('click', function () { renderUsuarios(B); });
+      B.querySelectorAll('[data-act]').forEach(function (el) { el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'click', function () { act(el, B); }); });
+      B.querySelectorAll('details[data-u]').forEach(function (d) { d.addEventListener('toggle', function () { S.open = S.open || {}; S.open[d.dataset.u] = d.open; }); });
+    }
+    function card(x) {
+      var me = x.user_id === S.user.id, mine = S.mem[x.user_id] || {}, nObras = Object.keys(mine).length, id = esc(x.user_id);
+      var obras = x.rol === 'admin' ? '<p class="cl-note">El administrador tiene acceso a todas las obras.</p>' :
+        !S.obras.length ? '<p class="cl-note">Todavía no hay obras creadas.</p>' :
+        S.obras.map(function (o) {
+          var cur = mine[o.id] || '', opts = x.rol === 'gerente' ? ['', 'lector'] : ['', 'lector', 'editor', 'admin'];
+          return '<div class="adm-obra' + (cur ? ' on' : '') + '"><span>' + esc(o.nombre) + (o.ubicacion ? ' <small>' + esc(o.ubicacion) + '</small>' : '') + '</span>' +
+            '<select data-act="obra" data-u="' + id + '" data-o="' + esc(o.id) + '" aria-label="Permiso en ' + esc(o.nombre) + '">' +
+            opts.map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + PERM[k] + '</option>'; }).join('') + '</select></div>';
+        }).join('') + (x.rol === 'gerente' ? '<p class="cl-note">Un gerente solo puede tener permiso de consulta.</p>' : '');
+      return '<div class="adm-u' + (x.activo ? '' : ' off') + '">' +
+        '<div class="adm-top"><div class="adm-who"><b>' + esc(x.nombre || x.email) + (me ? ' (tú)' : '') + '</b>' +
+          ' <span class="cl-pill ' + x.rol + '">' + TIPO[x.rol] + '</span>' +
+          (x.activo ? ' <span class="cl-pill ok">Activo</span>' : ' <span class="cl-pill off">Suspendido</span>') +
+          (x.confirmado ? '' : ' <span class="cl-pill warn">Sin confirmar</span>') +
+          '<small>' + esc(x.email) + ' · Alta ' + fecha(x.creado) + ' · Último acceso ' + fecha(x.ultimo_acceso) + '</small></div>' +
+        '<div class="adm-ctl"><select data-act="rol" data-u="' + id + '" aria-label="Tipo de cuenta">' +
+          ['admin', 'supervisor', 'gerente'].map(function (k) { return '<option value="' + k + '"' + (k === x.rol ? ' selected' : '') + '>' + TIPO[k] + '</option>'; }).join('') + '</select>' +
+          (me ? '' : '<button class="cl-btn sec" type="button" data-act="estado" data-u="' + id + '" data-v="' + (x.activo ? '0' : '1') + '">' + (x.activo ? '⏸ Suspender' : '▶ Reactivar') + '</button>') +
+          (x.confirmado ? '' : '<button class="cl-btn sec" type="button" data-act="confirmar" data-u="' + id + '">✔ Confirmar correo</button>') +
+          (me ? '' : '<button class="cl-btn red" type="button" data-act="eliminar" data-u="' + id + '">🗑 Eliminar</button>') +
+        '</div></div>' +
+        '<details data-u="' + id + '"' + (S.open && S.open[x.user_id] ? ' open' : '') + '><summary>🏗️ Obras asignadas (' + (x.rol === 'admin' ? 'todas' : nObras) + ')</summary>' + obras + '</details></div>';
+    }
+    async function act(el, B) {
+      var uid = el.dataset.u, x = S.users.filter(function (y) { return y.user_id === uid; })[0], nom = x ? (x.nombre || x.email) : '', r, ok;
+      if (el.dataset.act === 'rol') {
+        r = await S.sb.rpc('asignar_rol_cuenta', { p_user: uid, p_rol: el.value });
+        ok = 'Tipo de cuenta de ' + nom + ': ' + TIPO[el.value] + '.';
+      } else if (el.dataset.act === 'estado') {
+        var on = el.dataset.v === '1';
+        if (!on && !confirm('¿Suspender a ' + nom + '?\nNo podrá entrar ni ver obras hasta que lo reactives. Sus registros se conservan.')) return;
+        r = await S.sb.rpc('admin_estado', { p_user: uid, p_activo: on });
+        ok = nom + (on ? ' reactivado.' : ' suspendido.');
+      } else if (el.dataset.act === 'confirmar') {
+        r = await S.sb.rpc('admin_confirmar', { p_user: uid }); ok = 'Correo de ' + nom + ' confirmado; ya puede entrar.';
+      } else if (el.dataset.act === 'eliminar') {
+        if (!confirm('¿Eliminar definitivamente la cuenta de ' + nom + ' (' + (x && x.email) + ')?\n\nNo se puede deshacer. Lo que registró en las obras se conserva, pero ya no podrá entrar; si vuelve, tendrá que crear una cuenta nueva.')) return;
+        r = await S.sb.rpc('admin_eliminar', { p_user: uid }); ok = 'Cuenta de ' + nom + ' eliminada.';
+      } else if (el.dataset.act === 'obra') {
+        r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: el.dataset.o, p_rol: el.value || null });
+        ok = el.value ? 'Obra asignada a ' + nom + ' (' + PERM[el.value] + ').' : 'Obra quitada a ' + nom + '.';
+      }
+      if (r && r.error) toast(errTxt(r.error).replace(/^(ULTIMO_ADMIN|NO_PERMITIDO|NO_REGISTRADO):\s*/, ''), true); else toast(ok);
+      renderUsuarios(B);
     }
 
     window.__cloudOpen = open;
