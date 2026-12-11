@@ -8413,6 +8413,60 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
+      /* Vista previa ligera para el portal: una caja orientada (PCA) por pieza, en metros, base en y=0 y centrada */
+      function buildIfcPreview(pieces, off, ver) {
+        const acc = new Map();
+        for (const p of pieces) {
+          let a = acc.get(p.expressID);
+          if (!a) { a = { n: 0, s: [0, 0, 0], q: [0, 0, 0, 0, 0, 0], list: [] }; acc.set(p.expressID, a); }
+          a.list.push(p.pos);
+          const v = p.pos;
+          for (let k = 0; k < v.length; k += 3) {
+            const x = v[k], y = v[k + 1], z = v[k + 2];
+            a.n++; a.s[0] += x; a.s[1] += y; a.s[2] += z;
+            a.q[0] += x * x; a.q[1] += x * y; a.q[2] += x * z; a.q[3] += y * y; a.q[4] += y * z; a.q[5] += z * z;
+          }
+        }
+        const jacobi = (m) => {                       // valores/vectores propios de una matriz simétrica 3×3
+          const A = [[m[0], m[1], m[2]], [m[1], m[3], m[4]], [m[2], m[4], m[5]]], V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+          for (let it = 0; it < 24; it++) {
+            let p = 0, q = 1;
+            if (Math.abs(A[0][2]) > Math.abs(A[p][q])) { p = 0; q = 2; }
+            if (Math.abs(A[1][2]) > Math.abs(A[p][q])) { p = 1; q = 2; }
+            if (Math.abs(A[p][q]) < 1e-12) break;
+            const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), c = Math.cos(th), sn = Math.sin(th);
+            for (let k = 0; k < 3; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - sn * akq; A[k][q] = sn * akp + c * akq; }
+            for (let k = 0; k < 3; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - sn * aqk; A[q][k] = sn * apk + c * aqk; }
+            for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - sn * vkq; V[k][q] = sn * vkp + c * vkq; }
+          }
+          return [0, 1, 2].map((i) => new THREE.Vector3(V[0][i], V[1][i], V[2][i]).normalize());
+        };
+        const ids = [], out = [], mat = new THREE.Matrix4(), quat = new THREE.Quaternion();
+        acc.forEach((a, id) => {
+          if (a.n < 3) return;
+          const mx = a.s[0] / a.n, my = a.s[1] / a.n, mz = a.s[2] / a.n;
+          const cov = [a.q[0] / a.n - mx * mx, a.q[1] / a.n - mx * my, a.q[2] / a.n - mx * mz, a.q[3] / a.n - my * my, a.q[4] / a.n - my * mz, a.q[5] / a.n - mz * mz];
+          const ax = jacobi(cov);
+          let e2 = new THREE.Vector3().crossVectors(ax[0], ax[1]);
+          if (e2.lengthSq() < 1e-8) return;
+          ax[2] = e2.normalize(); ax[1] = new THREE.Vector3().crossVectors(ax[2], ax[0]).normalize();
+          const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (const v of a.list) for (let k = 0; k < v.length; k += 3) {
+            const dx = v[k] - mx, dy = v[k + 1] - my, dz = v[k + 2] - mz;
+            for (let i = 0; i < 3; i++) { const t = dx * ax[i].x + dy * ax[i].y + dz * ax[i].z; if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
+          }
+          const hx = (hi[0] - lo[0]) / 2, hy = (hi[1] - lo[1]) / 2, hz = (hi[2] - lo[2]) / 2;
+          if (!(Math.max(hx, hy, hz) > 0.06)) return;          // tornillería y detalles menores no aportan a la vista general
+          const c = new THREE.Vector3(mx, my, mz).addScaledVector(ax[0], (hi[0] + lo[0]) / 2).addScaledVector(ax[1], (hi[1] + lo[1]) / 2).addScaledVector(ax[2], (hi[2] + lo[2]) / 2).add(off);
+          mat.makeBasis(ax[0], ax[1], ax[2]); quat.setFromRotationMatrix(mat);
+          ids.push(id); out.push(c.x, c.y, c.z, quat.x, quat.y, quat.z, quat.w, Math.max(hx, 0.01), Math.max(hy, 0.01), Math.max(hz, 0.01));
+        });
+        const n = ids.length, buf = new ArrayBuffer(8 + n * 4 + n * 40), dv = new DataView(buf);
+        dv.setUint32(0, 0x50563031, true); dv.setUint32(4, n, true);
+        new Int32Array(buf, 8, n).set(ids); new Float32Array(buf, 8 + n * 4, n * 10).set(out);
+        return { ver, n, buffer: buf };
+      }
+
       window.buildBatchedGpuModelFromString = async function(ifcString, titleLabel = 'Modelo IFC', isPaintedVersion = false) {
         const hud = document.getElementById('viewerHudTop');
         const ph = document.getElementById('viewerPlaceholder');
@@ -8515,6 +8569,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           });
           rawPieces.sort((a, b) => a.cls - b.cls || a.key - b.key || a.expressID - b.expressID);
           expressIdBoxesMap.forEach(box => box.translate(modelCenterOffset));
+          try { window.__ifcPreview = buildIfcPreview(rawPieces, modelCenterOffset, ver); } catch (e) { console.warn('Vista previa no generada:', e); window.__ifcPreview = null; }
 
           modelSt = new SlotTex(rawPieces.length);
           let totalVerts = 0; rawPieces.forEach(p => { totalVerts += p.vertCount; });
@@ -13274,120 +13329,136 @@ if (window.__mwSrc) {
   window.__mwSrc.rest = function () { return window.__mwSrc.nodes.join('\n'); };
 }
 </script>
-<!-- ===================== PORTAL DE INICIO (Mis obras, estilo BIM-95) ===================== -->
+<!-- ===================== PORTAL DE INICIO (Mis obras) ===================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* VOICE técnico de obra · IDEA el escritorio de un visor BIM de 1995 · PICTURE un parque de lotes de 100×100 m con una nave por obra · COLOUR gris Windows, azul marino, ámbar de obra · LAYOUT ventana completa: barra de título, herramientas, visor 3D + inspector */
-  #portal { position: fixed; inset: 0; z-index: 2147482000; display: none; background: #008080; padding: 6px;
-    font: 12px Tahoma, "MS Sans Serif", "Segoe UI", Arial, sans-serif; color: #000; --wb: #c0c0c0; --wl: #fff; --wm: #dfdfdf; --wd: #808080; --wk: #404040; }
-  #portal.on { display: flex; }
-  #portal [hidden] { display: none !important; }
-  #portal * { box-sizing: border-box; }
-  .p-win { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--wb);
-    border: 2px solid; border-color: var(--wl) var(--wk) var(--wk) var(--wl); box-shadow: inset 1px 1px 0 var(--wm), inset -1px -1px 0 var(--wd); }
-  .p-title { display: flex; align-items: center; gap: 8px; padding: 4px 6px; color: #fff; font-weight: 700;
-    background: linear-gradient(90deg, #000080, #1084d0); }
-  .p-title .p-tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .p-title .p-who { font-weight: 400; font-size: 11px; opacity: .95; white-space: nowrap; }
-  .p-btn { font: 600 11px Tahoma, Arial, sans-serif; color: #000; background: var(--wb); min-height: 28px; padding: 4px 9px; cursor: pointer;
-    border: 2px solid; border-color: var(--wl) var(--wk) var(--wk) var(--wl); display: inline-flex; align-items: center; gap: 4px; border-radius: 1px; }
-  .p-btn:hover:not(:disabled) { background: #d4d4d4; }
-  .p-btn:active:not(:disabled), .p-btn.on { border-color: var(--wk) var(--wl) var(--wl) var(--wk); background: #b0b0b0; }
-  .p-btn:disabled { color: var(--wd); cursor: not-allowed; }
-  .p-btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
-  .p-btn.go { background: #000080; color: #fff; } .p-btn.go:hover:not(:disabled) { background: #1a1aa0; }
-  .p-title .p-btn { min-height: 22px; padding: 1px 7px; font-size: 10px; }
-  .p-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 4px 6px; border-bottom: 1px solid var(--wd); }
-  .p-bar.alt { background: #d4d4d4; }
-  .p-sep { width: 2px; height: 22px; background: var(--wd); border-right: 1px solid var(--wl); margin: 0 2px; }
-  .p-lbl { font-weight: 700; font-size: 11px; color: #000080; }
-  .p-sel { font: 11px Tahoma, Arial, sans-serif; min-height: 26px; background: #fff; border: 2px solid; border-color: var(--wd) var(--wl) var(--wl) var(--wd); padding: 2px 4px; }
-  .p-main { flex: 1; display: flex; min-height: 0; }
-  .p-view { position: relative; flex: 1; min-width: 0; background: #1e242b; border: 2px solid; border-color: var(--wd) var(--wl) var(--wl) var(--wd); margin: 4px; }
-  .p-view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .p-hud { position: absolute; top: 8px; right: 8px; pointer-events: none; background: rgba(0,0,0,.75); color: #fcd34d; font: 10px Consolas, monospace; padding: 4px 8px; border: 1px solid rgba(245,158,11,.4); }
-  .p-legend { position: absolute; left: 8px; bottom: 8px; pointer-events: none; background: rgba(0,0,0,.72); color: #e5e7eb; font: 10px Consolas, monospace; padding: 4px 8px; border: 1px solid rgba(255,255,255,.2); display: flex; gap: 10px; flex-wrap: wrap; max-width: calc(100% - 16px); }
-  .p-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.4); }
-  .p-empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; }
-  .p-empty.on { display: flex; }
-  .p-empty > div { max-width: 360px; background: var(--wb); border: 2px solid; border-color: var(--wl) var(--wk) var(--wk) var(--wl); }
-  .p-empty p { margin: 10px 12px 12px; line-height: 1.45; }
-  .p-side { width: 400px; display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--wd); }
-  .p-insp { padding: 8px; border-bottom: 2px solid var(--wd); }
-  .p-sunk { background: #fff; border: 2px solid; border-color: var(--wd) var(--wl) var(--wl) var(--wd); box-shadow: inset 1px 1px 0 var(--wk); padding: 7px 8px; font: 11px Consolas, monospace; }
-  .p-sunk h3 { margin: 0; font: 700 13px Tahoma, Arial, sans-serif; color: #000080; }
-  .p-sunk .p-sub { color: #374151; margin-top: 2px; }
-  .p-role { display: inline-block; font: 700 10px Tahoma, Arial, sans-serif; padding: 1px 6px; border: 1px solid; margin-left: 4px; vertical-align: 1px; }
-  .p-role.admin { background: #fee2e2; color: #7f1d1d; border-color: #b91c1c; } .p-role.editor { background: #dbeafe; color: #1e3a8a; border-color: #1d4ed8; }
-  .p-role.lector { background: #fef3c7; color: #78350f; border-color: #d97706; } .p-role.global { background: #ede9fe; color: #4c1d95; border-color: #6d28d9; }
-  .p-meter { margin-top: 7px; } .p-meter .p-ml { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
-  .p-track { height: 16px; padding: 2px; background: #fff; border: 2px solid; border-color: var(--wd) var(--wl) var(--wl) var(--wd); }
-  .p-fill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--c) 0 8px, #c0c0c0 8px 10px); transition: width .4s; }
-  .p-acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; } .p-acts .p-btn { flex: 1; justify-content: center; }
-  .p-listh { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: #dfdfdf; border-bottom: 1px solid var(--wd); font-weight: 700; font-size: 11px; }
-  .p-list { flex: 1; overflow-y: auto; padding: 6px; background: #e8e8e8; display: grid; gap: 4px; align-content: start; }
-  .p-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; padding: 6px; background: #fff; border: 1px solid #9ca3af; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
-  .p-item:hover { background: #f3f4f6; } .p-item.on { background: #dbeafe; border-color: #000080; }
-  .p-item .p-lot { font: 700 10px Consolas, monospace; padding: 0 4px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; margin-right: 5px; }
-  .p-item b { font-size: 11px; } .p-item small { display: block; font: 10px Consolas, monospace; color: #065f46; margin-top: 2px; }
-  .p-pct { font: 700 12px Consolas, monospace; color: #000080; text-align: right; }
-  .p-status { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 3px 8px; border-top: 1px solid var(--wl); font: 11px Consolas, monospace; }
-  .p-load { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: #e5e7eb; font: 12px Consolas, monospace; background: rgba(30,36,43,.7); }
-  .p-load.on { display: flex; }
-  @media (max-width: 900px) { .p-main { flex-direction: column; } .p-side { width: auto; height: 48%; border-left: 0; border-top: 2px solid var(--wd); } .p-view { min-height: 220px; } }
-  @media (max-width: 600px) { #portal { padding: 0; } .p-title .p-who { display: none; } .p-bar .p-lbl { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .p-fill { transition: none; } }
+  /* VOICE sobrio, de obra · IDEA el parque de obras visto desde el aire · PICTURE cada IFC real a escala sobre su lote · COLOUR pizarra + óxido de marca + semáforo de avance · LAYOUT cabecera fina, lista a la izquierda, escena 3D protagonista */
+  #portal { --bg: #f4f5f7; --card: #fff; --ink: #0f172a; --mut: #64748b; --line: #e2e8f0; --brand: #9a3b1f; --brand2: #7f2f17;
+    --ok: #16a34a; --sum: #f59e0b; --plan: #5b8def; --none: #cbd5e1;
+    position: fixed; inset: 0; z-index: 2147482000; display: none; flex-direction: column; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  #portal.on { display: flex; } #portal [hidden] { display: none !important; } #portal * { box-sizing: border-box; min-width: 0; }
+  .pt-head { display: flex; align-items: center; gap: 14px; padding: 0 20px; height: 60px; background: var(--card); border-bottom: 1px solid var(--line); flex: none; }
+  .pt-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+  .pt-brand i { width: 30px; height: 30px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; }
+  .pt-sp { flex: 1; }
+  .pt-user { display: flex; align-items: center; gap: 10px; }
+  .pt-av { width: 34px; height: 34px; border-radius: 50%; background: #fde7df; color: var(--brand2); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .pt-un { line-height: 1.2; } .pt-un b { display: block; font-size: 13px; } .pt-un span { font-size: 12px; color: var(--mut); }
+  .pt-b { font: 600 13px Inter, system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 0 12px; height: 36px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .pt-b:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; } .pt-b:disabled { opacity: .45; cursor: not-allowed; }
+  .pt-b:focus-visible, .pt-card:focus-visible, .pt-in:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .pt-b.pri { background: var(--brand); border-color: var(--brand); color: #fff; } .pt-b.pri:hover:not(:disabled) { background: var(--brand2); }
+  .pt-b.ghost { border-color: transparent; background: transparent; color: var(--mut); } .pt-b.ghost:hover { background: #f1f5f9; color: var(--ink); }
+  .pt-body { flex: 1; display: grid; grid-template-columns: 380px minmax(0, 1fr); min-height: 0; }
+  .pt-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
+  .pt-intro { padding: 20px 20px 14px; }
+  .pt-intro h1 { margin: 0; font-size: 22px; line-height: 1.15; letter-spacing: -.02em; }
+  .pt-intro p { margin: 4px 0 0; color: var(--mut); font-size: 13px; }
+  .pt-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 14px; }
+  .pt-kpi { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .pt-kpi b { display: block; font-size: 20px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .pt-kpi span { font-size: 12px; color: var(--mut); }
+  .pt-tools { display: flex; gap: 8px; padding: 0 20px 12px; }
+  .pt-in { flex: 1; height: 38px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font: 14px Inter, system-ui, sans-serif; background: #fff; color: var(--ink); }
+  select.pt-in { flex: none; width: 150px; cursor: pointer; }
+  .pt-list { flex: 1; overflow-y: auto; padding: 0 12px 16px; display: grid; gap: 8px; align-content: start; }
+  .pt-card { all: unset; box-sizing: border-box; display: block; padding: 12px 12px 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; position: relative; }
+  .pt-card:hover { border-color: #cbd5e1; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+  .pt-card.on { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(154,59,31,.12); }
+  .pt-ct { display: flex; align-items: flex-start; gap: 8px; } .pt-ct b { flex: 1; font-size: 14px; line-height: 1.3; }
+  .pt-pc { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .pt-meta { font-size: 12px; color: var(--mut); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pt-role { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #f1f5f9; color: #334155; }
+  .pt-role.global { background: #ede9fe; color: #5b21b6; } .pt-role.admin { background: #fde7df; color: var(--brand2); }
+  .pt-role.editor { background: #dbeafe; color: #1e40af; } .pt-role.lector { background: #fef3c7; color: #92400e; }
+  .pt-bar { display: flex; height: 6px; border-radius: 99px; background: #eef2f6; overflow: hidden; margin-top: 10px; }
+  .pt-bar span { display: block; height: 100%; } .pt-bar .m { background: var(--ok); } .pt-bar .s { background: var(--sum); }
+  .pt-empty { padding: 28px 20px; text-align: center; color: var(--mut); font-size: 13px; }
+  .pt-stage { position: relative; min-height: 0; background: #0f141b; }
+  .pt-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .pt-float { position: absolute; display: flex; gap: 8px; align-items: center; }
+  .pt-seg { display: inline-flex; background: rgba(15,20,27,.72); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 3px; }
+  .pt-seg button { all: unset; cursor: pointer; color: #cbd5e1; font: 600 12px Inter, system-ui, sans-serif; padding: 7px 12px; border-radius: 7px; }
+  .pt-seg button:hover { color: #fff; } .pt-seg button.on { background: rgba(255,255,255,.14); color: #fff; }
+  .pt-seg button:focus-visible { outline: 2px solid #fff; }
+  .pt-chip { background: rgba(15,20,27,.72); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; border-radius: 10px; padding: 7px 12px; font-size: 12px; }
+  .pt-leg { display: flex; gap: 12px; flex-wrap: wrap; } .pt-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+  .pt-detail { position: absolute; right: 16px; bottom: 16px; width: 340px; max-width: calc(100% - 32px); background: rgba(255,255,255,.97); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.35); padding: 16px; }
+  .pt-detail h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; line-height: 1.25; }
+  .pt-detail .pt-meta { margin-top: 4px; }
+  .pt-rows { margin: 12px 0 14px; display: grid; gap: 9px; }
+  .pt-row .pt-rl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; } .pt-row .pt-rl span { color: var(--mut); font-variant-numeric: tabular-nums; }
+  .pt-row .pt-bar { margin-top: 0; }
+  .pt-facts { font-size: 12px; color: var(--mut); display: grid; gap: 2px; margin-bottom: 14px; }
+  .pt-detail .pt-b { width: 100%; justify-content: center; height: 40px; }
+  .pt-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pt-tag { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.96); color: var(--ink); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; pointer-events: auto; cursor: pointer; font-size: 12px; line-height: 1.25; }
+  .pt-tag b { display: block; font-size: 13px; } .pt-tag span { color: var(--mut); }
+  .pt-tag.on { background: var(--brand); color: #fff; } .pt-tag.on span { color: #fde7df; }
+  .pt-tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
+  .pt-load { position: absolute; inset: 0; display: none; place-items: center; color: #cbd5e1; font-size: 13px; background: rgba(15,20,27,.55); }
+  .pt-load.on { display: grid; }
+  .pt-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); max-width: 360px; text-align: center; color: #cbd5e1; font-size: 14px; display: none; padding: 20px; }
+  .pt-note.on { display: block; } .pt-note b { display: block; color: #fff; font-size: 17px; margin-bottom: 6px; }
+  @media (max-width: 900px) {
+    .pt-body { grid-template-columns: 1fr; grid-template-rows: 46vh auto; overflow-y: auto; }
+    .pt-stage { order: -1; } .pt-side { border-right: 0; }
+    .pt-detail { position: static; width: auto; max-width: none; margin: 12px; box-shadow: none; border: 1px solid var(--line); }
+    .pt-un, .pt-head .pt-b span { display: none; } .pt-head { padding: 0 12px; gap: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #portal * { transition: none !important; } }
 </style>
 
 <div id="portal" role="dialog" aria-label="Mis obras">
-  <div class="p-win">
-    <div class="p-title">
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="7" width="14" height="7" fill="#d97706" stroke="#111" stroke-width="1.2"/><polygon points="1,7 8,2 15,7" fill="#9ca3af" stroke="#111" stroke-width="1.2"/><line x1="5" y1="7" x2="5" y2="14" stroke="#111"/><line x1="11" y1="7" x2="11" y2="14" stroke="#111"/></svg>
-      <span class="p-tt">Plataforma de Montaje — Mis obras</span>
-      <span class="p-who" id="pWho"></span>
-      <button type="button" class="p-btn" id="pAdmin" hidden>🔑 Administración</button>
-      <button type="button" class="p-btn" id="pCuenta">🔒 Mi cuenta</button>
-      <button type="button" class="p-btn" id="pSalir">Cerrar sesión</button>
-    </div>
-    <div class="p-bar">
-      <button type="button" class="p-btn go" id="pOpen" disabled>▶ Abrir obra</button>
-      <button type="button" class="p-btn" id="pNew" hidden>➕ Nueva obra</button>
-      <span class="p-sep"></span>
-      <button type="button" class="p-btn" id="pRefresh">↻ Actualizar</button>
-      <button type="button" class="p-btn" id="pFit">🎯 Encuadrar</button>
-      <button type="button" class="p-btn" id="pBack" hidden>↩ Volver a la obra abierta</button>
-    </div>
-    <div class="p-bar alt">
-      <span class="p-lbl">📐 Disposición:</span>
-      <button type="button" class="p-btn on" data-lay="grid">⊞ Cuadrícula</button>
-      <button type="button" class="p-btn" data-lay="circle">⭕ Círculo</button>
-      <button type="button" class="p-btn" data-lay="line">➡️ En línea</button>
-      <span class="p-sep"></span>
-      <label class="p-lbl" for="pSort">📊 Ordenar por:</label>
-      <select class="p-sel" id="pSort">
-        <option value="nombre">Nombre</option><option value="avance">Avance de montaje</option>
-        <option value="peso">Toneladas planeadas</option><option value="rol">Mi permiso</option><option value="reciente">Último guardado</option>
-      </select>
-      <button type="button" class="p-btn" id="pDir">⬆️ Ascendente</button>
-    </div>
-    <div class="p-main">
-      <div class="p-view" id="pView">
-        <canvas id="pCanvas" aria-label="Vista 3D de tus obras, una nave por lote"></canvas>
-        <div class="p-hud" id="pHud">Lotes 100×100 m</div>
-        <div class="p-legend"><span><i style="background:#16a34a"></i>Montado</span><span><i style="background:#f59e0b"></i>Suministrado</span><span><i style="background:#64748b"></i>Planeado</span><span>Clic: seleccionar · Doble clic: abrir</span></div>
-        <div class="p-empty" id="pEmpty"><div><div class="p-title"><span class="p-tt">Sin obras</span></div><p id="pEmptyTxt"></p></div></div>
-        <div class="p-load" id="pLoad">Cargando tus obras…</div>
-      </div>
-      <aside class="p-side">
-        <div class="p-insp">
-          <div class="p-sunk" id="pInfo"><h3>Selecciona una obra</h3><div class="p-sub">Haz clic en una nave o en la lista.</div></div>
-          <div id="pMeters"></div>
-          <div class="p-acts"><button type="button" class="p-btn go" id="pOpen2" disabled>▶ Abrir esta obra</button></div>
+  <header class="pt-head">
+    <div class="pt-brand"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 21V10l9-6 9 6v11"/><path d="M7 21v-7h10v7M7 14l10 7M17 14 7 21"/></svg></i>Plataforma de Montaje</div>
+    <div class="pt-sp"></div>
+    <button type="button" class="pt-b ghost" id="pBack" hidden>↩ <span>Volver a la obra</span></button>
+    <button type="button" class="pt-b ghost" id="pAdmin" hidden>🔑 <span>Administración</span></button>
+    <button type="button" class="pt-b ghost" id="pCuenta">🔒 <span>Mi cuenta</span></button>
+    <div class="pt-user"><div class="pt-av" id="pAv">?</div><div class="pt-un"><b id="pName"></b><span id="pType"></span></div></div>
+    <button type="button" class="pt-b" id="pSalir">Salir</button>
+  </header>
+  <div class="pt-body">
+    <aside class="pt-side">
+      <div class="pt-intro">
+        <h1 id="pHello">Mis obras</h1>
+        <p id="pSub">Todas las obras en las que participas.</p>
+        <div class="pt-kpis">
+          <div class="pt-kpi"><b id="kObras">0</b><span>obras</span></div>
+          <div class="pt-kpi"><b id="kMont">0 t</b><span>montadas</span></div>
+          <div class="pt-kpi"><b id="kAv">0%</b><span>avance global</span></div>
         </div>
-        <div class="p-listh"><span>Obras en las que participas</span><span id="pCount" style="font-family:Consolas,monospace;color:#000080"></span></div>
-        <div class="p-list" id="pList"></div>
-      </aside>
-    </div>
-    <div class="p-status"><span id="pStat1">Listo</span><span id="pStat2">WebGL: —</span></div>
+      </div>
+      <div class="pt-tools">
+        <input class="pt-in" id="pQ" type="search" placeholder="Buscar obra" aria-label="Buscar obra">
+        <select class="pt-in" id="pSort" aria-label="Ordenar obras">
+          <option value="reciente">Más recientes</option><option value="nombre">Nombre</option>
+          <option value="avance">Avance</option><option value="peso">Toneladas</option><option value="rol">Mi permiso</option>
+        </select>
+      </div>
+      <div class="pt-tools" style="padding-top:0"><button type="button" class="pt-b pri" id="pNew" hidden style="flex:1;justify-content:center">＋ Nueva obra</button>
+        <button type="button" class="pt-b" id="pRefresh" title="Actualizar" aria-label="Actualizar">↻</button></div>
+      <div class="pt-list" id="pList"></div>
+    </aside>
+    <section class="pt-stage" id="pView">
+      <canvas id="pCanvas" aria-label="Vista 3D de tus obras: cada modelo IFC a escala sobre su lote"></canvas>
+      <div class="pt-tags" id="pTags"></div>
+      <div class="pt-float" style="top:16px;left:16px">
+        <div class="pt-seg" role="group" aria-label="Disposición de los lotes">
+          <button type="button" data-lay="grid" class="on">Cuadrícula</button><button type="button" data-lay="circle">Círculo</button><button type="button" data-lay="line">En línea</button>
+        </div>
+        <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button></div>
+      </div>
+      <div class="pt-float" style="top:16px;right:16px"><div class="pt-chip" id="pHud">—</div></div>
+      <div class="pt-float" style="left:16px;bottom:16px"><div class="pt-chip pt-leg">
+        <span><i style="background:var(--ok)"></i>Montado</span><span><i style="background:var(--sum)"></i>Suministrado</span>
+        <span><i style="background:var(--plan)"></i>Planeado</span><span><i style="background:var(--none)"></i>Sin registro</span></div></div>
+      <div class="pt-note" id="pNote"></div>
+      <div class="pt-detail" id="pDetail" hidden></div>
+      <div class="pt-load" id="pLoad">Cargando tus obras…</div>
+    </section>
   </div>
 </div>
 
@@ -13397,26 +13468,27 @@ if (window.__mwSrc) {
   if (!window.__MW) {
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const LOT = 100, GAP = 14;
     const ROLE = { global: 'Administrador', admin: 'Responsable', editor: 'Edita', lector: 'Consulta' };
-    const P = { data: null, h: {}, sel: null, lay: 'grid', sort: 'nombre', dir: 1, built: false, running: false, obj: new Map() };
-    let scene, camera, renderer, controls, lotsG, navesG, selHelper;
+    const COL = { mont: 0x16a34a, sum: 0xf59e0b, plan: 0x5b8def, none: 0xb6c2d1 };
+    const P = { data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
+    let scene, camera, renderer, controls, root, selBox;
 
     /* ---------- datos ---------- */
     function stats(o) {
       const r = o.res || {}, kp = +r.kg_planeados || 0, ks = +r.kg_suministrados || 0, km = +r.kg_montados || 0;
       const ep = +r.ens_planeados || 0, es = +r.ens_suministrados || 0, em = +r.ens_montados || 0;
       const byKg = kp > 0, base = byKg ? Math.max(kp, ks, km) : Math.max(ep, es, em);
-      const fm = base ? (byKg ? km : em) / base : 0, fs = base ? Math.max(byKg ? ks : es, byKg ? km : em) / base : 0;
-      return { kp, ks, km, ep, es, em, fm: Math.min(1, fm), fs: Math.min(1, fs), byKg, base };
+      const v = (k, e) => base ? Math.min(1, (byKg ? k : e) / base) : 0;
+      return { kp, ks, km, ep, es, em, byKg, base, fm: v(km, em), fs: Math.max(v(ks, es), v(km, em)) };
     }
     const fmtT = (kg) => (kg / 1000).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' t';
-    const fmtD = (d) => d ? new Date(d).toLocaleString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'sin guardar';
-    function sorted() {
-      const rk = { global: 0, admin: 1, editor: 2, lector: 3 };
-      const key = { nombre: (o) => o.nombre.toLowerCase(), avance: (o) => stats(o).fm, peso: (o) => stats(o).kp,
-        rol: (o) => rk[o.rol] ?? 9, reciente: (o) => o.guardado ? +new Date(o.guardado) : 0 }[P.sort];
-      return P.data.obras.slice().sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : a.nombre.localeCompare(b.nombre)) * P.dir; });
+    const fmtD = (d) => d ? new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : 'sin guardar';
+    function visible() {
+      const rk = { global: 0, admin: 1, editor: 2, lector: 3 }, q = P.q.trim().toLowerCase();
+      const key = { nombre: (o) => o.nombre.toLowerCase(), avance: (o) => -stats(o).fm, peso: (o) => -stats(o).kp, rol: (o) => rk[o.rol] ?? 9,
+        reciente: (o) => -(o.guardado ? +new Date(o.guardado) : 0) }[P.sort];
+      return P.data.obras.filter((o) => !q || (o.nombre + ' ' + (o.ubicacion || '')).toLowerCase().includes(q))
+        .sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : a.nombre.localeCompare(b.nombre); });
     }
 
     /* ---------- escena ---------- */
@@ -13424,162 +13496,174 @@ if (window.__mwSrc) {
       if (P.built) return true;
       try {
         const cv = $('pCanvas');
-        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, logarithmicDepthBuffer: true });
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        scene = new THREE.Scene(); scene.background = new THREE.Color(0x1e242b); scene.fog = new THREE.FogExp2(0x1e242b, 0.0007);
-        camera = new THREE.PerspectiveCamera(50, 1, 0.5, 9000); camera.position.set(0, 320, 460);
-        controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495;
-        scene.add(new THREE.AmbientLight(0xd8dee9, 0.8), new THREE.HemisphereLight(0xf3f4f6, 0x374151, 0.6));
-        const sun = new THREE.DirectionalLight(0xfffbeb, 1.1); sun.position.set(220, 380, 260); sun.castShadow = true;
-        sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { near: 10, far: 1600, left: -600, right: 600, top: 600, bottom: -600 });
-        scene.add(sun);
-        const fill = new THREE.DirectionalLight(0x93c5fd, 0.4); fill.position.set(-220, 180, -200); scene.add(fill);
-        const grid = new THREE.GridHelper(6000, 60, 0x475569, 0x2d3540); grid.position.y = -0.45; scene.add(grid);
-        lotsG = new THREE.Group(); navesG = new THREE.Group(); selHelper = new THREE.Group(); scene.add(lotsG, navesG, selHelper);
+        scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f141b); scene.fog = new THREE.Fog(0x0f141b, 900, 3200);
+        camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
+        controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; });
+        scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x1b2230, 0.9));
+        const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { near: 10, far: 2000, left: -700, right: 700, top: 700, bottom: -700 }); sun.shadow.bias = -0.0004;
+        scene.add(sun, sun.target);
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: 0x121821, roughness: 1 }));
+        ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; scene.add(ground);
+        root = new THREE.Group(); selBox = new THREE.Group(); scene.add(root, selBox);
         new ResizeObserver(resize).observe($('pView'));
         const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
         const pick = (e) => {
           const r = cv.getBoundingClientRect(); nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           ray.setFromCamera(nd, camera);
-          for (const h of ray.intersectObjects([navesG, lotsG], true)) { let o = h.object; while (o) { if (o.userData.obraId) return o.userData.obraId; o = o.parent; } }
+          for (const h of ray.intersectObject(root, true)) { let o = h.object; while (o) { if (o.userData.obraId) return o.userData.obraId; o = o.parent; } }
           return null;
         };
         let down = null;
         cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-        cv.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const id = pick(e); if (id) select(id, false); } down = null; });
+        cv.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const id = pick(e); if (id) select(id, true); } down = null; });
         cv.addEventListener('dblclick', (e) => { const id = pick(e); if (id) open(id); });
-        cv.addEventListener('pointermove', (e) => { cv.style.cursor = pick(e) ? 'pointer' : 'default'; });
-        P.built = true; $('pStat2').textContent = 'WebGL: activo';
-        return true;
-      } catch (e) { $('pStat2').textContent = 'WebGL: no disponible'; return false; }
+        let hv = 0; cv.addEventListener('pointermove', (e) => { const t = performance.now(); if (t - hv < 60) return; hv = t; cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+        P.built = true; return true;
+      } catch (e) { $('pNote').innerHTML = '<b>Vista 3D no disponible</b>Este navegador no pudo iniciar WebGL. La lista de obras funciona igual.'; $('pNote').classList.add('on'); return false; }
     }
     function resize() {
-      if (!renderer) return; const v = $('pView'), w = Math.max(1, v.clientWidth - 4), h = Math.max(1, v.clientHeight - 4);
+      if (!renderer) return; const v = $('pView'), w = Math.max(1, v.clientWidth), h = Math.max(1, v.clientHeight);
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     }
-    function loop() { if (!P.running) return; requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }
-    function clear(g) { while (g.children.length) { const c = g.children.pop(); c.traverse((o) => { o.geometry && o.geometry.dispose(); }); } }
-
-    function signTex(n, o) {
-      const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
-      x.fillStyle = '#1e3a8a'; x.fillRect(0, 0, 512, 256); x.strokeStyle = '#f59e0b'; x.lineWidth = 14; x.strokeRect(10, 10, 492, 236);
-      x.fillStyle = '#facc15'; x.textAlign = 'center'; x.font = 'bold 54px Consolas, monospace'; x.fillText('LOTE ' + String(n + 1).padStart(2, '0'), 256, 82);
-      x.fillStyle = '#fff'; let f = 44; x.font = 'bold ' + f + 'px Tahoma, Arial'; const t = o.nombre;
-      while (x.measureText(t).width > 460 && f > 22) { f -= 2; x.font = 'bold ' + f + 'px Tahoma, Arial'; }
-      x.fillText(t.length > 30 ? t.slice(0, 29) + '…' : t, 256, 152);
-      x.fillStyle = '#e5e7eb'; x.font = '28px Consolas, monospace'; x.fillText(ROLE[o.rol] + ' · ' + Math.round(stats(o).fm * 100) + '% montado', 256, 212);
-      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+    const tv = new THREE.Vector3();
+    function tags() {
+      const v = $('pView'), w = v.clientWidth, h = v.clientHeight;
+      P.lots.forEach((g, id) => {
+        const el = g.userData.tag; if (!el) return;
+        tv.set(0, g.userData.top, 0).applyMatrix4(g.matrixWorld).project(camera);
+        const vis = tv.z < 1 && Math.abs(tv.x) < 1.2 && Math.abs(tv.y) < 1.2;
+        el.style.display = vis ? '' : 'none';
+        if (vis) el.style.transform = 'translate(' + ((tv.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - tv.y) / 2 * h).toFixed(1) + 'px) translate(-50%,-100%) translateY(-8px)';
+      });
     }
-    function coords(n) {
-      const out = [], step = LOT + GAP;
-      if (P.lay === 'grid') { const cols = Math.min(8, Math.max(1, Math.ceil(Math.sqrt(n * 1.6)))), rows = Math.ceil(n / cols);
-        for (let i = 0; i < n; i++) out.push({ x: (i % cols) * step - (cols - 1) * step / 2, z: Math.floor(i / cols) * step - (rows - 1) * step / 2, yaw: 0 }); }
-      else if (P.lay === 'circle') { const R = Math.max(160, n * step / (2 * Math.PI));
-        for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, x = Math.cos(t) * R, z = Math.sin(t) * R; out.push({ x, z, yaw: Math.atan2(-x, -z) }); } }
-      else for (let i = 0; i < n; i++) out.push({ x: i * step - (n - 1) * step / 2, z: 0, yaw: 0 });
+    function loop() { if (!P.running) return; requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); tags(); }
+    function dispose(o) { o.traverse((c) => { c.geometry && c.geometry.dispose(); if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); }); }
+
+    function lotSize(o) { const p = P.pv.get(o.id); if (!p) return 100; const m = Math.max(p.size.x, p.size.z) + 24; return Math.max(100, Math.ceil(m / 25) * 25); }
+    function coords(list) {
+      const cell = Math.max(100, ...list.map(lotSize)) + 18, n = list.length, out = [];
+      if (P.lay === 'grid') { const cols = Math.min(6, Math.max(1, Math.ceil(Math.sqrt(n * 1.4)))), rows = Math.ceil(n / cols);
+        for (let i = 0; i < n; i++) out.push({ x: (i % cols) * cell - (cols - 1) * cell / 2, z: Math.floor(i / cols) * cell - (rows - 1) * cell / 2, yaw: 0 }); }
+      else if (P.lay === 'circle') { const R = Math.max(cell, n * cell / (2 * Math.PI));
+        for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2 - Math.PI / 2, x = Math.cos(t) * R, z = Math.sin(t) * R; out.push({ x, z, yaw: Math.atan2(-x, -z) }); } }
+      else for (let i = 0; i < n; i++) out.push({ x: i * cell - (n - 1) * cell / 2, z: 0, yaw: 0 });
       return out;
     }
-    const M = {
-      mont: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: .8, metalness: .15 }),
-      sum: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: .8, metalness: .15 }),
-      plan: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: .9, metalness: .1, transparent: true, opacity: .45 }),
-      purl: new THREE.MeshStandardMaterial({ color: 0x7a8694, roughness: .85, metalness: .12 }),
-      foot: new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: .95 }),
-      slabA: new THREE.MeshStandardMaterial({ color: 0x2a323d, roughness: .92 }), slabB: new THREE.MeshStandardMaterial({ color: 0x242b35, roughness: .92 }),
-      amber: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: .7 }), post: new THREE.MeshStandardMaterial({ color: 0x374151, roughness: .7 }),
-    };
-    const box = (w, h, d, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.castShadow = k.receiveShadow = true; return k; };
-    function nave(o) {
-      const s = stats(o), t = s.kp > 0 ? Math.min(1, Math.log10(s.kp / 1000 + 1) / 3) : Math.min(1, Math.log10(s.ep + 1) / 3);
-      const span = 24 + 34 * t, bay = 7, nb = Math.round(5 + 7 * t), L = nb * bay, eave = 9 + 11 * t, rise = 3 + 2 * t, g = new THREE.Group();
-      const hs = span / 2, rl = Math.hypot(hs, rise), ang = Math.atan2(rise, hs);
-      for (let b = 0; b <= nb; b++) {
-        const f = b / Math.max(1, nb), m = f < s.fm || (s.fm >= 1) ? M.mont : f < s.fs || (s.fs >= 1) ? M.sum : M.plan, z = -L / 2 + b * bay;
-        for (const sd of [-1, 1]) {
-          const ft = box(1.4, .5, 1.4, M.foot); ft.position.set(sd * hs, .25, z); g.add(ft);
-          const c = box(.85, eave, .85, m); c.position.set(sd * hs, .5 + eave / 2, z); g.add(c);
-          const r = box(rl, .7, .45, m); r.position.set(sd * hs / 2, .5 + eave + rise / 2, z); r.rotation.z = -sd * ang; g.add(r);
-        }
-        const tie = box(span, .45, .35, m); tie.position.set(0, .5 + eave, z); g.add(tie);
+    function modelMesh(o, pv) {
+      const st = o.estado || {}, mont = new Set(st.mont), sum = new Set(st.sum), plan = new Set(st.plan);
+      const geo = new THREE.BoxGeometry(2, 2, 2), mat = new THREE.MeshStandardMaterial({ roughness: .62, metalness: .25 });
+      const im = new THREE.InstancedMesh(geo, mat, pv.n); im.castShadow = true; im.receiveShadow = true;
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), f = pv.f;
+      for (let i = 0; i < pv.n; i++) {
+        const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]);
+        im.setMatrixAt(i, m.compose(p, q, s)); const id = pv.ids[i];
+        im.setColorAt(i, c.setHex(mont.has(id) ? COL.mont : sum.has(id) ? COL.sum : plan.has(id) ? COL.plan : COL.none));
       }
-      for (const sd of [-1, 1]) for (let k = 0; k <= 3; k++) { const fr = k / 3, p = box(.18, .22, L, M.purl); p.position.set(sd * fr * hs, .5 + eave + fr * rise + .2, 0); g.add(p); }
-      return g;
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); return im;
     }
     function build() {
-      if (!P.built) return; clear(lotsG); clear(navesG); P.obj.clear();
-      const list = sorted(), cs = coords(list.length);
+      if (!P.built || !P.data) return; const gen = ++P.gen;
+      root.children.slice().forEach((c) => { root.remove(c); dispose(c); }); P.lots.clear(); $('pTags').innerHTML = '';
+      const list = visible(), cs = coords(list);
       list.forEach((o, i) => {
-        const c = cs[i], lot = new THREE.Group(); lot.position.set(c.x, 0, c.z); lot.rotation.y = c.yaw; lot.userData.obraId = o.id;
-        const slab = box(LOT, .4, LOT, i % 2 ? M.slabA : M.slabB); slab.position.y = -.2; slab.castShadow = false; lot.add(slab);
-        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(LOT + .1, .45, LOT + .1)), new THREE.LineBasicMaterial({ color: 0xf59e0b })); edge.position.y = -.18; lot.add(edge);
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const k = box(2.2, .35, 2.2, M.amber); k.position.set(sx * (LOT / 2 - 1.1), .15, sz * (LOT / 2 - 1.1)); lot.add(k); }
-        const post = box(.36, 6, .36, M.post); post.position.set(-LOT / 2 + 9, 3, LOT / 2 - 4); lot.add(post);
-        const board = new THREE.Mesh(new THREE.BoxGeometry(14, 7, .3), new THREE.MeshStandardMaterial({ map: signTex(i, o), roughness: .6 })); board.position.set(-LOT / 2 + 9, 8.5, LOT / 2 - 4); lot.add(board);
-        const nv = nave(o); lot.add(nv); lotsG.add(lot); P.obj.set(o.id, lot); o._lot = i;
+        const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: .95 }));
+        slab.position.y = -0.3; slab.receiveShadow = true; g.add(slab);
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: 0x3a4658 }));
+        edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
+        const pv = P.pv.get(o.id);
+        if (pv) g.add(modelMesh(o, pv.data));
+        const h = pv ? pv.size.y : 0, sub = !o.ifc ? 'Sin modelo IFC' : !o.preview ? 'Vista previa pendiente' : pv ? Math.round(stats(o).fm * 100) + '% montado' : 'Cargando modelo…';
+        const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
+        tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
+        tag.addEventListener('click', () => select(o.id, true)); tag.addEventListener('dblclick', () => open(o.id));
+        $('pTags').appendChild(tag); g.userData.tag = tag; g.userData.top = h + 4;
+        root.add(g); P.lots.set(o.id, g);
+        if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
+          P.h.loadPreview(o.preview).then((d) => {
+            const b = new THREE.Box3(), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements, lo = new THREE.Vector3(), hi = new THREE.Vector3();
+            for (let k = 0; k < d.n; k++) {
+              const j = k * 10, f = d.f; R.makeRotationFromQuaternion(q.set(f[j + 3], f[j + 4], f[j + 5], f[j + 6]));
+              const ex = Math.abs(e[0]) * f[j + 7] + Math.abs(e[4]) * f[j + 8] + Math.abs(e[8]) * f[j + 9];
+              const ey = Math.abs(e[1]) * f[j + 7] + Math.abs(e[5]) * f[j + 8] + Math.abs(e[9]) * f[j + 9];
+              const ez = Math.abs(e[2]) * f[j + 7] + Math.abs(e[6]) * f[j + 8] + Math.abs(e[10]) * f[j + 9];
+              b.expandByPoint(lo.set(f[j] - ex, f[j + 1] - ey, f[j + 2] - ez)); b.expandByPoint(hi.set(f[j] + ex, f[j + 1] + ey, f[j + 2] + ez));
+            }
+            P.pv.set(o.id, { data: d, size: b.getSize(new THREE.Vector3()) });
+            if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); detail(); if (!P.moved) fit(); }, 120); }
+          }).catch(() => { o._pvFail = true; });
+        }
       });
-      $('pHud').textContent = 'Lotes: ' + list.length + ' × (100×100 m) · ' + { grid: 'Cuadrícula', circle: 'Círculo', line: 'En línea' }[P.lay];
-      mark(); fit();
+      $('pHud').textContent = list.length + (list.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
+      $('pNote').classList.toggle('on', !P.data.obras.length);
+      if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
+      root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
     }
     function mark() {
-      clear(selHelper); const g = P.obj.get(P.sel); if (!g) return;
-      const b = new THREE.Box3().setFromObject(g); selHelper.add(new THREE.Box3Helper(b, 0xfacc15));
+      selBox.children.slice().forEach((c) => { selBox.remove(c); dispose(c); });
+      document.querySelectorAll('#pTags .pt-tag').forEach((t) => t.classList.toggle('on', t.dataset.id === P.sel));
+      const g = P.lots.get(P.sel); if (!g) return; const slab = g.children[0], L = slab.geometry.parameters.width + 4;
+      const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: 0xe0673f }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(g.position.x, 0.08, g.position.z); ring.rotation.z = g.rotation.y; selBox.add(ring);
     }
     function fit() {
-      if (!P.built || !P.obj.size) return; const b = new THREE.Box3(); P.obj.forEach((g) => b.expandByObject(g));
-      const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.z, 140);
-      controls.target.copy(c); camera.position.set(c.x, r * .55, c.z + r * .8); controls.update();
+      if (!P.built || !P.lots.size) { if (camera) { camera.position.set(0, 220, 320); controls.target.set(0, 0, 0); } return; }
+      root.updateMatrixWorld(true); const b = new THREE.Box3(); P.lots.forEach((g) => b.expandByObject(g.children[0]));
+      const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.z, 160);
+      controls.target.copy(c); camera.position.set(c.x + r * .25, r * .62, c.z + r * .85); controls.update();
     }
     function focus(id) {
-      const g = P.obj.get(id); if (!g) return; const p = g.position;
-      controls.target.set(p.x, 6, p.z); camera.position.set(p.x + 70, 75, p.z + 110); controls.update();
+      const g = P.lots.get(id); if (!g) return; const p = g.position, L = g.children[0].geometry.parameters.width;
+      controls.target.set(p.x, 8, p.z); camera.position.set(p.x + L * .55, L * .55, p.z + L * .95); controls.update();
     }
 
     /* ---------- panel ---------- */
-    function meter(lbl, val, tot, unit, col) {
-      const pc = tot ? Math.min(100, val / tot * 100) : 0;
-      return '<div class="p-meter"><div class="p-ml"><b>' + lbl + '</b><span>' + esc(unit) + ' · ' + pc.toFixed(0) + '%</span></div><div class="p-track"><div class="p-fill" style="--c:' + col + ';width:' + pc.toFixed(1) + '%"></div></div></div>';
-    }
-    function panel() {
-      const o = P.data.obras.find((x) => x.id === P.sel);
-      $('pOpen').disabled = $('pOpen2').disabled = !o;
-      if (!o) { $('pInfo').innerHTML = '<h3>Selecciona una obra</h3><div class="p-sub">Haz clic en una nave o en la lista. Doble clic la abre.</div>'; $('pMeters').innerHTML = ''; return; }
-      const s = stats(o), cur = P.data.actual === o.id;
-      $('pInfo').innerHTML = '<h3>' + esc(o.nombre) + '<span class="p-role ' + o.rol + '">' + ROLE[o.rol] + '</span></h3>' +
-        '<div class="p-sub">' + (o.ubicacion ? esc(o.ubicacion) + ' · ' : '') + 'Lote ' + String(o._lot + 1).padStart(2, '0') + (cur ? ' · abierta ahora' : '') + '</div>' +
-        '<div class="p-sub">Último guardado: ' + esc(fmtD(o.guardado)) + '</div>' +
-        '<div class="p-sub">Modelo IFC: ' + esc(o.ifc || 'sin modelo en la nube') + '</div>';
-      $('pMeters').innerHTML = s.byKg
-        ? meter('Planeado', s.kp, s.base, fmtT(s.kp) + ' · ' + s.ep + ' ens.', '#64748b') + meter('Suministrado', s.ks, s.base, fmtT(s.ks) + ' · ' + s.es + ' ens.', '#d97706') + meter('Montado', s.km, s.base, fmtT(s.km) + ' · ' + s.em + ' ens.', '#15803d')
-        : meter('Planeado', s.ep, s.base, s.ep + ' ensambles', '#64748b') + meter('Suministrado', s.es, s.base, s.es + ' ensambles', '#d97706') + meter('Montado', s.em, s.base, s.em + ' ensambles', '#15803d');
-      $('pOpen2').textContent = o.rol === 'lector' ? '👁 Consultar esta obra' : '▶ Abrir esta obra';
+    const canCreate = () => P.data && (P.data.perfil.rol === 'admin' || P.data.perfil.rol === 'supervisor');
+    function bar(fm, fs) { return '<div class="pt-bar"><span class="m" style="width:' + (fm * 100).toFixed(1) + '%"></span><span class="s" style="width:' + (Math.max(0, fs - fm) * 100).toFixed(1) + '%"></span></div>'; }
+    function row(lbl, v, tot, txt, cls) { const pc = tot ? Math.min(100, v / tot * 100) : 0;
+      return '<div class="pt-row"><div class="pt-rl"><b>' + lbl + '</b><span>' + esc(txt) + ' · ' + pc.toFixed(0) + '%</span></div><div class="pt-bar"><span class="' + cls + '" style="width:' + pc.toFixed(1) + '%;' + (cls === 'p' ? 'background:var(--plan)' : '') + '"></span></div></div>'; }
+    function detail() {
+      const o = P.data.obras.find((x) => x.id === P.sel), d = $('pDetail');
+      if (!o) { d.hidden = true; return; }
+      const s = stats(o), cur = P.data.actual === o.id, pv = P.pv.get(o.id);
+      d.hidden = false;
+      d.innerHTML = '<h2>' + esc(o.nombre) + '</h2><div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + (cur ? '<span>· abierta ahora</span>' : '') + '</div>' +
+        '<div class="pt-rows">' +
+        (s.byKg ? row('Planeado', s.kp, s.base, fmtT(s.kp), 'p') + row('Suministrado', s.ks, s.base, fmtT(s.ks), 's') + row('Montado', s.km, s.base, fmtT(s.km), 'm')
+                : row('Planeado', s.ep, s.base, s.ep + ' ens.', 'p') + row('Suministrado', s.es, s.base, s.es + ' ens.', 's') + row('Montado', s.em, s.base, s.em + ' ens.', 'm')) + '</div>' +
+        '<div class="pt-facts"><span>Último guardado: ' + esc(fmtD(o.guardado)) + '</span><span>Modelo: ' + esc(o.ifc || 'sin IFC en la nube') + '</span>' +
+        (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + pv.data.n.toLocaleString('es-MX') + ' piezas</span>' : o.ifc && !o.preview ? '<span>Abre la obra una vez para generar su vista 3D.</span>' : '') + '</div>' +
+        '<button type="button" class="pt-b pri" id="pGo">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>';
+      $('pGo').addEventListener('click', () => cur ? api.hide() : open(o.id));
     }
     function list() {
-      const L = sorted(); $('pCount').textContent = L.length + (L.length === 1 ? ' obra' : ' obras');
+      const L = visible();
       $('pList').innerHTML = L.length ? L.map((o) => { const s = stats(o);
-        return '<button type="button" class="p-item' + (o.id === P.sel ? ' on' : '') + '" data-id="' + esc(o.id) + '"><span><span class="p-lot">L' + String(o._lot + 1).padStart(2, '0') + '</span><b>' + esc(o.nombre) + '</b><span class="p-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' +
-          '<small>' + (s.byKg ? fmtT(s.km) + ' de ' + fmtT(s.kp) : s.em + ' de ' + s.ep + ' ens.') + ' montado · ' + esc(fmtD(o.guardado)) + '</small></span><span class="p-pct">' + Math.round(s.fm * 100) + '%</span></button>';
-      }).join('') : '<p style="margin:8px;font-size:11px">Todavía no participas en ninguna obra.</p>';
+        return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
+          '<div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) + '</button>';
+      }).join('') : '<div class="pt-empty">' + (P.q ? 'Ninguna obra coincide con «' + esc(P.q) + '».' : 'Todavía no participas en ninguna obra.') + '</div>';
       $('pList').querySelectorAll('[data-id]').forEach((b) => { b.addEventListener('click', () => select(b.dataset.id, true)); b.addEventListener('dblclick', () => open(b.dataset.id)); });
     }
-    function select(id, fly) { P.sel = id; mark(); panel(); list(); if (fly) focus(id); const it = $('pList').querySelector('.p-item.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
-    function open(id) { const o = P.data.obras.find((x) => x.id === id); if (o && P.h.onOpen) P.h.onOpen(id); }
+    function select(id, fly) { P.sel = id; mark(); detail(); list(); if (fly) focus(id); const it = $('pList').querySelector('.pt-card.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
+    function open(id) { if (P.h.onOpen) P.h.onOpen(id); }
     function draw() {
-      const d = P.data, n = d.obras.length, crea = d.perfil.rol === 'admin' || d.perfil.rol === 'supervisor';
-      $('pWho').textContent = (d.perfil.nombre || d.perfil.email) + ' · ' + { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente' }[d.perfil.rol];
-      $('pAdmin').hidden = d.perfil.rol !== 'admin'; $('pNew').hidden = !crea; $('pBack').hidden = !d.actual;
-      $('pEmpty').classList.toggle('on', !n);
-      $('pEmptyTxt').textContent = crea ? 'Aún no tienes obras. Pulsa «➕ Nueva obra» para crear la primera; aparecerá aquí como una nave en su lote.' : 'Aún no te han asignado obras. Pide al administrador que te agregue a una; aparecerá aquí en cuanto lo haga.';
-      if (!P.sel || !d.obras.some((o) => o.id === P.sel)) P.sel = d.actual || d.ultima || (n ? sorted()[0].id : null);
-      if (P.sel && !d.obras.some((o) => o.id === P.sel)) P.sel = n ? sorted()[0].id : null;
-      build(); list(); panel(); mark();
+      const d = P.data, nm = d.perfil.nombre || d.perfil.email;
+      $('pName').textContent = nm; $('pType').textContent = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente' }[d.perfil.rol];
+      $('pAv').textContent = nm.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+      const h = new Date().getHours(); $('pHello').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + nm.split(/[\s@]/)[0];
+      $('pSub').textContent = d.obras.length ? 'Estas son las obras en las que participas.' : 'Aún no tienes obras asignadas.';
+      $('pAdmin').hidden = d.perfil.rol !== 'admin'; $('pNew').hidden = !canCreate(); $('pBack').hidden = !d.actual;
       const kp = d.obras.reduce((a, o) => a + stats(o).kp, 0), km = d.obras.reduce((a, o) => a + stats(o).km, 0);
-      $('pStat1').textContent = n + ' obra(s) · ' + fmtT(km) + ' montadas de ' + fmtT(kp) + ' planeadas';
+      $('kObras').textContent = d.obras.length; $('kMont').textContent = fmtT(km); $('kAv').textContent = (kp ? Math.round(km / kp * 100) : 0) + '%';
+      if (!P.sel || !d.obras.some((o) => o.id === P.sel)) P.sel = d.actual || (d.obras.some((o) => o.id === d.ultima) ? d.ultima : (visible()[0] || {}).id || null);
+      build(); list(); detail();
     }
 
     /* ---------- eventos ---------- */
-    $('pOpen').addEventListener('click', () => P.sel && open(P.sel));
-    $('pOpen2').addEventListener('click', () => P.sel && open(P.sel));
     $('pNew').addEventListener('click', () => P.h.onNew && P.h.onNew());
     $('pRefresh').addEventListener('click', () => P.h.onRefresh && P.h.onRefresh());
     $('pFit').addEventListener('click', fit);
@@ -13588,11 +13672,10 @@ if (window.__mwSrc) {
     $('pCuenta').addEventListener('click', () => P.h.onTab && P.h.onTab('cuenta'));
     $('pSalir').addEventListener('click', () => P.h.onLogout && P.h.onLogout());
     document.querySelectorAll('#portal [data-lay]').forEach((b) => b.addEventListener('click', () => {
-      P.lay = b.dataset.lay; document.querySelectorAll('#portal [data-lay]').forEach((x) => x.classList.toggle('on', x === b)); build(); list(); panel();
+      P.lay = b.dataset.lay; document.querySelectorAll('#portal [data-lay]').forEach((x) => x.classList.toggle('on', x === b)); build(); fit();
     }));
-    $('pSort').addEventListener('change', (e) => { P.sort = e.target.value; build(); list(); panel(); });
-    $('pDir').addEventListener('click', () => { P.dir *= -1; $('pDir').textContent = P.dir > 0 ? '⬆️ Ascendente' : '⬇️ Descendente'; build(); list(); panel(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && api.isOpen() && P.sel && document.activeElement && document.activeElement.tagName !== 'BUTTON' && !document.querySelector('#cloudModal.on')) open(P.sel); });
+    $('pSort').addEventListener('change', (e) => { P.sort = e.target.value; build(); list(); });
+    $('pQ').addEventListener('input', (e) => { P.q = e.target.value; clearTimeout(P.qt); P.qt = setTimeout(() => { build(); list(); fit(); }, 200); });
 
     const api = {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
@@ -13854,18 +13937,24 @@ if (window.__mwSrc) {
       var ids = S.obras.map(function (o) { return o.id; });
       var res = await Promise.all([
         S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id),
-        ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en') : Promise.resolve({ data: [] }),
-        ids.length ? S.sb.from('modelos_ifc').select('obra_id,nombre,subido_en').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
+        ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en,mt:datos->mt') : Promise.resolve({ data: [] }),
+        ids.length ? S.sb.from('modelos_ifc').select('obra_id,nombre,subido_en,preview_path').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
       ]);
-      var rol = {}, gu = {}, ifc = {};
+      var rol = {}, gu = {}, ifc = {}, st = {};
+      var idsOf = function (arr) { var out = []; (arr || []).forEach(function (u) { (u.ids || []).forEach(function (i) { out.push(Number(i)); }); }); return out; };
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
-      (res[1].data || []).forEach(function (e) { gu[e.obra_id] = e.guardado_en; });
-      (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f.nombre; });
+      (res[1].data || []).forEach(function (e) {
+        gu[e.obra_id] = e.guardado_en; var mt = e.mt || {};
+        st[e.obra_id] = { mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) };
+      });
+      (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f; });
       return {
         perfil: S.perfil, actual: S.obra ? S.obra.id : null, ultima: lsGet(LS_OBRA),
         obras: S.obras.map(function (o) {
           var r = S.perfil.rol === 'admin' ? 'global' : S.perfil.rol === 'gerente' ? 'lector' : (rol[o.id] || 'lector');
-          return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, ifc: ifc[o.id] || null };
+          var f = ifc[o.id];
+          return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null,
+            ifc: f ? f.nombre : null, preview: f ? f.preview_path : null, estado: st[o.id] || { mont: [], sum: [], plan: [] } };
         })
       };
     }
@@ -13878,7 +13967,8 @@ if (window.__mwSrc) {
         onNew: function () { open('obra'); setTimeout(function () { var n = $('clONom'); if (n) n.focus(); }, 150); },
         onRefresh: showPortal,
         onTab: function (t) { open(t); },
-        onLogout: function () { $('clLogout').click(); }
+        onLogout: function () { $('clLogout').click(); },
+        loadPreview: loadPreview
       };
       window.__portal.show(null, handlers); window.__portal.loading(true);
       portalData().then(function (d) { window.__portal.loading(false); window.__portal.show(d, handlers); })
@@ -13931,7 +14021,8 @@ if (window.__mwSrc) {
           var u = await S.sb.storage.from(BUCKET).upload(base + '/parte-' + pad(i) + '.gz', gz.slice(i * PART, (i + 1) * PART), { contentType: 'application/gzip', upsert: false });
           if (u.error) throw u.error;
         }
-        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'gz:' + n, tamano_bytes: file.size, subido_por: S.user.id };
+        var pv = await uploadPreview(base);
+        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'gz:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv };
         var ins = await S.sb.from('modelos_ifc').insert(row).select().single();
         if (ins.error) throw ins.error;
         S.ifc = ins.data; prog(100, 'IFC guardado en la nube');
@@ -13942,6 +14033,36 @@ if (window.__mwSrc) {
         try { var ls = await S.sb.storage.from(BUCKET).list(base); if (ls.data && ls.data.length) await S.sb.storage.from(BUCKET).remove(ls.data.map(function (x) { return base + '/' + x.name; })); } catch (x) {}
       }
     }
+    async function gzipBlob(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); }
+    async function uploadPreview(base) {
+      var pv = window.__ifcPreview;
+      if (!pv || pv.ver !== window.__ifcVer || !pv.n) return null;
+      try {
+        var path = base + '/vista-previa.bin.gz';
+        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(pv.buffer), { contentType: 'application/gzip', upsert: true });
+        if (u.error) throw u.error;
+        return path;
+      } catch (e) { log('No se pudo subir la vista previa: ' + errTxt(e), true); return null; }
+    }
+    async function backfillPreview() {
+      if (!S.ifc || S.ifc.preview_path || !canEdit()) return;
+      var path = await uploadPreview(S.ifc.storage_path); if (!path) return;
+      var r = await S.sb.from('modelos_ifc').update({ preview_path: path }).eq('id', S.ifc.id);
+      if (!r.error) { S.ifc.preview_path = path; log('Vista previa del modelo guardada para la página de inicio.'); }
+    }
+    var PV_CACHE = {};
+    async function loadPreview(path) {
+      if (PV_CACHE[path]) return PV_CACHE[path];
+      PV_CACHE[path] = (async function () {
+        var d = await S.sb.storage.from(BUCKET).download(path); if (d.error) throw d.error;
+        var buf = await new Response(d.data.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        var dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x50563031) throw new Error('formato desconocido');
+        var n = dv.getUint32(4, true);
+        return { n: n, ids: new Int32Array(buf, 8, n), f: new Float32Array(buf, 8 + n * 4, n * 10) };
+      })();
+      try { return await PV_CACHE[path]; } catch (e) { delete PV_CACHE[path]; throw e; }
+    }
+
     async function downloadIfc(row) {
       try {
         var n = parseInt(String(row.version || '').split(':')[1], 10) || 1, parts = [];
@@ -13954,6 +14075,7 @@ if (window.__mwSrc) {
         var raw = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
         S.fromCloud = true;
         await window.handleIfcFile(new File([raw], row.nombre, { type: 'application/octet-stream' }));
+        backfillPreview();
       } catch (e) { prog(100, ''); toast('No se pudo descargar el IFC: ' + errTxt(e), true); }
       finally { S.fromCloud = false; }
     }
