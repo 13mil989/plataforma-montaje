@@ -13329,6 +13329,13 @@ if (window.__mwSrc) {
   .adm-obra { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
   .adm-obra:nth-child(odd) { background: #f8fafc; } .adm-obra.on span { font-weight: 700; }
   .adm-obra small { color: #64748b; font-weight: 400; } .adm-obra select { width: auto; font-size: 13px; padding: 4px 8px; }
+  .adm-new { border: 1px solid #1e5bd8; background: #f8fbff; border-radius: 8px; padding: 12px; margin-top: 12px; }
+  .adm-new.ok { border-color: #16a34a; background: #f0fdf4; }
+  .adm-g { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 12px; }
+  .adm-pw { display: flex; gap: 6px; } .adm-pw input { font-family: Consolas, monospace; }
+  .adm-obras { border: 1px solid #cbd5e1; border-radius: 6px; max-height: 200px; overflow: auto; background: #fff; }
+  .adm-cred { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; font: 13px/1.5 Consolas, monospace; white-space: pre-wrap; margin: 8px 0 0; }
+  @media (max-width: 600px) { .adm-g { grid-template-columns: 1fr; } }
   .cl-pill.ok { background: #dcfce7; color: #166534; } .cl-pill.off { background: #e2e8f0; color: #475569; } .cl-pill.warn { background: #ffedd5; color: #9a3412; }
   @media (max-width: 600px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   body.cloud-ro .cloud-edit { display: none !important; }
@@ -13374,6 +13381,7 @@ if (window.__mwSrc) {
       <button type="button" data-tab="obra" class="on">🏗️ Obras</button>
       <button type="button" data-tab="miembros">👥 Miembros de la obra</button>
       <button type="button" data-tab="usuarios" id="clTabUsers" hidden>🔑 Administración</button>
+      <button type="button" data-tab="cuenta">🔒 Mi cuenta</button>
     </div>
     <div class="cl-body" id="clBody"></div>
   </div>
@@ -13601,6 +13609,7 @@ if (window.__mwSrc) {
       if (S.tab === 'obra') return renderObras(B);
       if (S.tab === 'miembros') return renderMiembros(B);
       if (S.tab === 'usuarios') return renderUsuarios(B);
+      if (S.tab === 'cuenta') return renderCuenta(B);
     }
     async function renderObras(B) {
       await loadObras();
@@ -13659,6 +13668,19 @@ if (window.__mwSrc) {
         toast('Agregado a la obra.'); render();
       });
     }
+    function renderCuenta(B) {
+      B.innerHTML = '<div class="cl-sect" style="margin-top:0">Mi cuenta</div><p class="cl-note"><b>' + esc(S.perfil.nombre || S.perfil.email) + '</b> · ' + esc(S.perfil.email) + ' · ' + TIPO[S.perfil.rol] + '</p>' +
+        '<form id="mcF" style="max-width:360px"><label for="mcP1">Nueva contraseña</label><input id="mcP1" type="password" required minlength="8" autocomplete="new-password">' +
+        '<label for="mcP2">Repite la contraseña</label><input id="mcP2" type="password" required minlength="8" autocomplete="new-password">' +
+        '<div class="cl-row"><button class="cl-btn" type="submit">Cambiar contraseña</button></div></form>';
+      $('mcF').addEventListener('submit', async function (ev) {
+        ev.preventDefault(); if ($('mcP1').value !== $('mcP2').value) return toast('Las contraseñas no coinciden.', true);
+        busyForm(ev.target, true); var r = await S.sb.auth.updateUser({ password: $('mcP1').value }); busyForm(ev.target, false);
+        if (r.error) return toast(errTxt(r.error), true);
+        ev.target.reset(); toast('Contraseña actualizada.');
+      });
+    }
+
     /* ---------- suite de administración ---------- */
     var PERM = { '': 'Sin acceso', lector: 'Consulta', editor: 'Edita', admin: 'Responsable' };
     function fecha(d) { return d ? new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : 'nunca'; }
@@ -13679,8 +13701,10 @@ if (window.__mwSrc) {
         '<div class="adm-bar"><input id="admQ" type="search" placeholder="Buscar por nombre o correo" value="' + esc(S.uq) + '" aria-label="Buscar usuario">' +
         '<select id="admF" aria-label="Filtrar usuarios">' + [['todos', 'Todos'], ['admin', 'Administradores'], ['supervisor', 'Supervisores'], ['gerente', 'Gerentes'], ['susp', 'Suspendidos'], ['conf', 'Sin confirmar']]
           .map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === S.uf ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-        '<button class="cl-btn sec" type="button" id="admRef">↻ Actualizar</button></div>' +
-        '<p class="cl-note">Para dar de alta a alguien, pídele que cree su cuenta con el link de la plataforma; aparecerá aquí como Gerente sin obras. Si no le llega el correo, usa «Confirmar correo».</p>' +
+        '<button class="cl-btn sec" type="button" id="admRef">↻ Actualizar</button>' +
+        '<button class="cl-btn" type="button" id="admNew">➕ Crear cuenta</button></div>' +
+        '<div id="admNewBox"></div>' +
+        '<p class="cl-note">También pueden registrarse solos con el link de la plataforma: aparecen aquí como Gerente sin obras. Si no les llega el correo, usa «Confirmar correo».</p>' +
         '<div class="cl-list" id="admList" style="margin-top:10px"></div>';
       var q = S.uq.toLowerCase(), f = S.uf;
       var vis = all.filter(function (x) {
@@ -13692,6 +13716,8 @@ if (window.__mwSrc) {
       $('admQ').addEventListener('input', function (e) { S.uq = e.target.value; clearTimeout(S.uqT); S.uqT = setTimeout(function () { renderUsuarios(B, true).then(function () { var i = $('admQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); });
       $('admF').addEventListener('change', function (e) { S.uf = e.target.value; renderUsuarios(B, true); });
       $('admRef').addEventListener('click', function () { renderUsuarios(B); });
+      $('admNew').addEventListener('click', function () { nuevaCuenta(B); });
+      if (S.newOpen) nuevaCuenta(B);
       B.querySelectorAll('[data-act]').forEach(function (el) { el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'click', function () { act(el, B); }); });
       B.querySelectorAll('details[data-u]').forEach(function (d) { d.addEventListener('toggle', function () { S.open = S.open || {}; S.open[d.dataset.u] = d.open; }); });
     }
@@ -13718,6 +13744,58 @@ if (window.__mwSrc) {
           (me ? '' : '<button class="cl-btn red" type="button" data-act="eliminar" data-u="' + id + '">🗑 Eliminar</button>') +
         '</div></div>' +
         '<details data-u="' + id + '"' + (S.open && S.open[x.user_id] ? ' open' : '') + '><summary>🏗️ Obras asignadas (' + (x.rol === 'admin' ? 'todas' : nObras) + ')</summary>' + obras + '</details></div>';
+    }
+    function genPass() {
+      var c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = new Uint32Array(10), o = '';
+      crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) o += c[a[i] % c.length];
+      return o.slice(0, 5) + '-' + o.slice(5);
+    }
+    function nuevaCuenta(B) {
+      var box = $('admNewBox'); if (!box) return;
+      if (box.innerHTML && !S.newOpen) { box.innerHTML = ''; return; }
+      S.newOpen = true;
+      box.innerHTML = '<form id="admNewF" class="adm-new"><div class="cl-sect" style="margin-top:0">Nueva cuenta</div>' +
+        '<div class="adm-g"><div><label for="nuNom">Nombre</label><input id="nuNom" required maxlength="120" autocomplete="off"></div>' +
+        '<div><label for="nuMail">Correo</label><input id="nuMail" type="email" required autocomplete="off"></div>' +
+        '<div><label for="nuRol">Tipo de cuenta</label><select id="nuRol"><option value="supervisor">Supervisor</option><option value="gerente">Gerente</option><option value="admin">Administrador</option></select></div>' +
+        '<div><label for="nuPass">Contraseña inicial</label><div class="adm-pw"><input id="nuPass" type="text" required minlength="8" autocomplete="new-password" spellcheck="false"><button class="cl-btn sec" type="button" id="nuGen">Generar</button></div></div></div>' +
+        '<label style="margin-top:12px">Obras</label><div id="nuObras" class="adm-obras">' +
+        (S.obras.length ? S.obras.map(function (o) {
+          return '<div class="adm-obra"><span>' + esc(o.nombre) + (o.ubicacion ? ' <small>' + esc(o.ubicacion) + '</small>' : '') + '</span>' +
+            '<select data-o="' + esc(o.id) + '" aria-label="Permiso en ' + esc(o.nombre) + '"><option value="">Sin acceso</option><option value="lector">Consulta</option><option value="editor">Edita</option><option value="admin">Responsable</option></select></div>';
+        }).join('') : '<p class="cl-note">Todavía no hay obras creadas.</p>') + '</div>' +
+        '<p class="cl-note" id="nuNote"></p>' +
+        '<div class="cl-row"><button class="cl-btn" type="submit">Crear cuenta</button><button class="cl-btn sec" type="button" id="nuCancel">Cancelar</button></div></form>';
+      $('nuPass').value = genPass();
+      var syncRol = function () {
+        var g = $('nuRol').value === 'gerente', a = $('nuRol').value === 'admin';
+        box.querySelectorAll('#nuObras select').forEach(function (s) {
+          s.querySelectorAll('option').forEach(function (op) { op.disabled = g && op.value !== '' && op.value !== 'lector'; });
+          if (g && s.value && s.value !== 'lector') s.value = 'lector'; s.disabled = a;
+        });
+        $('nuNote').textContent = a ? 'El administrador entra a todas las obras; no hace falta asignarlas.' : g ? 'Un gerente solo puede tener permiso de consulta.' : 'La cuenta queda confirmada al momento: no necesita correo.';
+      };
+      $('nuRol').addEventListener('change', syncRol); syncRol();
+      $('nuGen').addEventListener('click', function () { $('nuPass').value = genPass(); });
+      $('nuCancel').addEventListener('click', function () { S.newOpen = false; box.innerHTML = ''; });
+      $('admNewF').addEventListener('submit', async function (ev) {
+        ev.preventDefault(); var f = ev.target; busyForm(f, true);
+        var body = { nombre: $('nuNom').value.trim(), email: $('nuMail').value.trim(), rol: $('nuRol').value, password: $('nuPass').value,
+          obras: Array.prototype.map.call(box.querySelectorAll('#nuObras select'), function (s) { return { obra_id: s.dataset.o, rol: s.value }; }).filter(function (o) { return o.rol; }) };
+        var r = await S.sb.functions.invoke('admin-crear-usuario', { body: body });
+        busyForm(f, false); syncRol();
+        var err = r.error ? (await (async function () { try { var j = await r.error.context.json(); return j.error; } catch (e) { return r.error.message; } })()) : (r.data && r.data.error);
+        if (err) { toast(err, true); if (!(r.data && r.data.user_id)) return; }
+        S.newOpen = false;
+        var cred = 'Plataforma de Montaje\nLink: ' + location.href.split('#')[0] + '\nCorreo: ' + body.email + '\nContraseña: ' + body.password + '\n(Cámbiala al entrar: ☁ → Mi cuenta)';
+        await renderUsuarios(B);
+        $('admNewBox').innerHTML = '<div class="adm-new ok"><div class="cl-sect" style="margin-top:0">✔ Cuenta creada: ' + esc(body.nombre || body.email) + '</div>' +
+          '<p class="cl-note">Comparte estos datos con la persona. La contraseña no se vuelve a mostrar.</p><pre class="adm-cred">' + esc(cred) + '</pre>' +
+          '<div class="cl-row"><button class="cl-btn" type="button" id="nuCopy">📋 Copiar datos</button><button class="cl-btn sec" type="button" id="nuDone">Listo</button></div></div>';
+        $('nuCopy').addEventListener('click', function () { navigator.clipboard.writeText(cred).then(function () { toast('Datos copiados.'); }, function () { toast('No se pudo copiar; selecciona el texto y cópialo.', true); }); });
+        $('nuDone').addEventListener('click', function () { $('admNewBox').innerHTML = ''; });
+      });
+      setTimeout(function () { var n = $('nuNom'); if (n) n.focus(); }, 30);
     }
     async function act(el, B) {
       var uid = el.dataset.u, x = S.users.filter(function (y) { return y.user_id === uid; })[0], nom = x ? (x.nombre || x.email) : '', r, ok;
