@@ -13786,7 +13786,7 @@ if (window.__mwSrc) {
         if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
           P.h.loadPreview(o.preview).then((d) => {
             P.pv.set(o.id, { data: d, size: boxOf(d) });
-            if (d.v === 1 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
+            if (d.v < 3 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
             if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); detail(); if (!P.moved) fit(); }, 120); }
           }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && o.guardaPv && P.h.genPreview) enqueue(o); });
         }
@@ -13797,7 +13797,7 @@ if (window.__mwSrc) {
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
     }
     function boxOf(d) {
-      if (d.v === 2) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
+      if (d.v >= 2) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
       const b = new THREE.Box3(), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements, lo = new THREE.Vector3(), hi = new THREE.Vector3(), f = d.f;
       for (let k = 0; k < d.n; k++) {
         const j = k * 10; R.makeRotationFromQuaternion(q.set(f[j + 3], f[j + 4], f[j + 5], f[j + 6]));
@@ -13937,7 +13937,7 @@ if (window.__mwSrc) {
 // Vista previa v2 para el portal. pieces: [{id, pos: Float32Array (x,y,z por vértice de triángulo, metros)}], off: [dx,dy,dz]
 // Cada pieza se guarda como caja orientada ajustada al mínimo; si no se parece a una caja (curva, varias partes), se guarda su malla real.
 function pvCompute(pieces, off) {
-  var MESH_TRI_CAP = 260000, MIN_HALF = 0.06;
+  var MESH_TRI_CAP = 600000, MIN_HALF = 0.06, MESH_MIN_HALF = 0.12;
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function nrm(a) { var l = Math.hypot(a[0], a[1], a[2]); return l < 1e-12 ? null : [a[0] / l, a[1] / l, a[2] / l]; }
   function jacobi(c) {
@@ -14015,7 +14015,7 @@ function pvCompute(pieces, off) {
     var q = quat(ax[0], ax[1], ax[2]), rec = [c[0], c[1], c[2], q[0], q[1], q[2], q[3], Math.max(h[0], 0.01), Math.max(h[1], 0.01), Math.max(h[2], 0.01)];
     // ¿la sección cambia a lo largo de la pieza? (curvas, quiebres, huecos entre partes) — muestreo sobre las aristas
     var dev = 0;
-    if (hmax > 0.6) {
+    if (hmax > MESH_MIN_HALF) {
       var S = 8, L0 = hi[0] - lo[0], a1 = [], b1 = [], a2 = [], b2 = [], s, kk;
       for (s = 0; s < S; s++) { a1.push(Infinity); b1.push(-Infinity); a2.push(Infinity); b2.push(-Infinity); }
       var tstep = Math.max(1, Math.floor(pos.length / 9 / 4000)) * 9;
@@ -14033,7 +14033,7 @@ function pvCompute(pieces, off) {
       dev = full > 1e-6 ? 1 - sum / S / full : 0;
     }
     // no parece caja (curva, quebrada, varias partes, celosía): candidata a malla real
-    if (hmax > 0.6 && (fill < 0.05 || dev > 0.3) && Math.min(h[0], h[1], h[2]) * 2 > 0.003) cand.push({ id: P.id, pos: pos, tris: n / 3, rec: rec, score: boxVol * (1 - fill) });
+    if (hmax > MESH_MIN_HALF && (fill < 0.05 || dev > 0.3) && Math.min(h[0], h[1], h[2]) * 2 > 0.003) cand.push({ id: P.id, pos: pos, tris: n / 3, rec: rec, score: boxVol * (1 - fill) });
     else { boxIds.push(P.id); for (i = 0; i < 10; i++) boxes.push(rec[i]); }
   }
   cand.sort(function (a, b) { return b.score - a.score; });
@@ -14045,7 +14045,7 @@ function pvCompute(pieces, off) {
   if (!isFinite(gmin[0])) { gmin = [0, 0, 0]; gmax = [0, 0, 0]; }
   var nb = boxIds.length, nm = meshes.length, nv = used * 3;
   var bytes = 40 + nb * 4 + nb * 40 + nm * 8 + nv * 6, buf = new ArrayBuffer(bytes + (bytes % 4 ? 4 - bytes % 4 : 0)), dv = new DataView(buf), o = 0;
-  dv.setUint32(0, 0x50563032, true); dv.setUint32(4, nb, true); dv.setUint32(8, nm, true); dv.setUint32(12, nv, true);
+  dv.setUint32(0, 0x50563033, true); dv.setUint32(4, nb, true); dv.setUint32(8, nm, true); dv.setUint32(12, nv, true);
   for (i = 0; i < 3; i++) { dv.setFloat32(16 + i * 4, gmin[i], true); dv.setFloat32(28 + i * 4, gmax[i], true); }
   o = 40; new Int32Array(buf, o, nb).set(boxIds); o += nb * 4; new Float32Array(buf, o, nb * 10).set(boxes); o += nb * 40;
   var mIds = new Int32Array(buf, o, nm), mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8;
@@ -14162,6 +14162,17 @@ self.onmessage = async (ev) => {
   .cl-pill.ok { background: #dcfce7; color: #166534; } .cl-pill.off { background: #e2e8f0; color: #475569; } .cl-pill.warn { background: #ffedd5; color: #9a3412; }
   @media (max-width: 600px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   body.cloud-ro .cloud-edit { display: none !important; }
+  body.modo-v9 #viewerStage { position: fixed !important; inset: 0 !important; z-index: 2147482300 !important; width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
+  body.modo-v9 #viewerStage .viewer-menu-zone, body.modo-v9 #nvxCutPanel, body.modo-v9 #mtModeBanner, body.modo-v9 #autoDimLabelsContainer, body.modo-v9 #mtLabelsOverlay,
+  body.modo-v9 #attrFloatWindow, body.modo-v9 #weightFloatPill, body.modo-v9 #selectionQuickActionsBar { display: none !important; }
+  body.modo-v9 { overflow: hidden !important; }
+  body.modo-v9 #viewerStage .viewer-canvas-wrap { position: absolute !important; inset: 0 !important; height: auto !important; }
+  body.modo-v9 #ifcCanvasContainer { width: 100% !important; height: 100% !important; }
+  #v9ui { position: fixed; inset: 0; z-index: 2147482450; pointer-events: none; display: none; font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #0f172a; }
+  #v9ui.on { display: block; } #v9ui .vz-top { background: linear-gradient(rgba(255,255,255,.96), rgba(255,255,255,0)); }
+  #v9ui .vz-top > *, #v9ui .vz-fab, #v9ui .vz-sheet { pointer-events: auto; }
+  #v9ui .vz-back { background: #0f172a; } #v9ui .vz-tt b { color: #0f172a; } #v9ui .vz-tt span { color: #475569; }
+  #v9ui .vz-fab { top: calc(70px + env(safe-area-inset-top)); background: rgba(15,23,42,.85); }
   body.solo-visor #homeBtn, body.solo-visor #cloudBtn, body.solo-visor #wsWrap, body.solo-visor .xp-main-window { display: none !important; }
   @media (max-width: 600px) { .cl-grid2 { grid-template-columns: 1fr; } .cl-item { grid-template-columns: 1fr; } }
 </style>
@@ -14387,8 +14398,82 @@ self.onmessage = async (ev) => {
         onBack: desdePortal ? function () { showPortal(); } : null
       });
     }
+    /* ---------- pestaña 9 en vivo: el mismo visor y modelo de la pestaña 5, a pantalla completa y sin herramientas ---------- */
+    var V9 = { on: false, prev: 'visor' };
+    function v9Ui() {
+      if ($('v9ui')) return;
+      var d = document.createElement('div'); d.id = 'v9ui'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Visor de montaje');
+      d.innerHTML = '<div class="vz-top"><button type="button" class="vz-back" id="v9Back" aria-label="Volver a la plataforma">←</button><div class="vz-tt"><b id="v9Title"></b><span>Modelo de montaje · igual que la pestaña 5</span></div></div>' +
+        '<button type="button" class="vz-fab" id="v9Fit" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button><div class="vz-sheet" id="v9Sheet"></div>';
+      document.body.appendChild(d);
+      $('v9Back').addEventListener('click', v9Close);
+      $('v9Fit').addEventListener('click', function () { if (window.fitCameraToModel) window.fitCameraToModel(); });
+      var cont = $('ifcCanvasContainer'), down = null;
+      cont.addEventListener('pointerdown', function (e) { if (V9.on) down = { x: e.clientX, y: e.clientY }; }, true);
+      cont.addEventListener('pointerup', function (e) { if (!V9.on || !down) return; var mv = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (mv < 8) setTimeout(v9Info, 80); }, true);
+      document.addEventListener('keydown', function (e) { if (V9.on && e.key === 'Escape') v9Close(); });
+      window.addEventListener('resize', function () { if (V9.on && window.resizeViewerCanvas) requestAnimationFrame(window.resizeViewerCanvas); });
+      new ResizeObserver(function () { if (V9.on && window.resizeViewerCanvas) window.resizeViewerCanvas(); }).observe(cont);
+    }
+    function v9Open() {
+      v9Ui();
+      var act = document.querySelector('.xp-tab-btn.active-tab'); V9.prev = act ? (act.id || '').replace(/^tabBtn/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : 'visor';
+      if (V9.prev === 'visorMontaje') V9.prev = 'visor';
+      window.switchMainTab('montadas');
+      var st = $('viewerStage'); if (st && st.parentNode !== document.body) { V9.home = { parent: st.parentNode, next: st.nextSibling }; document.body.appendChild(st); }
+      document.body.classList.add('modo-v9'); V9.on = true; $('v9ui').classList.add('on');
+      $('v9Title').textContent = S.obra ? S.obra.nombre : 'Visor de montaje';
+      try { window.clearSelection && window.clearSelection(); } catch (e) {}
+      requestAnimationFrame(function () { window.resizeViewerCanvas && window.resizeViewerCanvas(); setTimeout(function () { window.fitCameraToModel && window.fitCameraToModel(); }, 120); });
+      v9Info();
+    }
+    function v9Close() {
+      if (!V9.on) return; V9.on = false; document.body.classList.remove('modo-v9'); $('v9ui').classList.remove('on');
+      var st = $('viewerStage'), h = V9.home; V9.home = null;
+      if (st && h && h.parent) { if (h.next && h.next.parentNode === h.parent) h.parent.insertBefore(st, h.next); else h.parent.appendChild(st); }
+      window.switchMainTab(V9.prev || 'visor');
+      requestAnimationFrame(function () { window.resizeViewerCanvas && window.resizeViewerCanvas(); });
+    }
+    function v9Info() {
+      var api = window.__mtViewerApi, X = window.ifcIndex, sh = $('v9Sheet'); if (!api || !X) return;
+      var est = estadoDeMt(window.mtSerialize ? window.mtSerialize() : null), mont = new Map(), sup = new Map(), plan = new Map();
+      est.supCol.forEach(function (b) { b.ids.forEach(function (i) { sup.set(i, b); }); });
+      est.montCol.forEach(function (u) { u.ids.forEach(function (i) { mont.set(i, u); }); });
+      est.planCol.forEach(function (u) { u.ids.forEach(function (i) { plan.set(i, u); }); });
+      var fd = function (d) { if (!d) return '—'; var t = new Date(String(d).length <= 10 ? d + 'T12:00:00' : d); return isNaN(t) ? String(d) : t.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }); };
+      var sel = (api.getSelection().raw || []).map(Number);
+      if (!sel.length) {
+        var tot = X.parts.size || 1, mo = 0, su = 0; X.parts.forEach(function (r, id) { if (mont.has(id)) mo++; else if (sup.has(id)) su++; });
+        var leg = [], seen = {};
+        est.montCol.forEach(function (u) { if (!seen[u.color] && leg.length < 4) { seen[u.color] = 1; leg.push('<span><i style="background:' + esc(u.color) + '"></i>Montado</span>'); } });
+        est.supCol.forEach(function (b) { if (leg.length < 7) leg.push('<span><i style="background:' + esc(b.color) + '"></i>' + esc(b.name) + '</span>'); });
+        leg.push('<span><i style="background:#D9DCE1"></i>Pendiente</span>');
+        sh.innerHTML = '<b style="font-size:17px">' + Math.round(mo / tot * 100) + '% montado</b> <span class="vz-hint">· ' + mo.toLocaleString('es-MX') + ' de ' + tot.toLocaleString('es-MX') + ' piezas</span>' +
+          '<div class="vz-bar"><span style="width:' + (mo / tot * 100).toFixed(1) + '%;background:#16a34a"></span><span style="width:' + (su / tot * 100).toFixed(1) + '%;background:#2563eb"></span></div>' +
+          '<div class="vz-leg">' + leg.join('') + '</div><p class="vz-hint" style="margin:10px 0 0">Toca una pieza para ver su ensamble.</p>';
+        return;
+      }
+      var pid = sel[0], part = X.parts.get(pid), asmId = part && part.parentAssemblyId != null ? part.parentAssemblyId : (X.assemblies.has(pid) ? pid : null);
+      var asm = asmId != null ? X.assemblies.get(asmId) : null, rec = asm || part || {};
+      var members = asm && asm.childIds && asm.childIds.length ? asm.childIds.map(Number) : sel;
+      var first = function (map) { for (var k = 0; k < members.length; k++) { var v = map.get(members[k]); if (v) return v; } return null; };
+      var m = first(mont), s = first(sup), pl = first(plan);
+      var e = m ? ['Montado', m.color, fd(m.date)] : s ? ['Suministrado', s.color, s.name + (s.date ? ' · ' + fd(s.date) : '')] : ['Pendiente', '#D9DCE1', pl && pl.date ? 'Planeado para ' + fd(pl.date) : 'Sin registro de montaje'];
+      var w = (m && m.weightKg) || rec.weightKg || 0;
+      sh.innerHTML = '<span class="vz-hint">Ensamble</span><h3>' + esc(rec.mark || (m && m.mark) || ('Pieza #' + pid)) + '</h3>' +
+        '<div class="vz-row"><span class="vz-pill"><i style="background:' + esc(e[1]) + '"></i>' + esc(e[0]) + '</span><span class="vz-hint">' + esc(e[2]) + '</span></div>' +
+        '<div class="vz-grid"><div><span>Peso</span><b>' + (w ? (+w).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' kg' : '—') + '</b></div>' +
+        '<div><span>Piezas</span><b>' + members.length + '</b></div>' +
+        '<div><span>Perfil</span><b>' + esc(rec.profile || rec.objectType || '—') + '</b></div>' +
+        '<div><span>Nombre</span><b>' + esc(rec.name || '—') + '</b></div>' +
+        (s ? '<div><span>Remisión</span><b>' + esc(s.name) + '</b></div><div><span>Fecha remisión</span><b>' + esc(fd(s.date)) + '</b></div>' : '') +
+        (pl && pl.date ? '<div><span>Planeado</span><b>' + esc(fd(pl.date)) + '</b></div>' : '') +
+        (m ? '<div><span>Montado</span><b>' + esc(fd(m.date)) + '</b></div>' : '') + '</div>';
+    }
+
     window.__cloudVisor = function () {
       if (!S.user) return gate('login');
+      if (window.__mtViewerApi && window.__mtViewerApi.hasModel() && window.ifcIndex && window.ifcIndex.parts.size) return v9Open();
       if (!S.obra) { toast('Primero abre una obra.', true); return showPortal(); }
       var mt = window.mtSerialize ? window.mtSerialize() : null;
       abrirVisor({ id: S.obra.id, nombre: S.obra.nombre, ubicacion: S.obra.ubicacion, estado: estadoDeMt(mt), ifc: S.ifc ? S.ifc.nombre : null,
@@ -14433,7 +14518,10 @@ self.onmessage = async (ev) => {
           if (S.perfil.rol === 'contratista') { var oc = (window.__portal.data() || { obras: [] }).obras.filter(function (x) { return x.id === id; })[0]; if (oc) abrirVisor(oc, true); return; }
           if (S.obra && S.obra.id === id) { window.__portal.hide(); return; } openObra(id);
         },
-        onView: function (o) { abrirVisor(o, true); },
+        onView: function (o) {
+          if (S.obra && S.obra.id === o.id && window.__mtViewerApi && window.__mtViewerApi.hasModel()) { window.__portal.hide(); v9Open(); return; }
+          abrirVisor(o, true);
+        },
         onNew: function () { open('obra'); setTimeout(function () { var n = $('clONom'); if (n) n.focus(); }, 150); },
         onRefresh: showPortal,
         onTab: function (t) { open(t); },
@@ -14537,12 +14625,12 @@ self.onmessage = async (ev) => {
     function parsePv(buf) {
       var dv = new DataView(buf), mg = dv.getUint32(0, true);
       if (mg === 0x50563031) { var n1 = dv.getUint32(4, true); return { v: 1, n: n1, ids: new Int32Array(buf, 8, n1), f: new Float32Array(buf, 8 + n1 * 4, n1 * 10), mIds: new Int32Array(0), mCnt: new Int32Array(0), q: new Uint16Array(0) }; }
-      if (mg !== 0x50563032) throw new Error('formato de vista previa desconocido');
+      if (mg !== 0x50563032 && mg !== 0x50563033) throw new Error('formato de vista previa desconocido');
       var nb = dv.getUint32(4, true), nm = dv.getUint32(8, true), nv = dv.getUint32(12, true), o = 40, i;
       var min = [], max = []; for (i = 0; i < 3; i++) { min.push(dv.getFloat32(16 + i * 4, true)); max.push(dv.getFloat32(28 + i * 4, true)); }
       var ids = new Int32Array(buf, o, nb); o += nb * 4; var f = new Float32Array(buf, o, nb * 10); o += nb * 40;
       var mIds = new Int32Array(buf, o, nm), mCnt = new Int32Array(buf, o + nm * 4, nm); o += nm * 8;
-      return { v: 2, n: nb, ids: ids, f: f, mIds: mIds, mCnt: mCnt, q: new Uint16Array(buf, o, nv * 3), min: min, max: max };
+      return { v: mg === 0x50563033 ? 3 : 2, n: nb, ids: ids, f: f, mIds: mIds, mCnt: mCnt, q: new Uint16Array(buf, o, nv * 3), min: min, max: max };
     }
     async function loadPreview(path) {
       if (PV_CACHE[path]) return PV_CACHE[path];
