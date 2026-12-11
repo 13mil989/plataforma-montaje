@@ -13453,7 +13453,7 @@ if (window.__mwSrc) {
       </div>
       <div class="pt-float" style="top:16px;right:16px"><div class="pt-chip" id="pHud">—</div></div>
       <div class="pt-float" style="left:16px;bottom:16px"><div class="pt-chip pt-leg">
-        <span><i style="background:var(--ok)"></i>Montado</span><span><i style="background:var(--sum)"></i>Suministrado</span>
+        <span><i style="background:var(--ok)"></i>Montado (colores de la pestaña 5)</span><span><i style="background:var(--sum)"></i>Suministrado</span>
         <span><i style="background:var(--plan)"></i>Planeado</span><span><i style="background:var(--none)"></i>Sin registro</span></div></div>
       <div class="pt-note" id="pNote"></div>
       <div class="pt-detail" id="pDetail" hidden></div>
@@ -13554,14 +13554,16 @@ if (window.__mwSrc) {
       return out;
     }
     function modelMesh(o, pv) {
-      const st = o.estado || {}, mont = new Set(st.mont), sum = new Set(st.sum), plan = new Set(st.plan);
+      const st = o.estado || {}, mont = new Map(), sum = new Set(st.sum), plan = new Set(st.plan);
+      (st.montCol || []).forEach((u) => { const c = new THREE.Color(u.color); u.ids.forEach((id) => mont.set(id, c)); });
+      (st.mont || []).forEach((id) => { if (!mont.has(id)) mont.set(id, new THREE.Color(COL.mont)); });
       const geo = new THREE.BoxGeometry(2, 2, 2), mat = new THREE.MeshStandardMaterial({ roughness: .62, metalness: .25 });
       const im = new THREE.InstancedMesh(geo, mat, pv.n); im.castShadow = true; im.receiveShadow = true;
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), f = pv.f;
       for (let i = 0; i < pv.n; i++) {
         const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]);
         im.setMatrixAt(i, m.compose(p, q, s)); const id = pv.ids[i];
-        im.setColorAt(i, c.setHex(mont.has(id) ? COL.mont : sum.has(id) ? COL.sum : plan.has(id) ? COL.plan : COL.none));
+        im.setColorAt(i, mont.has(id) ? mont.get(id) : c.setHex(sum.has(id) ? COL.sum : plan.has(id) ? COL.plan : COL.none));
       }
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); return im;
     }
@@ -14029,11 +14031,12 @@ self.onmessage = async (ev) => {
       setRO(); label();
       var e = await S.sb.from('estado_obra').select('datos,version,guardado_en').eq('obra_id', id).maybeSingle();
       if (e.error) toast(errTxt(e.error), true);
-      S.version = e.data ? e.data.version : 0;
+      S.version = e.data ? e.data.version : 0; S.ready = false;
       if (e.data && e.data.datos) { try { window.__cloudApply(e.data.datos); log('Obra «' + o.nombre + '» cargada (versión ' + S.version + ', guardada ' + new Date(e.data.guardado_en).toLocaleString('es-MX') + ').'); } catch (x) { toast('No se pudo aplicar lo guardado: ' + x.message, true); } }
       else log('Obra «' + o.nombre + '» sin registros todavía.');
       var f = await S.sb.from('modelos_ifc').select('*').eq('obra_id', id).order('subido_en', { ascending: false }).limit(1);
       S.ifc = f.data && f.data[0] || null;
+      try { S.lastSig = sig(window.__cloudBody()); } catch (x) {} S.ready = true; S.autoOff = false;
       if (S.ifc && !window.ifcFileName) await downloadIfc(S.ifc);
       else if (!S.ifc) toast(canEdit() ? 'Obra «' + o.nombre + '» abierta. Carga el .IFC en la pestaña IFC; se te ofrecerá subirlo a la obra.' : 'Obra «' + o.nombre + '» abierta. Aún no tiene modelo IFC en la nube.', false, 6000);
     }
@@ -14051,7 +14054,7 @@ self.onmessage = async (ev) => {
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
         gu[e.obra_id] = e.guardado_en; var mt = e.mt || {};
-        st[e.obra_id] = { mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) };
+        st[e.obra_id] = { montCol: (mt.mounted || []).map(function (u) { return { ids: (u.ids || []).map(Number), color: u.color || mt.mountColor || '#16A34A' }; }), mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) };
       });
       (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f; });
       return {
@@ -14082,36 +14085,45 @@ self.onmessage = async (ev) => {
       portalData().then(function (d) { window.__portal.loading(false); window.__portal.show(d, handlers); })
         .catch(function (e) { window.__portal.loading(false); toast('No se pudieron cargar tus obras: ' + errTxt(e), true); });
     }
-    window.__cloudHome = showPortal;
+    window.__cloudHome = async function () { if (dirty() && !S.autoOff) await save('auto'); showPortal(); };
+    setInterval(function () { if (!S.busy && !S.autoOff && dirty()) save('auto'); }, 15000);
+    window.addEventListener('beforeunload', function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
     function setRO() { document.body.classList.toggle('cloud-ro', !canEdit()); }
     function label() {
       var b = $('cloudBtn'); if (!b) return;
       b.textContent = '☁ ' + (S.obra ? S.obra.nombre : 'ELEGIR OBRA') + (S.obra && !canEdit() ? ' · 👁 CONSULTA' : '') + ' ▾';
-      b.title = S.obra ? 'Obra en la nube: ' + S.obra.nombre + (canEdit() ? ' · Ctrl+S guarda' : ' · solo consulta') : 'Elige la obra en la que trabajarás';
+      b.title = S.obra ? 'Obra en la nube: ' + S.obra.nombre + (canEdit() ? ' · se guarda automáticamente' + (S.savedAt ? ' (último: ' + S.savedAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) + ')' : '') : ' · solo consulta') : 'Elige la obra en la que trabajarás';
+      if (S.obra && canEdit() && S.savedAt) b.textContent = b.textContent.replace(/ ▾$/, ' · ✓ ' + S.savedAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) + ' ▾');
     }
 
     /* ---------- guardar ---------- */
+    function sig(b) { var c = Object.assign({}, b); delete c.savedAt; if (c.mt) { c.mt = Object.assign({}, c.mt); delete c.mt.savedAt; } return JSON.stringify(c); }
+    function dirty() { try { return !!(S.ready && S.obra && canEdit() && sig(window.__cloudBody()) !== S.lastSig); } catch (e) { return false; } }
     async function save(force) {
+      var auto = force === 'auto'; if (auto) force = false;
       if (!S.user) return gate('login');
-      if (!S.obra) { toast('Primero elige una obra.', true); return open('obra'); }
-      if (!canEdit()) return toast('Tu cuenta solo puede consultar esta obra.', true);
+      if (!S.obra) { if (auto) return; toast('Primero elige una obra.', true); return open('obra'); }
+      if (!canEdit()) { if (auto) return; return toast('Tu cuenta solo puede consultar esta obra.', true); }
       if (S.busy) return; S.busy = true;
       try {
-        var body = window.__cloudBody();
+        var body = window.__cloudBody(), bodySig = sig(body);
         var r = await S.sb.rpc('guardar_proyecto', { p_obra: S.obra.id, p_datos: body, p_version: S.version });
         if (r.error && /CONFLICTO/.test(r.error.message)) {
           var cur = await S.sb.from('estado_obra').select('version,guardado_en,guardado_por').eq('obra_id', S.obra.id).maybeSingle();
           var who = cur.data && cur.data.guardado_por ? await S.sb.from('perfiles').select('email,nombre').eq('user_id', cur.data.guardado_por).maybeSingle() : null;
           var quien = who && who.data ? (who.data.nombre || who.data.email) : 'otro usuario';
+          if (auto) { S.autoOff = true; toast('Guardado automático en pausa: ' + quien + ' guardó esta obra mientras trabajabas. Pulsa Ctrl+S para decidir si sobrescribes.', true, 9000); return; }
           if (force || confirm('⚠ ' + quien + ' guardó esta obra mientras trabajabas (versión ' + (cur.data && cur.data.version) + ').\n\nAceptar: sobrescribir con tu trabajo.\nCancelar: no guardar (puedes recargar para ver su versión).')) {
             S.version = cur.data ? cur.data.version : 0; S.busy = false; return save(true);
           }
           toast('No se guardó. Recarga la obra para ver la versión más reciente.', true); return;
         }
         if (r.error) throw r.error;
-        S.version = r.data; toast('☁ Guardado en «' + S.obra.nombre + '» (versión ' + S.version + ').'); log('Guardado en la nube, versión ' + S.version + '.');
-      } catch (e) { toast('No se pudo guardar: ' + errTxt(e), true); }
+        S.version = r.data; S.lastSig = bodySig; S.autoOff = false; S.savedAt = new Date(); label();
+        if (!auto) toast('☁ Guardado en «' + S.obra.nombre + '» (versión ' + S.version + ').');
+        log((auto ? 'Guardado automático' : 'Guardado') + ' en la nube, versión ' + S.version + '.');
+      } catch (e) { if (auto) { S.autoErr = (S.autoErr || 0) + 1; if (S.autoErr === 3) toast('No se pudo guardar automáticamente: ' + errTxt(e) + '. Revisa tu conexión.', true); } else toast('No se pudo guardar: ' + errTxt(e), true); }
       finally { S.busy = false; }
     }
 
