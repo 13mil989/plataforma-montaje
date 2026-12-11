@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211090225" />
+  <meta name="plataforma-build" content="20261211090253" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15064,7 +15064,7 @@ self.onmessage = async (ev) => {
       var promFoto = nF ? fotos / nF : 900 * 1024, caben = Math.floor(libre / promFoto);
       var nivel = function (p) { return p >= 0.9 ? 'err' : p >= 0.7 ? 'warn' : 'ok'; };
       var barra = function (p, cls) { return '<div class="esp-bar"><span class="' + cls + '" style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></span></div>'; };
-      var h = '<div class="esp-top"><div class="esp-card"><span>Archivos (IFC, vistas 3D y fotos)</span><b>' + mb(tot) + ' <small>de ' + mb(plan.arch) + '</small></b>' + barra(pA, nivel(pA)) +
+      var h = '<div class="esp-top"><div class="esp-card"><span>Archivos (IFC, vistas 3D, fotos y PDF)</span><b>' + mb(tot) + ' <small>de ' + mb(plan.arch) + '</small></b>' + barra(pA, nivel(pA)) +
           '<em>' + (pA * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + '% usado · <strong>' + mb(libre) + ' disponibles</strong></em></div>' +
         '<div class="esp-card"><span>Base de datos (avances, remisiones, usuarios)</span><b>' + mb(d.db_total) + ' <small>de ' + mb(plan.db) + '</small></b>' + barra(pD, nivel(pD)) +
           '<em>' + (pD * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + '% usado · <strong>' + mb(Math.max(0, plan.db - d.db_total)) + ' disponibles</strong></em></div></div>' +
@@ -15072,15 +15072,15 @@ self.onmessage = async (ev) => {
         '<button class="cl-btn sec" type="button" id="espRef">↻ Actualizar</button></div>' +
         (pA >= 0.7 ? '<p class="cl-msg ' + (pA >= 0.9 ? 'err' : '') + '">El espacio de archivos va al ' + Math.round(pA * 100) + '%. Al llenarse ya no se podrán subir IFC ni fotos. Borra versiones viejas de IFC o pasa al plan Pro.</p>' : '') +
         '<p class="cl-note">Caben aproximadamente <b>' + caben.toLocaleString('es-MX') + ' fotos</b> más' + (nF ? ' (promedio actual ' + mb(promFoto) + ' por foto)' : ' (unos 0.9 MB por foto)') + '.</p>' +
-        '<div class="esp-tw"><table class="esp-t"><caption class="sr-only">Espacio por obra</caption><thead><tr><th scope="col">Obra</th><th scope="col">Modelos IFC</th><th scope="col">Vistas 3D</th><th scope="col">Fotos</th><th scope="col">Datos</th><th scope="col">Total</th><th scope="col">% del plan</th></tr></thead><tbody>' +
+        '<div class="esp-tw"><table class="esp-t"><caption class="sr-only">Espacio por obra</caption><thead><tr><th scope="col">Obra</th><th scope="col">Modelos IFC</th><th scope="col">Vistas 3D</th><th scope="col">Fotos</th><th scope="col">Remisiones</th><th scope="col">Datos</th><th scope="col">Total</th><th scope="col">% del plan</th></tr></thead><tbody>' +
         d.obras.map(function (o) {
-          var t = (o.ifc || 0) + (o.vistas || 0) + (o.fotos || 0) + (o.datos || 0), p = t / plan.arch;
+          var t = (o.ifc || 0) + (o.vistas || 0) + (o.fotos || 0) + (o.docs || 0) + (o.datos || 0), p = t / plan.arch;
           return '<tr><th scope="row">' + esc(o.nombre) + '<small>' + esc(o.ubicacion || '') + '</small></th>' +
             '<td>' + mb(o.ifc) + (o.n_versiones_activas > 1 ? '<small>' + o.n_versiones_activas + ' versiones</small>' : '') + '</td><td>' + mb(o.vistas) + '</td>' +
-            '<td>' + mb(o.fotos) + '<small>' + (o.n_fotos || 0).toLocaleString('es-MX') + ' fotos</small></td><td>' + mb(o.datos) + '</td><td><b>' + mb(t) + '</b></td>' +
+            '<td>' + mb(o.fotos) + '<small>' + (o.n_fotos || 0).toLocaleString('es-MX') + ' fotos</small></td><td>' + mb(o.docs) + '<small>' + (o.n_docs || 0) + ' archivos</small></td><td>' + mb(o.datos) + '</td><td><b>' + mb(t) + '</b></td>' +
             '<td><div class="esp-mini">' + barra(p, 'ok') + '<span>' + (p * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + '%</span></div></td></tr>';
         }).join('') +
-        (d.sin_obra ? '<tr><th scope="row">Archivos sin obra<small>de obras borradas</small></th><td colspan="4"></td><td><b>' + mb(d.sin_obra) + '</b></td><td></td></tr>' : '') +
+        (d.sin_obra ? '<tr><th scope="row">Archivos sin obra<small>de obras borradas</small></th><td colspan="5"></td><td><b>' + mb(d.sin_obra) + '</b></td><td></td></tr>' : '') +
         '</tbody></table></div>' +
         '<p class="cl-note">Medido el ' + esc(new Date(d.generado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + ' · «Datos» es lo que ocupa cada obra en la base de datos (avance de montaje, remisiones, registro de fotos); el total de la base incluye además las tablas del sistema. El plan Gratis también limita la transferencia a 5 GB por mes (descargas de IFC y fotos).</p>';
       B.innerHTML = h;
