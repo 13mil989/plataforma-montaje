@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <meta name="plataforma-build" content="20261211065750" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14365,11 +14366,39 @@ self.onmessage = async (ev) => {
       X.parts.forEach(function (r, id) { var asm = r.parentAssemblyId; p[id] = asm != null && a[asm] ? asm : [r.mark || r.partPos || r.tag || r.name || '', r.name || '', r.profile || r.objectType || '', +r.weightKg || 0, r.ifcType || '']; });
       return { a: a, p: p };
     }
+    /* Cada versión de la vista 3D y del índice se guarda con un nombre nuevo: así ningún celular ni el CDN pueden servir una copia vieja. */
+    function nombreUnico(base, nombre, ext) { return base + '/' + nombre + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ext; }
+    function quitarViejo(viejo, nuevo) { if (viejo && viejo !== nuevo) S.sb.storage.from(BUCKET).remove([viejo]).catch(function () {}); }
+    async function bajarFresco(path) {
+      try {
+        var su = await S.sb.storage.from(BUCKET).createSignedUrl(path, 300);
+        if (!su.error && su.data && su.data.signedUrl) {
+          var r = await fetch(su.data.signedUrl + '&nc=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) return await r.blob();
+        }
+      } catch (e) {}
+      var d = await S.sb.storage.from(BUCKET).download(path); if (d.error) throw d.error; return d.data;
+    }
+    /* obras que todavía usan el nombre fijo de antes: se copian a un nombre nuevo (copia en el servidor, sin descargar nada) */
+    async function migrarNombres(filas) {
+      for (var k = 0; k < filas.length; k++) {
+        var f = filas[k], upd = {};
+        try {
+          if (f.preview_path && /\/vista-previa\.bin\.gz$/.test(f.preview_path)) { var np = nombreUnico(f.storage_path, 'vista-previa', '.bin.gz'); if (!(await S.sb.storage.from(BUCKET).copy(f.preview_path, np)).error) upd.preview_path = np; }
+          if (f.info_path && /\/ensambles\.json\.gz$/.test(f.info_path)) { var ni = nombreUnico(f.storage_path, 'ensambles', '.json.gz'); if (!(await S.sb.storage.from(BUCKET).copy(f.info_path, ni)).error) upd.info_path = ni; }
+          if (!Object.keys(upd).length) continue;
+          var r = await S.sb.from('modelos_ifc').update(upd).eq('id', f.id);
+          if (r.error) { quitarViejo(upd.preview_path); quitarViejo(upd.info_path); continue; }
+          if (upd.preview_path) { quitarViejo(f.preview_path, upd.preview_path); f.preview_path = upd.preview_path; }
+          if (upd.info_path) { quitarViejo(f.info_path, upd.info_path); f.info_path = upd.info_path; }
+        } catch (e) {}
+      }
+    }
     async function uploadInfo(base) {
       var info = buildInfo(); if (!info) return null;
       try {
-        var path = base + '/ensambles.json.gz';
-        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(new TextEncoder().encode(JSON.stringify(info))), { contentType: 'application/gzip', upsert: true });
+        var path = nombreUnico(base, 'ensambles', '.json.gz');
+        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(new TextEncoder().encode(JSON.stringify(info))), { contentType: 'application/gzip', cacheControl: '60', upsert: false });
         if (u.error) throw u.error; return path;
       } catch (e) { log('No se pudo subir el índice de ensambles: ' + errTxt(e), true); return null; }
     }
@@ -14377,8 +14406,8 @@ self.onmessage = async (ev) => {
     function loadInfo(path) {
       if (!path) return Promise.resolve(null);
       if (!INFO_CACHE[path]) INFO_CACHE[path] = (async function () {
-        var d = await S.sb.storage.from(BUCKET).download(path); if (d.error) throw d.error;
-        return JSON.parse(await new Response(d.data.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+        var b = await bajarFresco(path);
+        return JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text());
       })().catch(function (e) { delete INFO_CACHE[path]; throw e; });
       return INFO_CACHE[path];
     }
@@ -14498,6 +14527,10 @@ self.onmessage = async (ev) => {
           mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) });
       });
       (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f; });
+      if (S.perfil.rol === 'admin' || S.perfil.rol === 'supervisor') {
+        var mig = Object.keys(ifc).map(function (k) { return ifc[k]; }).filter(function (f) { return S.perfil.rol === 'admin' || rol[f.obra_id] === 'admin' || rol[f.obra_id] === 'editor'; });
+        await migrarNombres(mig);
+      }
       return {
         perfil: S.perfil, actual: S.obra ? S.obra.id : null, ultima: lsGet(LS_OBRA),
         obras: S.obras.map(function (o) {
@@ -14535,6 +14568,29 @@ self.onmessage = async (ev) => {
     }
     window.__cloudHome = async function () { if (dirty() && !S.autoOff) await save('auto'); showPortal(); };
     setInterval(function () { if (!S.busy && !S.autoOff && dirty()) save('auto'); }, 15000);
+    /* ---------- actualización automática: revisa si hay una versión nueva publicada ---------- */
+    (function () {
+      var meta = document.querySelector('meta[name="plataforma-build"]'), mia = meta ? meta.content : '', avisado = false, ultimo = 0;
+      async function revisar() {
+        if (!mia || avisado || Date.now() - ultimo < 60000) return; ultimo = Date.now();
+        try {
+          var r = await fetch(location.pathname + '?nv=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+          var m = /<meta name="plataforma-build" content="([^"]*)"/.exec(await r.text()); if (!m || m[1] === mia) return;
+          avisado = true;
+          if (document.body.classList.contains('solo-visor')) { location.reload(); return; }   // contratista: no hay nada que perder
+          var b = document.createElement('div');
+          b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483600;background:#0f172a;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;font:14px system-ui,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+          b.innerHTML = '<span>Hay una versión nueva de la plataforma.</span>';
+          var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Actualizar';
+          btn.style.cssText = 'background:#16a34a;color:#fff;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer';
+          btn.onclick = async function () { btn.disabled = true; btn.textContent = 'Guardando…'; try { if (S.obra && dirty() && !S.autoOff) await save('auto'); } catch (e) {} location.reload(); };
+          b.appendChild(btn); document.body.appendChild(b);
+        } catch (e) {}
+      }
+      setInterval(revisar, 5 * 60000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
+      window.addEventListener('focus', revisar);
+    })();
     window.addEventListener('beforeunload', function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
     function setRO() { document.body.classList.toggle('cloud-ro', !canEdit()); }
@@ -14606,8 +14662,8 @@ self.onmessage = async (ev) => {
       var pv = window.__ifcPreview;
       if (!pv || pv.ver !== window.__ifcVer || !pv.n) return null;
       try {
-        var path = base + '/vista-previa.bin.gz';
-        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(pv.buffer), { contentType: 'application/gzip', upsert: true });
+        var path = nombreUnico(base, 'vista-previa', '.bin.gz');
+        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(pv.buffer), { contentType: 'application/gzip', cacheControl: '60', upsert: false });
         if (u.error) throw u.error;
         return path;
       } catch (e) { log('No se pudo subir la vista previa: ' + errTxt(e), true); return null; }
@@ -14635,8 +14691,8 @@ self.onmessage = async (ev) => {
     async function loadPreview(path) {
       if (PV_CACHE[path]) return PV_CACHE[path];
       PV_CACHE[path] = (async function () {
-        var d = await S.sb.storage.from(BUCKET).download(path); if (d.error) throw d.error;
-        var buf = await new Response(d.data.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        var b = await bajarFresco(path);
+        var buf = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         return parsePv(buf);
       })();
       try { return await PV_CACHE[path]; } catch (e) { delete PV_CACHE[path]; throw e; }
@@ -14657,11 +14713,15 @@ self.onmessage = async (ev) => {
         w.postMessage({ ifc: buf }, [buf]);
       });
       w.terminate();
-      var path = row.storage_path + '/vista-previa.bin.gz';
+      var path = nombreUnico(row.storage_path, 'vista-previa', '.bin.gz');
       if (o.guardaPv) {
         onMsg('Guardando vista 3D…');
-        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(out), { contentType: 'application/gzip', upsert: true });
-        if (!u.error) { var up = await S.sb.from('modelos_ifc').update({ preview_path: path }).eq('id', row.id); if (!up.error) log('Vista 3D generada para «' + o.nombre + '».'); }
+        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(out), { contentType: 'application/gzip', cacheControl: '60', upsert: false });
+        if (!u.error) {
+          var up = await S.sb.from('modelos_ifc').update({ preview_path: path }).eq('id', row.id);
+          if (!up.error) { quitarViejo(row.preview_path, path); row.preview_path = path; o.preview = path; log('Vista 3D generada para «' + o.nombre + '».'); }
+          else quitarViejo(path);
+        }
         else log('No se pudo guardar la vista 3D de «' + o.nombre + '»: ' + errTxt(u.error), true);
       }
       var pv = parsePv(out);
