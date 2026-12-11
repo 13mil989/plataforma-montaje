@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211092551" />
+  <meta name="plataforma-build" content="20261211135417" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -8001,6 +8001,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         renderer.domElement.addEventListener('webglcontextrestored', () => { needsRender = true; });
 
         controls = new OrbitControls(camera, renderer.domElement);
+        // animación corta de cámara (vistas rápidas y centro de giro de la pestaña 9)
+        window.__v9AnimImpl = (target, pos) => {
+          const t0 = controls.target.clone(), p0 = camera.position.clone(), T0 = performance.now(), dur = 450;
+          const paso = (now) => { const k = Math.min(1, (now - T0) / dur), e = k * (2 - k); controls.target.lerpVectors(t0, target, e); camera.position.lerpVectors(p0, pos, e); controls.update(); needsRender = true; if (k < 1) requestAnimationFrame(paso); };
+          requestAnimationFrame(paso);
+        };
         controls.enableDamping = true;
         controls.dampingFactor = 0.07;
         controls.screenSpacePanning = true;
@@ -8020,7 +8026,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         let wheelHit = null;
         container.addEventListener('wheel', (e) => {
           const patio = !!(window.montajeState && window.montajeState.view === 'patio') && e.target === renderer.domElement;
-          controls.zoomToCursor = patio;
+          controls.zoomToCursor = patio || document.body.classList.contains('modo-v9');      // pestaña 9: la rueda acerca hacia donde apuntas
           if (!patio || e.deltaY >= 0 || gpuBatches.length === 0) return;
           const now = performance.now();
           if (!wheelHit || now - wheelHit.t > 400 || Math.hypot(e.clientX - wheelHit.x, e.clientY - wheelHit.y) > 6) {
@@ -8979,6 +8985,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
       // ---- API para la pestaña Modelo (montaje) ----
       const __mtVec = new THREE.Vector3();
+      const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
         getDisplayMode: () => currentDisplayMode,
@@ -9030,6 +9037,19 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           return { x: (__mtVec.x * 0.5 + 0.5) * el.clientWidth, y: (-__mtVec.y * 0.5 + 0.5) * el.clientHeight };
         },
         canvas: () => renderer ? renderer.domElement : null,
+        viewDir: (d) => {
+          if (!modelGroup || !gpuBatches.length) return;
+          modelGroup.updateMatrixWorld(true);
+          const b = visibleLocalBox().clone().applyMatrix4(modelGroup.matrixWorld); if (b.isEmpty()) return;
+          const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, 2), el = renderer.domElement;
+          const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (el.clientWidth < el.clientHeight ? 1.0 : 0.85);
+          __v9Anim(c, c.clone().add(new THREE.Vector3(d[0], d[1], d[2]).normalize().multiplyScalar(dist)));
+        },
+        orbitAt: (clientX, clientY) => {
+          const hit = pickPieceAtClientPoint(clientX, clientY), p = hit && hit.hit ? hit.hit.point.clone() : null; if (!p) return false;
+          const off = camera.position.clone().sub(controls.target), d = Math.max(2, Math.min(off.length() * 0.6, camera.position.distanceTo(p)));
+          __v9Anim(p, p.clone().add(off.normalize().multiplyScalar(d))); return true;
+        },
         // GPS de la foto → coordenadas del modelo, usando el punto GPS de la obra (pestaña 1 · Satélite GPS). null si cae lejos del modelo.
         gpsToLocal: (lat, lon, dir) => {
           if (!modelGroup || !gpuBatches.length) return null;
@@ -13382,6 +13402,7 @@ if (window.__mwSrc) {
   <button type="button" class="vz-fab" id="vzFit" style="top:calc(70px + env(safe-area-inset-top))" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button>
   <button type="button" class="vz-fab vz-foto" id="vzFotos" aria-label="Álbum de fotos de la obra" title="Álbum de fotos" onclick="window.__albumOpen && window.__albumOpen()">📷</button>
   <button type="button" class="vz-fab vz-pts fm-toggle" id="vzPts" aria-pressed="false" aria-label="Fotos en el modelo" title="Fotos en el modelo" onclick="window.__fotosModelo && window.__fotosModelo()">📍</button>
+  <button type="button" class="vz-fab vz-vis" id="vzVistas" aria-haspopup="menu" aria-expanded="false" aria-label="Vistas rápidas: arriba, abajo, frente, lados" title="Vistas" onclick="window.__vistasMenu && window.__vistasMenu(this, 'visor')">🧭</button>
   <div class="vz-msg" id="vzMsg" hidden></div>
   <div class="vz-sheet" id="vzSheet"></div>
 </div>
@@ -13413,19 +13434,32 @@ if (window.__mwSrc) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
       scene = new THREE.Scene(); scene.background = new THREE.Color(0xF1F5F9);
       camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20000);
-      controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.screenSpacePanning = true;
+      // navegación libre: se puede girar por debajo del modelo; la rueda y el pellizco acercan hacia donde apuntas
+      controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
+      controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI; controls.zoomToCursor = true; controls.minDistance = 0.05; controls.maxDistance = 20000;
       controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+      controls.addEventListener('change', () => {                       // el plano cercano sigue a la distancia: al acercarse no se recortan las piezas
+        const d = camera.position.distanceTo(controls.target), n = Math.max(0.01, d / 2000);
+        if (Math.abs(camera.near - n) / n > 0.2) { camera.near = n; camera.updateProjectionMatrix(); }
+      });
       scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1));
       const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(120, 220, 90); scene.add(sun);
       const back = new THREE.DirectionalLight(0xe2e8f0, 0.45); back.position.set(-120, 80, -100); scene.add(back);
       const grid = new THREE.GridHelper(160, 80, 0x64748b, 0xcbd5e1); grid.position.y = -0.02; scene.add(grid);      // misma rejilla que la pestaña 5
       root = new THREE.Group(); scene.add(root);
+      grid.material.transparent = true;
+      controls.addEventListener('change', () => { const o = camera.position.y < 0 ? 0.25 : 1; if (grid.material.opacity !== o) grid.material.opacity = o; });   // desde abajo, la rejilla casi transparente
       new ResizeObserver(resize).observe($('visor')); new ResizeObserver(() => offset()).observe($('vzSheet'));
-      let down = null;
+      let down = null, ultimo = null;
       cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
       cv.addEventListener('pointerup', (e) => {
         if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450; down = null;
-        if (moved < 8 && quick) pick(e.clientX, e.clientY);
+        if (!(moved < 8 && quick)) return;
+        const now = performance.now();
+        // doble toque o doble clic: el giro se centra en ese punto del modelo
+        if (ultimo && now - ultimo.t < 380 && Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) < 30) { ultimo = null; orbitAt(e.clientX, e.clientY); return; }
+        ultimo = { t: now, x: e.clientX, y: e.clientY };
+        pick(e.clientX, e.clientY);
       });
       $('vzFit').addEventListener('click', () => fit());
       $('vzBack').addEventListener('click', () => { api.close(); if (V.onBack) V.onBack(); });
@@ -13538,6 +13572,29 @@ if (window.__mwSrc) {
 
     /* ---------- selección ---------- */
     const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
+    function hitPoint(x, y) {
+      const r = $('vzCanvas').getBoundingClientRect(); nd.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(nd, camera); const M = V.parts && V.parts.M; if (!M) return null;
+      const h = ray.intersectObjects(M.pick, false)[0]; return h ? h.point : null;
+    }
+    // centra el giro en el punto tocado, acercándose un poco hacia él
+    function orbitAt(x, y) {
+      const p = hitPoint(x, y); if (!p) return;
+      const off = camera.position.clone().sub(controls.target), d = Math.max(2, Math.min(off.length() * 0.6, camera.position.distanceTo(p)));
+      anim(p, p.clone().add(off.normalize().multiplyScalar(d)));
+    }
+    function anim(target, pos) {
+      const t0 = controls.target.clone(), p0 = camera.position.clone(), T0 = performance.now(), dur = 450;
+      const paso = (now) => { const k = Math.min(1, (now - T0) / dur), e = k * (2 - k); controls.target.lerpVectors(t0, target, e); camera.position.lerpVectors(p0, pos, e); controls.update(); if (k < 1) requestAnimationFrame(paso); };
+      requestAnimationFrame(paso);
+    }
+    // vistas rápidas: arriba, abajo, frente, atrás, lados, isométricas
+    function viewDir(d) {
+      const b = new THREE.Box3().setFromObject(root); if (b.isEmpty()) return;
+      const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, 2);
+      const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.0 : 0.85);
+      anim(c, c.clone().add(new THREE.Vector3(d[0], d[1], d[2]).normalize().multiplyScalar(dist)));
+    }
     function pick(x, y) {
       const r = $('vzCanvas').getBoundingClientRect(); nd.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(nd, camera); const M = V.parts && V.parts.M; if (!M) return;
@@ -13624,7 +13681,7 @@ if (window.__mwSrc) {
       },
       close() { V.on = false; $('visor').classList.remove('on'); },
       isOpen() { return V.on; },
-      resumenHtml, fichaHtml, buildModel,
+      resumenHtml, fichaHtml, buildModel, viewDir,
       // coordenadas del modelo (las de la vista previa) → pantalla, para los puntos de fotos
       projectLocal(p) {
         if (!camera || !p) return null; const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera);
@@ -14765,6 +14822,12 @@ self.onmessage = async (ev) => {
   .fa-t:focus-visible, .fa-x:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .fa-vis { position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; } .fa-vis img { display: block; max-width: 100%; width: auto; height: auto; max-height: 65vh; margin: 0 auto; opacity: .85; } .fa-vis canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
   .fa-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
+  .vz-vis { top: calc(244px + env(safe-area-inset-top)) !important; font-size: 20px !important; }
+  #vistasMenu { position: fixed; z-index: 2147482900; background: #fff; color: #0f172a; border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.3); padding: 6px; width: 230px; font: 14px/1.3 Inter, system-ui, sans-serif; }
+  #vistasMenu button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 10px; border-radius: 8px; }
+  #vistasMenu button span { width: 22px; text-align: center; font-size: 16px; color: #9a3b1f; }
+  #vistasMenu button:hover, #vistasMenu button:focus-visible { background: #f1f5f9; outline: none; }
+  #vistasMenu p { margin: 6px 8px 4px; font-size: 11px; color: #64748b; }
   .vz-pts { top: calc(186px + env(safe-area-inset-top)) !important; font-size: 20px !important; }
   .vz-foto { top: calc(128px + env(safe-area-inset-top)) !important; font-size: 22px !important; }
   @media (max-width: 600px) { .alb-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; } .alb { padding: 10px; } .alb-acts { width: 100%; } .alb-acts .alb-btn { flex: 1; white-space: nowrap; padding: 8px 10px; } .alb-acts .alb-ref { flex: 0 0 44px; padding: 0; } .alb-lb-nav { display: none; } }
@@ -14989,13 +15052,23 @@ self.onmessage = async (ev) => {
       d.innerHTML = '<div class="vz-top"><button type="button" class="vz-back" id="v9Back" aria-label="Volver a la plataforma">←</button><div class="vz-tt"><b id="v9Title"></b><span id="v9Sub">Modelo de montaje</span></div></div>' +
         '<button type="button" class="vz-fab" id="v9Fit" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button>' +
         '<button type="button" class="vz-fab vz-foto" id="v9Fotos" aria-label="Álbum de fotos de la obra" title="Álbum de fotos">📷</button>' +
-        '<button type="button" class="vz-fab vz-pts fm-toggle" id="v9Pts" aria-pressed="false" aria-label="Fotos en el modelo" title="Fotos en el modelo">📍</button><div class="vz-sheet" id="v9Sheet"></div>';
+        '<button type="button" class="vz-fab vz-pts fm-toggle" id="v9Pts" aria-pressed="false" aria-label="Fotos en el modelo" title="Fotos en el modelo">📍</button>' +
+        '<button type="button" class="vz-fab vz-vis" id="v9Vistas" aria-haspopup="menu" aria-expanded="false" aria-label="Vistas rápidas: arriba, abajo, frente, lados" title="Vistas">🧭</button><div class="vz-sheet" id="v9Sheet"></div>';
       document.body.appendChild(d);
       $('v9Back').addEventListener('click', v9Close);
       $('v9Fit').addEventListener('click', function () { if (window.fitCameraToModel) window.fitCameraToModel(); });
       $('v9Fotos').addEventListener('click', function () { S.visorObra = null; window.__albumOpen(); });
       $('v9Pts').addEventListener('click', function () { S.visorObra = null; FM.activar(); });
-      var cont = $('ifcCanvasContainer'), down = null;
+      $('v9Vistas').addEventListener('click', function () { window.__vistasMenu(this, 'v9'); });
+      // doble toque o doble clic: el giro se centra en esa pieza (y no se dispara el doble clic de la plataforma)
+      var ult = null, cont = $('ifcCanvasContainer');
+      cont.addEventListener('pointerup', function (e) {
+        if (!V9.on) return; var now = Date.now();
+        if (ult && now - ult.t < 380 && Math.hypot(e.clientX - ult.x, e.clientY - ult.y) < 30) { ult = null; window.__mtViewerApi.orbitAt(e.clientX, e.clientY); return; }
+        ult = { t: now, x: e.clientX, y: e.clientY };
+      });
+      cont.addEventListener('dblclick', function (e) { if (V9.on) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+      var down = null;
       cont.addEventListener('pointerdown', function (e) { if (V9.on) down = { x: e.clientX, y: e.clientY }; }, true);
       cont.addEventListener('pointerup', function (e) { if (!V9.on || !down) return; var mv = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (mv < 8) setTimeout(v9Info, 80); }, true);
       document.addEventListener('keydown', function (e) { if (V9.on && e.key === 'Escape') v9Close(); });
@@ -16128,6 +16201,32 @@ self.onmessage = async (ev) => {
       } catch (e) { prog(100, 'No se pudo ubicar: ' + errTxt(e)); }
     };
     window.__fotosModelo = function () { FM.activar(); };
+    var VISTAS = [['⤢', 'Todo el modelo', null], ['⬆', 'Desde arriba (planta)', [0.0001, 1, 0.002]], ['⬇', 'Desde abajo', [0.0001, -1, 0.002]],
+      ['◫', 'Frente', [0, 0.12, 1]], ['◨', 'Atrás', [0, 0.12, -1]], ['◧', 'Izquierda', [-1, 0.12, 0]], ['▣', 'Derecha', [1, 0.12, 0]],
+      ['◩', 'Isométrica', [1, 0.75, 1]], ['◪', 'Isométrica por abajo', [1, -0.6, 1]]];
+    window.__vistasMenu = function (btn, tipo) {
+      var m = $('vistasMenu');
+      if (m && m.dataset.de === btn.id) { m.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
+      if (m) m.remove();
+      m = document.createElement('div'); m.id = 'vistasMenu'; m.dataset.de = btn.id; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Vistas');
+      m.innerHTML = VISTAS.map(function (v, k) { return '<button type="button" role="menuitem" data-k="' + k + '"><span aria-hidden="true">' + v[0] + '</span>' + v[1] + '</button>'; }).join('') +
+        '<p>Doble toque en una pieza: el giro se centra ahí. Un dedo gira, dos acercan y desplazan.</p>';
+      document.body.appendChild(m);
+      var r = btn.getBoundingClientRect(); m.style.top = Math.min(r.top, innerHeight - m.offsetHeight - 10) + 'px'; m.style.right = (innerWidth - r.left + 8) + 'px';
+      btn.setAttribute('aria-expanded', 'true');
+      m.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+        var v = VISTAS[+b.dataset.k];
+        if (tipo === 'visor') { if (v[2]) window.__visor.viewDir(v[2]); else $('vzFit').click(); }
+        else { if (v[2]) window.__mtViewerApi.viewDir(v[2]); else if (window.fitCameraToModel) window.fitCameraToModel(); }
+        m.remove(); btn.setAttribute('aria-expanded', 'false');
+      }); });
+      m.querySelector('button').focus();
+      setTimeout(function () {
+        var fuera = function (e) { if (!m.contains(e.target) && e.target !== btn) { m.remove(); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuera, true); } };
+        document.addEventListener('pointerdown', fuera, true);
+        m.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); m.remove(); btn.setAttribute('aria-expanded', 'false'); btn.focus(); } });
+      }, 0);
+    };
 
     // sub-pestaña dentro de la pestaña 5
     (function () {
