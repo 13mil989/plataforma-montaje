@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211151328" />
+  <meta name="plataforma-build" content="20261211153834" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -13464,6 +13464,358 @@ if (window.__mwSrc) {
   window.__mwSrc.rest = function () { return window.__mwSrc.nodes.join('\n'); };
 }
 </script>
+<!-- ===================== PESTAÑA 1 · VERSIONES Y COMPARACIÓN DE MODELOS ===================== -->
+<style>
+  #ifcSubBar { display: flex; gap: 4px; padding: 4px; margin: 0 0 6px; background: var(--t-well, #eef2f6); border-radius: 10px; width: max-content; max-width: 100%; }
+  #ifcSubBar button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font: 600 13px/1.2 Inter, system-ui, sans-serif; color: var(--t-muted, #334155); display: inline-flex; gap: 6px; align-items: center; }
+  #ifcSubBar button.on { background: var(--t-card, #fff); color: var(--t-text, #0f172a); box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+  #ifcSubBar button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+  #verCount:not(:empty) { background: #9a3b1f; color: #fff; border-radius: 99px; padding: 0 7px; font-size: 11px; line-height: 18px; }
+  #cmpHost { display: none; }
+  #tabPaneVisor.cmp-on > :not(#ifcSubBar):not(#cmpHost) { display: none !important; }
+  #tabPaneVisor.cmp-on > #cmpHost { display: block; }
+  .cmp { font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--t-text, #0f172a); display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 10px; min-height: 72vh; }
+  .cmp * { box-sizing: border-box; }
+  .cmp-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .cmp-card { background: var(--t-card, #fff); border: 1px solid var(--t-gbd, #e2e8f0); border-radius: 12px; padding: 12px; }
+  .cmp-card h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cmp-ver { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow: auto; }
+  .cmp-ver li { border: 1px solid var(--t-gbd, #e2e8f0); border-radius: 10px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; }
+  .cmp-ver li.vig { border-color: #9a3b1f; box-shadow: inset 3px 0 0 #9a3b1f; }
+  .cmp-ver .ab { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+  .cmp-ver .ab label { display: flex; gap: 3px; align-items: center; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .cmp-ver .nm { font-weight: 600; word-break: break-word; } .cmp-ver small { color: var(--t-muted, #64748b); display: block; }
+  .cmp-tag { display: inline-block; border-radius: 99px; padding: 0 7px; font-size: 11px; font-weight: 600; margin: 3px 4px 0 0; }
+  .cmp-tag.vig { background: #9a3b1f; color: #fff; } .cmp-tag.idem { background: #fef3c7; color: #92400e; } .cmp-tag.prob { background: #f1f5f9; color: #475569; } .cmp-tag.unica { background: #dcfce7; color: #166534; }
+  .cmp-btn { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--t-btn-bd, #cbd5e1); background: var(--t-btn-bg, #fff); font-weight: 600; font-size: 13px; color: var(--t-btn-text, #0f172a); }
+  .cmp-btn.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; } .cmp-btn[disabled] { opacity: .45; cursor: default; } .cmp-btn.xs { min-height: 26px; padding: 2px 8px; font-size: 11px; }
+  .cmp-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .cmp-res { font-size: 12px; } .cmp-res b { font-size: 15px; }
+  .cmp-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .cmp-kpi div { border-radius: 8px; padding: 6px; text-align: center; background: var(--t-well, #f1f5f9); } .cmp-kpi b { display: block; font-size: 17px; } .cmp-kpi span { font-size: 11px; color: var(--t-muted, #475569); }
+  .cmp-kpi .n b { color: #16a34a; } .cmp-kpi .m b { color: #d97706; } .cmp-kpi .e b { color: #dc2626; } .cmp-kpi .i b { color: #64748b; }
+  .cmp-list { list-style: none; margin: 0; padding: 0; max-height: 30vh; overflow: auto; border-top: 1px solid var(--t-gbd, #e2e8f0); }
+  .cmp-list li { padding: 6px 4px; border-bottom: 1px solid var(--t-gbd, #f1f5f9); cursor: pointer; display: grid; grid-template-columns: 12px 1fr; gap: 8px; }
+  .cmp-list li:hover, .cmp-list li:focus-visible { background: var(--t-hover-bg, #f8fafc); outline: none; }
+  .cmp-list i { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; } .cmp-list small { color: var(--t-muted, #64748b); display: block; }
+  .cmp-view { position: relative; background: #F1F5F9; border-radius: 12px; overflow: hidden; min-height: 60vh; border: 1px solid var(--t-gbd, #e2e8f0); }
+  .cmp-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  .cmp-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cmp-svg path { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+  .cmp-nube { pointer-events: auto; cursor: pointer; }
+  .cmp-nube text { font: 700 12px Inter, system-ui, sans-serif; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .cmp-tb { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; pointer-events: none; }
+  .cmp-tb > * { pointer-events: auto; }
+  .cmp-tb label { background: rgba(255,255,255,.95); border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 8px; display: flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 600; color: #0f172a; cursor: pointer; }
+  .cmp-tb label i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .cmp-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #475569; padding: 20px; }
+  .cmp-msg b { display: block; color: #0f172a; font-size: 15px; margin-bottom: 4px; }
+  .cmp-prog { height: 6px; border-radius: 9px; background: #e2e8f0; overflow: hidden; margin-top: 8px; } .cmp-prog span { display: block; height: 100%; background: #9a3b1f; width: 0; transition: width .3s; }
+  @media (max-width: 900px) { .cmp { grid-template-columns: 1fr; } .cmp-view { min-height: 55vh; } }
+  #cmpHost [hidden] { display: none !important; }
+  #cmpHost .cmp-btn { background: var(--t-btn-bg, #fff) !important; color: var(--t-btn-text, #0f172a) !important; box-shadow: none !important; }
+  #cmpHost .cmp-btn.pri { background: #9a3b1f !important; border-color: #9a3b1f !important; color: #fff !important; }
+  #cmpHost .cmp-btn:not([disabled]):hover { filter: brightness(.96); }
+</style>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mb = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB');
+  const fecha = (d) => new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+  const COL = { nuevo: '#16A34A', modificado: '#F59E0B', eliminado: '#DC2626' };
+  const C = { filas: [], a: null, b: null, res: null, ver: { nuevo: true, modificado: true, eliminado: true }, three: null, sel: null };
+
+  /* ---------- sub-pestaña ---------- */
+  function montar() {
+    const pane = $('tabPaneVisor'); if (!pane || $('ifcSubBar')) return;
+    const bar = document.createElement('div'); bar.id = 'ifcSubBar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Secciones del modelo IFC');
+    bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
+    const host = document.createElement('div'); host.id = 'cmpHost';
+    pane.insertBefore(host, pane.firstChild); pane.insertBefore(bar, pane.firstChild);
+    bar.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const on = b.dataset.sub === 'cmp';
+      bar.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      pane.classList.toggle('cmp-on', on);
+      if (on) abrir(); else requestAnimationFrame(() => window.resizeViewerCanvas && window.resizeViewerCanvas());
+    }));
+  }
+  async function abrir() {
+    const host = $('cmpHost'), api = window.__cmpApi;
+    if (!api || !api.obra()) { host.innerHTML = '<div class="cmp-card">Abre una obra de la nube para ver las versiones de su modelo IFC.</div>'; return; }
+    if (!host.querySelector('.cmp')) {
+      host.innerHTML = '<div class="cmp"><div class="cmp-side"><div class="cmp-card" id="cmpVers"><h3>Versiones del IFC</h3><p>Cargando…</p></div><div class="cmp-card" id="cmpRes" hidden></div></div>' +
+        '<div class="cmp-view" id="cmpView"><canvas id="cmpCanvas" aria-label="Comparación de modelos en 3D"></canvas><svg class="cmp-svg" id="cmpSvg"></svg>' +
+        '<div class="cmp-tb" id="cmpTb" hidden></div><div class="cmp-msg" id="cmpMsg"><div><b>Compara dos versiones del modelo</b>Marca una versión como <b style="display:inline">A</b> (anterior) y otra como <b style="display:inline">B</b> (nueva) en la lista, y toca «Comparar». Las diferencias se señalan con nubes de revisión.</div></div></div></div>';
+    }
+    try { C.filas = await api.filas(); } catch (e) { $('cmpVers').innerHTML = '<h3>Versiones del IFC</h3><p>No se pudo leer: ' + esc(e.message) + '</p>'; return; }
+    if (C.obraId !== api.obra().id) { C.obraId = api.obra().id; C.a = C.filas[1] ? C.filas[1].id : null; C.b = C.filas[0] ? C.filas[0].id : null; C.res = null; limpiar3d(); }
+    lista();
+  }
+  // grupos de archivos idénticos: misma huella SHA-256 (seguro) o, sin huella, mismo tamaño (posible)
+  function grupos() {
+    const porHuella = {}, porTam = {};
+    C.filas.forEach((r) => { if (r.sha256) (porHuella[r.sha256] = porHuella[r.sha256] || []).push(r); else (porTam[r.tamano_bytes] = porTam[r.tamano_bytes] || []).push(r); });
+    return { porHuella, porTam };
+  }
+  function lista() {
+    const box = $('cmpVers'), G = grupos(), n = C.filas.length;
+    const c = $('verCount'); if (c) c.textContent = n > 1 ? n : '';
+    if (!n) { box.innerHTML = '<h3>Versiones del IFC</h3><p>Esta obra todavía no tiene un IFC en la nube.</p>'; return; }
+    const html = C.filas.map((r, k) => {
+      const idem = r.sha256 ? G.porHuella[r.sha256].filter((x) => x !== r) : [];
+      const prob = !r.sha256 ? (G.porTam[r.tamano_bytes] || []).filter((x) => x !== r) : C.filas.filter((x) => x !== r && !x.sha256 && x.tamano_bytes === r.tamano_bytes);
+      const nom = (x) => esc(x.nombre) + ' (' + fecha(x.subido_en) + ')';
+      return '<li class="' + (k === 0 ? 'vig' : '') + '"><div class="ab">' +
+        '<label title="Versión A (anterior)"><input type="radio" name="cmpA" value="' + esc(r.id) + '"' + (C.a === r.id ? ' checked' : '') + ' /> A</label>' +
+        '<label title="Versión B (nueva)"><input type="radio" name="cmpB" value="' + esc(r.id) + '"' + (C.b === r.id ? ' checked' : '') + ' /> B</label></div>' +
+        '<div><div class="nm">' + esc(r.nombre) + '</div><small>' + fecha(r.subido_en) + ' · ' + mb(r.tamano_bytes || 0) + (r.version && /^zst/.test(r.version) ? ' · zstd' : '') + '</small>' +
+        (k === 0 ? '<span class="cmp-tag vig">Vigente</span>' : '') +
+        (idem.length ? '<span class="cmp-tag idem" title="Misma huella SHA-256: los archivos son idénticos byte por byte">≡ Idéntico a ' + idem.map(nom).join(', ') + '</span>' : r.sha256 ? '<span class="cmp-tag unica" title="Huella SHA-256 calculada">✓ Huella única</span>' : '') +
+        (prob.length ? '<span class="cmp-tag prob">Mismo tamaño que ' + prob.map(nom).join(', ') + ' · posible copia</span>' : '') +
+        (!r.sha256 ? ' <button type="button" class="cmp-btn xs" data-h="' + esc(r.id) + '" title="Descarga el archivo y calcula su huella para saber si es idéntico a otro">Verificar huella</button>' : '') +
+        '</div></li>';
+    }).join('');
+    box.innerHTML = '<h3>Versiones del IFC <small style="font-weight:500;color:var(--t-muted,#64748b)">' + n + '</small></h3>' +
+      '<ul class="cmp-ver">' + html + '</ul>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="cmp-btn pri" id="cmpGo"' + (n < 2 ? ' disabled' : '') + '>⇄ Comparar A con B</button>' +
+      (n < 2 ? '<small style="color:var(--t-muted,#64748b);align-self:center">Se necesitan al menos dos versiones.</small>' : '') + '</div><div class="cmp-prog" id="cmpProg" hidden><span></span></div><small id="cmpProgT" style="color:var(--t-muted,#64748b)"></small>';
+    box.querySelectorAll('input[name=cmpA]').forEach((i) => i.addEventListener('change', () => { C.a = i.value; }));
+    box.querySelectorAll('input[name=cmpB]').forEach((i) => i.addEventListener('change', () => { C.b = i.value; }));
+    box.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', async () => {
+      const r = C.filas.find((x) => x.id === b.dataset.h); b.disabled = true;
+      try { await window.__cmpApi.huella(r, (t) => { b.textContent = t; }); } catch (e) { b.textContent = 'No se pudo: ' + e.message; return; }
+      lista();
+    }));
+    const go = $('cmpGo'); if (go) go.addEventListener('click', comparar);
+  }
+
+  /* ---------- comparación ---------- */
+  function protoFirma(P) {                                   // forma de la pieza, comparable entre archivos
+    // número de vértices y triángulos: cambia cuando hay cortes, barrenos o detalles nuevos (no depende de cómo se orientó la pieza)
+    return P ? (P.pos.length / 3) + ':' + (P.idx ? P.idx.length : 0) : 'caja';
+  }
+  function porPieza(D) {                                      // id → { inst: [índices], centro, mínimo, máximo }
+    const pv = D.pv, m = new Map(), f = pv.f;
+    for (let j = 0; j < pv.n; j++) {
+      const id = pv.ids[j]; let e = m.get(id); if (!e) { e = { inst: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; m.set(id, e); }
+      e.inst.push(j); const k = j * 10, r = Math.max(f[k + 7], f[k + 8], f[k + 9]);
+      for (let a = 0; a < 3; a++) { e.lo[a] = Math.min(e.lo[a], f[k + a] - r); e.hi[a] = Math.max(e.hi[a], f[k + a] + r); }
+    }
+    return m;
+  }
+  function datosInfo(D, id) {
+    const I = D.info; if (!I) return null; let p = I.p && I.p[id];
+    if (p == null && I.n && I.n[id] != null) return { marca: I.n[id], perfil: '', peso: 0 };
+    if (typeof p === 'number' || (typeof p === 'string' && I.a && I.a[p])) { const a = I.a[p]; return a ? { marca: a[0], perfil: a[2], peso: a[3], asm: true } : null; }
+    if (Array.isArray(p)) return { marca: p[0], perfil: p[2], peso: p[3] };
+    return null;
+  }
+  function diferencias(A, B) {
+    const PA = porPieza(A), PB = porPieza(B), gA = A.g || {}, gB = B.g || {}, invA = new Map(), out = [];
+    PA.forEach((e, id) => { const g = gA[id]; if (g) invA.set(g, id); });
+    let conGuid = 0; PB.forEach((e, id) => { if (gB[id] && invA.has(gB[id])) conGuid++; });
+    const porGuid = conGuid > 0.3 * Math.min(PA.size, PB.size);
+    // sin identificadores comunes: se empareja por posición y tamaño (1 cm)
+    const clave = (D, e) => { const k = e.inst[0] * 10, f = D.pv.f; return [0, 1, 2, 7, 8, 9].map((i) => Math.round(f[k + i] * 100)).join(','); };
+    const geoA = new Map(); if (!porGuid) PA.forEach((e, id) => geoA.set(clave(A, e), id));
+    const usadosA = new Set();
+    const firma = (D, j) => protoFirma(D.pv.pr[j] ? D.pv.protos[D.pv.pr[j] - 1] : null);
+    // cada archivo se centra a su manera: se calcula el desplazamiento común (mediana) entre las piezas emparejadas y se descuenta
+    const dx = [[], [], []];
+    PB.forEach((eB, idB) => { const idA = porGuid ? invA.get(gB[idB]) : null; const eA = idA != null && PA.get(idA); if (!eA) return; const ka = eA.inst[0] * 10, kb = eB.inst[0] * 10; for (let a = 0; a < 3; a++) dx[a].push(B.pv.f[kb + a] - A.pv.f[ka + a]); });
+    const med = (v) => { if (!v.length) return 0; v.sort((x, y) => x - y); return v[v.length >> 1]; };
+    const T = [med(dx[0]), med(dx[1]), med(dx[2])];
+    PB.forEach((eB, idB) => {
+      const idA = porGuid ? invA.get(gB[idB]) : geoA.get(clave(B, eB));
+      const iB = datosInfo(B, idB), cB = eB.lo.map((v, a) => (v + eB.hi[a]) / 2);
+      const base = { idB, guid: gB[idB] || '', marca: iB && iB.marca || '', perfil: iB && iB.perfil || '', lo: eB.lo, hi: eB.hi, c: cB };
+      if (idA == null || !PA.has(idA)) { out.push(Object.assign(base, { tipo: 'nuevo', motivos: ['Pieza nueva'] })); return; }
+      usadosA.add(idA); const eA = PA.get(idA), mot = [], fa = A.pv.f, fb = B.pv.f;
+      const n = Math.min(eA.inst.length, eB.inst.length);
+      if (eA.inst.length !== eB.inst.length) mot.push('Cambió su geometría');
+      let mov = 0, dim = 0, rot = 0, forma = false;
+      for (let q = 0; q < n; q++) {
+        const ka = eA.inst[q] * 10, kb = eB.inst[q] * 10;
+        mov = Math.max(mov, Math.hypot(fa[ka] + T[0] - fb[kb], fa[ka + 1] + T[1] - fb[kb + 1], fa[ka + 2] + T[2] - fb[kb + 2]));
+        const ha = [fa[ka + 7], fa[ka + 8], fa[ka + 9]].sort((x, y) => x - y), hb = [fb[kb + 7], fb[kb + 8], fb[kb + 9]].sort((x, y) => x - y);
+        dim = Math.max(dim, Math.abs(ha[0] - hb[0]), Math.abs(ha[1] - hb[1]), Math.abs(ha[2] - hb[2]));
+        const dot = Math.abs(fa[ka + 3] * fb[kb + 3] + fa[ka + 4] * fb[kb + 4] + fa[ka + 5] * fb[kb + 5] + fa[ka + 6] * fb[kb + 6]);
+        rot = Math.max(rot, 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI);
+        if (A.pv.pr[eA.inst[q]] && B.pv.pr[eB.inst[q]] && firma(A, eA.inst[q]) !== firma(B, eB.inst[q])) forma = true;   // solo si las dos tienen su forma real
+      }
+      if (mov > 0.01) mot.push('Se movió ' + (mov >= 1 ? mov.toFixed(2) + ' m' : Math.round(mov * 1000) + ' mm'));
+      if (dim > 0.004) mot.push('Cambió de dimensiones (' + Math.round(dim * 2000) + ' mm)');
+      if (rot > 0.6 && rot < 179.4) mot.push('Giró ' + rot.toFixed(1) + '°');
+      if (forma && dim <= 0.004) mot.push('Cambió su forma (cortes, barrenos o detalle)');
+      const iA = datosInfo(A, idA);
+      if (iA && iB) {
+        if ((iA.perfil || '') !== (iB.perfil || '')) mot.push('Perfil: ' + (iA.perfil || '—') + ' → ' + (iB.perfil || '—'));
+        if ((iA.marca || '') !== (iB.marca || '')) mot.push('Marca: ' + (iA.marca || '—') + ' → ' + (iB.marca || '—'));
+        if (iA.peso && iB.peso && Math.abs(iA.peso - iB.peso) / Math.max(iA.peso, iB.peso) > 0.005) mot.push('Peso: ' + iA.peso.toFixed(1) + ' → ' + iB.peso.toFixed(1) + ' kg');
+      }
+      if (mot.length) out.push(Object.assign(base, { tipo: 'modificado', idA, movida: mov > 0.01 || rot > 0.6, motivos: mot }));
+    });
+    PA.forEach((eA, idA) => {
+      if (usadosA.has(idA)) return;
+      const iA = datosInfo(A, idA);
+      const lo = eA.lo.map((v, a) => v + T[a]), hi = eA.hi.map((v, a) => v + T[a]);
+      out.push({ tipo: 'eliminado', idA, guid: gA[idA] || '', marca: iA && iA.marca || '', perfil: iA && iA.perfil || '', lo, hi, c: lo.map((v, a) => (v + hi[a]) / 2), motivos: ['Ya no está en la versión B'] });
+    });
+    return { lista: out, iguales: PB.size - out.filter((d) => d.tipo !== 'eliminado').length, totalA: PA.size, totalB: PB.size, porGuid, T };
+  }
+  // nubes: diferencias cercanas se agrupan en una sola nube
+  function agrupar(lista, diag) {
+    const g = Math.max(2, diag / 30), celdas = new Map();
+    lista.forEach((d, i) => { const k = d.c.map((v) => Math.floor(v / g)).join(','); (celdas.get(k) || celdas.set(k, []).get(k)).push(i); });
+    const visto = new Set(), nubes = [];
+    celdas.forEach((v, k) => {
+      if (visto.has(k)) return; const pila = [k], idx = []; visto.add(k);
+      while (pila.length) { const c = pila.pop(), [x, y, z] = c.split(',').map(Number); idx.push(...celdas.get(c));
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const n = (x + dx) + ',' + (y + dy) + ',' + (z + dz); if (celdas.has(n) && !visto.has(n)) { visto.add(n); pila.push(n); } } }
+      const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], cuenta = { nuevo: 0, modificado: 0, eliminado: 0 };
+      idx.forEach((i) => { const d = lista[i]; cuenta[d.tipo]++; d.nube = nubes.length; for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], d.lo[a]); hi[a] = Math.max(hi[a], d.hi[a]); } });
+      nubes.push({ lo, hi, cuenta, idx, n: idx.length });
+    });
+    nubes.forEach((n, i) => { n.num = i + 1; });
+    return nubes;
+  }
+  async function comparar() {
+    const api = window.__cmpApi, rA = C.filas.find((r) => r.id === C.a), rB = C.filas.find((r) => r.id === C.b);
+    if (!rA || !rB) return alerta('Marca una versión A y una versión B.');
+    if (rA === rB) return alerta('Elige dos versiones distintas.');
+    const go = $('cmpGo'), pg = $('cmpProg'), pt = $('cmpProgT'), bar = pg.querySelector('span');
+    go.disabled = true; pg.hidden = false; let paso = 0;
+    const msg = (t) => { pt.textContent = t; bar.style.width = Math.min(95, (paso += 4)) + '%'; };
+    try {
+      if (rA.sha256 && rA.sha256 === rB.sha256) { mostrarIdenticos(rA, rB); return; }
+      msg('Versión A: ' + rA.nombre); const A = await api.cargar(rA, (t) => msg('A · ' + t));
+      msg('Versión B: ' + rB.nombre); const B = await api.cargar(rB, (t) => msg('B · ' + t));
+      if (rA.sha256 && rA.sha256 === rB.sha256) { mostrarIdenticos(rA, rB); return; }
+      msg('Comparando pieza por pieza…'); await new Promise((r) => setTimeout(r, 30));
+      const R = diferencias(A, B);
+      const min = [0, 1, 2].map((i) => Math.min(A.pv.min[i], B.pv.min[i])), max = [0, 1, 2].map((i) => Math.max(A.pv.max[i], B.pv.max[i]));
+      R.nubes = agrupar(R.lista, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) || 10);
+      C.res = Object.assign(R, { A, B, rA, rB });
+      bar.style.width = '100%'; pt.textContent = '';
+      resultados(); escena();
+    } catch (e) { pt.textContent = 'No se pudo comparar: ' + (e.message || e); }
+    finally { go.disabled = false; setTimeout(() => { pg.hidden = true; bar.style.width = '0'; }, 800); lista(); }
+  }
+  function alerta(t) { const pt = $('cmpProgT'); if (pt) pt.textContent = t; }
+  function mostrarIdenticos(rA, rB) {
+    $('cmpRes').hidden = false;
+    $('cmpRes').innerHTML = '<h3>Resultado</h3><p class="cmp-res"><b>Los archivos son idénticos.</b><br>«' + esc(rA.nombre) + '» y «' + esc(rB.nombre) + '» tienen la misma huella SHA-256: no hay ninguna diferencia, ni en geometría ni en propiedades. Una de las dos copias se puede borrar en Obras y usuarios → Almacenamiento.</p>';
+    limpiar3d(); $('cmpMsg').hidden = false; $('cmpMsg').innerHTML = '<div><b>≡ Archivos idénticos</b>No hay diferencias que señalar.</div>';
+    $('cmpProg').hidden = true; $('cmpProgT').textContent = '';
+  }
+  function resultados() {
+    const R = C.res, box = $('cmpRes'), cu = { nuevo: 0, modificado: 0, eliminado: 0 };
+    R.lista.forEach((d) => cu[d.tipo]++);
+    const orden = R.lista.map((d, i) => i).sort((a, b) => (R.lista[a].nube - R.lista[b].nube) || R.lista[a].tipo.localeCompare(R.lista[b].tipo));
+    box.hidden = false;
+    box.innerHTML = '<h3>Diferencias <span style="font-size:11px;font-weight:500;color:var(--t-muted,#64748b)">' + esc(R.rA.nombre) + ' → ' + esc(R.rB.nombre) + '</span></h3>' +
+      '<div class="cmp-kpi"><div class="n"><b>' + cu.nuevo + '</b><span>nuevas</span></div><div class="m"><b>' + cu.modificado + '</b><span>modificadas</span></div><div class="e"><b>' + cu.eliminado + '</b><span>eliminadas</span></div><div class="i"><b>' + R.iguales + '</b><span>iguales</span></div></div>' +
+      '<p class="cmp-res" style="margin:0 0 6px">' + R.nubes.length + ' nube(s) de revisión · piezas emparejadas por ' + (R.porGuid ? 'su identificador (GlobalId)' : 'posición y tamaño (los identificadores no coinciden entre archivos)') + '.</p>' +
+      (R.lista.length ? '<ul class="cmp-list" role="list">' + orden.map((i) => { const d = R.lista[i]; return '<li tabindex="0" data-i="' + i + '"><i style="background:' + COL[d.tipo] + '"></i><div><b>' + esc(d.marca || d.perfil || 'Pieza') + '</b> · ' + d.tipo + ' · nube ' + (d.nube + 1) + '<small>' + esc(d.motivos.join(' · ')) + (d.perfil && d.marca ? ' · ' + esc(d.perfil) : '') + '</small></div></li>'; }).join('') + '</ul>'
+        : '<p class="cmp-res"><b>Sin diferencias en las piezas.</b> Los archivos difieren solo en datos que no cambian el modelo (fecha de exportación, encabezado).</p>');
+    box.querySelectorAll('.cmp-list li').forEach((li) => { const f = () => enfocar(R.lista[+li.dataset.i]); li.addEventListener('click', f); li.addEventListener('keydown', (e) => { if (e.key === 'Enter') f(); }); });
+  }
+
+  /* ---------- vista 3D con nubes de revisión ---------- */
+  function limpiar3d() { const T = C.three; if (T && T.grupo) { T.root.remove(T.grupo); T.grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); T.grupo = null; } const s = $('cmpSvg'); if (s) s.innerHTML = ''; const tb = $('cmpTb'); if (tb) tb.hidden = true; }
+  function init3d() {
+    if (C.three && C.three.cv === $('cmpCanvas')) return C.three;
+    const cv = $('cmpCanvas'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, logarithmicDepthBuffer: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xF1F5F9);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 20000), controls = new OrbitControls(camera, cv);
+    controls.enableDamping = true; controls.screenSpacePanning = true; controls.zoomToCursor = true; controls.maxPolarAngle = Math.PI;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1)); const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(120, 220, 90); scene.add(sun);
+    const grid = new THREE.GridHelper(160, 80, 0x64748b, 0xcbd5e1); grid.position.y = -0.02; scene.add(grid);
+    const root = new THREE.Group(); scene.add(root);
+    const T = C.three = { cv, renderer, scene, camera, controls, root, grupo: null, sig: '' };
+    const resize = () => { const v = $('cmpView'); if (!v) return; const w = v.clientWidth, h = v.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); T.sig = ''; };
+    new ResizeObserver(resize).observe($('cmpView')); resize();
+    const loop = () => { requestAnimationFrame(loop); if (!$('cmpHost') || $('cmpHost').offsetParent === null) return; controls.update(); renderer.render(scene, camera); nubes(); };
+    loop();
+    return T;
+  }
+  function escena() {
+    const R = C.res, T = init3d(), VZ = window.__visor; limpiar3d();
+    $('cmpMsg').hidden = true;
+    const g = new THREE.Group(), tipoB = new Map(), cols = {};
+    R.lista.forEach((d) => { if (d.idB != null && d.tipo !== 'eliminado') tipoB.set(d.idB, d.tipo); });
+    const col = (h) => cols[h] || (cols[h] = new THREE.Color(h));
+    // versión B: nuevas en verde, modificadas en ámbar, el resto como fantasma de rayos X
+    const MB = VZ.buildModel(R.B.pv, (id) => { const t = tipoB.get(id); return t && C.ver[t] ? col(COL[t]) : null; });
+    g.add(MB.group);
+    // de la versión A: solo lo eliminado, en rojo translúcido
+    const elim = new Set(R.lista.filter((d) => d.tipo === 'eliminado').map((d) => d.idA));
+    if (elim.size && C.ver.eliminado) {
+      const MA = VZ.buildModel(R.A.pv, null, { only: (j) => elim.has(R.A.pv.ids[j]), mat: () => new THREE.MeshStandardMaterial({ color: COL.eliminado, transparent: true, opacity: 0.55, depthWrite: false, flatShading: true, side: THREE.DoubleSide }) });
+      MA.group.renderOrder = 3; MA.group.position.set(R.T[0], R.T[1], R.T[2]); g.add(MA.group);   // en el marco de la versión B
+    }
+    // dónde estaban las piezas que se movieron o giraron: su posición anterior en ámbar muy tenue
+    const antes = new Set(R.lista.filter((d) => d.tipo === 'modificado' && d.movida).map((d) => d.idA));
+    if (antes.size && C.ver.modificado) {
+      const MO = VZ.buildModel(R.A.pv, null, { only: (j) => antes.has(R.A.pv.ids[j]), mat: () => new THREE.MeshBasicMaterial({ color: COL.modificado, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }) });
+      MO.group.position.set(R.T[0], R.T[1], R.T[2]); g.add(MO.group);
+    }
+    T.root.add(g); T.grupo = g; T.sig = '';
+    const tb = $('cmpTb'); tb.hidden = false;
+    tb.innerHTML = ['nuevo', 'modificado', 'eliminado'].map((t) => '<label><input type="checkbox" data-t="' + t + '"' + (C.ver[t] ? ' checked' : '') + ' /><i style="background:' + COL[t] + '"></i>' + ({ nuevo: 'Nuevas', modificado: 'Modificadas', eliminado: 'Eliminadas' })[t] + '</label>').join('') +
+      '<label title="Las piezas movidas muestran en ámbar tenue dónde estaban"><input type="checkbox" id="cmpNubesChk"' + (C.nubesOff ? '' : ' checked') + ' />☁ Nubes</label><button type="button" class="cmp-btn xs" id="cmpFit" style="margin-left:auto">⤢ Todo</button>';
+    tb.querySelectorAll('[data-t]').forEach((i) => i.addEventListener('change', () => { C.ver[i.dataset.t] = i.checked; escena(); }));
+    $('cmpNubesChk').addEventListener('change', (e) => { C.nubesOff = !e.target.checked; T.sig = ''; });
+    $('cmpFit').addEventListener('click', () => encuadrar());
+    if (!C.encuadrado || C.encuadrado !== R) { C.encuadrado = R; encuadrar(); }
+  }
+  function encuadrar(lo, hi) {
+    const T = C.three; if (!T) return;
+    const b = lo ? new THREE.Box3(new THREE.Vector3(...lo), new THREE.Vector3(...hi)) : new THREE.Box3().setFromObject(T.root); if (b.isEmpty()) return;
+    const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, lo ? 2 : 8), d = r / Math.sin(THREE.MathUtils.degToRad(22.5)) * 0.9;
+    T.controls.target.copy(c); T.camera.position.set(c.x + d * .6, c.y + d * .5, c.z + d * .62); T.camera.near = Math.max(0.02, d / 2000); T.camera.updateProjectionMatrix(); T.controls.update();
+  }
+  function enfocar(d) { const pad = 1.5; encuadrar(d.lo.map((v) => v - pad), d.hi.map((v) => v + pad)); }
+  // contorno de nube de revisión (arcos hacia afuera) alrededor de un rectángulo de pantalla
+  function nubePath(x0, y0, x1, y1) {
+    const w = x1 - x0, h = y1 - y0, r = Math.max(7, Math.min(18, Math.min(w, h) / 5)), pts = [];
+    const lado = (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / (r * 1.6))); for (let i = 0; i < n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]); };
+    lado(x0, y0, x1, y0); lado(x1, y0, x1, y1); lado(x1, y1, x0, y1); lado(x0, y1, x0, y0);
+    let p = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], rr = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 * 1.05; p += ' A' + rr.toFixed(1) + ' ' + rr.toFixed(1) + ' 0 0 1 ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); }
+    return p + 'Z';
+  }
+  function nubes() {
+    const T = C.three, R = C.res, svg = $('cmpSvg'); if (!T || !R || !svg || !T.grupo) return;
+    const e = T.camera.matrixWorld.elements, sig = e.map((v) => v.toFixed(3)).join(',') + T.cv.clientWidth + (C.nubesOff ? 0 : 1) + JSON.stringify(C.ver);
+    if (sig === T.sig) return; T.sig = sig;
+    if (C.nubesOff) { svg.innerHTML = ''; return; }
+    const W = T.cv.clientWidth, H = T.cv.clientHeight, v = new THREE.Vector3(); let out = '';
+    R.nubes.forEach((n, k) => {
+      const vis = n.idx.filter((i) => C.ver[R.lista[i].tipo]); if (!vis.length) return;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = 0;
+      for (let c = 0; c < 8; c++) {
+        v.set(c & 1 ? n.hi[0] : n.lo[0], c & 2 ? n.hi[1] : n.lo[1], c & 4 ? n.hi[2] : n.lo[2]).project(T.camera);
+        if (v.z > 1) continue; ok++;
+        const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      }
+      if (!ok || x1 < 0 || y1 < 0 || x0 > W || y0 > H) return;
+      const m = 8; x0 -= m; y0 -= m; x1 += m; y1 += m;
+      const cu = n.cuenta, dom = cu.eliminado ? 'eliminado' : cu.modificado ? 'modificado' : 'nuevo', c = COL[dom];
+      const etiqueta = 'Δ' + n.num + ' · ' + [cu.nuevo && cu.nuevo + ' nueva(s)', cu.modificado && cu.modificado + ' mod.', cu.eliminado && cu.eliminado + ' elim.'].filter(Boolean).join(' · ');
+      out += '<g class="cmp-nube" data-k="' + k + '" role="button" tabindex="0" aria-label="Nube ' + n.num + ': ' + etiqueta + '. Acercar"><path d="' + nubePath(x0, y0, x1, y1) + '" stroke="' + c + '" /><text x="' + (x0 + 4) + '" y="' + (y0 - 6) + '" fill="' + c + '">' + etiqueta + '</text></g>';
+    });
+    svg.innerHTML = out;
+    svg.querySelectorAll('.cmp-nube').forEach((el) => { const n = R.nubes[+el.dataset.k], f = () => encuadrar(n.lo.map((x) => x - 2), n.hi.map((x) => x + 2)); el.addEventListener('click', f); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') f(); }); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+  window.__cmpAbrir = abrir; window.__cmpEstado = C;
+</script>
+<!-- =================== FIN VERSIONES Y COMPARACIÓN =================== -->
 <!-- ===================== PESTAÑA 9 · VISOR DE MONTAJE (solo lectura, celular) ===================== -->
 <style>
   #visor { --ink: #0f172a; --mut: #64748b; --brand: #9a3b1f; position: fixed; inset: 0; z-index: 2147482500; display: none; background: #F1F5F9; color: #0f172a;
@@ -15085,8 +15437,10 @@ self.onmessage = async (ev) => {
       var X = window.ifcIndex; if (!X || !X.parts || !X.parts.size) return null;
       var a = {}, p = {};
       X.assemblies.forEach(function (r, id) { a[id] = [r.mark || r.assemblyPos || r.castUnitMark || r.tag || r.name || '', r.name || '', r.profile || r.objectType || '', +r.weightKg || 0, (r.childIds || []).length]; });
-      X.parts.forEach(function (r, id) { var asm = r.parentAssemblyId; p[id] = asm != null && a[asm] ? asm : [r.mark || r.partPos || r.tag || r.name || '', r.name || '', r.profile || r.objectType || '', +r.weightKg || 0, r.ifcType || '']; });
-      return { a: a, p: p };
+      var g = {};
+      X.parts.forEach(function (r, id) { var asm = r.parentAssemblyId; p[id] = asm != null && a[asm] ? asm : [r.mark || r.partPos || r.tag || r.name || '', r.name || '', r.profile || r.objectType || '', +r.weightKg || 0, r.ifcType || '']; if (r.guid) g[id] = r.guid; });
+      X.assemblies.forEach(function (r, id) { if (r.guid) g[id] = r.guid; });
+      return { a: a, p: p, g: g };
     }
     /* Cada versión de la vista 3D y del índice se guarda con un nombre nuevo: así ningún celular ni el CDN pueden servir una copia vieja. */
     function nombreUnico(base, nombre, ext) { return base + '/' + nombre + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ext; }
@@ -15363,6 +15717,7 @@ self.onmessage = async (ev) => {
       var t0 = Date.now(), base = S.obra.id + '/' + t0;
       try {
         prog(5, 'Comprimiendo IFC para la nube...');
+        var sha = null; try { sha = await huellaDe(file); } catch (e) {}
         var Z = await zstdPartes(file, function (i, nb) { prog(5 + Math.round(15 * i / nb), 'Comprimiendo IFC para la nube' + (nb > 1 ? ' (' + (i + 1) + '/' + nb + ')' : '') + '...'); });
         var n = Z.partes.length, gz = { size: Z.total };
         for (var i = 0; i < n; i++) {
@@ -15371,7 +15726,7 @@ self.onmessage = async (ev) => {
           if (u.error) throw u.error;
         }
         var pv = await uploadPreview(base), inf = await uploadInfo(base);
-        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'zst:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv, info_path: inf };
+        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'zst:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv, info_path: inf, sha256: sha };
         var ins = await S.sb.from('modelos_ifc').insert(row).select().single();
         if (ins.error) throw ins.error;
         S.ifc = ins.data; prog(100, 'IFC guardado en la nube');
@@ -15596,13 +15951,14 @@ self.onmessage = async (ev) => {
             if (!/^gz:/.test(row.version || '')) continue;
             var raw = await bajarPartes(row, function (i, n) { msg('descargando ' + (i + 1) + '/' + n, 0.1); });
             msg('comprimiendo…', 0.4);
+            var shaR = null; try { shaR = await huellaDe(raw); } catch (e) {}
             var Z = await zstdPartes(new File([raw], row.nombre), function (i, n) { msg('comprimiendo ' + (i + 1) + '/' + n, 0.4 + 0.3 * i / n); }); raw = null;
             for (var i = 0; i < Z.partes.length; i++) {
               msg('subiendo ' + (i + 1) + '/' + Z.partes.length, 0.7 + 0.25 * i / Z.partes.length);
               var p = row.storage_path + '/parte-' + pad(i) + '.zst', up = await S.sb.storage.from(BUCKET).upload(p, Z.partes[i], { contentType: 'application/zstd', upsert: true });
               if (up.error) throw up.error; nuevos.push(p);
             }
-            var viejo = row.version, u = await S.sb.from('modelos_ifc').update({ version: 'zst:' + Z.partes.length }).eq('id', row.id); if (u.error) throw u.error;
+            var viejo = row.version, u = await S.sb.from('modelos_ifc').update(Object.assign({ version: 'zst:' + Z.partes.length }, shaR ? { sha256: shaR } : {})).eq('id', row.id); if (u.error) throw u.error;
             var nOld = parseInt(viejo.split(':')[1], 10) || 1, olds = []; for (var j = 0; j < nOld; j++) olds.push(row.storage_path + '/parte-' + pad(j) + '.gz');
             await S.sb.storage.from(BUCKET).remove(olds);
             if (S.ifc && S.ifc.id === row.id) S.ifc.version = 'zst:' + Z.partes.length;
@@ -15615,6 +15971,67 @@ self.onmessage = async (ev) => {
         setTimeout(rehacer, 2500);
       });
     }
+    /* =====================================================================
+       VERSIONES DEL IFC DE LA OBRA: listado, huella (SHA-256) para detectar archivos idénticos y datos para compararlas
+       ===================================================================== */
+    async function huellaDe(blob) {
+      var h = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+      return Array.from(new Uint8Array(h)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+    // GlobalId de cada elemento, leído del texto del IFC (#id= IFCxxx('GUID', …)
+    async function guidsDe(blob) {
+      var g = {}, nm = {}, re = /#(\d+)\s*=\s*IFC[A-Z0-9]+\(\s*'([0-9A-Za-z_$]{22})'\s*,\s*[^,]*,\s*(?:'([^']*)')?/g, dec = new TextDecoder('latin1'), CH = 32 * 1048576, resto = '';
+      for (var off = 0; off < blob.size; off += CH) {
+        var t = resto + dec.decode(await blob.slice(off, off + CH).arrayBuffer()), corte = t.lastIndexOf('\n'); if (corte < 0) corte = t.length;
+        var parte = off + CH >= blob.size ? t : t.slice(0, corte); resto = off + CH >= blob.size ? '' : t.slice(corte);
+        var m; re.lastIndex = 0; while ((m = re.exec(parte))) { g[m[1]] = m[2]; if (m[3]) nm[m[1]] = m[3]; }
+      }
+      return { g: g, n: nm };
+    }
+    var CMP_CACHE = {};
+    window.__cmpApi = {
+      obra: function () { return S.obra; },
+      puedeEditar: function () { return canEdit(); },
+      filas: async function () {
+        if (!S.obra) return [];
+        var r = await S.sb.from('modelos_ifc').select('*').eq('obra_id', S.obra.id).order('subido_en', { ascending: false });
+        if (r.error) throw r.error; return r.data || [];
+      },
+      huella: async function (row, onMsg) {
+        var raw = await bajarPartes(row, function (i, n) { onMsg && onMsg('Descargando ' + (i + 1) + '/' + n + '…'); });
+        onMsg && onMsg('Calculando huella…'); var h = await huellaDe(raw);
+        if (canEdit()) await S.sb.from('modelos_ifc').update({ sha256: h }).eq('id', row.id);
+        row.sha256 = h; return h;
+      },
+      // vista 3D + índice (marca, perfil, peso) + GlobalId de cada pieza
+      cargar: async function (row, onMsg) {
+        if (CMP_CACHE[row.id]) return CMP_CACHE[row.id];
+        var p = (async function () {
+          var pv, info = null, g = null, raw = null;
+          if (row.preview_path) { onMsg('Cargando vista 3D…'); pv = await loadPreview(row.preview_path); }
+          else { var gp = await genPreview({ ifcRow: row, guardaPv: canEdit(), nombre: row.nombre }, onMsg); pv = gp.data; }
+          if (row.info_path) { onMsg('Cargando índice de ensambles…'); try { info = await loadInfo(row.info_path); } catch (e) { info = null; } }
+          g = info && info.g || null;
+          if (!g) {
+            raw = await bajarPartes(row, function (i, n) { onMsg('Leyendo identificadores del IFC (' + (i + 1) + '/' + n + ')…'); });
+            onMsg('Leyendo identificadores del IFC…'); var GN = await guidsDe(raw); g = GN.g; info = Object.assign({}, info || { a: {}, p: {} }, { n: GN.n });
+            if (!row.sha256) { try { row.sha256 = await huellaDe(raw); if (canEdit()) await S.sb.from('modelos_ifc').update({ sha256: row.sha256 }).eq('id', row.id); } catch (e) {} }
+            if (canEdit()) {                                        // se guarda para no volver a leer el IFC completo
+              try {
+                var nuevo = Object.assign({}, info, { g: g }), path = nombreUnico(row.storage_path, 'ensambles', '.json.gz');
+                var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(new TextEncoder().encode(JSON.stringify(nuevo))), { contentType: 'application/gzip', cacheControl: '60', upsert: false });
+                if (!u.error && !(await S.sb.from('modelos_ifc').update({ info_path: path }).eq('id', row.id)).error) { quitarViejo(row.info_path, path); row.info_path = path; INFO_CACHE[path] = Promise.resolve(nuevo); }
+              } catch (e) {}
+            }
+            raw = null;
+          }
+          if (info && !info.n && info.g) info.n = {};
+          return { row: row, pv: pv, info: info, g: g };
+        })();
+        CMP_CACHE[row.id] = p; p.catch(function () { delete CMP_CACHE[row.id]; });
+        return p;
+      }
+    };
     /* ---------- reporte de almacenamiento (solo administrador) ---------- */
     var PLANES = { free: { n: 'Gratis', arch: 1024 * 1024 * 1024, db: 500 * 1024 * 1024 }, pro: { n: 'Pro', arch: 100 * 1024 * 1024 * 1024, db: 8 * 1024 * 1024 * 1024 } };
     function mb(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' GB' : b >= 1048576 ? (b / 1048576).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B'; }
