@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211144829" />
+  <meta name="plataforma-build" content="20261211145702" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -1167,7 +1167,7 @@
     .cl-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .cl-row b { white-space:nowrap; }
     .cl-row:hover { background:rgba(59,130,246,0.14); } .cl-row.on { background:rgba(59,130,246,0.26); border-color:#3B82F6; }
     .cl-row .btn-xs { padding:0 0.25rem; } .cl-row .cl-3d { font-weight:700; color:#1D4ED8; }
-    html[data-theme="dark"] .cl-row .cl-3d { color:#93C5FD; }
+    html[data-dark] .cl-row .cl-3d { color:#93C5FD; }
 
     #nvxCutPanel { width:17rem; max-height:calc(100% - 3.75rem); overflow-y:auto; }
 
@@ -1490,7 +1490,7 @@
       .side-grip::after { left: 50%; top: 50%; width: 9rem; height: 0.4375rem; margin: -0.21875rem 0 0 -4.5rem; border-radius: 0.25rem; background: #5B7FB0; }
       .side-grip:hover, .side-grip.drag { background: #B9CFF0 !important; }
       .side-grip:hover::after, .side-grip.drag::after { background: #0054E3; }
-      html[data-theme="dark"] .side-grip { background: #1F2937 !important; border-color: #4B5563; }
+      html[data-dark] .side-grip { background: #1F2937 !important; border-color: #4B5563; }
       .mt-side input[type="color"] { max-width: 2.5rem; max-height: 1.25rem; justify-self: end; }
       #cmpChart svg { max-height: 14rem; }
       /* barras de cada pestaña */
@@ -1515,6 +1515,7 @@
     }
 </style>
 <style id="themeStyles">
+html[data-dark] { color-scheme: dark; }
 /* ===== TEMAS VISUALES (V04.02) ===== */
 
 html[data-theme] {
@@ -1760,7 +1761,7 @@ html[data-theme="obra"] .mode-switch-pill button.active-mode { background:#FFFFF
 html[data-theme="obra"] .mode-switch-pill button:not(.active-mode) { background:transparent; color:#334155; }
 html[data-theme="obra"] table th { color:#475569; font-weight:600; }
 html[data-theme="obra"] .viewer-canvas-wrap { background:#F1F5F9; border-radius:0.625rem; }
-html[data-theme="dark"] {
+html[data-theme="dark-anterior"] {
  color-scheme: dark;
  --t-font:"Segoe UI",Inter,Roboto,Arial,sans-serif; --t-desktop:#0B0F17; --t-face:#111827; --t-panel:#151C2A; --t-group:#1A2233;
  --t-text:#E5E9F0; --t-muted:#9AA7BA; --t-accent:#7CB4FF; --t-acc:#3B82F6; --t-on-acc:#FFFFFF;
@@ -1782,42 +1783,42 @@ html[data-theme="dark"] {
  --t-sb-w:0.75rem; --t-sb-track:#0E1420; --t-sb-thumb:#3A4762; --t-sb-bd:#2B3548; --t-sb-r:0.375rem;
 }
 /* Modo oscuro: elementos con colores fijos claros que las variables no cubren */
-html[data-theme="dark"] .mode-switch-pill button:not(.active-mode) { background:var(--t-btn-bg); color:var(--t-btn-text); }
-html[data-theme="dark"] .viewer-canvas-wrap { background:#0B1220; }
-html[data-theme="dark"] .viewer-placeholder { background:rgba(11,18,32,.94); color:var(--t-muted); }
-html[data-theme="dark"] .layer-row-item,
-html[data-theme="dark"] .attr-float-body,
-html[data-theme="dark"] .p4-inspector-body,
-html[data-theme="dark"] .block-items-scroll,
-html[data-theme="dark"] .block-color-picker,
-html[data-theme="dark"] .conciliation-table-wrap,
-html[data-theme="dark"] .mt-lane,
-html[data-theme="dark"] .mt-grp { background:var(--t-card); color:var(--t-text); border-color:var(--t-bar-bd); }
-html[data-theme="dark"] .attr-table td:first-child { background:var(--t-th); color:var(--t-muted); }
-html[data-theme="dark"] .attr-sec-row td { background:#1D2B4A; color:#BFD6FF; }
-html[data-theme="dark"] .mt-hint { background:#2A2412; color:#F3E3A8; border-color:#5B4C1C; }
-html[data-theme="dark"] .mt-banner { background:#3A2F10; color:#FFE9A6; }
-html[data-theme="dark"] .mt-chip { background:#1B2A45; color:#BFD6FF; border-color:#34508A; }
-html[data-theme="dark"] .mt-lane-bar { background:#2B3548; }
-html[data-theme="dark"] .mt-step.active,
-html[data-theme="dark"] .p4-step-row.current,
-html[data-theme="dark"] .p4-asm-table tr.selected td { background:#3A3412; color:#FFF3C4; }
-html[data-theme="dark"] .p4-step-row:hover,
-html[data-theme="dark"] .p4-asm-table tr:hover td,
-html[data-theme="dark"] .block-items-table tr:hover td { background:var(--t-hover-bg); }
-html[data-theme="dark"] .st-partial { background:#3A3412; color:#FDE68A; }
-html[data-theme="dark"] .st-missing { background:#4A1F24; color:#FFC9CD; }
-html[data-theme="dark"] .layer-mini-btn.hidden-on { background:#4A1F24; }
-html[data-theme="dark"] .xp-log-box { color:#CBD5E1; }
-html[data-theme="dark"] [style*="color:#003399" i],
-html[data-theme="dark"] [style*="color: #003399" i] { color:var(--t-accent) !important; }
-html[data-theme="dark"] [style*="color:#1f2937" i], html[data-theme="dark"] [style*="color:#111" i],
-html[data-theme="dark"] [style*="color:#000" i], html[data-theme="dark"] [style*="color:#334155" i],
-html[data-theme="dark"] [style*="color:#0f172a" i], html[data-theme="dark"] [style*="color:#374151" i] { color:var(--t-text) !important; }
-html[data-theme="dark"] [style*="background:#fff" i], html[data-theme="dark"] [style*="background: #fff" i],
-html[data-theme="dark"] [style*="background:#f8fafc" i], html[data-theme="dark"] [style*="background:#f1f5f9" i],
-html[data-theme="dark"] [style*="background:#eff6ff" i] { background:var(--t-card) !important; color:var(--t-text); }
-html[data-theme="dark"] a { color:var(--t-accent); }
+html[data-dark] .mode-switch-pill button:not(.active-mode) { background:var(--t-btn-bg); color:var(--t-btn-text); }
+html[data-dark] .viewer-canvas-wrap { background:#0B1220; }
+html[data-dark] .viewer-placeholder { background:rgba(11,18,32,.94); color:var(--t-muted); }
+html[data-dark] .layer-row-item,
+html[data-dark] .attr-float-body,
+html[data-dark] .p4-inspector-body,
+html[data-dark] .block-items-scroll,
+html[data-dark] .block-color-picker,
+html[data-dark] .conciliation-table-wrap,
+html[data-dark] .mt-lane,
+html[data-dark] .mt-grp { background:var(--t-card); color:var(--t-text); border-color:var(--t-bar-bd); }
+html[data-dark] .attr-table td:first-child { background:var(--t-th); color:var(--t-muted); }
+html[data-dark] .attr-sec-row td { background:#1D2B4A; color:#BFD6FF; }
+html[data-dark] .mt-hint { background:#2A2412; color:#F3E3A8; border-color:#5B4C1C; }
+html[data-dark] .mt-banner { background:#3A2F10; color:#FFE9A6; }
+html[data-dark] .mt-chip { background:#1B2A45; color:#BFD6FF; border-color:#34508A; }
+html[data-dark] .mt-lane-bar { background:#2B3548; }
+html[data-dark] .mt-step.active,
+html[data-dark] .p4-step-row.current,
+html[data-dark] .p4-asm-table tr.selected td { background:#3A3412; color:#FFF3C4; }
+html[data-dark] .p4-step-row:hover,
+html[data-dark] .p4-asm-table tr:hover td,
+html[data-dark] .block-items-table tr:hover td { background:var(--t-hover-bg); }
+html[data-dark] .st-partial { background:#3A3412; color:#FDE68A; }
+html[data-dark] .st-missing { background:#4A1F24; color:#FFC9CD; }
+html[data-dark] .layer-mini-btn.hidden-on { background:#4A1F24; }
+html[data-dark] .xp-log-box { color:#CBD5E1; }
+html[data-dark] [style*="color:#003399" i],
+html[data-dark] [style*="color: #003399" i] { color:var(--t-accent) !important; }
+html[data-dark] [style*="color:#1f2937" i], html[data-dark] [style*="color:#111" i],
+html[data-dark] [style*="color:#000" i], html[data-dark] [style*="color:#334155" i],
+html[data-dark] [style*="color:#0f172a" i], html[data-dark] [style*="color:#374151" i] { color:var(--t-text) !important; }
+html[data-dark] [style*="background:#fff" i], html[data-dark] [style*="background: #fff" i],
+html[data-dark] [style*="background:#f8fafc" i], html[data-dark] [style*="background:#f1f5f9" i],
+html[data-dark] [style*="background:#eff6ff" i] { background:var(--t-card) !important; color:var(--t-text); }
+html[data-dark] a { color:var(--t-accent); }
 #mtSupplyBanner { position:static; transform:none; left:auto; top:auto; z-index:auto; }
 
 html[data-theme]:not([data-theme="xp"]) body {background:var(--t-desktop);color:var(--t-text);}
@@ -1971,7 +1972,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 .th-sw i { flex:1 1 0; display:block; }
 
 </style>
-<script>try{var __t=localStorage.getItem('plat_theme');document.documentElement.setAttribute('data-theme',/^[a-z0-9]+$/.test(__t||'')?__t:'obra');}catch(e){document.documentElement.setAttribute('data-theme','obra');}</script>
+<script>try{var __t=localStorage.getItem('plat_theme'),__d=localStorage.getItem('plat_dark')==='1';if(__t==='dark'){__d=true;__t=localStorage.getItem('plat_theme_prev')||'obra';}if(!/^[a-z0-9]+$/.test(__t||''))__t='obra';document.documentElement.setAttribute('data-theme',__t);if(__d){var __c=localStorage.getItem('plat_dark_css_'+__t);if(__c){var __s=document.createElement('style');__s.id='darkAuto';__s.textContent=__c;document.head.appendChild(__s);}document.documentElement.setAttribute('data-dark','');}}catch(e){document.documentElement.setAttribute('data-theme','obra');}</script>
 <script>
 /* Escala proporcional: la interfaz se diseñó para REF_W x REF_H; en otras pantallas todo se
    agranda o reduce en la misma proporción (rem). Ajuste manual: menú ESPACIO DE TRABAJO. */
@@ -5717,7 +5718,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var api = API(); MT.ov = new Map(); if (!api) return;
       var cache = {}; var rgb = function (hex) { return cache[hex] || (cache[hex] = api.hexToRgb(hex)); };
       // (V04.03) el resto del modelo vuelve a verse como fantasma de rayos X; sin la casilla, gris sólido como antes
-      var dk = document.documentElement.getAttribute('data-theme') === 'dark';
+      var dk = document.documentElement.hasAttribute('data-dark');
       MT.grayOv = MT.xray
         ? { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true }
         : { rgb: api.hexToRgb('#D9DCE1'), alpha: 1, soft: true };
@@ -6659,7 +6660,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       let selectionMode = 'assembly';
       let autoDimsEnabled = true;
       let ghostUnpaintedEnabled = false;
-      let viewerDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      let viewerDark = document.documentElement.hasAttribute('data-dark');
       const ghostA = () => (viewerDark ? 0.2 : 0.14);   // opacidad del fantasma de rayos X (rayos_x.html: 0.14)
       const GHOST_RGB = [0x94 / 255, 0xa3 / 255, 0xb8 / 255];   // gris pizarra uniforme (rayos_x.html: 0x94a3b8)
       // ===== MOTOR POR TEXTURA DE ESTADO (V04.08) =====
@@ -12597,10 +12598,78 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     ['android4', 'Android 4.0 · Ice Cream Sandwich', 'Android', ['#EDEDED', '#33B5E5', '#222222']],
     ['android5', 'Android 5.0 · Lollipop', 'Android', ['#EEEEEE', '#009688', '#FF4081']],
     ['android12', 'Android 12 · Material You', 'Android', ['#F7F2FA', '#6750A4', '#E8DEF8']],
-    ['neumorph', 'Neumorfismo suave y profundidad espacial', 'Moderno', ['#E0E5EC', '#6D5DFC', '#FFFFFF']],
-    ['dark', 'Modo oscuro', 'Moderno', ['#111827', '#3B82F6', '#E5E9F0']]
+    ['neumorph', 'Neumorfismo suave y profundidad espacial', 'Moderno', ['#E0E5EC', '#6D5DFC', '#FFFFFF']]
   ];
   var KEY = 'plat_theme', root = document.documentElement;
+  /* ===== MODO OSCURO ADAPTABLE: conserva el estilo del tema visible y solo cambia los colores =====
+     Toma los colores del tema activo (variables y reglas propias del tema) y genera su versión oscura:
+     fondos oscuros con el mismo matiz, textos claros, bordes y biseles con el mismo relieve, sombras que siguen marcando profundidad. */
+  var DK = { KEY: 'plat_dark' };
+  function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0; if (mx !== mn) { var d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function rgbDe(h, s, l) { if (!s) return [l, l, l].map(function (v) { return Math.round(v * 255); }); var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; var f = function (t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(function (v) { return Math.round(v * 255); }); }
+  function oscuro(r, g, b, a, rol) {
+    var x = hsl(r, g, b), h = x[0], s = x[1], l = x[2], neutro = s < 0.22 || l < 0.06 || l > 0.97, L = l, S = s;
+    if (rol === 'fg') L = neutro ? (l < 0.5 ? 0.92 - l * 0.35 : Math.max(l, 0.86)) : Math.max(l, 0.72);
+    else if (rol === 'bd') { if (neutro) L = 0.02 + l * 0.36; else L = Math.min(0.62, Math.max(0.32, l * 0.8)); }
+    else if (rol === 'sh') { if (neutro) L = l > 0.85 ? 0.24 : (l < 0.15 ? l : 0.02); else L = Math.max(l, 0.5); }
+    else { if (neutro) L = 0.07 + (1 - l) * 0.3; else if (l > 0.6) { L = 0.13 + (1 - l) * 0.35; S = s * 0.45; } else L = Math.min(l, 0.42); }
+    if (rol === 'bg' && L < 0.22) S = Math.min(S, 0.3);          // fondos oscuros: matiz del tema, sin saturar
+    var c = rgbDe(h, S, Math.max(0, Math.min(1, L)));
+    return a < 1 ? 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')' : '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+  var COLOR_RE = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|rgba?\([^)]*\)|\b(?:white|black)\b/gi;
+  function convertir(valor, rol) {
+    return String(valor).replace(COLOR_RE, function (t) {
+      var r, g, b, a = 1, m;
+      if (/^white$/i.test(t)) { r = g = b = 255; } else if (/^black$/i.test(t)) { r = g = b = 0; }
+      else if (t[0] === '#') { var hx = t.slice(1); if (hx.length <= 4) hx = hx.split('').map(function (c) { return c + c; }).join(''); r = parseInt(hx.slice(0, 2), 16); g = parseInt(hx.slice(2, 4), 16); b = parseInt(hx.slice(4, 6), 16); if (hx.length === 8) a = parseInt(hx.slice(6, 8), 16) / 255; }
+      else { m = t.match(/[\d.]+%?/g); if (!m || m.length < 3) return t; var nv = function (v) { return /%$/.test(v) ? parseFloat(v) * 2.55 : parseFloat(v); }; r = nv(m[0]); g = nv(m[1]); b = nv(m[2]); if (m[3] != null) a = /%$/.test(m[3]) ? parseFloat(m[3]) / 100 : parseFloat(m[3]); }
+      return oscuro(r, g, b, a, rol);
+    });
+  }
+  function rolVar(n) { return /sh$|-sh-|shadow|-ts$/.test(n) ? 'sh' : /bd|-bd-/.test(n) ? 'bd' : /text|muted|accent$|focus$|on-acc/.test(n) ? 'fg' : 'bg'; }
+  function rolProp(p) { return /shadow/.test(p) ? 'sh' : /^(border|outline)|column-rule|caret/.test(p) ? 'bd' : /^(color|fill|stroke|-webkit-text-fill-color|text-decoration-color)$/.test(p) ? 'fg' : 'bg'; }
+  function generar(id) {
+    var out = [], cs = getComputedStyle(root), vars = [], k;
+    // 1) variables del tema (ya resueltas para el tema activo)
+    for (var s = 0; s < document.styleSheets.length; s++) {
+      var rules; try { rules = document.styleSheets[s].cssRules; } catch (e) { continue; }
+      for (var i = 0; i < rules.length; i++) { var st = rules[i].style; if (!st || !/^html\[data-theme/.test(rules[i].selectorText || '')) continue; for (k = 0; k < st.length; k++) if (st[k].indexOf('--t-') === 0 && vars.indexOf(st[k]) < 0) vars.push(st[k]); }
+    }
+    var dec = vars.map(function (n) { var v = cs.getPropertyValue(n).trim(); return v ? n + ':' + convertir(v, rolVar(n)) : ''; }).filter(Boolean).join(';');
+    out.push('html[data-theme="' + id + '"][data-dark]{color-scheme:dark;' + dec + '}');
+    // 2) reglas propias del tema con colores fijos (fondos del escritorio, pestañas, grupos…)
+    var sel = 'html[data-theme="' + id + '"]';
+    for (var s2 = 0; s2 < document.styleSheets.length; s2++) {
+      var rr; try { rr = document.styleSheets[s2].cssRules; } catch (e) { continue; }
+      for (var j = 0; j < rr.length; j++) {
+        var R = rr[j]; if (!R.style || !R.selectorText || R.selectorText.indexOf(sel) < 0) continue;
+        var partes = []; for (k = 0; k < R.style.length; k++) { var p = R.style[k]; if (p.indexOf('--') === 0) continue; var v2 = R.style.getPropertyValue(p); if (!COLOR_RE.test(v2)) { COLOR_RE.lastIndex = 0; continue; } COLOR_RE.lastIndex = 0; partes.push(p + ':' + convertir(v2, rolProp(p)) + (R.style.getPropertyPriority(p) ? ' !important' : '')); }
+        if (partes.length) out.push(R.selectorText.split(sel).join(sel + '[data-dark]') + '{' + partes.join(';') + '}');
+      }
+    }
+    return out.join('\n');
+  }
+  function darkOn() { return root.hasAttribute('data-dark'); }
+  function aplicarOscuro(on, quiet) {
+    var id = root.getAttribute('data-theme') || 'obra', st = document.getElementById('darkAuto');
+    if (on) {
+      root.removeAttribute('data-dark');                       // los colores claros del tema se leen sin el modo oscuro
+      var css = generar(id);
+      if (!st) { st = document.createElement('style'); st.id = 'darkAuto'; document.head.appendChild(st); }
+      st.textContent = css; root.setAttribute('data-dark', '');
+      try { localStorage.setItem('plat_dark_css_' + id, css); } catch (e) {}
+    } else root.removeAttribute('data-dark');
+    try { localStorage.setItem(DK.KEY, on ? '1' : '0'); } catch (e) {}
+    var db = document.getElementById('darkBtn'); if (db) db.textContent = on ? '☀️ Modo claro' : '🌙 Modo oscuro';
+    try { if (window.__viewerSetDark) window.__viewerSetDark(on); } catch (e) {}
+    try { if (window.__mtRebuildOverlay) window.__mtRebuildOverlay(); } catch (e) {}
+    try { (window.__popWindows ? window.__popWindows() : []).forEach(function (w) { try { w.__darkApply(on, true); } catch (e) {} }); } catch (e) {}
+    if (!quiet && window.logMsg) { try { window.logMsg(on ? 'Modo oscuro activado (colores del tema ' + ((find(id) || [0, id])[1]) + ')' : 'Modo claro'); } catch (e) {} }
+  }
+  window.__darkApply = aplicarOscuro;
+  window.__darkOn = darkOn;
+
   function find(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i][0] === id) return THEMES[i]; return null; }
   function pop() { return document.getElementById('themePop'); }
 
@@ -12617,11 +12686,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
   }
 
   function apply(id, quiet) {
+    var oscuroAntes = darkOn() || id === 'dark';
+    if (id === 'dark') { try { id = localStorage.getItem('plat_theme_prev') || 'obra'; } catch (e) { id = 'obra'; } }
     var t = find(id) || THEMES[0]; id = t[0];
     root.setAttribute('data-theme', id);
-    try { if (id !== 'dark') localStorage.setItem('plat_theme_prev', id); } catch (e) {}
-    var db = document.getElementById('darkBtn'); if (db) db.textContent = (id === 'dark') ? '☀️ Modo claro' : '🌙 Modo oscuro';
-    try { if (window.__viewerSetDark) window.__viewerSetDark(id === 'dark'); } catch (e) {}
+    try { localStorage.setItem('plat_theme_prev', id); } catch (e) {}
+    aplicarOscuro(oscuroAntes, true);                          // el modo oscuro sigue activo y toma los colores del nuevo tema
     try { if (window.__mtRebuildOverlay) window.__mtRebuildOverlay(); } catch (e) {}
     try { (window.__popWindows ? window.__popWindows() : []).forEach(function (w) { try { w.__themeApply(id, true); } catch (e) {} }); } catch (e) {}
     try { localStorage.setItem(KEY, id); } catch (e) {}
@@ -12644,18 +12714,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     var b = document.getElementById('themeBtn'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
   window.__themeSet = function (id) { apply(id, false); close(); };
-  window.__darkToggle = function () {
-    if (root.getAttribute('data-theme') === 'dark') {
-      var prev = null; try { prev = localStorage.getItem('plat_theme_prev'); } catch (e) {}
-      apply(find(prev) ? prev : 'obra', false);
-    } else apply('dark', false);
-  };
+  window.__darkToggle = function () { aplicarOscuro(!darkOn(), false); };
   document.addEventListener('click', function (e) { var w = document.getElementById('themeWrap'); if (w && !w.contains(e.target)) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 
   build();
   window.__themeApply = apply;
-  var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var saved = null; try { saved = localStorage.getItem(KEY); if (saved === 'dark' || localStorage.getItem('plat_dark') === '1') root.setAttribute('data-dark', ''); } catch (e) {}
   apply(saved, true);
 })();
 </script>
@@ -13379,6 +13444,7 @@ window.__refreshVisibleKpis = function () {
     mtSig = JSON.stringify(root.mtSerialize()); window.mtApplySync(JSON.parse(mtSig));
     peers().forEach(function (w) { w.__mwSigs(remSig, mtSig); });
     if (window.__themeApply) window.__themeApply(root.document.documentElement.getAttribute('data-theme'), true);
+    if (window.__darkApply) window.__darkApply(root.document.documentElement.hasAttribute('data-dark'), true);
     sw(KEY);
   } catch (e) { console.error('[multiventana]', e); }
   quiet = false;
@@ -14764,9 +14830,9 @@ self.onmessage = async (ev) => {
 </div>
 <style>
   /* ===== Álbum fotográfico ===== */
-  #mtSubBar { display: flex; gap: 4px; padding: 4px; margin: 0 0 6px; background: #eef2f6; border-radius: 10px; width: max-content; max-width: 100%; }
-  #mtSubBar button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font: 600 13px/1.2 Inter, system-ui, sans-serif; color: #334155; display: inline-flex; gap: 6px; align-items: center; }
-  #mtSubBar button.on { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+  #mtSubBar { display: flex; gap: 4px; padding: 4px; margin: 0 0 6px; background: var(--t-well, #eef2f6); border-radius: 10px; width: max-content; max-width: 100%; }
+  #mtSubBar button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font: 600 13px/1.2 Inter, system-ui, sans-serif; color: var(--t-muted, #334155); display: inline-flex; gap: 6px; align-items: center; }
+  #mtSubBar button.on { background: var(--t-card, #fff); color: var(--t-text, #0f172a); box-shadow: 0 1px 3px rgba(15,23,42,.15); }
   #mtSubBar button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
   #albCount:not(:empty) { background: #9a3b1f; color: #fff; border-radius: 99px; padding: 0 7px; font-size: 11px; line-height: 18px; }
   #albumHost { display: none; }
