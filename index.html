@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261211072157" />
+  <meta name="plataforma-build" content="20261211072737" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -2053,6 +2053,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
 </head>
 <body>
+<div id="bootCover" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font:600 16px/1.3 Inter,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:#0f172a;transition:opacity .25s">
+  <div style="width:56px;height:56px;border-radius:14px;background:#9a3b1f;display:grid;place-items:center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-6h10v6M7 17h10"/></svg></div>
+  <div>Plataforma de Montaje</div>
+  <div style="width:140px;height:4px;border-radius:9px;background:#eef2f6;overflow:hidden"><div style="width:40%;height:100%;background:#9a3b1f;border-radius:9px;animation:bootBar 1.1s ease-in-out infinite"></div></div>
+  <style>@keyframes bootBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}@media (prefers-reduced-motion:reduce){#bootCover *{animation:none!important}}</style>
+</div>
+<script>
+  window.__bootDone = function () { var c = document.getElementById('bootCover'); if (!c || c.dataset.done) return; c.dataset.done = '1'; c.style.opacity = '0'; c.style.pointerEvents = 'none'; setTimeout(function () { c.remove(); }, 300); };
+  setTimeout(function () { window.__bootDone(); }, 20000);   // respaldo: nunca dejar la pantalla tapada
+</script>
   <div id="wsHelp" class="ws-help" onclick="if(event.target===this)window.__wsHelp(false)">
     <div class="ws-help-box" role="dialog" aria-modal="true">
       <div class="ws-help-head"><span>❔ Ayuda rápida</span><button type="button" class="btn-xs" onclick="window.__wsHelp(false)">✖ Cerrar</button></div>
@@ -13719,7 +13729,8 @@ if (window.__mwSrc) {
     function stats(o) {
       const r = o.res || {}, kp = +r.kg_planeados || 0, ks = +r.kg_suministrados || 0, km = +r.kg_montados || 0;
       const ep = +r.ens_planeados || 0, es = +r.ens_suministrados || 0, em = +r.ens_montados || 0;
-      const byKg = kp > 0, base = byKg ? Math.max(kp, ks, km) : Math.max(ep, es, em);
+      // base = peso total del modelo IFC (índice de ensambles), igual que el visor: así «montado» no se compara solo contra lo planeado
+      const byKg = kp > 0 || km > 0 || ks > 0, base = byKg ? Math.max(kp, ks, km, +o.totKg || 0) : Math.max(ep, es, em);
       const v = (k, e) => base ? Math.min(1, (byKg ? k : e) / base) : 0;
       return { kp, ks, km, ep, es, em, byKg, base, fm: v(km, em), fs: Math.max(v(ks, es), v(km, em)) };
     }
@@ -13828,6 +13839,13 @@ if (window.__mwSrc) {
         tag.addEventListener('click', () => select(o.id, true)); tag.addEventListener('dblclick', () => open(o.id));
         $('pTags').appendChild(tag); g.userData.tag = tag; g.userData.top = h + 4;
         root.add(g); P.lots.set(o.id, g);
+        if (o.ifcRow && o.ifcRow.info_path && o.totKg == null && !o._infoTry && P.h.loadInfo) {
+          o._infoTry = true;
+          P.h.loadInfo(o.ifcRow.info_path).then((inf) => {
+            let t = 0; if (inf) { Object.keys(inf.a).forEach((k) => { t += +inf.a[k][3] || 0; }); Object.keys(inf.p).forEach((k) => { const v = inf.p[k]; if (Array.isArray(v)) t += +v[3] || 0; }); }
+            o.totKg = t; if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); list(); detail(); }, 120); }
+          }).catch(() => {});
+        }
         if (o.ifc && !o.preview && !pv && !o._genErr && o.guardaPv && P.h.genPreview) enqueue(o);
         if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
           P.h.loadPreview(o.preview).then((d) => {
@@ -13921,7 +13939,13 @@ if (window.__mwSrc) {
       $('pVer').addEventListener('click', () => P.h.onView && P.h.onView(o));
       $('pDx').addEventListener('click', () => { P.hideDet = true; d.hidden = true; });
     }
+    function kpis() {
+      const d = P.data; if (!d) return;
+      const kb = d.obras.reduce((a, o) => a + (stats(o).byKg ? stats(o).base : 0), 0), km = d.obras.reduce((a, o) => a + stats(o).km, 0);
+      $('kObras').textContent = d.obras.length; $('kMont').textContent = fmtT(km); $('kAv').textContent = (kb ? Math.min(100, Math.round(km / kb * 100)) : 0) + '%';
+    }
     function list() {
+      kpis();
       const L = visible();
       $('pList').innerHTML = L.length ? L.map((o) => { const s = stats(o);
         return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
@@ -13941,8 +13965,7 @@ if (window.__mwSrc) {
       const h = new Date().getHours(); $('pHello').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + nm.split(/[\s@]/)[0];
       $('pSub').textContent = !d.obras.length ? 'Aún no tienes obras asignadas.' : contra() ? 'Toca una obra para ver su modelo de montaje.' : 'Estas son las obras en las que participas.';
       $('pAdmin').hidden = d.perfil.rol !== 'admin'; $('pNew').hidden = !canCreate(); $('pBack').hidden = !d.actual;
-      const kp = d.obras.reduce((a, o) => a + stats(o).kp, 0), km = d.obras.reduce((a, o) => a + stats(o).km, 0);
-      $('kObras').textContent = d.obras.length; $('kMont').textContent = fmtT(km); $('kAv').textContent = (kp ? Math.round(km / kp * 100) : 0) + '%';
+      kpis();
       if (!P.sel || !d.obras.some((o) => o.id === P.sel)) P.sel = d.actual || (d.obras.some((o) => o.id === d.ultima) ? d.ultima : (visible()[0] || {}).id || null);
       build(); list(); detail();
     }
@@ -14324,7 +14347,7 @@ self.onmessage = async (ev) => {
 
     /* ---------- acceso ---------- */
     function gate(form, msg, err) {
-      $('cloudGate').classList.add('on');
+      $('cloudGate').classList.add('on'); if (window.__bootDone) window.__bootDone();
       ['Login', 'Signup', 'Forgot', 'Reset'].forEach(function (f) { $('clForm' + f).hidden = f.toLowerCase() !== form; });
       $('clGateSub').textContent = form === 'signup' ? 'Crea tu cuenta.' : form === 'forgot' ? 'Te enviaremos un enlace para cambiar tu contraseña.' : form === 'reset' ? 'Escribe tu nueva contraseña.' : 'Inicia sesión para trabajar tus obras.';
       var m = $('clGateMsg'); m.textContent = msg || ''; m.className = 'cl-msg' + (msg ? (err ? ' err' : ' ok') : '');
@@ -14394,6 +14417,7 @@ self.onmessage = async (ev) => {
       S.obras.forEach(function (o) { o.res = by[o.id]; });
     }
     async function openObra(id) {
+      if (window.__bootDone) window.__bootDone();
       if (S.perfil && S.perfil.rol === 'contratista') return;
       if (S.obra && S.obra.id !== id) {
         if (!confirm('Para cambiar de obra se recarga la plataforma. Lo que no hayas guardado en la nube se perderá. ¿Continuar?')) return;
@@ -14614,9 +14638,10 @@ self.onmessage = async (ev) => {
         onTab: function (t) { open(t); },
         onLogout: function () { $('clLogout').click(); },
         loadPreview: loadPreview,
+        loadInfo: loadInfo,
         genPreview: genPreview
       };
-      window.__portal.show(null, handlers); window.__portal.loading(true);
+      window.__portal.show(null, handlers); window.__portal.loading(true); if (window.__bootDone) window.__bootDone();
       portalData().then(function (d) { window.__portal.loading(false); window.__portal.show(d, handlers); })
         .catch(function (e) { window.__portal.loading(false); toast('No se pudieron cargar tus obras: ' + errTxt(e), true); });
     }
