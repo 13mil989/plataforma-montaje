@@ -2125,6 +2125,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         <button type="button" class="xp-tab-pop" id="tabPopPatio" title="Abrir esta pestaña en otra ventana" onclick="togglePopOutTab('patio')">⧉</button></span>
         <span class="xp-tab-group"><button type="button" id="tabBtnComparativo" class="xp-tab-btn" role="tab" aria-selected="false" onclick="switchMainTab('comparativo')" title="Planeación de montaje, suministro y montaje: individual o juntas"><span class="tab-lbl">🎬 8. Simulador</span> </button>
         <button type="button" class="xp-tab-pop" id="tabPopComparativo" title="Abrir esta pestaña en otra ventana" onclick="togglePopOutTab('comparativo')">⧉</button></span>
+        <span class="xp-tab-group"><button type="button" id="tabBtnVisorMontaje" class="xp-tab-btn" role="tab" aria-selected="false" onclick="window.__cloudVisor && window.__cloudVisor()" title="Solo ver el modelo de montaje (pestaña 5) y la información de cada ensamble; funciona en celular"><span class="tab-lbl">👁 9. Visor de montaje</span></button></span>
         <span class="xp-tabs-spacer"></span>
       </div>
 
@@ -13279,6 +13280,218 @@ if (window.__mwSrc) {
   window.__mwSrc.rest = function () { return window.__mwSrc.nodes.join('\n'); };
 }
 </script>
+<!-- ===================== PESTAÑA 9 · VISOR DE MONTAJE (solo lectura, celular) ===================== -->
+<style>
+  #visor { --ink: #0f172a; --mut: #64748b; --brand: #9a3b1f; position: fixed; inset: 0; z-index: 2147482500; display: none; background: #0f141b; color: #e2e8f0;
+    font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #visor.on { display: block; } #visor * { box-sizing: border-box; min-width: 0; } #visor [hidden] { display: none !important; }
+  #visor canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .vz-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: linear-gradient(rgba(15,20,27,.92), rgba(15,20,27,0)); pointer-events: none; }
+  .vz-top > * { pointer-events: auto; }
+  .vz-back { all: unset; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; font-size: 20px; flex: none; }
+  .vz-back:focus-visible, .vz-fab:focus-visible, .vz-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .vz-tt { flex: 1; line-height: 1.2; } .vz-tt b { display: block; font-size: 16px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vz-tt span { font-size: 12px; color: #94a3b8; }
+  .vz-fab { all: unset; cursor: pointer; position: absolute; right: 12px; width: 48px; height: 48px; border-radius: 14px; background: rgba(15,20,27,.78); border: 1px solid rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; font-size: 20px; backdrop-filter: blur(8px); }
+  .vz-sheet { position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; background: #fff; color: var(--ink); border-radius: 18px; box-shadow: 0 -6px 30px rgba(0,0,0,.4); padding: 14px 16px 16px; }
+  .vz-sheet h3 { margin: 0; font-size: 22px; letter-spacing: -.02em; line-height: 1.15; word-break: break-word; }
+  .vz-hint { font-size: 14px; color: var(--mut); }
+  .vz-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .vz-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: #f1f5f9; }
+  .vz-pill i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .vz-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 14px; margin-top: 12px; }
+  .vz-grid div span { display: block; font-size: 12px; color: var(--mut); } .vz-grid div b { font-size: 15px; font-variant-numeric: tabular-nums; word-break: break-word; }
+  .vz-x { all: unset; cursor: pointer; position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--mut); font-size: 20px; }
+  .vz-leg { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 12px; color: var(--mut); } .vz-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .vz-bar span { display: block; height: 100%; }
+  .vz-bar { display: flex; height: 8px; border-radius: 99px; background: #eef2f6; overflow: hidden; margin-top: 10px; }
+  .vz-msg { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); text-align: center; max-width: 320px; color: #cbd5e1; font-size: 15px; }
+  .vz-msg b { display: block; color: #fff; font-size: 18px; margin-bottom: 6px; }
+  @media (min-width: 900px) { .vz-sheet { left: auto; right: 16px; bottom: 16px; width: 380px; } }
+</style>
+<div id="visor" role="dialog" aria-label="Visor de montaje">
+  <canvas id="vzCanvas" aria-label="Modelo de montaje"></canvas>
+  <div class="vz-top">
+    <button type="button" class="vz-back" id="vzBack" aria-label="Volver">←</button>
+    <div class="vz-tt"><b id="vzTitle">Visor de montaje</b><span id="vzSub">Modelo de la pestaña 5</span></div>
+  </div>
+  <button type="button" class="vz-fab" id="vzFit" style="top:calc(70px + env(safe-area-inset-top))" aria-label="Ver todo el modelo" title="Ver todo el modelo">⤢</button>
+  <div class="vz-msg" id="vzMsg" hidden></div>
+  <div class="vz-sheet" id="vzSheet"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  if (!window.__MW) {
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const GRAY = new THREE.Color(0xd9dce1), SEL = new THREE.Color(0xfacc15);
+    const V = { on: false, built: false, model: null, sel: null, onBack: null };
+    let renderer, scene, camera, controls, root;
+
+    function init() {
+      if (V.built) return;
+      const cv = $('vzCanvas');
+      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f141b);
+      camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20000);
+      controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.screenSpacePanning = true;
+      controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+      scene.add(new THREE.HemisphereLight(0xe5edf7, 0x1b2230, 1.0));
+      const sun = new THREE.DirectionalLight(0xfff6e5, 1.4); sun.position.set(120, 220, 90); scene.add(sun);
+      const back = new THREE.DirectionalLight(0x93c5fd, 0.35); back.position.set(-120, 80, -100); scene.add(back);
+      const grid = new THREE.GridHelper(2000, 200, 0x334155, 0x1e2733); grid.position.y = -0.05; scene.add(grid);
+      root = new THREE.Group(); scene.add(root);
+      new ResizeObserver(resize).observe($('visor')); new ResizeObserver(() => offset()).observe($('vzSheet'));
+      let down = null;
+      cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+      cv.addEventListener('pointerup', (e) => {
+        if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450; down = null;
+        if (moved < 8 && quick) pick(e.clientX, e.clientY);
+      });
+      $('vzFit').addEventListener('click', () => fit());
+      $('vzBack').addEventListener('click', () => { api.close(); if (V.onBack) V.onBack(); });
+      document.addEventListener('keydown', (e) => { if (V.on && e.key === 'Escape') { if (V.sel) select(null); else { api.close(); if (V.onBack) V.onBack(); } } });
+      V.built = true;
+    }
+    function resize() { if (!renderer) return; const v = $('visor'), w = v.clientWidth, h = v.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); offset(); }
+    // el modelo se recorre hacia arriba lo que ocupa la ficha inferior (en pantallas angostas)
+    function offset() {
+      const v = $('visor'), w = v.clientWidth, h = v.clientHeight, sh = $('vzSheet').offsetHeight || 0;
+      const dy = w < 900 ? Math.min(sh * 0.5, h * 0.3) : 0;
+      if (dy > 1) camera.setViewOffset(w, h, 0, dy, w, h); else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
+    function loop() { if (!V.on) return; requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }
+    function clear() { root.children.slice().forEach((c) => { root.remove(c); c.traverse((o) => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); }); }
+
+    /* ---------- datos: misma regla de color que la pestaña 5 ---------- */
+    function indexes(est, info) {
+      const mont = new Map(), sup = new Map(), plan = new Map();
+      (est.supCol || []).forEach((b) => b.ids.forEach((id) => sup.set(id, b)));
+      (est.montCol || []).forEach((u) => u.ids.forEach((id) => mont.set(id, u)));
+      (est.planCol || []).forEach((u) => u.ids.forEach((id) => plan.set(id, u)));
+      const asmOf = (id) => { if (!info) return null; const p = info.p[id]; return Array.isArray(p) || p == null ? null : String(p); };
+      const members = new Map();
+      if (info) Object.keys(info.p).forEach((pid) => { const a = info.p[pid]; if (!Array.isArray(a)) { const k = String(a); if (!members.has(k)) members.set(k, []); members.get(k).push(+pid); } });
+      return { mont, sup, plan, asmOf, members, info };
+    }
+    const colCache = {};
+    const colOf = (I, id) => { const m = I.mont.get(id), s = I.sup.get(id); const h = m ? m.color : s ? s.color : null; return h ? (colCache[h] || (colCache[h] = new THREE.Color(h))) : GRAY; };
+
+    function build(pv) {
+      clear(); const I = V.model.I, g = new THREE.Group(); V.parts = { inst: null, mesh: null, vStart: [] };
+      if (pv.n) {
+        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ roughness: .55, metalness: .2 }), pv.n);
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), f = pv.f;
+        for (let i = 0; i < pv.n; i++) { const k = i * 10; p.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s.set(f[k + 7], f[k + 8], f[k + 9]); im.setMatrixAt(i, m.compose(p, q, s)); im.setColorAt(i, colOf(I, pv.ids[i])); }
+        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); g.add(im); V.parts.inst = im;
+      }
+      if (pv.q && pv.q.length) {
+        const nv = pv.q.length / 3, pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), sp = [0, 1, 2].map((i) => (pv.max[i] - pv.min[i]) / 65535);
+        for (let i = 0; i < nv * 3; i++) pos[i] = pv.min[i % 3] + pv.q[i] * sp[i % 3];
+        let v = 0; for (let j = 0; j < pv.mIds.length; j++) { V.parts.vStart.push(v); const c = colOf(I, pv.mIds[j]); for (let e = 0; e < pv.mCnt[j]; e++, v++) { col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; } }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2, side: THREE.DoubleSide })); g.add(mesh); V.parts.mesh = mesh;
+      }
+      root.add(g); fit();
+    }
+    function fit(ids) {
+      const b = new THREE.Box3();
+      if (ids && ids.size) {
+        const pv = V.model.pv, f = pv.f, set = ids;
+        for (let i = 0; i < pv.n; i++) if (set.has(pv.ids[i])) { const k = i * 10, r = Math.max(f[k + 7], f[k + 8], f[k + 9]); b.expandByPoint(new THREE.Vector3(f[k] - r, f[k + 1] - r, f[k + 2] - r)); b.expandByPoint(new THREE.Vector3(f[k] + r, f[k + 1] + r, f[k + 2] + r)); }
+        if (b.isEmpty()) return fit();
+      } else b.setFromObject(root);
+      if (b.isEmpty()) return;
+      const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, ids ? 3 : 10);
+      const d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.0 : 0.85);
+      controls.target.copy(c); camera.position.set(c.x + d * .55, c.y + d * .55, c.z + d * .6); camera.near = Math.max(0.05, d / 500); camera.updateProjectionMatrix(); controls.update();
+    }
+
+    /* ---------- selección ---------- */
+    const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
+    function pick(x, y) {
+      const r = $('vzCanvas').getBoundingClientRect(); nd.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(nd, camera); const hit = ray.intersectObject(root, true)[0];
+      if (!hit) return select(null);
+      const pv = V.model.pv; let id = null;
+      if (hit.object === V.parts.inst && hit.instanceId != null) id = pv.ids[hit.instanceId];
+      else if (hit.object === V.parts.mesh && hit.faceIndex != null) { const vtx = hit.faceIndex * 3, vs = V.parts.vStart; let lo = 0, hi = vs.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (vs[mid] <= vtx) lo = mid; else hi = mid - 1; } id = pv.mIds[lo]; }
+      select(id);
+    }
+    function groupOf(id) {
+      const I = V.model.I, a = I.asmOf(id);
+      if (a && I.members.has(a)) return { asm: a, ids: new Set(I.members.get(a)) };
+      const u = I.mont.get(id) || I.plan.get(id);                          // sin índice: el ensamble registrado en la pestaña 5
+      return { asm: null, ids: new Set(u && u.ids ? u.ids : [id]) };
+    }
+    function paint(selIds) {
+      const I = V.model.I, pv = V.model.pv, P = V.parts;
+      if (P.inst) { for (let i = 0; i < pv.n; i++) P.inst.setColorAt(i, selIds && selIds.has(pv.ids[i]) ? SEL : colOf(I, pv.ids[i])); P.inst.instanceColor.needsUpdate = true; }
+      if (P.mesh) { const col = P.mesh.geometry.attributes.color; let v = 0; for (let j = 0; j < pv.mIds.length; j++) { const c = selIds && selIds.has(pv.mIds[j]) ? SEL : colOf(I, pv.mIds[j]); for (let e = 0; e < pv.mCnt[j]; e++, v++) col.setXYZ(v, c.r, c.g, c.b); } col.needsUpdate = true; }
+    }
+    const fmtD = (d) => { if (!d) return '—'; const t = new Date(String(d).length <= 10 ? d + 'T12:00:00' : d); return isNaN(t) ? String(d) : t.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }); };
+    const kg = (w) => w ? (+w).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' kg' : '—';
+    function select(id) {
+      if (id == null) { V.sel = null; paint(null); sheet(); return; }
+      const I = V.model.I, g = groupOf(id); V.sel = { id, ...g }; paint(g.ids);
+      const any = (map) => { for (const x of g.ids) { const v = map.get(x); if (v) return v; } return null; };
+      const m = any(I.mont), s = any(I.sup), pl = any(I.plan);
+      const a = g.asm && I.info ? I.info.a[g.asm] : null, pinfo = I.info && Array.isArray(I.info.p[id]) ? I.info.p[id] : null;
+      const mark = (m && m.mark) || (pl && pl.mark) || (a && a[0]) || (pinfo && pinfo[0]) || 'Pieza #' + id;
+      const est = m ? ['Montado', m.color, fmtD(m.date)] : s ? ['Suministrado', s.color, s.name + (s.date ? ' · ' + fmtD(s.date) : '')] : ['Pendiente', '#D9DCE1', pl && pl.date ? 'Planeado para ' + fmtD(pl.date) : 'Sin registro de montaje'];
+      const w = (m && m.weightKg) || (a && a[3]) || (pinfo && pinfo[3]) || 0;
+      $('vzSheet').innerHTML = '<button type="button" class="vz-x" id="vzX" aria-label="Cerrar">×</button>' +
+        '<span class="vz-hint">Ensamble</span><h3>' + esc(mark) + '</h3>' +
+        '<div class="vz-row"><span class="vz-pill"><i style="background:' + esc(est[1]) + '"></i>' + esc(est[0]) + '</span><span class="vz-hint">' + esc(est[2]) + '</span></div>' +
+        '<div class="vz-grid">' +
+          '<div><span>Peso</span><b>' + esc(kg(w)) + '</b></div>' +
+          '<div><span>Piezas</span><b>' + g.ids.size + '</b></div>' +
+          '<div><span>Perfil</span><b>' + esc((a && a[2]) || (pinfo && pinfo[2]) || '—') + '</b></div>' +
+          '<div><span>Nombre</span><b>' + esc((a && a[1]) || (pinfo && pinfo[1]) || '—') + '</b></div>' +
+          (s ? '<div><span>Remisión</span><b>' + esc(s.name) + '</b></div><div><span>Fecha remisión</span><b>' + esc(fmtD(s.date)) + '</b></div>' : '') +
+          (pl && pl.date ? '<div><span>Planeado</span><b>' + esc(fmtD(pl.date)) + '</b></div>' : '') +
+          (m ? '<div><span>Montado</span><b>' + esc(fmtD(m.date)) + '</b></div>' : '') +
+        '</div>' + (!I.info ? '<p class="vz-hint" style="margin:10px 0 0;font-size:12px">Marca, perfil y peso completos aparecerán cuando el administrador abra esta obra una vez en la plataforma.</p>' : '');
+      $('vzX').addEventListener('click', () => select(null));
+    }
+    function sheet() {
+      const I = V.model.I, pv = V.model.pv, ids = new Set();
+      if (pv) { for (let i = 0; i < pv.n; i++) ids.add(pv.ids[i]); pv.mIds.forEach((x) => ids.add(x)); }
+      let mo = 0, su = 0; ids.forEach((id) => { if (I.mont.has(id)) mo++; else if (I.sup.has(id)) su++; });
+      const tot = ids.size || 1, legend = [], seen = new Set();
+      const add = (c, t) => { if (seen.has(c + t) || legend.length >= 6) return; seen.add(c + t); legend.push('<span><i style="background:' + esc(c) + '"></i>' + esc(t) + '</span>'); };
+      [...new Set((V.model.est.montCol || []).map((u) => u.color))].forEach((c) => add(c, 'Montado'));
+      (V.model.est.supCol || []).forEach((b) => add(b.color, b.name)); add('#D9DCE1', 'Pendiente');
+      $('vzSheet').innerHTML = '<b style="font-size:17px">' + Math.round(mo / tot * 100) + '% montado</b> <span class="vz-hint">· ' + mo.toLocaleString('es-MX') + ' de ' + tot.toLocaleString('es-MX') + ' piezas</span>' +
+        '<div class="vz-bar"><span style="width:' + (mo / tot * 100).toFixed(1) + '%;background:#16a34a"></span><span style="width:' + (su / tot * 100).toFixed(1) + '%;background:#2563eb"></span></div>' +
+        '<div class="vz-leg">' + legend.join('') + '</div><p class="vz-hint" style="margin:10px 0 0">Toca una pieza para ver su ensamble. Un dedo gira; dos dedos acercan y desplazan.</p>';
+    }
+
+    const api = {
+      async open(o) {
+        init(); V.on = true; V.onBack = o.onBack || null; $('visor').classList.add('on'); resize(); loop();
+        $('vzTitle').textContent = o.nombre || 'Visor de montaje'; $('vzSub').textContent = o.sub || 'Modelo de montaje (pestaña 5)';
+        $('vzBack').setAttribute('aria-label', o.backLabel || 'Volver');
+        clear(); V.sel = null; $('vzSheet').innerHTML = '<span class="vz-hint">Cargando modelo…</span>'; $('vzMsg').hidden = true;
+        V.model = { est: o.estado || {}, I: indexes(o.estado || {}, null), pv: null };
+        try {
+          const [pv, info] = await Promise.all([o.loadPv(), o.loadInfo ? o.loadInfo().catch(() => null) : Promise.resolve(null)]);
+          if (!V.on) return;
+          if (!pv) { $('vzSheet').innerHTML = ''; $('vzMsg').innerHTML = '<b>Sin modelo 3D</b>' + esc(o.sinModelo || 'Esta obra todavía no tiene su modelo IFC en la nube.'); $('vzMsg').hidden = false; return; }
+          V.model = { est: o.estado || {}, I: indexes(o.estado || {}, info), pv };
+          build(pv); sheet();
+        } catch (e) { $('vzSheet').innerHTML = ''; $('vzMsg').innerHTML = '<b>No se pudo cargar el modelo</b>' + esc(e.message || e); $('vzMsg').hidden = false; }
+      },
+      close() { V.on = false; $('visor').classList.remove('on'); },
+      isOpen() { return V.on; },
+    };
+    window.__visor = api;
+  }
+</script>
+<!-- =================== FIN VISOR DE MONTAJE =================== -->
 <!-- ===================== PORTAL DE INICIO (Mis obras) ===================== -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13335,7 +13548,8 @@ if (window.__mwSrc) {
   .pt-chip { background: rgba(15,20,27,.72); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; border-radius: 10px; padding: 7px 12px; font-size: 12px; }
   .pt-leg { display: flex; gap: 12px; flex-wrap: wrap; } .pt-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
   .pt-detail { position: absolute; right: 16px; bottom: 16px; width: 340px; max-width: calc(100% - 32px); background: rgba(255,255,255,.97); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.35); padding: 16px; }
-  .pt-detail h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; line-height: 1.25; }
+  .pt-dx { all: unset; cursor: pointer; position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--mut); font-size: 20px; }
+  .pt-detail h2 { margin: 0; padding-right: 34px; font-size: 17px; letter-spacing: -.01em; line-height: 1.25; }
   .pt-detail .pt-meta { margin-top: 4px; }
   .pt-rows { margin: 12px 0 14px; display: grid; gap: 9px; }
   .pt-row .pt-rl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; } .pt-row .pt-rl span { color: var(--mut); font-variant-numeric: tabular-nums; }
@@ -13354,7 +13568,8 @@ if (window.__mwSrc) {
   @media (max-width: 900px) {
     .pt-body { grid-template-columns: 1fr; grid-template-rows: 46vh auto; overflow-y: auto; }
     .pt-stage { order: -1; } .pt-side { border-right: 0; }
-    .pt-detail { position: static; width: auto; max-width: none; margin: 12px; box-shadow: none; border: 1px solid var(--line); }
+    .pt-detail { background: #fff; box-shadow: 0 -8px 40px rgba(15,23,42,.35); position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-width: 520px; margin: 0 auto; max-height: 62vh; overflow-y: auto; z-index: 5; }
+    #pHud { display: none; } .pt-leg { font-size: 11px; gap: 8px; }
     .pt-un, .pt-head .pt-b span { display: none; } .pt-head { padding: 0 12px; gap: 8px; }
   }
   @media (prefers-reduced-motion: reduce) { #portal * { transition: none !important; } }
@@ -13417,8 +13632,9 @@ if (window.__mwSrc) {
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const ROLE = { global: 'Administrador', admin: 'Responsable', editor: 'Edita', lector: 'Consulta' };
+    const TIPOS = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente', contratista: 'Contratista' };
     const COL = { mont: 0x16a34a, sum: 0xf59e0b, plan: 0x5b8def, none: 0xb6c2d1 };
-    const P = { data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
+    const P = { hideDet: matchMedia('(max-width: 900px)').matches, data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
     let scene, camera, renderer, controls, root, selBox;
 
     /* ---------- datos ---------- */
@@ -13544,19 +13760,19 @@ if (window.__mwSrc) {
         edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
         const pv = P.pv.get(o.id);
         if (pv) g.add(modelMesh(o, pv.data));
-        const h = pv ? pv.size.y : 0, sub = !o.ifc ? 'Sin modelo IFC' : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o._genMsg || 'En espera para generar vista 3D') : 'Cargando modelo…';
+        const h = pv ? pv.size.y : 0, sub = !o.ifc ? 'Sin modelo IFC' : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
         tag.addEventListener('click', () => select(o.id, true)); tag.addEventListener('dblclick', () => open(o.id));
         $('pTags').appendChild(tag); g.userData.tag = tag; g.userData.top = h + 4;
         root.add(g); P.lots.set(o.id, g);
-        if (o.ifc && !o.preview && !pv && !o._genErr && P.h.genPreview) enqueue(o);
+        if (o.ifc && !o.preview && !pv && !o._genErr && o.guardaPv && P.h.genPreview) enqueue(o);
         if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
           P.h.loadPreview(o.preview).then((d) => {
             P.pv.set(o.id, { data: d, size: boxOf(d) });
             if (d.v === 1 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
             if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); detail(); if (!P.moved) fit(); }, 120); }
-          }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && P.h.genPreview) enqueue(o); });
+          }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && o.guardaPv && P.h.genPreview) enqueue(o); });
         }
       });
       $('pHud').textContent = list.length + (list.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
@@ -13608,6 +13824,7 @@ if (window.__mwSrc) {
     }
 
     /* ---------- panel ---------- */
+    const contra = () => P.data && P.data.perfil.rol === 'contratista';
     const canCreate = () => P.data && (P.data.perfil.rol === 'admin' || P.data.perfil.rol === 'supervisor');
     function bar(fm, fs) { return '<div class="pt-bar"><span class="m" style="width:' + (fm * 100).toFixed(1) + '%"></span><span class="s" style="width:' + (Math.max(0, fs - fm) * 100).toFixed(1) + '%"></span></div>'; }
     function row(lbl, v, tot, txt, cls) { const pc = tot ? Math.min(100, v / tot * 100) : 0;
@@ -13626,8 +13843,8 @@ if (window.__mwSrc) {
       const o = P.data.obras.find((x) => x.id === P.sel), d = $('pDetail');
       if (!o) { d.hidden = true; return; }
       const s = stats(o), cur = P.data.actual === o.id, pv = P.pv.get(o.id);
-      d.hidden = false;
-      d.innerHTML = '<h2>' + esc(o.nombre) + '</h2><div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + (cur ? '<span>· abierta ahora</span>' : '') + '</div>' +
+      d.hidden = !!P.hideDet;
+      d.innerHTML = '<button type="button" class="pt-dx" id="pDx" aria-label="Cerrar ficha">×</button><h2>' + esc(o.nombre) + '</h2><div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + (cur ? '<span>· abierta ahora</span>' : '') + '</div>' +
         '<div class="pt-rows">' +
         (s.byKg ? row('Planeado', s.kp, s.base, fmtT(s.kp), 'p') + row('Suministrado', s.ks, s.base, fmtT(s.ks), 's') + row('Montado', s.km, s.base, fmtT(s.km), 'm')
                 : row('Planeado', s.ep, s.base, s.ep + ' ens.', 'p') + row('Suministrado', s.es, s.base, s.es + ' ens.', 's') + row('Montado', s.em, s.base, s.em + ' ens.', 'm')) + '</div>' +
@@ -13635,8 +13852,12 @@ if (window.__mwSrc) {
         (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + (pv.data.n + pv.data.mIds.length).toLocaleString('es-MX') + ' piezas</span>' + (o._queued && o._genMsg ? '<span id="pGenMsg">' + esc(o._genMsg) + '</span>' : '')
           : o._genErr ? '<span>No se pudo generar la vista 3D: ' + esc(o._genErr) + '</span>'
           : o.ifc ? '<span id="pGenMsg">' + esc(o._genMsg || 'En espera para generar la vista 3D…') + '</span>' : '') + '</div>' +
-        '<button type="button" class="pt-b pri" id="pGo">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>';
-      $('pGo').addEventListener('click', () => cur ? api.hide() : open(o.id));
+        (contra() ? '<button type="button" class="pt-b pri" id="pVer">👁 Ver modelo de montaje</button>'
+          : '<div style="display:flex;gap:8px"><button type="button" class="pt-b pri" id="pGo" style="flex:2">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>' +
+            '<button type="button" class="pt-b" id="pVer" style="flex:1" title="Visor de montaje (pestaña 9)">👁 Visor</button></div>');
+      if ($('pGo')) $('pGo').addEventListener('click', () => cur ? api.hide() : open(o.id));
+      $('pVer').addEventListener('click', () => P.h.onView && P.h.onView(o));
+      $('pDx').addEventListener('click', () => { P.hideDet = true; d.hidden = true; });
     }
     function list() {
       const L = visible();
@@ -13644,16 +13865,19 @@ if (window.__mwSrc) {
         return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
           '<div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) + '</button>';
       }).join('') : '<div class="pt-empty">' + (P.q ? 'Ninguna obra coincide con «' + esc(P.q) + '».' : 'Todavía no participas en ninguna obra.') + '</div>';
-      $('pList').querySelectorAll('[data-id]').forEach((b) => { b.addEventListener('click', () => select(b.dataset.id, true)); b.addEventListener('dblclick', () => open(b.dataset.id)); });
+      $('pList').querySelectorAll('[data-id]').forEach((b) => {
+        b.addEventListener('click', () => { if (contra()) { const o = P.data.obras.find((x) => x.id === b.dataset.id); P.sel = o.id; if (P.h.onView) P.h.onView(o); return; } select(b.dataset.id, true); });
+        b.addEventListener('dblclick', () => open(b.dataset.id));
+      });
     }
-    function select(id, fly) { P.sel = id; mark(); detail(); list(); if (fly) focus(id); const it = $('pList').querySelector('.pt-card.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
+    function select(id, fly, quiet) { P.sel = id; if (!quiet) P.hideDet = false; mark(); detail(); list(); if (fly) focus(id); const it = $('pList').querySelector('.pt-card.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
     function open(id) { if (P.h.onOpen) P.h.onOpen(id); }
     function draw() {
       const d = P.data, nm = d.perfil.nombre || d.perfil.email;
-      $('pName').textContent = nm; $('pType').textContent = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente' }[d.perfil.rol];
+      $('pName').textContent = nm; $('pType').textContent = TIPOS[d.perfil.rol] || '';
       $('pAv').textContent = nm.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
       const h = new Date().getHours(); $('pHello').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + nm.split(/[\s@]/)[0];
-      $('pSub').textContent = d.obras.length ? 'Estas son las obras en las que participas.' : 'Aún no tienes obras asignadas.';
+      $('pSub').textContent = !d.obras.length ? 'Aún no tienes obras asignadas.' : contra() ? 'Toca una obra para ver su modelo de montaje.' : 'Estas son las obras en las que participas.';
       $('pAdmin').hidden = d.perfil.rol !== 'admin'; $('pNew').hidden = !canCreate(); $('pBack').hidden = !d.actual;
       const kp = d.obras.reduce((a, o) => a + stats(o).kp, 0), km = d.obras.reduce((a, o) => a + stats(o).km, 0);
       $('kObras').textContent = d.obras.length; $('kMont').textContent = fmtT(km); $('kAv').textContent = (kp ? Math.round(km / kp * 100) : 0) + '%';
@@ -13685,6 +13909,7 @@ if (window.__mwSrc) {
       },
       hide() { $('portal').classList.remove('on'); P.running = false; },
       isOpen() { return $('portal').classList.contains('on'); },
+      data() { return P.data; },
     };
     window.__portal = api;
     window.dispatchEvent(new Event('portal-ready'));
@@ -13921,6 +14146,7 @@ self.onmessage = async (ev) => {
   .cl-pill.ok { background: #dcfce7; color: #166534; } .cl-pill.off { background: #e2e8f0; color: #475569; } .cl-pill.warn { background: #ffedd5; color: #9a3412; }
   @media (max-width: 600px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   body.cloud-ro .cloud-edit { display: none !important; }
+  body.solo-visor #homeBtn, body.solo-visor #cloudBtn, body.solo-visor #wsWrap, body.solo-visor .xp-main-window { display: none !important; }
   @media (max-width: 600px) { .cl-grid2 { grid-template-columns: 1fr; } .cl-item { grid-template-columns: 1fr; } }
 </style>
 
@@ -13977,7 +14203,7 @@ self.onmessage = async (ev) => {
     var SB_URL = 'https://hclixocfikqfidduymwc.supabase.co';
     var SB_KEY = 'sb_publishable_MPT9W8WwoCJlukbCKd5R8A_9mqV5J6z';
     var BUCKET = 'modelos-ifc', PART = 45 * 1024 * 1024, LS_OBRA = 'plat_cloud_obra';
-    var TIPO = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente' };
+    var TIPO = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente', contratista: 'Contratista' };
     var ROL = { admin: 'Responsable', editor: 'Edita', lector: 'Consulta' };
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -14057,6 +14283,7 @@ self.onmessage = async (ev) => {
       $('clWho').textContent = (S.perfil.nombre || S.perfil.email) + ' · ' + TIPO[S.perfil.rol];
       setRO(); label();
       await loadObras();
+      if (S.perfil.rol === 'contratista') { document.body.classList.add('solo-visor'); $('cloudBtn').style.display = 'none'; showPortal(); return; }
       $('homeBtn').style.display = '';
       var go = lsGet('plat_cloud_abrir'); lsSet('plat_cloud_abrir', null);
       var hit = go && S.obras.filter(function (o) { return o.id === go; })[0];
@@ -14073,6 +14300,7 @@ self.onmessage = async (ev) => {
       S.obras.forEach(function (o) { o.res = by[o.id]; });
     }
     async function openObra(id) {
+      if (S.perfil && S.perfil.rol === 'contratista') return;
       if (S.obra && S.obra.id !== id) {
         if (!confirm('Para cambiar de obra se recarga la plataforma. Lo que no hayas guardado en la nube se perderá. ¿Continuar?')) return;
         lsSet(LS_OBRA, id); lsSet('plat_cloud_abrir', id); location.reload(); return;
@@ -14093,6 +14321,64 @@ self.onmessage = async (ev) => {
       if (S.ifc && !window.ifcFileName) await downloadIfc(S.ifc);
       else if (!S.ifc) toast(canEdit() ? 'Obra «' + o.nombre + '» abierta. Carga el .IFC en la pestaña IFC; se te ofrecerá subirlo a la obra.' : 'Obra «' + o.nombre + '» abierta. Aún no tiene modelo IFC en la nube.', false, 6000);
     }
+    /* ---------- estado de montaje (pestaña 5) para portal y visor ---------- */
+    function estadoDeMt(mt) {
+      mt = mt || {}; var n = function (a) { return (a || []).map(Number); };
+      return {
+        montCol: (mt.mounted || []).map(function (u) { return { ids: n(u.ids), color: u.color || mt.mountColor || '#16A34A', date: u.date || '', mark: u.mark || '', weightKg: +u.weightKg || 0 }; }),
+        supCol: ((mt.supply && mt.supply.blocks) || []).map(function (b) { return { ids: n(b.ids), color: b.color || '#2563EB', name: b.name || 'Remisión', date: b.date || '' }; }),
+        planCol: (mt.seq || []).reduce(function (acc, st) { (st.items || []).forEach(function (u) { acc.push({ ids: n(u.ids), date: st.date || '', mark: u.mark || '' }); }); return acc; }, [])
+      };
+    }
+    /* índice de ensambles (marca, nombre, perfil, peso) a partir del IFC cargado */
+    function buildInfo() {
+      var X = window.ifcIndex; if (!X || !X.parts || !X.parts.size) return null;
+      var a = {}, p = {};
+      X.assemblies.forEach(function (r, id) { a[id] = [r.mark || r.assemblyPos || r.castUnitMark || r.tag || r.name || '', r.name || '', r.profile || r.objectType || '', +r.weightKg || 0, (r.childIds || []).length]; });
+      X.parts.forEach(function (r, id) { var asm = r.parentAssemblyId; p[id] = asm != null && a[asm] ? asm : [r.mark || r.partPos || r.tag || r.name || '', r.name || '', r.profile || r.objectType || '', +r.weightKg || 0, r.ifcType || '']; });
+      return { a: a, p: p };
+    }
+    async function uploadInfo(base) {
+      var info = buildInfo(); if (!info) return null;
+      try {
+        var path = base + '/ensambles.json.gz';
+        var u = await S.sb.storage.from(BUCKET).upload(path, await gzipBlob(new TextEncoder().encode(JSON.stringify(info))), { contentType: 'application/gzip', upsert: true });
+        if (u.error) throw u.error; return path;
+      } catch (e) { log('No se pudo subir el índice de ensambles: ' + errTxt(e), true); return null; }
+    }
+    var INFO_CACHE = {};
+    function loadInfo(path) {
+      if (!path) return Promise.resolve(null);
+      if (!INFO_CACHE[path]) INFO_CACHE[path] = (async function () {
+        var d = await S.sb.storage.from(BUCKET).download(path); if (d.error) throw d.error;
+        return JSON.parse(await new Response(d.data.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+      })().catch(function (e) { delete INFO_CACHE[path]; throw e; });
+      return INFO_CACHE[path];
+    }
+    function abrirVisor(o, desdePortal) {
+      if (!window.__visor) { toast('El visor todavía se está cargando; intenta de nuevo en un momento.', true); return; }
+      var cur = S.obra && S.obra.id === o.id;
+      if (desdePortal && window.__portal) window.__portal.hide();
+      window.__visor.open({
+        nombre: o.nombre, sub: (o.ubicacion ? o.ubicacion + ' · ' : '') + 'Modelo de montaje',
+        estado: o.estado, backLabel: desdePortal ? 'Volver a mis obras' : 'Volver a la plataforma',
+        sinModelo: o.ifc ? 'La vista 3D de esta obra todavía se está preparando. Pide al administrador que abra «Mis obras» una vez.' : 'Esta obra todavía no tiene su modelo IFC en la nube.',
+        loadPv: function () {
+          if (cur && window.__ifcPreview && window.__ifcPreview.ver === window.__ifcVer && window.__ifcPreview.buffer) return Promise.resolve(parsePv(window.__ifcPreview.buffer));
+          return o.preview ? loadPreview(o.preview) : Promise.resolve(null);
+        },
+        loadInfo: function () { if (cur) { var i = buildInfo(); if (i) return Promise.resolve(i); } return loadInfo(o.ifcRow && o.ifcRow.info_path); },
+        onBack: desdePortal ? function () { showPortal(); } : null
+      });
+    }
+    window.__cloudVisor = function () {
+      if (!S.user) return gate('login');
+      if (!S.obra) { toast('Primero abre una obra.', true); return showPortal(); }
+      var mt = window.mtSerialize ? window.mtSerialize() : null;
+      abrirVisor({ id: S.obra.id, nombre: S.obra.nombre, ubicacion: S.obra.ubicacion, estado: estadoDeMt(mt), ifc: S.ifc ? S.ifc.nombre : null,
+        preview: S.ifc ? S.ifc.preview_path : null, ifcRow: S.ifc }, false);
+    };
+
     /* ---------- portal de inicio ---------- */
     async function portalData() {
       await loadObras();
@@ -14100,22 +14386,21 @@ self.onmessage = async (ev) => {
       var res = await Promise.all([
         S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id),
         ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en,mt:datos->mt') : Promise.resolve({ data: [] }),
-        ids.length ? S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,storage_path,version').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
+        ids.length ? S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,info_path,storage_path,version').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
       ]);
       var rol = {}, gu = {}, ifc = {}, st = {};
       var idsOf = function (arr) { var out = []; (arr || []).forEach(function (u) { (u.ids || []).forEach(function (i) { out.push(Number(i)); }); }); return out; };
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
         gu[e.obra_id] = e.guardado_en; var mt = e.mt || {};
-        st[e.obra_id] = { montCol: (mt.mounted || []).map(function (u) { return { ids: (u.ids || []).map(Number), color: u.color || mt.mountColor || '#16A34A', date: u.date || '' }; }),
-          supCol: ((mt.supply && mt.supply.blocks) || []).map(function (b) { return { ids: (b.ids || []).map(Number), color: b.color || '#2563EB', name: b.name || 'Remisión' }; }),
-          mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) };
+        st[e.obra_id] = Object.assign(estadoDeMt(mt), {
+          mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) });
       });
       (res[2].data || []).forEach(function (f) { if (!ifc[f.obra_id]) ifc[f.obra_id] = f; });
       return {
         perfil: S.perfil, actual: S.obra ? S.obra.id : null, ultima: lsGet(LS_OBRA),
         obras: S.obras.map(function (o) {
-          var r = S.perfil.rol === 'admin' ? 'global' : S.perfil.rol === 'gerente' ? 'lector' : (rol[o.id] || 'lector');
+          var r = S.perfil.rol === 'admin' ? 'global' : (S.perfil.rol === 'gerente' || S.perfil.rol === 'contratista') ? 'lector' : (rol[o.id] || 'lector');
           var f = ifc[o.id];
           return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null,
             ifc: f ? f.nombre : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
@@ -14128,7 +14413,11 @@ self.onmessage = async (ev) => {
       if (!window.__portal) { window.addEventListener('portal-ready', showPortal, { once: true }); return; }
       close();
       var handlers = {
-        onOpen: function (id) { if (S.obra && S.obra.id === id) { window.__portal.hide(); return; } openObra(id); },
+        onOpen: function (id) {
+          if (S.perfil.rol === 'contratista') { var oc = (window.__portal.data() || { obras: [] }).obras.filter(function (x) { return x.id === id; })[0]; if (oc) abrirVisor(oc, true); return; }
+          if (S.obra && S.obra.id === id) { window.__portal.hide(); return; } openObra(id);
+        },
+        onView: function (o) { abrirVisor(o, true); },
         onNew: function () { open('obra'); setTimeout(function () { var n = $('clONom'); if (n) n.focus(); }, 150); },
         onRefresh: showPortal,
         onTab: function (t) { open(t); },
@@ -14196,8 +14485,8 @@ self.onmessage = async (ev) => {
           var u = await S.sb.storage.from(BUCKET).upload(base + '/parte-' + pad(i) + '.gz', gz.slice(i * PART, (i + 1) * PART), { contentType: 'application/gzip', upsert: false });
           if (u.error) throw u.error;
         }
-        var pv = await uploadPreview(base);
-        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'gz:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv };
+        var pv = await uploadPreview(base), inf = await uploadInfo(base);
+        var row = { obra_id: S.obra.id, nombre: file.name, storage_path: base, version: 'gz:' + n, tamano_bytes: file.size, subido_por: S.user.id, preview_path: pv, info_path: inf };
         var ins = await S.sb.from('modelos_ifc').insert(row).select().single();
         if (ins.error) throw ins.error;
         S.ifc = ins.data; prog(100, 'IFC guardado en la nube');
@@ -14220,10 +14509,13 @@ self.onmessage = async (ev) => {
       } catch (e) { log('No se pudo subir la vista previa: ' + errTxt(e), true); return null; }
     }
     async function backfillPreview() {
-      if (!S.ifc || S.ifc.preview_path || !canEdit()) return;
-      var path = await uploadPreview(S.ifc.storage_path); if (!path) return;
-      var r = await S.sb.from('modelos_ifc').update({ preview_path: path }).eq('id', S.ifc.id);
-      if (!r.error) { S.ifc.preview_path = path; log('Vista previa del modelo guardada para la página de inicio.'); }
+      if (!S.ifc || !canEdit()) return;
+      var upd = {};
+      if (!S.ifc.preview_path) { var path = await uploadPreview(S.ifc.storage_path); if (path) upd.preview_path = path; }
+      if (!S.ifc.info_path) { var ip = await uploadInfo(S.ifc.storage_path); if (ip) upd.info_path = ip; }
+      if (!Object.keys(upd).length) return;
+      var r = await S.sb.from('modelos_ifc').update(upd).eq('id', S.ifc.id);
+      if (!r.error) { Object.assign(S.ifc, upd); log('Vista 3D e índice de ensambles guardados para «Mis obras» y el visor.'); }
     }
     var PV_CACHE = {};
     function parsePv(buf) {
@@ -14436,11 +14728,11 @@ self.onmessage = async (ev) => {
       var obras = x.rol === 'admin' ? '<p class="cl-note">El administrador tiene acceso a todas las obras.</p>' :
         !S.obras.length ? '<p class="cl-note">Todavía no hay obras creadas.</p>' :
         S.obras.map(function (o) {
-          var cur = mine[o.id] || '', opts = x.rol === 'gerente' ? ['', 'lector'] : ['', 'lector', 'editor', 'admin'];
+          var cur = mine[o.id] || '', opts = (x.rol === 'gerente' || x.rol === 'contratista') ? ['', 'lector'] : ['', 'lector', 'editor', 'admin'];
           return '<div class="adm-obra' + (cur ? ' on' : '') + '"><span>' + esc(o.nombre) + (o.ubicacion ? ' <small>' + esc(o.ubicacion) + '</small>' : '') + '</span>' +
             '<select data-act="obra" data-u="' + id + '" data-o="' + esc(o.id) + '" aria-label="Permiso en ' + esc(o.nombre) + '">' +
             opts.map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + PERM[k] + '</option>'; }).join('') + '</select></div>';
-        }).join('') + (x.rol === 'gerente' ? '<p class="cl-note">Un gerente solo puede tener permiso de consulta.</p>' : '');
+        }).join('') + (x.rol === 'gerente' ? '<p class="cl-note">Un gerente solo puede tener permiso de consulta.</p>' : x.rol === 'contratista' ? '<p class="cl-note">Un contratista solo ve sus obras en el visor de montaje (pestaña 9).</p>' : '');
       return '<div class="adm-u' + (x.activo ? '' : ' off') + '">' +
         '<div class="adm-top"><div class="adm-who"><b>' + esc(x.nombre || x.email) + (me ? ' (tú)' : '') + '</b>' +
           ' <span class="cl-pill ' + x.rol + '">' + TIPO[x.rol] + '</span>' +
@@ -14448,7 +14740,7 @@ self.onmessage = async (ev) => {
           (x.confirmado ? '' : ' <span class="cl-pill warn">Sin confirmar</span>') +
           '<small>' + esc(x.email) + ' · Alta ' + fecha(x.creado) + ' · Último acceso ' + fecha(x.ultimo_acceso) + '</small></div>' +
         '<div class="adm-ctl"><select data-act="rol" data-u="' + id + '" aria-label="Tipo de cuenta">' +
-          ['admin', 'supervisor', 'gerente'].map(function (k) { return '<option value="' + k + '"' + (k === x.rol ? ' selected' : '') + '>' + TIPO[k] + '</option>'; }).join('') + '</select>' +
+          ['admin', 'supervisor', 'gerente', 'contratista'].map(function (k) { return '<option value="' + k + '"' + (k === x.rol ? ' selected' : '') + '>' + TIPO[k] + '</option>'; }).join('') + '</select>' +
           (me ? '' : '<button class="cl-btn sec" type="button" data-act="estado" data-u="' + id + '" data-v="' + (x.activo ? '0' : '1') + '">' + (x.activo ? '⏸ Suspender' : '▶ Reactivar') + '</button>') +
           (x.confirmado ? '' : '<button class="cl-btn sec" type="button" data-act="confirmar" data-u="' + id + '">✔ Confirmar correo</button>') +
           (me ? '' : '<button class="cl-btn red" type="button" data-act="eliminar" data-u="' + id + '">🗑 Eliminar</button>') +
@@ -14467,7 +14759,7 @@ self.onmessage = async (ev) => {
       box.innerHTML = '<form id="admNewF" class="adm-new"><div class="cl-sect" style="margin-top:0">Nueva cuenta</div>' +
         '<div class="adm-g"><div><label for="nuNom">Nombre</label><input id="nuNom" required maxlength="120" autocomplete="off"></div>' +
         '<div><label for="nuMail">Correo</label><input id="nuMail" type="email" required autocomplete="off"></div>' +
-        '<div><label for="nuRol">Tipo de cuenta</label><select id="nuRol"><option value="supervisor">Supervisor</option><option value="gerente">Gerente</option><option value="admin">Administrador</option></select></div>' +
+        '<div><label for="nuRol">Tipo de cuenta</label><select id="nuRol"><option value="supervisor">Supervisor</option><option value="gerente">Gerente</option><option value="contratista">Contratista</option><option value="admin">Administrador</option></select></div>' +
         '<div><label for="nuPass">Contraseña inicial</label><div class="adm-pw"><input id="nuPass" type="text" required minlength="8" autocomplete="new-password" spellcheck="false"><button class="cl-btn sec" type="button" id="nuGen">Generar</button></div></div></div>' +
         '<label style="margin-top:12px">Obras</label><div id="nuObras" class="adm-obras">' +
         (S.obras.length ? S.obras.map(function (o) {
@@ -14478,12 +14770,12 @@ self.onmessage = async (ev) => {
         '<div class="cl-row"><button class="cl-btn" type="submit">Crear cuenta</button><button class="cl-btn sec" type="button" id="nuCancel">Cancelar</button></div></form>';
       $('nuPass').value = genPass();
       var syncRol = function () {
-        var g = $('nuRol').value === 'gerente', a = $('nuRol').value === 'admin';
+        var g = $('nuRol').value === 'gerente' || $('nuRol').value === 'contratista', a = $('nuRol').value === 'admin';
         box.querySelectorAll('#nuObras select').forEach(function (s) {
           s.querySelectorAll('option').forEach(function (op) { op.disabled = g && op.value !== '' && op.value !== 'lector'; });
           if (g && s.value && s.value !== 'lector') s.value = 'lector'; s.disabled = a;
         });
-        $('nuNote').textContent = a ? 'El administrador entra a todas las obras; no hace falta asignarlas.' : g ? 'Un gerente solo puede tener permiso de consulta.' : 'La cuenta queda confirmada al momento: no necesita correo.';
+        $('nuNote').textContent = a ? 'El administrador entra a todas las obras; no hace falta asignarlas.' : $('nuRol').value === 'contratista' ? 'Un contratista solo ve las obras que le asignes, en el visor de montaje (pestaña 9).' : g ? 'Un gerente solo puede tener permiso de consulta.' : 'La cuenta queda confirmada al momento: no necesita correo.';
       };
       $('nuRol').addEventListener('change', syncRol); syncRol();
       $('nuGen').addEventListener('click', function () { $('nuPass').value = genPass(); });
