@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212192006" />
+  <meta name="plataforma-build" content="20261212192637" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15180,7 +15180,7 @@ if (window.__mwSrc) {
       const a = new THREE.DirectionalLight(0xfff6e5, 1.5); a.position.set(0.6, 1, 0.8); s.add(a);
       const b = new THREE.DirectionalLight(0xbcd3ff, 0.5); b.position.set(-0.7, 0.4, -0.6); s.add(b);
       const piv = new THREE.Group(); s.add(piv);
-      return { s, piv, cam: new THREE.PerspectiveCamera(40, 1, 0.05, 50000), dist: 100, mod: null, dat: null, rej: null };
+      return { s, piv, cam: new THREE.PerspectiveCamera(40, 1, 0.05, 50000), orto: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100000), oz: 1, dist: 100, mod: null, dat: null, rej: null };
     }
     function cmInit() {
       if (CM.r) return true;
@@ -15226,6 +15226,7 @@ if (window.__mwSrc) {
     function cmZoom(i, f) {
       const l = CM.L[i];
       if (l.centro) { l.cam.fov = Math.min(110, Math.max(15, l.cam.fov * f)); cmCam(l); cmDibujar(); return; }      // dentro: el zoom cierra o abre el ángulo de visión
+      if (CM.lateral) { l.oz = Math.min(80, Math.max(0.2, l.oz / f)); cmCam(l); cmDibujar(); return; }
       const r = cmRadio(l); l.dist = Math.min(r * 25, Math.max(r * 0.01, l.dist * f)); cmCam(l); cmDibujar();
     }
     function cmCam(l) {
@@ -15233,24 +15234,32 @@ if (window.__mwSrc) {
         l.cam.position.set(0, 0, 0); l.cam.rotation.set(l.pitch || 0, l.yaw || 0, 0, 'YXZ');
         l.cam.near = Math.max(0.01, cmRadio(l) / 2000); l.cam.far = cmRadio(l) * 40; l.cam.updateProjectionMatrix(); return;
       }
+      if (CM.lateral) {                                     // vista lateral real (elevación): proyección ortogonal, sin perspectiva ni inclinación
+        const hM2 = Math.max(CM.L[0].dat ? CM.L[0].dat.size.y : 0, CM.L[1].dat ? CM.L[1].dat.size.y : 0, 1);
+        const rM = Math.max(cmRadio(CM.L[0]), cmRadio(CM.L[1])), asp = (CM.w / 2) / Math.max(1, CM.h);
+        const halfH = Math.max(hM2 * 0.75, (rM * 1.05) / asp), halfW = halfH * asp;
+        const fy = -(l.dat ? l.dat.size.y / 2 : 0), cy = fy + halfH * 0.55;   // el piso de los dos queda a la misma altura en pantalla
+        const o = l.orto; o.left = -halfW; o.right = halfW; o.top = halfH; o.bottom = -halfH; o.zoom = l.oz;
+        o.position.set(0, cy, rM * 6 + 10); o.lookAt(0, cy, 0); o.near = 0.1; o.far = rM * 14 + 50; o.updateProjectionMatrix(); return;
+      }
       // mismo nivel de desplante en las dos mitades: la cámara mira a la misma altura sobre el piso de cada modelo
       const d = l.dist, hM = Math.max(CM.L[0].dat ? CM.L[0].dat.size.y : 0, CM.L[1].dat ? CM.L[1].dat.size.y : 0), ty = hM / 2 - (l.dat ? l.dat.size.y / 2 : 0);
       l.cam.position.set(0, ty + (CM.lateral ? 0 : d * 0.28), d); l.cam.lookAt(0, ty, 0); /* lateral: a la altura, sin inclinación */ l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
     function cmTam() {
       const m = $('cmpM'), w = Math.max(2, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.w = w; CM.h = h;
-      CM.L.forEach((l) => { l.cam.aspect = (w / 2) / h; l.cam.updateProjectionMatrix(); });
+      CM.L.forEach((l) => { l.cam.aspect = (w / 2) / h; l.cam.updateProjectionMatrix(); if (CM.lateral) cmCam(l); });
     }
     function cmDistGeneral() {                              // misma distancia para los dos: así se comparan a la misma escala
       const f = Math.tan(THREE.MathUtils.degToRad(20)), asp = (CM.w / 2) / CM.h, rMax = Math.max(cmRadio(CM.L[0]), cmRadio(CM.L[1]));
       return Math.max(rMax / (f * asp), rMax / f) * 1.15;
     }
-    function cmResetLado(i) { const l = CM.L[i]; if (l.centro) { l.yaw = 0; l.pitch = 0; l.cam.fov = 78; cmCam(l); cmDibujar(); return; } l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
+    function cmResetLado(i) { const l = CM.L[i]; l.oz = 1; if (l.centro) { l.yaw = 0; l.pitch = 0; l.cam.fov = 78; cmCam(l); cmDibujar(); return; } l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
     function cmCentro(on) {
       CM.L.forEach((l) => { l.centro = on; l.yaw = 0; l.pitch = 0; l.cam.fov = on ? 78 : 40; if (on) l.piv.quaternion.identity(); cmCam(l); });
       $('cmpCentro').setAttribute('aria-pressed', String(on)); CM.quieto = performance.now() + 1500; cmDibujar();
     }
     function cmGeneral() { CM.L.forEach((l) => { l.centro = false; l.cam.fov = 40; }); $('cmpCentro').setAttribute('aria-pressed', 'false');
-      const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
+      const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; l.oz = 1; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
     function cmRejilla(l) {                                 // cuadrícula bajo el modelo, en metros
       if (l.rej) { l.s.remove(l.rej); l.rej.geometry.dispose(); l.rej.material.dispose(); l.rej = null; }
       if (!l.dat) return;
@@ -15284,7 +15293,7 @@ if (window.__mwSrc) {
         else l.piv.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 0.35);
       });
       const w2 = Math.floor(CM.w / 2);
-      CM.L.forEach((l, i) => { const x = i ? w2 : 0, w = i ? CM.w - w2 : w2; CM.r.setViewport(x, 0, w, CM.h); CM.r.setScissor(x, 0, w, CM.h); CM.r.render(l.s, l.cam); });
+      CM.L.forEach((l, i) => { const x = i ? w2 : 0, w = i ? CM.w - w2 : w2; CM.r.setViewport(x, 0, w, CM.h); CM.r.setScissor(x, 0, w, CM.h); CM.r.render(l.s, CM.lateral && !l.centro ? l.orto : l.cam); });
       if (gira || performance.now() < (CM.quieto || 0)) cmDibujar(); else CM.t = 0;
     }
     function cmLlenar(sel, val) {
