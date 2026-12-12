@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212052037" />
+  <meta name="plataforma-build" content="20261212053133" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -3363,6 +3363,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       wrap.style.display = show ? 'block' : 'none';
       bar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
       lbl.textContent = text || `${Math.round(percent)}%`;
+      if (window.__cargaFx) try { window.__cargaFx(percent, text, show); } catch (e) {}
     }
     window.setProgressBar = setProgressBar;
 
@@ -17812,6 +17813,128 @@ self.onmessage = async (ev) => {
 </script>
 <!-- =================== FIN NUBE (Supabase) =================== -->
 
+
+<!-- ===================== PESTAÑA 1 · BOTÓN CARGAR IFC + VERSIONES + EFECTO DE CARGA ===================== -->
+<style>
+  #tabPaneVisor .ifc-top-dz, #tabPaneVisor .ifc-top-kpis, #tabPaneVisor .ifc-top-actions, #ifcProgressWrap { display: none !important; }
+  #tabPaneVisor .ifc-top-group { padding: 4px 6px; border: 0; background: transparent; box-shadow: none; }
+  #ifcCarga { display: inline-flex; align-items: center; gap: 8px; position: relative; flex-wrap: wrap; }
+  #ifcCarga .ic-grp { display: inline-flex; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,.12); }
+  #ifcCarga .ic-btn { all: unset; cursor: pointer; padding: 7px 14px; background: var(--t-pri-bg, #9a3b1f); color: var(--t-pri-text, #fff); font: 600 13px/1.2 Inter, system-ui, sans-serif; }
+  #ifcCarga .ic-btn:hover { filter: brightness(1.08); } #ifcCarga .ic-btn:focus-visible { outline: 2px solid #1e5bd8; outline-offset: 2px; }
+  #ifcCarga .ic-car { border-left: 1px solid rgba(255,255,255,.35); padding: 7px 10px; }
+  #ifcCarga .ic-nom { font: 12px Inter, system-ui, sans-serif; color: var(--t-muted, #64748b); max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ifcCarga .ic-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; min-width: 300px; max-width: 92vw; background: var(--t-card, #fff); color: var(--t-text, #0f172a); border: 1px solid var(--t-line, #e2e8f0); border-radius: 10px; box-shadow: 0 12px 30px rgba(15,23,42,.2); padding: 4px; }
+  #ifcCarga .ic-menu button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 8px 10px; border-radius: 7px; font: 13px Inter, system-ui, sans-serif; }
+  #ifcCarga .ic-menu button:hover, #ifcCarga .ic-menu button:focus-visible { background: #f1f5f9; outline: none; }
+  #ifcCarga .ic-menu small { color: #64748b; white-space: nowrap; } #ifcCarga .ic-menu .ic-on { font-weight: 700; }
+  #ifcCarga .ic-menu hr { border: 0; border-top: 1px solid #e2e8f0; margin: 4px 2px; }
+  #cargaFx { position: absolute; inset: 0; z-index: 40; display: none; pointer-events: none; background: rgba(248,250,252,.82); transition: opacity .45s; }
+  #cargaFx.on { display: block; } #cargaFx.fuera { opacity: 0; }
+  #cargaFx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #cargaFx .cf-c { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-family: Inter, system-ui, sans-serif; }
+  #cargaFx .cf-p { font-size: 56px; font-weight: 800; color: #0f172a; letter-spacing: -1px; text-shadow: 0 2px 12px rgba(255,255,255,.9); font-variant-numeric: tabular-nums; }
+  #cargaFx .cf-t { font-size: 13px; color: #475569; margin-top: 2px; max-width: 70vw; }
+  html[data-dark] #cargaFx { background: rgba(15,23,42,.78); } html[data-dark] #cargaFx .cf-p { color: #f1f5f9; text-shadow: none; } html[data-dark] #cargaFx .cf-t { color: #cbd5e1; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var top = document.querySelector('#tabPaneVisor .ifc-top'); if (!top) return;
+  var box = document.createElement('div'); box.id = 'ifcCarga';
+  box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC de tu equipo">📐 Cargar IFC</button>' +
+    '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
+  top.insertBefore(box, top.firstChild);
+  $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
+  // arrastrar un IFC sobre la pestaña también lo abre
+  var pane = $('tabPaneVisor');
+  pane.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.some.call(e.dataTransfer.items || [], function (it) { return it.kind === 'file'; })) e.preventDefault(); });
+  pane.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (!f || !/\.ifc(zip)?$/i.test(f.name)) return; e.preventDefault(); if (window.handleIfcFile) window.handleIfcFile(f); });
+
+  var filas = [];
+  async function actualizar() {
+    var api = window.__cmpApi, n = $('icNom');
+    n.textContent = window.ifcFileName ? window.ifcFileName : '';
+    try { filas = api && api.obra && api.obra() ? await api.filas() : []; } catch (e) { filas = []; }
+    $('icVer').hidden = !(filas && filas.length > 1);
+  }
+  window.__icActualizar = actualizar;
+  setInterval(function () { var n = $('icNom'); if (n && n.textContent !== (window.ifcFileName || '')) actualizar(); }, 2500);
+  setTimeout(actualizar, 1500);
+  $('icVer').addEventListener('click', function (e) {
+    e.stopPropagation();
+    var m = box.querySelector('.ic-menu'); if (m) { m.remove(); this.setAttribute('aria-expanded', 'false'); return; }
+    var V = window.__versionIfc || {}, act = V.activa ? V.activa() : null;
+    m = document.createElement('div'); m.className = 'ic-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = filas.map(function (f, i) {
+      return '<button type="button" role="menuitem" data-i="' + i + '"' + (f.id === act ? ' class="ic-on"' : '') + '><span>' + (f.id === act ? '● ' : '') + esc(f.nombre) + '</span><small>' + esc(new Date(f.subido_en).toLocaleDateString('es-MX', { dateStyle: 'medium' })) + (i === 0 ? ' · más reciente' : '') + (f.id === act ? ' · en uso' : '') + '</small></button>';
+    }).join('') + '<hr><button type="button" role="menuitem" data-loc><span>📂 Abrir desde mi equipo…</span></button>';
+    box.appendChild(m); this.setAttribute('aria-expanded', 'true');
+    var first = m.querySelector('button'); if (first) first.focus();
+    m.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return; m.remove(); $('icVer').setAttribute('aria-expanded', 'false');
+      if (b.hasAttribute('data-loc')) { $('ifcFileInput').click(); return; }
+      var f = filas[+b.dataset.i]; if (!f || f.id === act) return;
+      if (V.elegir) V.elegir(f);
+    });
+    m.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { m.remove(); $('icVer').setAttribute('aria-expanded', 'false'); $('icVer').focus(); } });
+    setTimeout(function () { document.addEventListener('click', function cerrar(ev) { if (!m.contains(ev.target)) { m.remove(); $('icVer').setAttribute('aria-expanded', 'false'); } document.removeEventListener('click', cerrar); }); }, 0);
+  });
+
+  /* ---------- efecto de carga: dígitos que caen, en tonos claros, con el porcentaje al centro ---------- */
+  var fx = null, raf = 0, cols = [], cv = null, ctx = null, fuera = 0, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function crear() {
+    var st = $('viewerStage'); if (!st) return null;
+    fx = document.createElement('div'); fx.id = 'cargaFx'; fx.setAttribute('role', 'status'); fx.setAttribute('aria-live', 'polite');
+    fx.innerHTML = '<canvas aria-hidden="true"></canvas><div class="cf-c"><div class="cf-p">0%</div><div class="cf-t"></div></div>';
+    if (getComputedStyle(st).position === 'static') st.style.position = 'relative';
+    st.appendChild(fx); cv = fx.querySelector('canvas'); ctx = cv.getContext('2d'); return fx;
+  }
+  var PAL = ['#cbd5e1', '#bae6fd', '#c7d2fe', '#e2e8f0', '#a5f3fc'];
+  function medir() {
+    var r = fx.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.ceil(r.width / 16); cols = [];
+    for (var i = 0; i < n; i++) cols.push({ y: Math.random() * r.height, v: 0.6 + Math.random() * 1.6, c: PAL[i % PAL.length], s: 11 + Math.round(Math.random() * 5) });
+  }
+  function cuadro() {
+    var r = fx.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
+    var dk = document.documentElement.hasAttribute('data-dark');
+    cols.forEach(function (c, i) {
+      ctx.font = c.s + 'px ui-monospace, Consolas, monospace';
+      for (var k = 0; k < 9; k++) {
+        var y = c.y - k * (c.s + 3); if (y < -20) break;
+        ctx.globalAlpha = (k === 0 ? 0.9 : 0.55 * (1 - k / 9)) * (dk ? 0.5 : 1);
+        ctx.fillStyle = k === 0 ? (dk ? '#94a3b8' : '#7dd3fc') : c.c;
+        ctx.fillText(String((Math.random() * 10) | 0), i * 16 + 2, y);
+      }
+      c.y += c.v * 2.2; if (c.y - 9 * (c.s + 3) > r.height) { c.y = -Math.random() * 60; c.v = 0.6 + Math.random() * 1.6; }
+    });
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(cuadro);
+  }
+  function parar() { cancelAnimationFrame(raf); raf = 0; }
+  window.__cargaFx = function (p, txt, show) {
+    if (!fx && !crear()) return;
+    var pct = Math.max(0, Math.min(100, Math.round(Number(p) || 0)));
+    if (!show || pct >= 100) {
+      if (!fx.classList.contains('on')) return;
+      fx.querySelector('.cf-p').textContent = '100%';
+      fx.classList.add('fuera'); clearTimeout(fuera);
+      fuera = setTimeout(function () { fx.classList.remove('on', 'fuera'); parar(); }, 480);
+      return;
+    }
+    clearTimeout(fuera); fx.classList.remove('fuera');
+    if (!fx.classList.contains('on')) { fx.classList.add('on'); medir(); if (!reduce && !raf) cuadro(); }
+    fx.querySelector('.cf-p').textContent = pct + '%';
+    var t = String(txt || '').replace(/\s*\d+\s*%\s*$/, ''); fx.querySelector('.cf-t').textContent = /^\d+%$/.test(t) ? '' : t;
+  };
+  window.addEventListener('resize', function () { if (fx && fx.classList.contains('on')) medir(); });
+})();
+</script>
+<!-- ===================== FIN CARGAR IFC ===================== -->
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA DESTAJOS ===================== -->
 <style>
