@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212041620" />
+  <meta name="plataforma-build" content="20261212041846" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -16169,7 +16169,7 @@ self.onmessage = async (ev) => {
           var ix = PA.indexOf(pf), mov = pf.clave !== 'admin';
           return '<th scope="col" class="acc-col" data-pf="' + esc(pf.clave) + '">' +
             (mov ? '<div class="acc-mv"><button type="button" data-mvp="-1" aria-label="Mover ' + esc(pf.nombre) + ' a la izquierda"' + (ix > 1 ? '' : ' disabled') + '>◀</button><button type="button" data-mvp="1" aria-label="Mover ' + esc(pf.nombre) + ' a la derecha"' + (ix < PA.length - 1 ? '' : ' disabled') + '>▶</button></div>' : '') +
-            (pf.sistema ? '<b>' + esc(pf.nombre) + '</b>' : '<input data-nom value="' + esc(pf.nombre) + '" maxlength="60" aria-label="Nombre del puesto">') +
+            (pf.clave === 'admin' ? '<b>' + esc(pf.nombre) + '</b>' : '<input data-nom value="' + esc(pf.nombre) + '" maxlength="60" aria-label="Nombre del puesto">') +
             (pf.sistema ? '<small>' + esc(BASES[pf.base] || 'Acceso total') + '</small>' : '<select data-base aria-label="Nivel de permisos de ' + esc(pf.nombre) + '">' + Object.keys(BASES).map(function (k) { return '<option value="' + k + '"' + (pf.base === k ? ' selected' : '') + '>' + esc(BASES[k]) + '</option>'; }).join('') + '</select>') +
             '<small>' + n + ' usuario(s)</small>' +
             (!pf.sistema ? '<button type="button" class="acc-del" data-delpf' + (n ? ' disabled title="Tiene usuarios asignados"' : '') + ' aria-label="Borrar el perfil ' + esc(pf.nombre) + '">🗑 Borrar</button>' : '') + '</th>';
@@ -16258,7 +16258,7 @@ self.onmessage = async (ev) => {
         if (r.error) return toast(errTxt(r.error), true); otra();
       }
       B.querySelectorAll('.acc-t').forEach(function (b) { b.addEventListener('click', function () { ponerPestana(b.closest('[data-pf]').dataset.pf, b.dataset.tk, !b.classList.contains('on')); }); });
-      B.querySelectorAll('[data-nom]').forEach(function (inp) { inp.addEventListener('change', async function () { var v = inp.value.trim(); if (!v) return otra(); var r = await S.sb.from('perfiles_acceso').update({ nombre: v }).eq('clave', inp.closest('[data-pf]').dataset.pf); if (r.error) toast(errTxt(r.error), true); else toast('Perfil renombrado.'); }); });
+      B.querySelectorAll('[data-nom]').forEach(function (inp) { inp.addEventListener('change', async function () { var v = inp.value.trim(); if (!v) return otra(); var r = await S.sb.from('perfiles_acceso').update({ nombre: v }).eq('clave', inp.closest('[data-pf]').dataset.pf); if (r.error) toast(errTxt(r.error), true); else toast('Puesto renombrado.'); }); });
       B.querySelectorAll('[data-delpf]').forEach(function (b) { b.addEventListener('click', async function () {
         var pf = b.closest('[data-pf]').dataset.pf; if (!confirm('¿Borrar este perfil?')) return;
         var r = await S.sb.from('perfiles_acceso').delete().eq('clave', pf); if (r.error) return toast(errTxt(r.error), true); otra();
