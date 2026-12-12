@@ -1,0 +1,29 @@
+# Pruebas automáticas de la Plataforma de Montaje
+
+Pruebas de regresión con Playwright y una nube simulada: no tocan la base de datos real.
+
+## Requisitos
+```
+pip install playwright && playwright install chromium
+```
+
+## Cómo correrlas (desde la carpeta raíz del repositorio)
+```
+python3 -m http.server 8766 &      # sirve index.html en http://localhost:8766
+python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termina con "errors []"
+```
+
+| Prueba | Qué revisa |
+|---|---|
+| t24 | Versiones del IFC: la versión en uso queda protegida; borrar una versión borra sus archivos |
+| t27 | Destajos: solo piezas montadas; preestimados |
+| t28 | Anclaje por GUID: lo trabajado sobrevive al cambiar o borrar el IFC; historial de guardados |
+| t30 | Ficha de obra configurable |
+| t35, t36 | Accesos por puesto (ver / editar por pestaña) |
+| t37 | Obras por usuario y ficha desde la lista de obras |
+| t41 | Partidas (bolsas por kg, pieza o lote) |
+| t44 | Monto de destajos calculado con Partidas |
+
+Una prueba pasa si termina con `errors []` y los valores impresos son los esperados.
+En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la base de datos real
+(permisos, seguridad por filas, coherencia de puestos y tamaños).
