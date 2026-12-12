@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212181846" />
+  <meta name="plataforma-build" content="20261212182211" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14356,8 +14356,9 @@ if (window.__mwSrc) {
   .pt-cf b { display: block; font-size: 20px; color: #f8fafc; letter-spacing: -.01em; text-shadow: 0 2px 8px rgba(0,0,0,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pt-cf span { display: block; font-size: 13px; color: #cbd5e1; margin-top: 2px; }
   #pView.claro .pt-cf b { color: #0f172a; text-shadow: none; } #pView.claro .pt-cf span { color: #475569; }
-  .pt-cf-nav { position: absolute; top: 50%; transform: translateY(-50%); display: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(15,20,27,.6); color: #fff; font-size: 20px; cursor: pointer; }
-  #pView.cf .pt-cf-nav { display: grid; place-items: center; } .pt-cf-nav.izq { left: 14px; } .pt-cf-nav.der { right: 14px; }
+  .pt-cf-nav { position: absolute; top: 50%; transform: translateY(-50%); display: none; width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(15,20,27,.78); color: #fff; font: 700 34px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35); touch-action: manipulation; transition: transform .08s ease, background .15s; }
+  .pt-cf-nav:hover { background: rgba(224,103,63,.9); border-color: #e0673f; } .pt-cf-nav:active { transform: translateY(-50%) scale(.92); }
+  #pView.cf .pt-cf-nav { display: grid; place-items: center; padding-bottom: 4px; } .pt-cf-nav.izq { left: 18px; } .pt-cf-nav.der { right: 18px; }
   #pView.claro .pt-cf-nav { background: rgba(255,255,255,.85); color: #0f172a; border-color: #d6dde6; }
   .pt-tag { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.96); color: var(--ink); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; pointer-events: auto; cursor: pointer; font-size: 12px; line-height: 1.25; }
   .pt-tag b { display: block; font-size: 13px; } .pt-tag span { color: var(--mut); }
@@ -14633,7 +14634,7 @@ if (window.__mwSrc) {
         g.visible = ad < 9;
         const pv = P.pv.get(id), L = g.userData.L || 100, h = pv ? pv.size.y : 0, ext = pv ? Math.max(pv.size.x, pv.size.z) : L * 0.6;
         // la del centro más grande; las laterales más chicas y separadas para que no se amontonen
-        const sc = ((0.86 - 0.36 * k) * S) / Math.max(ext, h * 1.25, 1);
+        const sc = ((0.86 - 0.36 * k) * S) / Math.max(ext, h * 1.75, 1);   // las altas (torres) también caben completas
         const x = ad < 1 ? d * 1.0 * S : sg * (1.0 * S + (ad - 1) * 0.42 * S);
         const giro = i === CF.spinI ? CF.spin : 0;                         // la del centro gira sobre su propio eje
         g.position.set(x, 0, -k * 0.55 * S); g.rotation.set(0, -sg * k * 1.15 + giro, 0); g.scale.setScalar(sc);
@@ -14671,9 +14672,9 @@ if (window.__mwSrc) {
         CF.spin = (CF.spin + dts * 0.00031) % (Math.PI * 2); cfApply(); return true;
       }
       CF.ts = 0; CF.quieto = 0;
-      if (CF.spin) { CF.spin = CF.spin > Math.PI ? CF.spin + (Math.PI * 2 - CF.spin) * 0.2 : CF.spin * 0.8; if (CF.spin < 0.01 || CF.spin > Math.PI * 2 - 0.01) CF.spin = 0; }
+      if (CF.spin) { CF.spin = CF.spin > Math.PI ? CF.spin + (Math.PI * 2 - CF.spin) * 0.35 : CF.spin * 0.65; if (CF.spin < 0.01 || CF.spin > Math.PI * 2 - 0.01) CF.spin = 0; }
       const now = performance.now(), dt = Math.min(200, now - (CF.t || now - 16)); CF.t = now;
-      if (Math.abs(dlt) >= 0.002) { CF.cur += dlt * (1 - Math.exp(-dt / 110)); if (Math.abs(CF.tgt - CF.cur) < 0.002) CF.cur = CF.tgt; }
+      if (Math.abs(dlt) >= 0.002) { CF.cur += dlt * (1 - Math.exp(-dt / 55)); if (Math.abs(CF.tgt - CF.cur) < 0.015) CF.cur = CF.tgt; }
       cfApply(); return true;
     }
     P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
@@ -14918,7 +14919,10 @@ if (window.__mwSrc) {
     const cfObra = () => P.data && P.data.obras.find((x) => x.id === (P.order || [])[CF.tgt]);
     $('pCfAbrir').addEventListener('click', () => { const o = cfObra(); if (!o) return; if (contra()) { if (P.h.onView) P.h.onView(o); } else if (P.data.actual === o.id) api.hide(); else open(o.id); });
     $('pCfVer').addEventListener('click', () => { const o = cfObra(); if (o && P.h.onView) P.h.onView(o); });
-    $('pCfL').addEventListener('click', () => cfTo(CF.tgt - 1)); $('pCfR').addEventListener('click', () => cfTo(CF.tgt + 1));
+    [['pCfL', -1], ['pCfR', 1]].forEach(([b, d]) => {
+      $(b).addEventListener('pointerdown', (e) => { e.preventDefault(); cfTo(CF.tgt + d); });                 // responde al tocar, sin esperar a soltar
+      $(b).addEventListener('click', (e) => { if (e.detail === 0) cfTo(CF.tgt + d); });                    // teclado (Enter/Espacio)
+    });
     document.addEventListener('keydown', (e) => {
       if (!CF.on || !$('portal').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
       if (e.key === 'ArrowLeft') { cfTo(CF.tgt - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { cfTo(CF.tgt + 1); e.preventDefault(); }
