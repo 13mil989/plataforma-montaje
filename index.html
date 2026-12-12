@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212190844" />
+  <meta name="plataforma-build" content="20261212191438" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14389,7 +14389,11 @@ if (window.__mwSrc) {
   .cmp-bar select { height: 34px; max-width: 260px; border-radius: 8px; border: 1px solid #334155; background: #111827; color: #f8fafc; padding: 0 8px; font: 13px Inter, system-ui, sans-serif; }
   .cmp-ck input { accent-color: #e0673f; }
   .cmp-b { all: unset; cursor: pointer; height: 34px; padding: 0 12px; border-radius: 8px; background: #e0673f; color: #fff; display: inline-flex; align-items: center; }
-  .cmp-b:hover { filter: brightness(1.1); } .cmp-x { margin-left: auto; background: #334155; width: 34px; padding: 0; justify-content: center; }
+  .cmp-bar .cmp-b, .cmp-bar .cmp-b:hover, .cmp-bar .cmp-b:active { background: #e0673f; color: #fff; border: 0; transform: none; box-shadow: none; }
+  .cmp-bar .cmp-b:hover { filter: brightness(1.12); } .cmp-bar .cmp-b:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .cmp-bar .cmp-x, .cmp-bar .cmp-x:hover, .cmp-bar .cmp-x:active { background: #334155; }
+  .cmp-bar .cmp-c, .cmp-bar .cmp-c:hover, .cmp-bar .cmp-c:active { background: #1e293b; border: 1px solid #475569; }
+  .cmp-bar .cmp-c[aria-pressed="true"], .cmp-bar .cmp-c[aria-pressed="true"]:hover { background: #2563eb; border-color: #60a5fa; } .cmp-x { margin-left: auto; background: #334155; width: 34px; padding: 0; justify-content: center; }
   .cmp-lab { position: absolute; bottom: 64px; width: 50%; text-align: center; color: #f8fafc; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); padding: 0 12px; }
   #cmpLA { left: 0; } #cmpLB { left: 50%; }
   .cmp-m::after { content: ""; position: absolute; left: 50%; top: 64px; bottom: 0; width: 1px; background: rgba(255,255,255,.14); pointer-events: none; }
@@ -14476,6 +14480,7 @@ if (window.__mwSrc) {
           <label>A <select id="cmpA" aria-label="Modelo A"></select></label>
           <label>B <select id="cmpB" aria-label="Modelo B"></select></label>
           <label class="cmp-ck"><input type="checkbox" id="cmpGiro" checked> Giro automático</label>
+          <button type="button" class="cmp-b cmp-c" id="cmpCentro" aria-pressed="false" title="Colocarte en el centro de cada modelo y mirar alrededor, como si estuvieras dentro">🎯 Centro</button>
           <button type="button" class="cmp-b" id="cmpReset" title="Regresar a la vista general de los dos modelos">⟲ Reset</button>
           <button type="button" class="cmp-b cmp-x" id="cmpX" aria-label="Cerrar comparación">✕</button>
         </div>
@@ -15201,6 +15206,7 @@ if (window.__mwSrc) {
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
           const q = new THREE.Quaternion(), arr = new THREE.Vector3(0, 1, 0), der = new THREE.Vector3(1, 0, 0);
           (drag.cual < 0 ? CM.L : [CM.L[drag.cual]]).forEach((l) => {      // gira sobre su propio centro en cualquier eje
+            if (l.centro) { const k = l.cam.fov / 78; l.yaw = (l.yaw || 0) - dx * 0.006 * k; l.pitch = Math.max(-1.5, Math.min(1.5, (l.pitch || 0) - dy * 0.006 * k)); cmCam(l); return; }
             q.setFromAxisAngle(arr, dx * 0.009); l.piv.quaternion.premultiply(q);
             q.setFromAxisAngle(der, dy * 0.009); l.piv.quaternion.premultiply(q);
           });
@@ -15210,13 +15216,25 @@ if (window.__mwSrc) {
         cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
         cv.addEventListener('wheel', (e) => { e.preventDefault(); cmZoom(ladoDe(e.clientX), Math.exp(e.deltaY * 0.0012)); CM.quieto = performance.now() + 1500; }, { passive: false });
         cv.addEventListener('dblclick', (e) => cmResetLado(ladoDe(e.clientX)));
+        cv.addEventListener('contextmenu', (e) => e.preventDefault());
         new ResizeObserver(() => { cmTam(); cmDibujar(); }).observe($('cmpM'));
         return true;
       } catch (e) { $('cmpMsg').textContent = 'Este navegador no pudo iniciar la vista 3D.'; $('cmpMsg').hidden = false; return false; }
     }
     const cmRadio = (l) => l.dat ? 0.5 * Math.hypot(l.dat.size.x, l.dat.size.y, l.dat.size.z) : 10;
-    function cmZoom(i, f) { const l = CM.L[i], r = cmRadio(l); l.dist = Math.min(r * 25, Math.max(r * 0.01, l.dist * f)); cmCam(l); cmDibujar(); }
-    function cmCam(l) { const d = l.dist; l.cam.position.set(0, d * 0.28, d); l.cam.lookAt(0, 0, 0); l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
+    function cmZoom(i, f) {
+      const l = CM.L[i];
+      if (l.centro) { l.cam.fov = Math.min(110, Math.max(15, l.cam.fov * f)); cmCam(l); cmDibujar(); return; }      // dentro: el zoom cierra o abre el ángulo de visión
+      const r = cmRadio(l); l.dist = Math.min(r * 25, Math.max(r * 0.01, l.dist * f)); cmCam(l); cmDibujar();
+    }
+    function cmCam(l) {
+      if (l.centro) {                                       // en el centro exacto del modelo (mitad de largo, ancho y alto)
+        l.cam.position.set(0, 0, 0); l.cam.rotation.set(l.pitch || 0, l.yaw || 0, 0, 'YXZ');
+        l.cam.near = Math.max(0.01, cmRadio(l) / 2000); l.cam.far = cmRadio(l) * 40; l.cam.updateProjectionMatrix(); return;
+      }
+      // mismo nivel de desplante en las dos mitades: la cámara mira a la misma altura sobre el piso de cada modelo
+      const d = l.dist, hM = Math.max(CM.L[0].dat ? CM.L[0].dat.size.y : 0, CM.L[1].dat ? CM.L[1].dat.size.y : 0), ty = hM / 2 - (l.dat ? l.dat.size.y / 2 : 0);
+      l.cam.position.set(0, ty + d * 0.28, d); l.cam.lookAt(0, ty, 0); l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
     function cmTam() {
       const m = $('cmpM'), w = Math.max(2, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.w = w; CM.h = h;
       CM.L.forEach((l) => { l.cam.aspect = (w / 2) / h; l.cam.updateProjectionMatrix(); });
@@ -15225,8 +15243,13 @@ if (window.__mwSrc) {
       const f = Math.tan(THREE.MathUtils.degToRad(20)), asp = (CM.w / 2) / CM.h, rMax = Math.max(cmRadio(CM.L[0]), cmRadio(CM.L[1]));
       return Math.max(rMax / (f * asp), rMax / f) * 1.15;
     }
-    function cmResetLado(i) { const l = CM.L[i]; l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
-    function cmGeneral() { const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
+    function cmResetLado(i) { const l = CM.L[i]; if (l.centro) { l.yaw = 0; l.pitch = 0; l.cam.fov = 78; cmCam(l); cmDibujar(); return; } l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
+    function cmCentro(on) {
+      CM.L.forEach((l) => { l.centro = on; l.yaw = 0; l.pitch = 0; l.cam.fov = on ? 78 : 40; if (on) l.piv.quaternion.identity(); cmCam(l); });
+      $('cmpCentro').setAttribute('aria-pressed', String(on)); CM.quieto = performance.now() + 1500; cmDibujar();
+    }
+    function cmGeneral() { CM.L.forEach((l) => { l.centro = false; l.cam.fov = 40; }); $('cmpCentro').setAttribute('aria-pressed', 'false');
+      const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
     function cmRejilla(l) {                                 // cuadrícula bajo el modelo, en metros
       if (l.rej) { l.s.remove(l.rej); l.rej.geometry.dispose(); l.rej.material.dispose(); l.rej = null; }
       if (!l.dat) return;
@@ -15245,15 +15268,20 @@ if (window.__mwSrc) {
       const M = window.__visor.buildModel(a.data, colorFn(o), opt);
       M.group.position.set(a.off[0], a.off[1] - a.size.y / 2, a.off[2]);          // el centro del modelo es el punto fijo de giro y de zoom
       l.piv.add(M.group); l.mod = M.group; l.dat = a; cmRejilla(l);
+      const enCentro = $('cmpCentro').getAttribute('aria-pressed') === 'true';
       lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + a.size.x.toFixed(1) + ' × ' + a.size.z.toFixed(1) + ' m · altura ' + a.size.y.toFixed(1) + ' m' + (a.data.n ? ' · ' + a.data.n.toLocaleString('es-MX') + ' piezas' : '') + (l.paso ? ' · cuadrícula ' + l.paso + ' m' : '') + '</span>';
-      cmGeneral();
+      if (enCentro) { l.centro = true; l.yaw = 0; l.pitch = 0; l.cam.fov = 78; cmCam(l); cmDibujar(); } else cmGeneral();
     }
     function cmDibujar() { if (CM.on && !CM.raf) CM.raf = requestAnimationFrame(cmCuadro); }
     function cmCuadro(t) {
       CM.raf = 0; if (!CM.on) return;
       const dt = Math.min(0.05, CM.t ? (t - CM.t) / 1000 : 0.016); CM.t = t;
       let gira = false;
-      if ($('cmpGiro').checked && performance.now() > (CM.quieto || 0)) CM.L.forEach((l) => { if (l.mod) { l.piv.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 0.35); gira = true; } });
+      if ($('cmpGiro').checked && performance.now() > (CM.quieto || 0)) CM.L.forEach((l) => {
+        if (!l.mod) return; gira = true;
+        if (l.centro) { l.yaw = (l.yaw || 0) + dt * 0.22; l.pitch = (l.pitch || 0) * 0.995; cmCam(l); }          // dentro: mirar alrededor, despacio
+        else l.piv.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 0.35);
+      });
       const w2 = Math.floor(CM.w / 2);
       CM.L.forEach((l, i) => { const x = i ? w2 : 0, w = i ? CM.w - w2 : w2; CM.r.setViewport(x, 0, w, CM.h); CM.r.setScissor(x, 0, w, CM.h); CM.r.render(l.s, l.cam); });
       if (gira || performance.now() < (CM.quieto || 0)) cmDibujar(); else CM.t = 0;
@@ -15277,6 +15305,7 @@ if (window.__mwSrc) {
     $('pCmp').addEventListener('click', cmAbrir);
     $('cmpX').addEventListener('click', cmCerrar);
     $('cmpReset').addEventListener('click', () => { if (CM.on) cmGeneral(); });
+    $('cmpCentro').addEventListener('click', () => { if (CM.on) cmCentro($('cmpCentro').getAttribute('aria-pressed') !== 'true'); });
     $('cmpGiro').addEventListener('change', cmDibujar);
     $('cmpA').addEventListener('change', (e) => cmCargar(0, e.target.value));
     $('cmpB').addEventListener('change', (e) => cmCargar(1, e.target.value));
