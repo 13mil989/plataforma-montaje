@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212173538" />
+  <meta name="plataforma-build" content="20261212173744" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14558,7 +14558,7 @@ if (window.__mwSrc) {
       const st = o.estado || {}, f = (a) => (a || []).map((u) => u.color + ':' + (u.ids ? u.ids.length + ':' + u.ids.reduce((x, y) => (x * 31 + (+y || 0)) % 2147483647, 7) : '')).join(',');
       return (pv._sig || (pv._sig = Math.random().toString(36).slice(2))) + '|' + f(st.montCol) + '|' + f(st.supCol);
     }
-    function modelMesh(o, pv) {
+    function modelMesh(o, pv, ent) {
       if (!window.__visor || !window.__visor.buildModel) return new THREE.Group();
       const sig = firma(o, pv), c = P.mc.get(o.id);
       if (c && c.sig === sig) return c.group;
@@ -14566,9 +14566,11 @@ if (window.__mwSrc) {
       // misma geometría real que el visor del contratista, fusionada en muy pocas llamadas de dibujo:
       // todas las piezas se hornean en una malla (si el modelo es enorme, las formas más repetidas siguen instanciadas)
       let vt = 0; const pr = pv.pr, prot = pv.protos; for (let j = 0; j < pv.n; j++) { const q = pr[j]; vt += q ? prot[q - 1].pos.length / 3 : 24; }
-      const M = window.__visor.buildModel(pv, colorFn(o), vt < 3e6 ? { maxInst: 0 } : { maxInst: 48, minInst: 40 });
+      const opt = vt < 3e6 ? { maxInst: 0 } : { maxInst: 48, minInst: 40 }, mk = ent && ent.mask; if (mk) opt.only = (j) => mk[j] === 1;
+      const M = window.__visor.buildModel(pv, colorFn(o), opt);
       M.group.traverse((x) => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; x.matrixAutoUpdate = false; x.updateMatrix(); } });
       M.group.userData.keep = true; M.group.matrixAutoUpdate = false;
+      if (ent && ent.off) { M.group.position.fromArray(ent.off); M.group.updateMatrix(); }   // a nivel cero y centrado en su lote
       P.mc.set(o.id, { sig, group: M.group });
       return M.group;
     }
@@ -14583,7 +14585,7 @@ if (window.__mwSrc) {
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: T().borde }));
         edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
         const pv = P.pv.get(o.id);
-        if (pv) g.add(modelMesh(o, pv.data));
+        if (pv) g.add(modelMesh(o, pv.data, pv));
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -14602,7 +14604,7 @@ if (window.__mwSrc) {
         if (o.ifc && !o.preview && !pv && !o._genErr && o.guardaPv && P.h.genPreview) enqueue(o);
         if (o.preview && !pv && P.h.loadPreview && !o._pvFail) {
           P.h.loadPreview(o.preview).then((d) => {
-            P.pv.set(o.id, { data: d, size: boxOf(d) });
+            P.pv.set(o.id, analizar(d));
             if (d.v < 4 && o.guardaPv && o.ifcRow && P.h.genPreview) enqueue(o);
             if (gen === P.gen) { clearTimeout(P.rb); P.rb = setTimeout(() => { build(); detail(); if (!P.moved) fit(); }, 120); }
           }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && o.guardaPv && P.h.genPreview) enqueue(o); });
@@ -14613,6 +14615,36 @@ if (window.__mwSrc) {
       if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
       reshadow();
+    }
+    /* Caja real del modelo, sin piezas sueltas lejanas (puntos de replanteo, piezas mal colocadas):
+       así cada modelo se asienta en su lote a nivel cero y centrado, aunque el IFC esté a una elevación alta. */
+    function analizar(d) {
+      const n = d.n, f = d.f, pr = d.pr, protos = d.protos || [];
+      const pb = protos.map((P) => { const a = P.pos, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < a.length; i += 3) for (let t = 0; t < 3; t++) { const v = a[i + t]; if (v < lo[t]) lo[t] = v; if (v > hi[t]) hi[t] = v; }
+        return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2]; });
+      const UNO = [0, 0, 0, 1, 1, 1], bx = new Float32Array(n * 6), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements;
+      for (let j = 0; j < n; j++) {
+        const k = j * 10, L = (!d.legacyBoxes && pr && pr[j] && pb[pr[j] - 1]) || UNO, sx = f[k + 7], sy = f[k + 8], sz = f[k + 9];
+        R.makeRotationFromQuaternion(q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]));
+        const lx = L[0] * sx, ly = L[1] * sy, lz = L[2] * sz, hx = L[3] * Math.abs(sx), hy = L[4] * Math.abs(sy), hz = L[5] * Math.abs(sz);
+        const cx = f[k] + e[0] * lx + e[4] * ly + e[8] * lz, cy = f[k + 1] + e[1] * lx + e[5] * ly + e[9] * lz, cz = f[k + 2] + e[2] * lx + e[6] * ly + e[10] * lz;
+        const ex = Math.abs(e[0]) * hx + Math.abs(e[4]) * hy + Math.abs(e[8]) * hz, ey = Math.abs(e[1]) * hx + Math.abs(e[5]) * hy + Math.abs(e[9]) * hz, ez = Math.abs(e[2]) * hx + Math.abs(e[6]) * hy + Math.abs(e[10]) * hz;
+        const o = j * 6; bx[o] = cx - ex; bx[o + 1] = cy - ey; bx[o + 2] = cz - ez; bx[o + 3] = cx + ex; bx[o + 4] = cy + ey; bx[o + 5] = cz + ez;
+      }
+      // piezas «dentro»: centro entre los percentiles 1 y 99 de cada eje, con medio rango de holgura
+      let mask = null;
+      if (n >= 20) {
+        const lim = [0, 1, 2].map((t) => { const c = new Float32Array(n); for (let j = 0; j < n; j++) c[j] = (bx[j * 6 + t] + bx[j * 6 + t + 3]) / 2; c.sort();
+          const a = c[Math.floor(n * 0.01)], b = c[Math.min(n - 1, Math.ceil(n * 0.99))], r = Math.max(b - a, 1); return [a - r * 0.5, b + r * 0.5]; });
+        let fuera = 0; const m = new Uint8Array(n);
+        for (let j = 0; j < n; j++) { let ok = 1; for (let t = 0; t < 3 && ok; t++) { const c = (bx[j * 6 + t] + bx[j * 6 + t + 3]) / 2; if (c < lim[t][0] || c > lim[t][1]) ok = 0; } m[j] = ok; if (!ok) fuera++; }
+        if (fuera && fuera < n * 0.05) mask = m;
+      }
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let j = 0; j < n; j++) { if (mask && !mask[j]) continue; for (let t = 0; t < 3; t++) { if (bx[j * 6 + t] < lo[t]) lo[t] = bx[j * 6 + t]; if (bx[j * 6 + t + 3] > hi[t]) hi[t] = bx[j * 6 + t + 3]; } }
+      if (!(lo[0] <= hi[0])) { const s0 = boxOf(d); return { data: d, size: s0, off: [0, 0, 0], mask: null }; }
+      return { data: d, size: new THREE.Vector3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), off: [-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2], mask };
     }
     function boxOf(d) {
       if (!d.legacyBoxes) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
@@ -14634,7 +14666,7 @@ if (window.__mwSrc) {
       try {
         setTag(o, P.pv.has(o.id) ? 'Mejorando vista 3D…' : 'Generando vista 3D…');
         const r = await P.h.genPreview(o, (msg) => setTag(o, msg));
-        o.preview = r.path; P.pv.set(o.id, { data: r.data, size: boxOf(r.data) }); o._genMsg = null;
+        o.preview = r.path; P.pv.set(o.id, analizar(r.data)); o._genMsg = null;
         build(); detail(); if (!P.moved) fit();
       } catch (e) { o._genErr = String(e && e.message || e); setTag(o, 'No se pudo generar la vista 3D'); console.warn('Vista 3D de', o.nombre, e); }
       P.busy = false; run();
@@ -14786,7 +14818,7 @@ if (window.__mwSrc) {
       isOpen() { return $('portal').classList.contains('on'); },
       data() { return P.data; },
       // diagnóstico (pruebas de rendimiento): vista 3D ya decodificada y contadores del dibujo
-      _pv(id, d) { P.pv.set(id, { data: d, size: boxOf(d) }); build(); },
+      _pv(id, d) { P.pv.set(id, analizar(d)); build(); },
       _info() { return renderer ? { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, frames: renderer.info.render.frame } : null; },
     };
     window.__portal = api;
