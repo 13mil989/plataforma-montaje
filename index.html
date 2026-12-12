@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212202456" />
+  <meta name="plataforma-build" content="20261212202711" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15005,7 +15005,7 @@ if (window.__mwSrc) {
         g.getWorldPosition(gv); sombrasPropias(g, (g.userData.L || 100) * (g.scale.x || 1) * k / Math.max(0.01, gv.distanceTo(camera.position)));
         const sg = g.userData.sign; if (!sg) return;
         sg.getWorldPosition(lv); const px = 5 * (g.scale.x || 1) * k / Math.max(0.01, lv.distanceTo(camera.position));
-        const v = g.visible && px > 22; if (sg.visible !== v) sg.visible = v;
+        const v = g.visible && !CF.on && px > 22; if (sg.visible !== v) sg.visible = v;
         if (!v) return;
         // fijo y de frente al usuario: no gira con el modelo; se coloca adelante-izquierda, del lado de la cámara
         const cl = g.worldToLocal(lv.copy(camera.position)), a = Math.atan2(cl.x, cl.z), r = sg.userData.r || 10, b = a - 0.62;
