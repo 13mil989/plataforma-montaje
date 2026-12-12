@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212183839" />
+  <meta name="plataforma-build" content="20261212184113" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15687,6 +15687,7 @@ self.onmessage = async (ev) => {
   #cloudModal.cl-full .cl-body { flex: 1; max-height: none; overflow: auto; }
   #cloudModal.cl-full .cl-body > * { max-width: 1400px; margin-left: auto; margin-right: auto; }
   #cloudModal.cl-full .cl-tabs { flex-wrap: wrap; }
+  .ob-fw { color: #b45309 !important; } .ob-fw.on { background: #fff7ed !important; border-color: #f59e0b !important; color: #9a3412 !important; }
   .acc-mx-w { overflow: auto; border: 1px solid #cbd5e1; border-radius: 10px; }
   .acc-mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
   .acc-mx th, .acc-mx td { border-bottom: 1px solid #eef2f6; padding: 4px 6px; text-align: center; background: #fff; }
@@ -17573,7 +17574,11 @@ self.onmessage = async (ev) => {
         return '<div class="cl-item ob-item' + (S.obra && S.obra.id === o.id ? ' cur' : '') + '" data-obi="' + esc(o.id) + '"><div><b>' + esc(o.nombre) + '</b>' + (o.ubicacion ? '<small>' + esc(o.ubicacion) + '</small>' : '') +
           '<div class="cl-nums">Planeado ' + (r.ens_planeados || 0) + ' ens. · Suministrado ' + (r.ens_suministrados || 0) + ' ens. · Montado ' + (r.ens_montados || 0) + ' ens. (' + kg(r.kg_montados) + ')</div>' +
           (function () { var f = window.__fichaTexto(o).filter(function (x) { return x.t; }); return f.length ? '<div class="ob-fi">' + f.map(function (x) { return '<span><em>' + esc(x.c.etiqueta) + ':</em> ' + esc(x.t) + '</span>'; }).join('') + '</div>' : ''; })() + '</div>' +
-          '<div class="ob-acts"><button class="cl-btn sec" type="button" data-fic="' + esc(o.id) + '">📋 Ficha</button><button class="cl-btn sec" type="button" data-usr="' + esc(o.id) + '" aria-expanded="false">👥 Usuarios con acceso</button>' +
+          '<div class="ob-acts">' + (S.perfil.rol === 'admin' ? (function () {
+            var on = o.festejo_hasta && new Date(o.festejo_hasta).getTime() > Date.now();
+            return on ? '<button class="cl-btn sec ob-fw on" type="button" data-fw="' + esc(o.id) + '" data-fwon="1" title="Fuegos artificiales activos hasta ' + esc(new Date(o.festejo_hasta).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + '">🎆 Terminar fuegos</button>'
+                      : '<button class="cl-btn sec ob-fw" type="button" data-fw="' + esc(o.id) + '" title="Fuegos artificiales sobre esta obra en «Mis obras» durante 2 días">🎆 Entrega</button>';
+          })() : '') + '<button class="cl-btn sec" type="button" data-fic="' + esc(o.id) + '">📋 Ficha</button><button class="cl-btn sec" type="button" data-usr="' + esc(o.id) + '" aria-expanded="false">👥 Usuarios con acceso</button>' +
           (S.obra && S.obra.id === o.id ? '<span class="cl-pill">Abierta</span>' : '<button class="cl-btn sec" type="button" data-open="' + esc(o.id) + '">Abrir</button>') + '</div>' +
           '<div class="ob-usr" hidden></div></div>';
       }).join('') + '</div>';
@@ -17581,6 +17586,14 @@ self.onmessage = async (ev) => {
         '<div><label for="clOUbi">Ubicación</label><input id="clOUbi" maxlength="120"></div><button class="cl-btn" type="submit">Crear</button></form>';
       B.innerHTML = h;
       B.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { openObra(b.dataset.open); }); });
+      B.querySelectorAll('[data-fw]').forEach(function (b) { b.addEventListener('click', async function () {
+        var o = S.obras.filter(function (x) { return x.id === b.dataset.fw; })[0]; if (!o) return;
+        var on = !b.dataset.fwon, v = on ? new Date(Date.now() + 2 * 86400000).toISOString() : null;
+        if (on && !confirm('🎆 Entrega de «' + o.nombre + '»\n\n¿Activar fuegos artificiales sobre esta obra durante 2 días?\nLos verán en «Mis obras» todos los que tienen acceso a ella.')) return;
+        b.disabled = true;
+        if (await window.__obraCambiar(o, { festejo_hasta: v })) { o.festejo_hasta = v; var pd = window.__portal && window.__portal.data(); if (pd) pd.obras.forEach(function (x) { if (x.id === o.id) x.festejo = v; }); toast(on ? '🎆 Fuegos artificiales activos sobre «' + o.nombre + '» hasta ' + new Date(v).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) + '.' : 'Fuegos artificiales de «' + o.nombre + '» terminados.'); }
+        render();
+      }); });
       B.querySelectorAll('[data-fic]').forEach(function (b) { b.addEventListener('click', function () { S.fichaObra = b.dataset.fic; S.tab = 'ficha'; render(); }); });
       B.querySelectorAll('[data-usr]').forEach(function (b) { b.addEventListener('click', function () {
         var box = b.closest('.ob-item').querySelector('.ob-usr'), ab = box.hidden;
