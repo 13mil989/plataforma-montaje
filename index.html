@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212223929" />
+  <meta name="plataforma-build" content="20261212231111" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.36</title>
+  <title>PLATAFORMA DE MONTAJE V04.37</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -55,7 +55,7 @@
       var L = {
         pdf: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'pdfjsLib', function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }],
         tesseract: ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract'],
-        xlsx: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX'],
+        xlsx: [/^https?:/.test(document.baseURI || '') ? new URL('vendor/xlsx.full.min.js', document.baseURI).href : 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX'],
         geotiff: ['https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js', 'GeoTIFF']
       }, P = {};
       window.__lib = function (k) {
@@ -2648,7 +2648,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.36 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.37 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3449,7 +3449,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.36]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.37]', msg);
     }
     window.logMsg = logMsg;
 
@@ -14595,6 +14595,7 @@ if (window.__mwSrc) {
     <div class="pt-sp"></div>
     <button type="button" class="pt-b ghost" id="pModo" title="Ver las obras en lista o en 3D">☰ <span>Lista</span></button>
     <button type="button" class="pt-b ghost" id="pBack" hidden>↩ <span>Volver a la obra</span></button>
+    <button type="button" class="pt-b ghost" id="pRec" hidden title="Recursos de la empresa: contratistas y personal, grúas, genies y unidades de reparto, con sus costos; validación de partidas" onclick="window.__recursosAbrir && window.__recursosAbrir()">🧰 <span>Recursos</span></button>
     <button type="button" class="pt-b ghost" id="pAdmin" hidden>🔑 <span>Administración</span></button>
     <button type="button" class="pt-b ghost" id="pCuenta">🔒 <span>Mi cuenta</span></button>
     <div class="pt-user"><div class="pt-av" id="pAv">?</div><div class="pt-un"><b id="pName"></b><span id="pType"></span></div></div>
@@ -17606,7 +17607,8 @@ self.onmessage = async (ev) => {
       { k: 'suministro', n: '4. Suministro', sel: '#tabBtnSuministro' }, { k: 'montadas', n: '5. Montaje', sel: '#tabBtnMontadas' },
       { k: 'destajos', n: '5 · Destajos', sel: '#mtSubBar [data-sub=destajos]', padre: 'montadas' }, { k: 'partidas', n: '5 · Partidas', sel: '#mtSubBar [data-sub=partidas]', padre: 'montadas' }, { k: 'album', n: '5 · Álbum fotográfico', sel: '#mtSubBar [data-sub=album]', padre: 'montadas', extra: '#vzFotos, #v9Fotos' },
       { k: 'resultados', n: '6. Tablas de resultados', sel: '#tabBtnResultados' }, { k: 'patio', n: '7. Estructura en piso', sel: '#tabBtnPatio' },
-      { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' }
+      { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' },
+      { k: 'recursos', n: '🧰 Recursos de la empresa', sel: '#pRec' }
     ];
     var PRINCIPALES = ['visor', 'secuencia', 'remisiones', 'suministro', 'montadas', 'resultados', 'patio', 'comparativo', 'bim'];
     var BASES = { supervisor: 'Supervisor (edita sus obras)', gerente: 'Gerente (solo consulta)', contratista: 'Contratista (solo visor)' };
@@ -18125,6 +18127,11 @@ self.onmessage = async (ev) => {
        ===================================================================== */
     (function () { var cb0 = window.__cloudBody; window.__cloudBody = function () { var b = cb0(); b.ifcId = S.ifc ? S.ifc.id : (S.estadoIfcId || null); return b; }; })();
     window.__cloudObra = function () { return S.obra || null; };
+    // acceso para módulos de empresa (Recursos): mismo cliente de la nube, mismos permisos de la base
+    window.__nube = { sb: function () { return S.sb; }, perfil: function () { return S.perfil; }, usuario: function () { return S.user; },
+      edita: function (k) { return !!(S.perfil && (S.perfil.rol === 'admin' || (S.editables && S.editables.has(k)))); },
+      ve: function (k) { return !!(S.perfil && (S.perfil.rol === 'admin' || (S.permitidas && S.permitidas.has(k)))); },
+      toast: function (m, e, ms) { toast(m, e, ms); }, errTxt: function (e) { return errTxt(e); } };
     window.__cloudCanEdit = function () { return canEdit(); };
     window.__cloudUsuario = function () { return S.perfil ? (S.perfil.nombre || S.perfil.email) : ''; };
     /* ---------- Ancla por GlobalId: cada pieza guardada (secuencia, montaje, suministro, destajos) lleva su GlobalId del IFC.
@@ -19965,6 +19972,7 @@ self.onmessage = async (ev) => {
           '<label>Notas<input type="text" data-f="notas" value="' + esc(d.notas) + '"' + dis + '></label></div>' +
         '<div class="pt-bolsa"><span>' + t.n + ' pz · ' + nf(t.kg / 1000, 3) + ' t · montado ' + (t.kg ? nf(t.kgm / t.kg * 100, 0) : 0) + '%</span><span>Bolsa <b>' + money(t.bolsa) + '</b></span></div>' +
         (function () { var dz = destajado(d); return '<div class="pt-dj"><span>Destajado <b>' + money(dz) + '</b>' + (t.bolsa ? ' (' + nf(dz / t.bolsa * 100, 1) + '%)' : '') + '</span><span>Disponible <b>' + money(t.bolsa - dz) + '</b></span><i style="--p:' + (t.bolsa ? Math.min(100, dz / t.bolsa * 100) : 0) + '%"></i></div>'; })() +
+        recursosHtml(d, dis) +
         '<div class="pt-mod' + (otro ? ' otro' : '') + '">Modelo de creación: ' + esc(d.modeloNombre || '—') + (d.creada ? ' · ' + esc(d.creada) : '') + (otro ? ' · el modelo actual es otro; la bolsa conserva los pesos con que se agregaron sus piezas' : '') + '</div>' +
         '<div class="pt-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === PT.activo ? ' disabled' : '') + '>✔ Activa</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button>' +
           '<button type="button" class="btn-xs btn-danger pt-edit" data-a="borrar">🗑 Borrar</button></div>' +
@@ -19974,6 +19982,32 @@ self.onmessage = async (ev) => {
     });
     side.innerHTML = h;
   }
+  /* ---------- recursos de la empresa asignados a la partida y validación del administrador de recursos ---------- */
+  var REC = { pedido: false, valObra: null };
+  function recursosHtml(d, dis) {
+    if (window.__recursosCatalogo && !REC.pedido) { REC.pedido = true; window.__recursosCatalogo().then(function () { render(); }); }
+    var ob = obraAct(); if (ob && window.__validacionesObra && REC.valObra !== ob.id) { REC.valObra = ob.id; window.__validacionesObra(ob.id, true).then(function () { render(); }); }
+    var v = ob && window.__validacionDe ? window.__validacionDe(ob.id, d) : null, U = { hora: 'h', dia: 'día', semana: 'sem', mes: 'mes', viaje: 'viaje', km: 'km', kg: 'kg', ton: 't', pieza: 'pz', lote: 'lote' };
+    var lista = window.__recursosLista ? window.__recursosLista() : [];
+    var ops = function (sel) { var g = { contratista: 'Contratistas', persona: 'Personal', grua: 'Grúas', genie: 'Genies', unidad: 'Unidades de reparto' }, h = '<option value="">— elige —</option>';
+      Object.keys(g).forEach(function (t) { var L = lista.filter(function (r) { return r.tipo === t && (r.activo || r.id === sel); }); if (!L.length) return; h += '<optgroup label="' + g[t] + '">' + L.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + esc(r.nombre) + (r.costo != null ? ' · ' + money(r.costo) + '/' + (U[r.unidad_costo] || '') : '') + '</option>'; }).join('') + '</optgroup>'; });
+      return h; };
+    var rs = d.recursos || [], cr = window.__partidaCostoRecursos ? window.__partidaCostoRecursos(d) : 0, bolsa = calcular(d).bolsa;
+    return '<div class="pt-rec"><div class="pt-rec-sum"><b>Recursos de la empresa</b>' + (v ? '<span class="pt-val ' + v.c + '" title="' + esc(v.v && v.v.comentario ? v.v.comentario : '') + '">' + esc(v.t) + '</span>' : '') + '</div>' +
+      (v && v.c === 'mal' && v.v.comentario ? '<div style="color:#991b1b">Motivo del rechazo: ' + esc(v.v.comentario) + '</div>' : '') +
+      rs.map(function (x, i) { var r = window.__recursoDe(x.id); return '<div class="pt-rec-row"><select data-rf="id" data-ri="' + i + '" aria-label="Recurso"' + dis + '>' + ops(x.id) + '</select><input type="number" min="0" step="0.5" data-rf="cant" data-ri="' + i + '" value="' + esc(x.cant) + '" aria-label="Cantidad"' + dis + '><span>' + (r ? (U[r.unidad_costo] || '') + ' = <b>' + money((Number(r.costo) || 0) * (Number(x.cant) || 0)) + '</b>' : '') + '</span><button type="button" class="btn-xs pt-edit" data-a="recDel" data-ri="' + i + '" aria-label="Quitar recurso">✕</button></div>'; }).join('') +
+      (lista.length ? '<button type="button" class="btn-xs pt-edit" data-a="recAdd" style="align-self:flex-start">＋ Recurso (grúa, genie, personal…)</button>' : '<span style="color:#64748b">El catálogo de recursos lo carga el administrador de recursos.</span>') +
+      (rs.length ? '<div class="pt-rec-sum"><span>Costo de recursos <b>' + money(cr) + '</b></span><span>Margen <b>' + money(bolsa - cr) + '</b>' + (bolsa ? ' (' + nf((bolsa - cr) / bolsa * 100, 1) + '%)' : '') + '</span></div>' : '') + '</div>';
+  }
+  side.addEventListener('change', function (e) {
+    var el = e.target; if (!el.dataset.rf) return; var c = el.closest('[data-pt]'), d = c && buscar(c.dataset.pt); if (!d || !d.recursos) return;
+    var x = d.recursos[+el.dataset.ri]; if (!x) return; x[el.dataset.rf] = el.dataset.rf === 'cant' ? (Number(el.value) || 0) : el.value; e.stopImmediatePropagation(); cambio();
+  }, true);
+  side.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a="recAdd"],button[data-a="recDel"]'); if (!b) return; var c = b.closest('[data-pt]'), d = c && buscar(c.dataset.pt); if (!d) return; e.stopImmediatePropagation();
+    if (b.dataset.a === 'recAdd') { (d.recursos = d.recursos || []).push({ id: '', cant: 1 }); } else { d.recursos.splice(+b.dataset.ri, 1); }
+    cambio();
+  }, true);
   side.addEventListener('change', function (e) {
     var el = e.target, c = el.closest('[data-pt]'); if (!c || !el.dataset.f) return;
     var d = buscar(c.dataset.pt); if (!d) return;
@@ -20556,6 +20590,363 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN GESTIÓN BIM ===================== -->
+<!-- ===================== RECURSOS DE LA EMPRESA (administrador de recursos) ===================== -->
+<style>
+  #recM { position: fixed; inset: 0; z-index: 2147482650; background: #f4f5f7; color: #0f172a; display: none; flex-direction: column; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  #recM.on { display: flex; } #recM * { box-sizing: border-box; }
+  #recM .rc-top { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  #recM .rc-top h2 { margin: 0; font-size: 18px; } #recM .rc-top small { color: #64748b; } #recM .rc-sp { flex: 1; }
+  #recM button.rc-b { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 9px; padding: 7px 13px; font: 600 13px system-ui, sans-serif; cursor: pointer; min-height: 34px; }
+  #recM button.rc-b.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; }
+  #recM button.rc-b:disabled { opacity: .5; cursor: default; }
+  #recM button.rc-b:focus-visible { outline: 3px solid #fb923c; outline-offset: 1px; }
+  #recM .rc-tabs { display: flex; gap: 4px; padding: 8px 18px 0; background: #fff; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
+  #recM .rc-tabs button { all: unset; cursor: pointer; padding: 8px 14px; border-radius: 8px 8px 0 0; font-weight: 600; color: #475569; white-space: nowrap; border-bottom: 3px solid transparent; }
+  #recM .rc-tabs button.on { color: #9a3b1f; border-bottom-color: #9a3b1f; }
+  #recM .rc-tabs button:focus-visible { outline: 2px solid #9a3b1f; }
+  #recM .rc-body { flex: 1; overflow: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  #recM .rc-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #recM .rc-bar input[type=search] { flex: 1; min-width: 180px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; }
+  #recM .rc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  #recM .rc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  #recM .rc-k { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; } #recM .rc-k b { display: block; font-size: 20px; color: #9a3b1f; } #recM .rc-k span { color: #475569; font-size: 12.5px; }
+  #recM .rc-tw { overflow-x: auto; }
+  #recM table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
+  #recM th { text-align: left; font-size: 12px; color: #64748b; font-weight: 600; padding: 7px 8px; border-bottom: 2px solid #e2e8f0; white-space: nowrap; position: sticky; top: 0; background: #fff; }
+  #recM td { padding: 7px 8px; border-bottom: 1px solid #eef2f6; vertical-align: top; }
+  #recM td.r, #recM th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  #recM tr.rc-inact td { color: #94a3b8; }
+  #recM .rc-acc { white-space: nowrap; } #recM .rc-acc button { all: unset; cursor: pointer; padding: 3px 7px; border-radius: 6px; color: #334155; } #recM .rc-acc button:hover, #recM .rc-acc button:focus-visible { background: #f1f5f9; }
+  #recM .rc-st { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  #recM .rc-st.ok { background: #dcfce7; color: #166534; } #recM .rc-st.mal { background: #fee2e2; color: #991b1b; } #recM .rc-st.neu { background: #f1f5f9; color: #475569; } #recM .rc-st.avi { background: #fef3c7; color: #92400e; }
+  #recM .rc-vacio { color: #64748b; padding: 10px 0; }
+  #recM .rc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  #recM .rc-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #475569; font-weight: 600; }
+  #recM .rc-form input, #recM .rc-form select, #recM .rc-form textarea { padding: 8px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font: 14px system-ui, sans-serif; color: #0f172a; }
+  #recM .rc-form .ancho { grid-column: 1 / -1; }
+  #recM .rc-err { color: #b91c1c; font-size: 12.5px; } #recM .rc-n { color: #64748b; font-size: 12.5px; margin: 0; }
+  #recM .rc-sub { font-size: 12px; color: #64748b; }
+  @media (max-width: 760px) { #recM .rc-body { padding: 10px; } #recM .rc-top small { display: none; } }
+  /* recursos en cada partida (pestaña 5 · Partidas) */
+  #ptSide .pt-rec { margin-top: 6px; border-top: 1px dashed var(--t-line, #d6d3c4); padding-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  #ptSide .pt-rec-row { display: grid; grid-template-columns: 1fr 70px auto auto; gap: 4px; align-items: center; }
+  #ptSide .pt-rec-row select, #ptSide .pt-rec-row input { min-width: 0; font-size: 12px; }
+  #ptSide .pt-rec-sum { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  #ptSide .pt-val { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
+  #ptSide .pt-val.ok { background: #dcfce7; color: #166534; } #ptSide .pt-val.mal { background: #fee2e2; color: #991b1b; } #ptSide .pt-val.neu { background: #f1f5f9; color: #475569; } #ptSide .pt-val.avi { background: #fef3c7; color: #92400e; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var N = function () { return window.__nube; };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var money = function (v) { return '$' + nf(v, 2); };
+  var TIPOS = {
+    contratista: { n: 'Contratistas', u: 'Contratista', hoja: 'Contratistas', unidades: ['kg', 'ton', 'dia', 'semana', 'pieza', 'lote'] },
+    persona: { n: 'Personal', u: 'Persona', hoja: 'Personal', unidades: ['dia', 'semana', 'hora', 'mes'] },
+    grua: { n: 'Grúas', u: 'Grúa', hoja: 'Gruas', unidades: ['hora', 'dia', 'semana', 'mes'] },
+    genie: { n: 'Genies', u: 'Genie', hoja: 'Genies', unidades: ['hora', 'dia', 'semana', 'mes'] },
+    unidad: { n: 'Unidades de reparto', u: 'Unidad de reparto', hoja: 'Unidades', unidades: ['viaje', 'km', 'dia', 'semana', 'mes'] }
+  };
+  var UNID = { hora: 'hora', dia: 'día', semana: 'semana', mes: 'mes', viaje: 'viaje', km: 'km', kg: 'kg', ton: 'tonelada', pieza: 'pieza', lote: 'lote' };
+  // columnas del machote y del formulario, por tipo
+  var CAMPOS = {
+    contratista: [['clave', 'Clave', 1], ['nombre', 'Nombre o razón social', 1], ['telefono', 'Teléfono'], ['costo', 'Costo'], ['unidad_costo', 'Unidad del costo'], ['notas', 'Notas']],
+    persona: [['clave', 'Clave', 1], ['nombre', 'Nombre', 1], ['contratista', 'Clave del contratista'], ['puesto', 'Oficio o puesto'], ['telefono', 'Teléfono'], ['costo', 'Costo'], ['unidad_costo', 'Unidad del costo'], ['notas', 'Notas']],
+    grua: [['clave', 'Clave', 1], ['nombre', 'Descripción', 1], ['propiedad', 'Propia o rentada', 1], ['capacidad', 'Capacidad (t)'], ['modelo', 'Marca y modelo'], ['serie', 'Número de serie o placas'], ['proveedor', 'Proveedor (si es rentada)'], ['costo', 'Costo'], ['unidad_costo', 'Unidad del costo'], ['notas', 'Notas']],
+    genie: [['clave', 'Clave', 1], ['nombre', 'Descripción', 1], ['propiedad', 'Propia o rentada', 1], ['capacidad', 'Altura de trabajo (m)'], ['modelo', 'Marca y modelo'], ['serie', 'Número de serie'], ['proveedor', 'Proveedor (si es rentada)'], ['costo', 'Costo'], ['unidad_costo', 'Unidad del costo'], ['notas', 'Notas']],
+    unidad: [['clave', 'Clave', 1], ['nombre', 'Descripción', 1], ['propiedad', 'Propia o rentada', 1], ['capacidad', 'Capacidad de carga (t)'], ['modelo', 'Marca y modelo'], ['serie', 'Placas'], ['proveedor', 'Proveedor (si es rentada)'], ['costo', 'Costo'], ['unidad_costo', 'Unidad del costo'], ['notas', 'Notas']]
+  };
+  var EJEMPLO = {
+    contratista: ['EJ-CON-01', 'Montajes del Centro SA de CV', '222 123 4567', 4.5, 'kg', 'Precio de montaje por kilo'],
+    persona: ['EJ-PER-01', 'Juan Pérez López', 'EJ-CON-01', 'Montador', '222 765 4321', 850, 'dia', ''],
+    grua: ['EJ-GRU-01', 'Grúa telescópica 50 t', 'propia', 50, 'Grove RT650E', 'SN-12345', '', 1800, 'hora', ''],
+    genie: ['EJ-GEN-01', 'Plataforma articulada 14 m', 'rentada', 14, 'Genie Z-45/25', 'GZ-889', 'Rentas del Bajío', 2200, 'dia', ''],
+    unidad: ['EJ-UNI-01', 'Tractocamión con plataforma', 'propia', 30, 'Kenworth T800', 'XYZ-123-A', '', 9500, 'viaje', 'Taller a obra']
+  };
+
+  /* ---------- datos ---------- */
+  var R = { cat: null, cargando: null, tab: 'contratista', q: '', verInact: false, partidas: null, val: null };
+  function catalogo(forzar) {
+    if (R.cat && !forzar) return Promise.resolve(R.cat);
+    if (R.cargando && !forzar) return R.cargando;
+    var sb = N() && N().sb(); if (!sb) return Promise.resolve([]);
+    R.cargando = sb.from('recursos').select('*').order('tipo').order('nombre').then(function (r) { R.cargando = null; if (r.error) { R.err = r.error; return R.cat || []; } R.err = null; R.cat = r.data || []; return R.cat; });
+    return R.cargando;
+  }
+  window.__recursosCatalogo = function (forzar) { return catalogo(forzar); };
+  window.__recursosLista = function () { return R.cat || []; };
+  window.__recursoDe = function (id) { return (R.cat || []).filter(function (x) { return x.id === id; })[0] || null; };
+  var porId = function (id) { return window.__recursoDe(id); };
+  var porClave = function (c) { return (R.cat || []).filter(function (x) { return x.clave === c; })[0] || null; };
+
+  // firma de una partida: si cambia su tipo, precio, piezas o recursos después de validarla, la validación ya no aplica
+  window.__partidaFirma = function (d) {
+    var kg = (d.items || []).reduce(function (a, it) { return a + (Number(it.weightKg) || 0); }, 0);
+    return JSON.stringify({ t: d.tipo || 'kg', p: Number(d.precio) || 0, n: (d.items || []).length, kg: Math.round(kg), r: (d.recursos || []).map(function (x) { return [x.id, Number(x.cant) || 0]; }) });
+  };
+  window.__partidaBolsa = function (d) {
+    var n = (d.items || []).length, kg = (d.items || []).reduce(function (a, it) { return a + (Number(it.weightKg) || 0); }, 0), pu = Number(d.precio) || 0;
+    return d.tipo === 'lote' ? pu : d.tipo === 'pieza' ? pu * n : pu * kg;
+  };
+  window.__partidaCostoRecursos = function (d) {
+    return (d.recursos || []).reduce(function (a, x) { var r = porId(x.id); return a + (r ? (Number(r.costo) || 0) * (Number(x.cant) || 0) : 0); }, 0);
+  };
+  // estado de validación de cada partida de una obra
+  var VAL = {};
+  window.__validacionesObra = function (obraId, forzar) {
+    if (!obraId) return Promise.resolve({});
+    if (VAL[obraId] && !forzar) return Promise.resolve(VAL[obraId]);
+    var sb = N() && N().sb(); if (!sb) return Promise.resolve({});
+    return sb.from('validaciones_partida').select('*').eq('obra_id', obraId).then(function (r) { var m = {}; (r.data || []).forEach(function (v) { m[v.partida_id] = v; }); VAL[obraId] = m; return m; });
+  };
+  window.__validacionDe = function (obraId, d) {
+    var v = VAL[obraId] && VAL[obraId][d.id]; if (!v) return { c: 'neu', t: 'Sin validar' };
+    if (v.firma !== window.__partidaFirma(d)) return { c: 'avi', t: 'Cambió después de validarse', v: v };
+    return v.estado === 'validada' ? { c: 'ok', t: 'Validada', v: v } : { c: 'mal', t: 'Rechazada', v: v };
+  };
+
+  /* ---------- panel ---------- */
+  var M = null;
+  function abrir() {
+    if (!N() || !N().ve('recursos')) { if (window.__dlg) window.__dlg.aviso('Tu puesto no tiene acceso a Recursos de la empresa.'); return; }
+    if (!M) crear();
+    M.classList.add('on'); catalogo(true).then(pintar);
+  }
+  function cerrar() { if (M) M.classList.remove('on'); }
+  window.__recursosAbrir = abrir;
+  function crear() {
+    M = document.createElement('div'); M.id = 'recM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Recursos de la empresa');
+    M.innerHTML = '<div class="rc-top"><h2>🧰 Recursos de la empresa</h2><small>Disponibles para todas las obras · costos para las partidas</small><span class="rc-sp"></span>' +
+      '<button type="button" class="rc-b" data-a="machote">⬇ Machote Excel</button><button type="button" class="rc-b" data-a="cargar">⬆ Cargar machote</button><input type="file" accept=".xlsx,.xls,.csv" hidden>' +
+      '<button type="button" class="rc-b" data-a="x" aria-label="Cerrar">✕</button></div>' +
+      '<div class="rc-tabs" role="tablist">' + Object.keys(TIPOS).map(function (k) { return '<button type="button" role="tab" data-t="' + k + '">' + TIPOS[k].n + ' <span class="rc-cnt" data-c="' + k + '"></span></button>'; }).join('') +
+      '<button type="button" role="tab" data-t="validar">✔ Validar partidas</button></div><div class="rc-body"></div>';
+    document.body.appendChild(M);
+    var inp = M.querySelector('input[type=file]');
+    M.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t]'); if (t && t.closest('.rc-tabs')) { R.tab = t.dataset.t; pintar(); return; }
+      var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
+      if (a === 'x') cerrar();
+      else if (a === 'machote') machote();
+      else if (a === 'cargar') inp.click();
+      else if (a === 'nuevo') formulario(null);
+      else if (a === 'editar') formulario(porId(b.closest('[data-id]').dataset.id));
+      else if (a === 'activo') cambiarActivo(porId(b.closest('[data-id]').dataset.id));
+      else if (a === 'borrar') borrar(porId(b.closest('[data-id]').dataset.id));
+      else if (a === 'validar' || a === 'rechazar') validar(b.closest('[data-p]'), a);
+      else if (a === 'recargarVal') { R.partidas = null; pintar(); }
+    });
+    M.addEventListener('input', function (e) { if (e.target.matches('.rc-q')) { R.q = e.target.value; pintarTabla(); } });
+    M.addEventListener('change', function (e) { if (e.target.matches('.rc-inact')) { R.verInact = e.target.checked; pintarTabla(); } });
+    inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) importar(f); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.classList.contains('on') && !document.querySelector('.dlg-fondo')) cerrar(); });
+  }
+  function edita() { return N() && N().edita('recursos'); }
+  function pintar() {
+    M.querySelectorAll('.rc-tabs [data-t]').forEach(function (b) { b.classList.toggle('on', b.dataset.t === R.tab); b.setAttribute('aria-selected', b.dataset.t === R.tab ? 'true' : 'false'); });
+    Object.keys(TIPOS).forEach(function (k) { var c = M.querySelector('[data-c="' + k + '"]'); if (c) c.textContent = '(' + (R.cat || []).filter(function (x) { return x.tipo === k && x.activo; }).length + ')'; });
+    M.querySelector('[data-a=cargar]').disabled = !edita();
+    var B = M.querySelector('.rc-body');
+    if (R.err) { B.innerHTML = '<p class="rc-err">No se pudo leer el catálogo: ' + esc(N().errTxt(R.err)) + '</p>'; return; }
+    if (R.tab === 'validar') return pintarValidar(B);
+    var T = TIPOS[R.tab], L = (R.cat || []).filter(function (x) { return x.tipo === R.tab; });
+    var act = L.filter(function (x) { return x.activo; }), prop = act.filter(function (x) { return x.propiedad === 'propia'; }).length, rent = act.filter(function (x) { return x.propiedad === 'rentada'; }).length;
+    B.innerHTML = '<div class="rc-kpis"><div class="rc-k"><b>' + act.length + '</b><span>' + esc(T.n.toLowerCase()) + ' activos</span></div>' +
+      (R.tab === 'contratista' ? '<div class="rc-k"><b>' + (R.cat || []).filter(function (x) { return x.tipo === 'persona' && x.activo && x.contratista_id; }).length + '</b><span>personas asignadas a contratistas</span></div>' : '') +
+      (['grua', 'genie', 'unidad'].indexOf(R.tab) >= 0 ? '<div class="rc-k"><b>' + prop + '</b><span>propias</span></div><div class="rc-k"><b>' + rent + '</b><span>rentadas</span></div>' : '') + '</div>' +
+      '<div class="rc-bar"><input type="search" class="rc-q" placeholder="Buscar por clave, nombre, contratista…" value="' + esc(R.q) + '" aria-label="Buscar recursos">' +
+      '<label class="rc-sub"><input type="checkbox" class="rc-inact"' + (R.verInact ? ' checked' : '') + '> Mostrar inactivos</label>' +
+      (edita() ? '<button type="button" class="rc-b pri" data-a="nuevo">＋ Agregar ' + esc(T.u.toLowerCase()) + '</button>' : '') + '</div><div class="rc-card rc-tw rc-tabla"></div>';
+    pintarTabla();
+  }
+  function pintarTabla() {
+    var box = M.querySelector('.rc-tabla'); if (!box) return;
+    var q = R.q.trim().toLowerCase(), L = (R.cat || []).filter(function (x) { return x.tipo === R.tab && (R.verInact || x.activo); });
+    if (q) L = L.filter(function (x) { var c = x.contratista_id && porId(x.contratista_id); return [x.clave, x.nombre, x.puesto, x.modelo, x.serie, x.proveedor, c && c.nombre].join(' ').toLowerCase().indexOf(q) >= 0; });
+    if (!L.length) { box.innerHTML = '<p class="rc-vacio">' + ((R.cat || []).some(function (x) { return x.tipo === R.tab; }) ? 'Nada coincide con la búsqueda.' : 'Todavía no hay ' + esc(TIPOS[R.tab].n.toLowerCase()) + '. Agrégalos uno por uno o descarga el machote, llénalo en Excel y cárgalo.') + '</p>'; return; }
+    var eq = ['grua', 'genie', 'unidad'].indexOf(R.tab) >= 0, cap = { grua: 'Capacidad', genie: 'Altura', unidad: 'Carga' }[R.tab];
+    var h = '<table><thead><tr><th>Clave</th><th>' + (eq ? 'Descripción' : 'Nombre') + '</th>' +
+      (R.tab === 'contratista' ? '<th class="r">Personal</th><th>Teléfono</th>' : '') + (R.tab === 'persona' ? '<th>Contratista</th><th>Oficio</th><th>Teléfono</th>' : '') +
+      (eq ? '<th>Propiedad</th><th>' + cap + '</th><th>Modelo</th><th>' + (R.tab === 'unidad' ? 'Placas' : 'Serie') + '</th><th>Proveedor</th>' : '') +
+      '<th class="r">Costo</th><th>Estado</th>' + (edita() ? '<th></th>' : '') + '</tr></thead><tbody>';
+    L.forEach(function (x) {
+      var c = x.contratista_id && porId(x.contratista_id), np = R.tab === 'contratista' ? (R.cat || []).filter(function (y) { return y.contratista_id === x.id && y.activo; }).length : 0;
+      h += '<tr data-id="' + esc(x.id) + '"' + (x.activo ? '' : ' class="rc-inact"') + '><td><b>' + esc(x.clave) + '</b></td><td>' + esc(x.nombre) + (x.notas ? '<br><span class="rc-sub">' + esc(x.notas) + '</span>' : '') + '</td>' +
+        (R.tab === 'contratista' ? '<td class="r">' + np + '</td><td>' + esc(x.telefono || '') + '</td>' : '') +
+        (R.tab === 'persona' ? '<td>' + (c ? esc(c.nombre) : '<span class="rc-sub">Sin contratista</span>') + '</td><td>' + esc(x.puesto || '') + '</td><td>' + esc(x.telefono || '') + '</td>' : '') +
+        (eq ? '<td>' + (x.propiedad === 'rentada' ? '<span class="rc-st avi">Rentada</span>' : '<span class="rc-st ok">Propia</span>') + '</td><td>' + esc(x.capacidad || '') + '</td><td>' + esc(x.modelo || '') + '</td><td>' + esc(x.serie || '') + '</td><td>' + esc(x.proveedor || '') + '</td>' : '') +
+        '<td class="r">' + (x.costo != null ? money(x.costo) + ' <span class="rc-sub">/' + esc(UNID[x.unidad_costo] || x.unidad_costo || '') + '</span>' : '<span class="rc-sub">Sin costo</span>') + '</td>' +
+        '<td>' + (x.activo ? '<span class="rc-st ok">Activo</span>' : '<span class="rc-st neu">Inactivo</span>') + '</td>' +
+        (edita() ? '<td class="rc-acc"><button type="button" data-a="editar" aria-label="Editar ' + esc(x.nombre) + '">✎ Editar</button><button type="button" data-a="activo">' + (x.activo ? 'Desactivar' : 'Activar') + '</button><button type="button" data-a="borrar" aria-label="Borrar ' + esc(x.nombre) + '">🗑</button></td>' : '') + '</tr>';
+    });
+    box.innerHTML = h + '</tbody></table>';
+  }
+
+  /* ---------- alta y edición manual ---------- */
+  function formulario(x) {
+    if (!edita()) return;
+    var tipo = x ? x.tipo : R.tab, T = TIPOS[tipo], B = M.querySelector('.rc-body'), v = x || { tipo: tipo, activo: true, moneda: 'MXN', propiedad: ['grua', 'genie', 'unidad'].indexOf(tipo) >= 0 ? 'propia' : null, unidad_costo: T.unidades[0] };
+    var cont = (R.cat || []).filter(function (c) { return c.tipo === 'contratista' && (c.activo || (x && x.contratista_id === c.id)); });
+    var f = function (k, lbl, req) {
+      var val = v[k] == null ? '' : v[k];
+      if (k === 'propiedad') return '<label>' + lbl + ' *<select name="propiedad"><option value="propia"' + (val === 'propia' ? ' selected' : '') + '>Propia</option><option value="rentada"' + (val === 'rentada' ? ' selected' : '') + '>Rentada</option></select></label>';
+      if (k === 'unidad_costo') return '<label>' + lbl + '<select name="unidad_costo">' + T.unidades.map(function (u) { return '<option value="' + u + '"' + (val === u ? ' selected' : '') + '>por ' + UNID[u] + '</option>'; }).join('') + '</select></label>';
+      if (k === 'contratista') return '<label>Contratista<select name="contratista_id"><option value="">— sin contratista —</option>' + cont.map(function (c) { return '<option value="' + esc(c.id) + '"' + (v.contratista_id === c.id ? ' selected' : '') + '>' + esc(c.nombre) + ' (' + esc(c.clave) + ')</option>'; }).join('') + '</select></label>';
+      if (k === 'costo') return '<label>' + lbl + ' (' + esc(v.moneda || 'MXN') + ')<input type="number" name="costo" min="0" step="0.01" value="' + esc(val) + '"></label>';
+      if (k === 'notas') return '<label class="ancho">' + lbl + '<input type="text" name="notas" value="' + esc(val) + '"></label>';
+      return '<label>' + lbl + (req ? ' *' : '') + '<input type="text" name="' + k + '" value="' + esc(val) + '"' + (req ? ' required' : '') + ' maxlength="160"></label>';
+    };
+    B.innerHTML = '<div class="rc-card"><h3 style="margin:0 0 10px;font-size:16px">' + (x ? 'Editar ' : 'Agregar ') + esc(T.u.toLowerCase()) + '</h3><form class="rc-form" novalidate>' +
+      CAMPOS[tipo].map(function (c) { return f(c[0], c[1], c[2]); }).join('') + '<p class="rc-err ancho" hidden></p>' +
+      '<div class="ancho rc-bar"><button type="submit" class="rc-b pri">Guardar</button><button type="button" class="rc-b" data-cancel>Cancelar</button></div></form></div>';
+    var fm = B.querySelector('form'), er = B.querySelector('.rc-err');
+    fm.querySelector('[data-cancel]').onclick = pintar;
+    fm.querySelector('input,select').focus();
+    fm.addEventListener('submit', async function (e) {
+      e.preventDefault(); var d = {}; new FormData(fm).forEach(function (val, k) { d[k] = String(val).trim(); });
+      var row = { tipo: tipo, clave: d.clave.toUpperCase(), nombre: d.nombre, propiedad: d.propiedad || null, contratista_id: d.contratista_id || null, puesto: d.puesto || null, capacidad: d.capacidad || null, modelo: d.modelo || null, serie: d.serie || null, proveedor: d.proveedor || null, telefono: d.telefono || null, costo: d.costo === '' || d.costo == null ? null : Number(d.costo), unidad_costo: d.unidad_costo || null, notas: d.notas || null };
+      var faltan = []; if (!row.clave) faltan.push('clave'); if (!row.nombre) faltan.push(tipo === 'persona' || tipo === 'contratista' ? 'nombre' : 'descripción');
+      if (faltan.length) { er.hidden = false; er.textContent = 'Falta: ' + faltan.join(' y ') + '.'; return; }
+      if (row.costo != null && !(row.costo >= 0)) { er.hidden = false; er.textContent = 'El costo debe ser un número mayor o igual a cero.'; return; }
+      var otro = porClave(row.clave); if (otro && (!x || otro.id !== x.id)) { er.hidden = false; er.textContent = 'La clave ' + row.clave + ' ya es de «' + otro.nombre + '».'; return; }
+      var sb = N().sb(), r = x ? await sb.from('recursos').update(row).eq('id', x.id).select().single() : await sb.from('recursos').insert(row).select().single();
+      if (r.error) { er.hidden = false; er.textContent = N().errTxt(r.error); return; }
+      N().toast((x ? 'Actualizado: ' : 'Agregado: ') + row.nombre); await catalogo(true); pintar();
+    });
+  }
+  async function cambiarActivo(x) {
+    if (!x) return; var r = await N().sb().from('recursos').update({ activo: !x.activo }).eq('id', x.id);
+    if (r.error) return N().toast(N().errTxt(r.error), true); await catalogo(true); pintar();
+  }
+  async function borrar(x) {
+    if (!x) return;
+    var hijos = (R.cat || []).filter(function (y) { return y.contratista_id === x.id; }).length;
+    if (!(await window.__dlg.confirmar('¿Borrar «' + x.nombre + '» (' + x.clave + ') del catálogo?' + (hijos ? '\n\nTiene ' + hijos + ' persona(s) asignadas; quedarán sin contratista.' : '') + '\n\nLas partidas que lo usaban dejarán de sumar su costo. Si solo ya no está disponible, mejor desactívalo.'))) return;
+    var r = await N().sb().from('recursos').delete().eq('id', x.id);
+    if (r.error) return N().toast(N().errTxt(r.error), true); N().toast('Borrado: ' + x.nombre); await catalogo(true); pintar();
+  }
+
+  /* ---------- machote: descargar y cargar ---------- */
+  async function machote() {
+    try { await window.__lib('xlsx'); } catch (e) { return N().toast(e.message, true); }
+    var X = window.XLSX, wb = X.utils.book_new();
+    var ins = [['Machote de recursos de la empresa · Plataforma de Montaje'], [''],
+      ['1. Llena una hoja por tipo de recurso. No cambies los encabezados ni los nombres de las hojas.'],
+      ['2. La clave identifica cada recurso: si ya existe, el renglón actualiza sus datos; si no, se agrega.'],
+      ['3. Los renglones cuya clave empieza con EJ- son ejemplos y no se cargan. Puedes borrarlos.'],
+      ['4. En Personal, «Clave del contratista» debe ser una clave de la hoja Contratistas o del catálogo.'],
+      ['5. «Propia o rentada»: escribe propia o rentada.'],
+      ['6. «Unidad del costo»: hora, dia, semana, mes, viaje, km, kg, ton, pieza o lote.'],
+      ['7. El costo va sin signo de pesos ni comas. Moneda: MXN.'], [''],
+      ['Exportado el ' + new Date().toLocaleString('es-MX') + ' con los recursos actuales del catálogo.']];
+    var ws0 = X.utils.aoa_to_sheet(ins); ws0['!cols'] = [{ wch: 110 }]; X.utils.book_append_sheet(wb, ws0, 'Instrucciones');
+    Object.keys(TIPOS).forEach(function (k) {
+      var cab = CAMPOS[k].map(function (c) { return c[1]; }), filas = [cab, EJEMPLO[k]];
+      (R.cat || []).filter(function (x) { return x.tipo === k; }).forEach(function (x) {
+        filas.push(CAMPOS[k].map(function (c) { var f = c[0]; if (f === 'contratista') { var p = x.contratista_id && porId(x.contratista_id); return p ? p.clave : ''; } return x[f] == null ? '' : x[f]; }));
+      });
+      var ws = X.utils.aoa_to_sheet(filas); ws['!cols'] = cab.map(function (c) { return { wch: Math.max(12, c.length + 4) }; }); X.utils.book_append_sheet(wb, ws, TIPOS[k].hoja);
+    });
+    X.writeFile(wb, 'Machote_recursos_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  }
+  var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
+  async function importar(f) {
+    if (!edita()) return;
+    try { await window.__lib('xlsx'); } catch (e) { return N().toast(e.message, true); }
+    var X = window.XLSX, wb;
+    try { wb = X.read(await f.arrayBuffer(), { type: 'array' }); } catch (e) { return N().toast('No se pudo leer el archivo: ' + e.message, true); }
+    await catalogo(true);
+    var nuevos = [], cambios = [], errores = [], claves = {};
+    var hojas = {}; wb.SheetNames.forEach(function (n) { hojas[norm(n)] = wb.Sheets[n]; });
+    Object.keys(TIPOS).forEach(function (k) {
+      var ws = hojas[norm(TIPOS[k].hoja)] || (wb.SheetNames.length === 1 && /\.csv$/i.test(f.name) && k === R.tab ? wb.Sheets[wb.SheetNames[0]] : null); if (!ws) return;
+      var filas = X.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true }); if (!filas.length) return;
+      var cab = filas[0].map(norm), idx = {};
+      CAMPOS[k].forEach(function (c) { var i = cab.indexOf(norm(c[1])); if (i < 0) i = cab.indexOf(norm(c[0])); idx[c[0]] = i; });
+      if (idx.clave < 0 || idx.nombre < 0) { errores.push(TIPOS[k].hoja + ': no se encontraron las columnas Clave y Nombre/Descripción.'); return; }
+      filas.slice(1).forEach(function (fl, i) {
+        var g = function (c) { return idx[c] >= 0 ? String(fl[idx[c]] == null ? '' : fl[idx[c]]).trim() : ''; }, ren = TIPOS[k].hoja + ' renglón ' + (i + 2);
+        var clave = g('clave').toUpperCase(); if (!clave && !g('nombre')) return; if (/^EJ-/.test(clave)) return;
+        if (!clave) return errores.push(ren + ': falta la clave.');
+        if (!g('nombre')) return errores.push(ren + ' (' + clave + '): falta el nombre o la descripción.');
+        if (claves[clave]) return errores.push(ren + ': la clave ' + clave + ' está repetida en el archivo.');
+        var ex = porClave(clave); if (ex && ex.tipo !== k) return errores.push(ren + ': la clave ' + clave + ' ya es de un recurso de otro tipo (' + TIPOS[ex.tipo].u + ').');
+        var row = { tipo: k, clave: clave, nombre: g('nombre') };
+        ['puesto', 'capacidad', 'modelo', 'serie', 'proveedor', 'telefono', 'notas'].forEach(function (c) { if (idx[c] != null && idx[c] >= 0) row[c] = g(c) || null; });
+        if (idx.propiedad >= 0) { var pr = norm(g('propiedad')); if (pr && pr !== 'propia' && pr !== 'rentada') return errores.push(ren + ' (' + clave + '): «Propia o rentada» debe ser propia o rentada.'); row.propiedad = pr || 'propia'; }
+        var cs = g('costo').replace(/[$,\s]/g, ''); if (cs !== '') { if (isNaN(+cs) || +cs < 0) return errores.push(ren + ' (' + clave + '): el costo «' + g('costo') + '» no es un número válido.'); row.costo = +cs; }
+        var un = norm(g('unidad_costo')).replace('dias', 'dia').replace('toneladas', 'ton').replace('tonelada', 'ton').replace('horas', 'hora').replace('viajes', 'viaje');
+        if (un) { if (!UNID[un]) return errores.push(ren + ' (' + clave + '): la unidad «' + g('unidad_costo') + '» no es válida.'); row.unidad_costo = un; }
+        if (k === 'persona') row._cont = g('contratista').toUpperCase();
+        claves[clave] = k; (ex ? cambios : nuevos).push(row);
+      });
+    });
+    var todos = nuevos.concat(cambios);
+    todos.forEach(function (r) { if (r._cont && !claves[r._cont] && !porClave(r._cont)) errores.push('Personal ' + r.clave + ': el contratista ' + r._cont + ' no existe en el archivo ni en el catálogo.'); });
+    if (!todos.length && !errores.length) return window.__dlg.aviso('El archivo no trae renglones para cargar (los de clave EJ- son ejemplos).');
+    var res = Object.keys(TIPOS).map(function (k) { var n = todos.filter(function (r) { return r.tipo === k; }).length; return n ? TIPOS[k].n + ': ' + n : null; }).filter(Boolean).join(' · ');
+    var txt = 'Archivo «' + f.name + '»\n\n' + nuevos.length + ' recurso(s) nuevos y ' + cambios.length + ' actualizados.\n' + res + (errores.length ? '\n\n' + errores.length + ' renglón(es) con error NO se cargarán:\n• ' + errores.slice(0, 12).join('\n• ') + (errores.length > 12 ? '\n• …' : '') : '') + '\n\n¿Cargar?';
+    if (!todos.length) return window.__dlg.aviso(txt.replace('\n\n¿Cargar?', ''));
+    if (!(await window.__dlg.confirmar(txt))) return;
+    var sb = N().sb(), malos = new Set(errores.map(function (e) { var m = / ([A-Z0-9-]+):/.exec(e); return m ? m[1] : ''; }));
+    var limpio = function (r) { var c = Object.assign({}, r); delete c._cont; return c; };
+    var lotes = [todos.filter(function (r) { return r.tipo !== 'persona'; }), todos.filter(function (r) { return r.tipo === 'persona'; })];
+    for (var li = 0; li < 2; li++) {
+      var L = lotes[li].filter(function (r) { return !malos.has(r.clave); });
+      if (li === 1) { await catalogo(true); L.forEach(function (r) { var c = r._cont && porClave(r._cont); r.contratista_id = c ? c.id : null; }); }
+      for (var i = 0; i < L.length; i += 200) {
+        var r = await sb.from('recursos').upsert(L.slice(i, i + 200).map(limpio), { onConflict: 'clave' });
+        if (r.error) { N().toast('No se pudo cargar: ' + N().errTxt(r.error), true); await catalogo(true); pintar(); return; }
+      }
+    }
+    await catalogo(true); pintar(); N().toast('Machote cargado: ' + nuevos.length + ' nuevos, ' + cambios.length + ' actualizados' + (errores.length ? ', ' + errores.length + ' con error' : '') + '.', !!errores.length, 8000);
+  }
+
+  /* ---------- validación de los costos de las partidas de todas las obras ---------- */
+  async function pintarValidar(B) {
+    if (!R.partidas) {
+      B.innerHTML = '<p class="rc-vacio">Leyendo las partidas de todas las obras…</p>';
+      var sb = N().sb();
+      var r = await Promise.all([sb.from('obras').select('id,nombre,ubicacion,activa').order('nombre'), sb.from('estado_obra').select('obra_id,partidas:datos->partidas'), sb.from('validaciones_partida').select('*')]);
+      if (r[0].error || r[1].error) { B.innerHTML = '<p class="rc-err">' + esc(N().errTxt(r[0].error || r[1].error)) + '</p>'; return; }
+      var ob = {}; (r[0].data || []).forEach(function (o) { ob[o.id] = o; });
+      var vl = {}; (r[2].data || []).forEach(function (v) { (vl[v.obra_id] = vl[v.obra_id] || {})[v.partida_id] = v; }); Object.keys(vl).forEach(function (k) { VAL[k] = vl[k]; });
+      R.partidas = []; (r[1].data || []).forEach(function (e) { var o = ob[e.obra_id]; if (!o) return; ((e.partidas && e.partidas.list) || []).forEach(function (d) { R.partidas.push({ o: o, d: d }); }); });
+      if (!VAL.__todas) VAL.__todas = true;
+    }
+    var L = R.partidas, est = function (x) { return window.__validacionDe(x.o.id, x.d); };
+    var pend = L.filter(function (x) { var e = est(x).c; return e === 'neu' || e === 'avi'; }).length;
+    var h = '<div class="rc-kpis"><div class="rc-k"><b>' + L.length + '</b><span>partidas en todas las obras</span></div><div class="rc-k"><b>' + pend + '</b><span>por validar o que cambiaron</span></div>' +
+      '<div class="rc-k"><b>' + L.filter(function (x) { return est(x).c === 'ok'; }).length + '</b><span>validadas</span></div><div class="rc-k"><b>' + L.filter(function (x) { return est(x).c === 'mal'; }).length + '</b><span>rechazadas</span></div></div>' +
+      '<div class="rc-bar"><p class="rc-n" style="flex:1">Revisa el precio de cada partida contra el costo de los recursos que tiene asignados. Si la partida cambia después de validarla, vuelve a quedar pendiente.</p><button type="button" class="rc-b" data-a="recargarVal">↻ Actualizar</button></div>';
+    if (!L.length) { B.innerHTML = h + '<div class="rc-card"><p class="rc-vacio">Todavía no hay partidas en las obras. Se crean en cada obra, en la pestaña 5 · Montaje → Partidas.</p></div>'; return; }
+    L.sort(function (a, b) { var o = { avi: 0, neu: 1, mal: 2, ok: 3 }; return o[est(a).c] - o[est(b).c] || a.o.nombre.localeCompare(b.o.nombre); });
+    h += '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Partida</th><th>Tipo de precio</th><th class="r">Precio</th><th class="r">Piezas · t</th><th class="r">Bolsa</th><th>Recursos asignados</th><th class="r">Costo de recursos</th><th class="r">Margen</th><th>Estado</th>' + (edita() ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      L.map(function (x, i) {
+        var d = x.d, e = est(x), bolsa = window.__partidaBolsa(d), cr = window.__partidaCostoRecursos(d), kg = (d.items || []).reduce(function (a, it) { return a + (Number(it.weightKg) || 0); }, 0);
+        var recs = (d.recursos || []).map(function (y) { var rr = porId(y.id); return rr ? esc(rr.nombre) + ' × ' + nf(y.cant, 2) + ' ' + esc(UNID[rr.unidad_costo] || '') : '<span class="rc-sub">recurso borrado</span>'; }).join('<br>');
+        return '<tr data-p="' + i + '"><td>' + esc(x.o.nombre) + '</td><td><b>' + esc(d.nombre) + '</b>' + (d.clave ? ' <span class="rc-sub">' + esc(d.clave) + '</span>' : '') + '</td><td>' + esc({ kg: 'Por kg', pieza: 'Por pieza', lote: 'Por lote' }[d.tipo || 'kg']) + '</td>' +
+          '<td class="r">' + money(d.precio) + '</td><td class="r">' + (d.items || []).length + ' · ' + nf(kg / 1000, 2) + '</td><td class="r">' + money(bolsa) + '</td><td>' + (recs || '<span class="rc-sub">Sin recursos</span>') + '</td>' +
+          '<td class="r">' + (cr ? money(cr) : '—') + '</td><td class="r">' + (cr ? money(bolsa - cr) + '<br><span class="rc-sub">' + (bolsa ? nf((bolsa - cr) / bolsa * 100, 1) + ' %' : '') + '</span>' : '—') + '</td>' +
+          '<td><span class="rc-st ' + e.c + '">' + esc(e.t) + '</span>' + (e.v ? '<br><span class="rc-sub">' + new Date(e.v.validado_en).toLocaleDateString('es-MX') + (e.v.comentario ? ' · ' + esc(e.v.comentario) : '') + '</span>' : '') + '</td>' +
+          (edita() ? '<td class="rc-acc"><button type="button" data-a="validar">✔ Validar</button><button type="button" data-a="rechazar">✕ Rechazar</button></td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    B.innerHTML = h;
+  }
+  async function validar(tr, a) {
+    var x = R.partidas[+tr.dataset.p]; if (!x || !edita()) return;
+    var com = null;
+    if (a === 'rechazar') { com = await window.__dlg.pedir('¿Por qué se rechaza «' + x.d.nombre + '» de ' + x.o.nombre + '? (lo verá quien captura la partida)', ''); if (com === null) return; if (!com.trim()) return N().toast('Escribe el motivo del rechazo.', true); }
+    var row = { obra_id: x.o.id, partida_id: x.d.id, estado: a === 'validar' ? 'validada' : 'rechazada', firma: window.__partidaFirma(x.d), monto: Math.round(window.__partidaBolsa(x.d) * 100) / 100, comentario: com ? com.trim() : null, validado_por: N().usuario().id, validado_en: new Date().toISOString() };
+    var r = await N().sb().from('validaciones_partida').upsert(row, { onConflict: 'obra_id,partida_id' });
+    if (r.error) return N().toast(N().errTxt(r.error), true);
+    (VAL[x.o.id] = VAL[x.o.id] || {})[x.d.id] = row; N().toast((a === 'validar' ? 'Validada: ' : 'Rechazada: ') + x.d.nombre); pintar();
+  }
+})();
+</script>
+<!-- ===================== FIN RECURSOS ===================== -->
 <!-- ===================== AVANCE CON DRON (nube de puntos → piezas montadas) ===================== -->
 <style>
   #drP { position: fixed; right: 14px; top: 90px; z-index: 2147482500; width: 360px; max-width: calc(100vw - 20px); max-height: calc(100vh - 110px); overflow: auto; background: #fff; color: #0f172a;

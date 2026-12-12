@@ -18,7 +18,7 @@ jobs:
           python-version: '3.12'
       - name: Instalar Playwright
         run: |
-          pip install playwright
+          pip install playwright openpyxl
           python -m playwright install --with-deps chromium
       - name: Correr pruebas
         run: |

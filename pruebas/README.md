@@ -27,6 +27,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t52 | Portal 3D: encuadre, clic derecho, «En línea» con giro, Comparar y menú de pestañas en celular |
 | t53 | Tablero de empresa: avance, pronóstico de término y resumen guardado con la obra |
 | t54 | Avance con dron: nube PLY, alineación por pares y detección de piezas |
+| t55 | Recursos de la empresa: alta manual, machote Excel, recursos en partidas y validación de costos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
 Una prueba pasa si termina con `errors []` y los valores impresos son los esperados.
