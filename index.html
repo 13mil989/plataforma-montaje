@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212032432" />
+  <meta name="plataforma-build" content="20261212034220" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14209,6 +14209,8 @@ if (window.__mwSrc) {
   .pt-opts select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
   .pt-opts .pt-del { all: unset; cursor: pointer; color: #b91c1c; font-weight: 600; font-size: 12px; justify-self: start; padding: 2px 0; }
   .pt-opts .pt-del:hover, .pt-opts .pt-del:focus-visible { text-decoration: underline; }
+  .pt-ficha { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; margin: 0 0 10px; }
+  .pt-ficha dt { color: var(--mut); } .pt-ficha dd { margin: 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .pt-ficha a { color: inherit; }
   .pt-inact { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--mut); padding: 0 16px 6px; }
   .pt-role { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #f1f5f9; color: #334155; }
   .pt-role.global { background: #ede9fe; color: #5b21b6; } .pt-role.admin { background: #fde7df; color: var(--brand2); }
@@ -14520,6 +14522,7 @@ if (window.__mwSrc) {
         '<div class="pt-rows">' +
         (s.byKg ? row('Planeado', s.kp, s.base, fmtT(s.kp), 'p') + row('Suministrado', s.ks, s.base, fmtT(s.ks), 's') + row('Montado', s.km, s.base, fmtT(s.km), 'm')
                 : row('Planeado', s.ep, s.base, s.ep + ' ens.', 'p') + row('Suministrado', s.es, s.base, s.es + ' ens.', 's') + row('Montado', s.em, s.base, s.em + ' ens.', 'm')) + '</div>' +
+        ((o.ficha || []).some((f) => f.t) ? '<dl class="pt-ficha">' + o.ficha.filter((f) => f.t).map((f) => '<dt>' + esc(f.c.etiqueta) + '</dt><dd>' + (f.c.tipo === 'gps' ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(f.v) + '">' + esc(f.t) + '</a>' : esc(f.t)) + '</dd>').join('') + '</dl>' : '') +
         '<div class="pt-facts"><span>Último guardado: ' + esc(fmtD(o.guardado)) + '</span><span>Modelo: ' + esc(o.ifc || 'sin IFC en la nube') + '</span>' +
         (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + pv.data.n.toLocaleString('es-MX') + ' piezas</span>' + (o._queued && o._genMsg ? '<span id="pGenMsg">' + esc(o._genMsg) + '</span>' : '')
           : o._genErr ? '<span>No se pudo generar la vista 3D: ' + esc(o._genErr) + '</span>'
@@ -14527,14 +14530,16 @@ if (window.__mwSrc) {
         (contra() ? '<button type="button" class="pt-b pri" id="pVer">👁 Ver modelo de montaje</button>'
           : '<div style="display:flex;gap:8px"><button type="button" class="pt-b pri" id="pGo" style="flex:2">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>' +
             '<button type="button" class="pt-b" id="pVer" style="flex:1" title="Visor de montaje (pestaña 9)">👁 Visor</button></div>');
+      if (!contra() && !o.puedeAdmin) { const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'pt-del'; fb.style.cssText = 'all:unset;cursor:pointer;font-size:12px;font-weight:600;margin-top:10px;display:inline-block;color:#334155'; fb.textContent = '📋 Ver ficha de la obra'; fb.addEventListener('click', () => P.h.onFicha && P.h.onFicha(o)); d.appendChild(fb); }
       if (o.puedeAdmin) {
         const op = document.createElement('div'); op.className = 'pt-opts';
-        op.innerHTML = '<label>Estatus <select id="pEst" aria-label="Estatus de la obra">' + Object.keys(ESTATUS).map((k) => '<option value="' + k + '"' + ((o.estatus || 'montaje') === k ? ' selected' : '') + '>' + ESTATUS[k] + '</option>').join('') + '</select></label>' +
+        op.innerHTML = '<button type="button" class="pt-del" id="pFicha" style="color:#334155">📋 Ficha de la obra (editar)</button><label>Estatus <select id="pEst" aria-label="Estatus de la obra">' + Object.keys(ESTATUS).map((k) => '<option value="' + k + '"' + ((o.estatus || 'montaje') === k ? ' selected' : '') + '>' + ESTATUS[k] + '</option>').join('') + '</select></label>' +
           '<label>Visible en la lista <input type="checkbox" id="pAct"' + (o.activa !== false ? ' checked' : '') + ' aria-label="Obra activa (visible en la lista)"></label>' +
           '<button type="button" class="pt-del" id="pDel">🗑 Eliminar obra…</button>';
         d.appendChild(op);
         $('pEst').addEventListener('change', async (e) => { const v = e.target.value; if (P.h.onCambiar && await P.h.onCambiar(o, { estatus: v })) { o.estatus = v; list(); detail(); } else e.target.value = o.estatus || 'montaje'; });
         $('pAct').addEventListener('change', async (e) => { const v = e.target.checked; if (P.h.onCambiar && await P.h.onCambiar(o, { activa: v })) { o.activa = v; if (!v && !P.inact) { P.sel = null; build(); } list(); detail(); } else e.target.checked = !v; });
+        $('pFicha').addEventListener('click', () => P.h.onFicha && P.h.onFicha(o));
         $('pDel').addEventListener('click', async () => { if (P.h.onEliminar && await P.h.onEliminar(o)) { P.data.obras = P.data.obras.filter((x) => x.id !== o.id); P.sel = null; build(); list(); detail(); kpis(); } });
       }
       if ($('pGo')) $('pGo').addEventListener('click', () => cur ? api.hide() : open(o.id));
@@ -15223,6 +15228,7 @@ self.onmessage = async (ev) => {
       <button type="button" data-tab="miembros">👥 Miembros de la obra</button>
       <button type="button" data-tab="usuarios" id="clTabUsers" hidden>🔑 Administración</button>
       <button type="button" data-tab="espacio" id="clTabEspacio" hidden>💾 Almacenamiento</button>
+      <button type="button" data-tab="campos" id="clTabCampos" hidden>🗂 Ficha de obra</button>
       <button type="button" data-tab="cuenta">🔒 Mi cuenta</button>
     </div>
     <div class="cl-body" id="clBody"></div>
@@ -15422,7 +15428,7 @@ self.onmessage = async (ev) => {
       if (r.error || !r.data) { gate('login', 'Tu cuenta no tiene perfil todavía. Intenta de nuevo en un momento. ' + (r.error ? errTxt(r.error) : ''), true); return; }
       S.perfil = r.data;
       if (S.perfil.activo === false) { await S.sb.auth.signOut(); gate('login', 'Tu cuenta está suspendida. Habla con el administrador.', true); return; }
-      $('cloudBtn').style.display = ''; $('clTabUsers').hidden = S.perfil.rol !== 'admin'; $('clTabEspacio').hidden = S.perfil.rol !== 'admin';
+      $('cloudBtn').style.display = ''; $('clTabUsers').hidden = S.perfil.rol !== 'admin'; $('clTabEspacio').hidden = S.perfil.rol !== 'admin'; $('clTabCampos').hidden = S.perfil.rol !== 'admin';
       $('clWho').textContent = (S.perfil.nombre || S.perfil.email) + ' · ' + TIPO[S.perfil.rol];
       setRO(); label();
       await loadObras();
@@ -15435,7 +15441,7 @@ self.onmessage = async (ev) => {
 
     /* ---------- obras ---------- */
     async function loadObras() {
-      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo,estatus,activa').order('nombre');
+      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo,estatus,activa,ficha').order('nombre');
       if (r.error) { toast(errTxt(r.error), true); S.obras = []; return; }
       S.obras = r.data;
       var s = await S.sb.from('resumen_obra').select('*');
@@ -15644,7 +15650,7 @@ self.onmessage = async (ev) => {
 
     /* ---------- portal de inicio ---------- */
     async function portalData() {
-      await loadObras();
+      await Promise.all([loadObras(), cargarCampos(true)]);
       var ids = S.obras.map(function (o) { return o.id; });
       var res = await Promise.all([
         S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id),
@@ -15671,7 +15677,7 @@ self.onmessage = async (ev) => {
         obras: S.obras.map(function (o) {
           var r = S.perfil.rol === 'admin' ? 'global' : (S.perfil.rol === 'gerente' || S.perfil.rol === 'contratista') ? 'lector' : (rol[o.id] || 'lector');
           var f = ifc[o.id];
-          return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, estatus: o.estatus || 'montaje', activa: o.activa !== false, puedeAdmin: r === 'global' || r === 'admin',
+          return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, estatus: o.estatus || 'montaje', activa: o.activa !== false, puedeAdmin: r === 'global' || r === 'admin', ficha: window.__fichaTexto ? window.__fichaTexto(o) : [],
             ifc: f ? f.nombre : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
             estado: st[o.id] || { mont: [], sum: [], plan: [] } };
         })
@@ -15694,6 +15700,7 @@ self.onmessage = async (ev) => {
         onRefresh: showPortal,
         onCambiar: function (o, c) { return window.__obraCambiar(o, c).then(function (ok) { if (ok) { var so = S.obras.filter(function (x) { return x.id === o.id; })[0]; if (so) Object.assign(so, c); } return ok; }); },
         onEliminar: function (o) { return window.__obraEliminar(o); },
+        onFicha: function (o) { window.__obraFicha(o.id); },
         onTab: function (t) { open(t); },
         onLogout: function () { $('clLogout').click(); },
         loadPreview: loadPreview,
@@ -15972,6 +15979,123 @@ self.onmessage = async (ev) => {
       if (S.tab === 'cuenta') return renderCuenta(B);
       if (S.tab === 'historial') return renderHistorial(B);
       if (S.tab === 'papelera') return renderPapelera(B);
+      if (S.tab === 'campos') return renderCampos(B);
+      if (S.tab === 'ficha') return renderFicha(B);
+    }
+    /* ---------- ficha de obra: campos configurables (administrador) y valores de cada obra ---------- */
+    S.campos = null;
+    async function cargarCampos(forzar) {
+      if (S.campos && !forzar) return S.campos;
+      var r = await S.sb.from('campos_obra').select('*').order('orden').order('creado_en');
+      S.campos = r.error ? [] : r.data; return S.campos;
+    }
+    window.__camposObra = function () { return S.campos || []; };
+    function valorCampo(o, c) { if (c.clave === 'nombre') return o.nombre || ''; if (c.clave === 'ubicacion') return o.ubicacion || ''; var v = (o.ficha || {})[c.clave]; return v == null ? '' : v; }
+    function textoCampo(c, v) {
+      if (v === '' || v == null) return '';
+      if (c.tipo === 'numero') return Number(v).toLocaleString('es-MX', { maximumFractionDigits: 3 }) + (c.unidad ? ' ' + c.unidad : '');
+      if (c.tipo === 'fecha') return new Date(v + 'T12:00:00').toLocaleDateString('es-MX', { dateStyle: 'medium' });
+      return String(v) + (c.unidad ? ' ' + c.unidad : '');
+    }
+    window.__fichaTexto = function (o) {
+      return (S.campos || []).filter(function (c) { return c.activo && !c.sistema; }).map(function (c) { return { c: c, t: textoCampo(c, valorCampo(o, c)), v: valorCampo(o, c) }; });
+    };
+    var TIPOS_C = { texto: 'Texto', numero: 'Número', gps: 'Coordenadas GPS', fecha: 'Fecha', nota: 'Texto largo' };
+    async function renderCampos(B) {
+      if (S.perfil.rol !== 'admin') { B.innerHTML = ''; return; }
+      var C = await cargarCampos(true);
+      await loadObras();
+      var usados = {}; S.obras.forEach(function (o) { Object.keys(o.ficha || {}).forEach(function (k) { if (o.ficha[k] !== '' && o.ficha[k] != null) usados[k] = (usados[k] || 0) + 1; }); });
+      var h = '<div class="cl-sect">Campos de la ficha de obra</div><p class="cl-note">Lo que se captura en cada obra. Cada campo guarda sus valores con una clave fija: cambiar el nombre, el orden o el tipo, u ocultarlo, no borra lo ya capturado.</p>';
+      h += '<div class="cl-list" id="clCampos">' + C.map(function (c, i) {
+        return '<div class="cl-item" data-k="' + esc(c.clave) + '" style="grid-template-columns:auto 1fr auto;align-items:center' + (c.activo ? '' : ';opacity:.6') + '">' +
+          '<div style="display:flex;flex-direction:column;gap:2px"><button class="cl-btn sec" type="button" data-mv="-1" aria-label="Subir ' + esc(c.etiqueta) + '"' + (i ? '' : ' disabled') + ' style="min-height:24px;padding:0 8px">▲</button><button class="cl-btn sec" type="button" data-mv="1" aria-label="Bajar ' + esc(c.etiqueta) + '"' + (i < C.length - 1 ? '' : ' disabled') + ' style="min-height:24px;padding:0 8px">▼</button></div>' +
+          '<div class="cl-grid2" style="gap:6px;grid-template-columns:2fr 1fr 1fr"><label style="margin:0">Nombre del campo<input data-f="etiqueta" value="' + esc(c.etiqueta) + '" maxlength="80"></label>' +
+          '<label style="margin:0">Tipo<select data-f="tipo"' + (c.sistema ? ' disabled' : '') + '>' + Object.keys(TIPOS_C).map(function (t) { return '<option value="' + t + '"' + (c.tipo === t ? ' selected' : '') + '>' + TIPOS_C[t] + '</option>'; }).join('') + '</select></label>' +
+          '<label style="margin:0">Unidad<input data-f="unidad" value="' + esc(c.unidad || '') + '" maxlength="20" placeholder="m², kg…"' + (c.sistema ? ' disabled' : '') + '></label>' +
+          '<div class="cl-note" style="grid-column:1/-1;margin:0">' + (c.sistema ? 'Campo base de la obra' : (usados[c.clave] ? 'Capturado en ' + usados[c.clave] + ' obra(s)' : 'Sin capturas')) + (c.activo ? '' : ' · <b>oculto</b>') + '</div></div>' +
+          '<div style="display:flex;flex-direction:column;gap:4px">' + (c.sistema ? '' : '<button class="cl-btn sec" type="button" data-vis>' + (c.activo ? 'Ocultar' : 'Mostrar') + '</button>' + (usados[c.clave] ? '' : '<button class="cl-btn red" type="button" data-del>Quitar</button>')) + '</div></div>';
+      }).join('') + '</div>';
+      h += '<div class="cl-sect">Agregar campo</div><form id="clCampoNuevo" class="cl-grid2" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><div><label for="clCNom">Nombre</label><input id="clCNom" required maxlength="80" placeholder="Ej. Residente de obra"></div>' +
+        '<div><label for="clCTipo">Tipo</label><select id="clCTipo">' + Object.keys(TIPOS_C).map(function (t) { return '<option value="' + t + '">' + TIPOS_C[t] + '</option>'; }).join('') + '</select></div>' +
+        '<div><label for="clCUni">Unidad</label><input id="clCUni" maxlength="20"></div><button class="cl-btn" type="submit">Agregar</button></form>' +
+        '<p class="cl-note">Un campo ya capturado en alguna obra no se puede quitar, solo ocultar; al volver a mostrarlo reaparecen sus valores.</p>';
+      B.innerHTML = h;
+      var guardar = async function (clave, cambios) { var r = await S.sb.from('campos_obra').update(cambios).eq('clave', clave); if (r.error) { toast(errTxt(r.error), true); return false; } return true; };
+      B.querySelectorAll('#clCampos [data-f]').forEach(function (el) { el.addEventListener('change', async function () {
+        var k = el.closest('[data-k]').dataset.k, v = el.value.trim(); if (el.dataset.f === 'etiqueta' && !v) { el.value = C.filter(function (c) { return c.clave === k; })[0].etiqueta; return; }
+        var ch = {}; ch[el.dataset.f] = v || null; if (await guardar(k, ch)) { toast('Campo actualizado.'); await cargarCampos(true); }
+      }); });
+      B.querySelectorAll('#clCampos [data-mv]').forEach(function (b) { b.addEventListener('click', async function () {
+        var k = b.closest('[data-k]').dataset.k, i = C.findIndex(function (c) { return c.clave === k; }), j = i + Number(b.dataset.mv); if (j < 0 || j >= C.length) return;
+        var L = C.slice(); var t = L[i]; L[i] = L[j]; L[j] = t;
+        for (var n = 0; n < L.length; n++) if (L[n].orden !== n + 1) await guardar(L[n].clave, { orden: n + 1 });
+        render();
+      }); });
+      B.querySelectorAll('#clCampos [data-vis]').forEach(function (b) { b.addEventListener('click', async function () {
+        var k = b.closest('[data-k]').dataset.k, c = C.filter(function (x) { return x.clave === k; })[0]; if (await guardar(k, { activo: !c.activo })) render();
+      }); });
+      B.querySelectorAll('#clCampos [data-del]').forEach(function (b) { b.addEventListener('click', async function () {
+        var k = b.closest('[data-k]').dataset.k; if (!confirm('¿Quitar este campo? No tiene capturas.')) return;
+        var r = await S.sb.from('campos_obra').delete().eq('clave', k); if (r.error) return toast(errTxt(r.error), true); render();
+      }); });
+      $('clCampoNuevo').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var nom = $('clCNom').value.trim(); if (!nom) return;
+        var base = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'campo', clave = base, n = 2;
+        while (C.some(function (c) { return c.clave === clave; })) clave = base + '_' + (n++);
+        var r = await S.sb.from('campos_obra').insert({ clave: clave, etiqueta: nom, tipo: $('clCTipo').value, unidad: $('clCUni').value.trim() || null, orden: C.length + 1 });
+        if (r.error) return toast(errTxt(r.error), true);
+        toast('Campo «' + nom + '» agregado: ya aparece en la ficha de todas las obras.'); await cargarCampos(true); render();
+      });
+    }
+    window.__obraFicha = function (id) { S.fichaObra = id; open('ficha'); };
+    async function renderFicha(B) {
+      await Promise.all([cargarCampos(true), loadObras()]);
+      var o = S.obras.filter(function (x) { return x.id === (S.fichaObra || (S.obra && S.obra.id)); })[0];
+      if (!o) { B.innerHTML = '<p class="cl-note">Elige una obra.</p>'; return; }
+      var ed = S.perfil.rol === 'admin' || (await esAdminDe(o.id)), dis = ed ? '' : ' disabled';
+      var C = S.campos.filter(function (c) { return c.activo; });
+      var h = '<div class="cl-sect">📋 Ficha de la obra · ' + esc(o.nombre) + '</div>' + (ed ? '' : '<p class="cl-note">Solo consulta: la ficha la editan el administrador y el responsable de la obra.</p>') + '<form id="clFicha" class="cl-grid2">';
+      C.forEach(function (c) {
+        var v = valorCampo(o, c), id = 'clF_' + c.clave, lab = esc(c.etiqueta) + (c.unidad ? ' (' + esc(c.unidad) + ')' : '');
+        var inp = c.tipo === 'nota' ? '<textarea id="' + id + '" data-c="' + esc(c.clave) + '" rows="3"' + dis + '>' + esc(v) + '</textarea>'
+          : '<input id="' + id + '" data-c="' + esc(c.clave) + '" type="' + (c.tipo === 'numero' ? 'number" step="any' : c.tipo === 'fecha' ? 'date' : 'text') + '" value="' + esc(v) + '"' + (c.tipo === 'gps' ? ' placeholder="19.0414, -98.2063" inputmode="decimal"' : '') + (c.clave === 'nombre' ? ' required maxlength="120"' : '') + dis + '>';
+        var extra = c.tipo === 'gps' ? '<div class="cl-row" style="margin:4px 0 0">' + (ed ? '<button class="cl-btn sec" type="button" data-gps="' + esc(c.clave) + '" style="min-height:28px;padding:2px 10px">📍 Usar mi ubicación</button>' : '') +
+          (v ? '<a class="cl-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(v) + '">Ver en el mapa</a>' : '') + '</div>' : '';
+        h += '<div' + (c.tipo === 'nota' ? ' style="grid-column:1/-1"' : '') + '><label for="' + id + '">' + lab + '</label>' + inp + extra + '</div>';
+      });
+      h += '</form><div class="cl-row" style="margin-top:12px">' + (ed ? '<button class="cl-btn" type="button" id="clFichaOk">Guardar ficha</button>' : '') + '<button class="cl-btn sec" type="button" id="clFichaBack">← Volver</button></div>';
+      if (S.perfil.rol === 'admin') h += '<p class="cl-note">Para agregar, renombrar u ordenar campos: pestaña <b>🗂 Ficha de obra</b>.</p>';
+      B.innerHTML = h;
+      $('clFichaBack').addEventListener('click', function () { if (window.__portal && window.__portal.isOpen()) { close(); showPortal(); } else { S.tab = 'obra'; render(); } });
+      B.querySelectorAll('[data-gps]').forEach(function (b) { b.addEventListener('click', function () {
+        if (!navigator.geolocation) return toast('Este dispositivo no da su ubicación.', true);
+        b.disabled = true; b.textContent = 'Buscando…';
+        navigator.geolocation.getCurrentPosition(function (p) { $('clF_' + b.dataset.gps).value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6); b.disabled = false; b.textContent = '📍 Usar mi ubicación'; },
+          function (e) { b.disabled = false; b.textContent = '📍 Usar mi ubicación'; toast('No se obtuvo la ubicación: ' + e.message, true); }, { enableHighAccuracy: true, timeout: 15000 });
+      }); });
+      if ($('clFichaOk')) $('clFichaOk').addEventListener('click', async function () {
+        var fi = Object.assign({}, o.ficha || {}), up = {}, mal = '';
+        B.querySelectorAll('[data-c]').forEach(function (el) {
+          var k = el.dataset.c, c = S.campos.filter(function (x) { return x.clave === k; })[0], v = el.value.trim();
+          if (c.tipo === 'numero') v = v === '' ? '' : Number(v);
+          if (c.tipo === 'gps' && v && !/^\s*-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?\s*$/.test(v)) mal = c.etiqueta;
+          if (k === 'nombre') up.nombre = v; else if (k === 'ubicacion') up.ubicacion = v || null; else fi[k] = v;
+        });
+        if (mal) return toast('«' + mal + '» debe ser latitud, longitud (por ejemplo 19.0414, -98.2063).', true);
+        if (!up.nombre) return toast('El nombre de la obra es obligatorio.', true);
+        up.ficha = fi;
+        var r = await S.sb.from('obras').update(up).eq('id', o.id).select('id');
+        if (r.error || !r.data || !r.data.length) return toast('No se guardó: ' + (r.error ? errTxt(r.error) : 'solo el administrador o el responsable de la obra puede editar la ficha.'), true);
+        Object.assign(o, up); if (S.obra && S.obra.id === o.id) { S.obra.nombre = up.nombre; S.obra.ubicacion = up.ubicacion; S.obra.ficha = fi; label(); }
+        toast('Ficha de «' + up.nombre + '» guardada.');
+      });
+    }
+    async function esAdminDe(obraId) {
+      if (S.obra && S.obra.id === obraId) return S.rolObra === 'admin';
+      var m = await S.sb.from('obra_miembros').select('rol').eq('obra_id', obraId).eq('user_id', S.user.id).maybeSingle();
+      return !!(m.data && m.data.rol === 'admin' && S.perfil.rol !== 'gerente' && S.perfil.rol !== 'contratista');
     }
     /* ---------- historial de guardados de la obra: restaurar una versión anterior ---------- */
     function resumenDatos(d) {
@@ -16431,7 +16555,7 @@ self.onmessage = async (ev) => {
           (canEdit() ? '<button class="cl-btn sec" type="button" id="clUpIfc"' + (window.__clLastIfc ? '' : ' disabled') + '>⬆ Subir IFC cargado</button>' : '') +
           (S.ifc ? '<span class="cl-note">Modelo en la nube: <b>' + esc(S.ifc.nombre) + '</b> · ' + (S.ifc.tamano_bytes / 1048576).toFixed(1) + ' MB · ' + new Date(S.ifc.subido_en).toLocaleDateString('es-MX') + '</span>' : '<span class="cl-note">Sin modelo IFC en la nube.</span>') + '</div>';
       }
-      if (S.obra && canEdit()) h += '<div class="cl-row"><button class="cl-btn sec" type="button" id="clHist">🕘 Historial de guardados</button></div>';
+      if (S.obra) h += '<div class="cl-row"><button class="cl-btn sec" type="button" id="clFichaO">📋 Ficha de la obra</button>' + (canEdit() ? '<button class="cl-btn sec" type="button" id="clHist">🕘 Historial de guardados</button>' : '') + '</div>';
       h += '<div class="cl-sect">' + (S.obras.length ? 'Tus obras' : 'Sin obras') + '</div>';
       if (S.perfil.rol === 'admin' || S.perfil.rol === 'supervisor') h += '<div class="cl-row" style="margin:4px 0 8px"><button class="cl-btn sec" type="button" id="clPap">🗑 Papelera de obras</button></div>';
       if (!S.obras.length) h += '<p class="cl-note">' + (crea ? 'Crea tu primera obra abajo.' : 'Todavía no tienes obras asignadas. Pide al administrador que te asigne una.') + '</p>';
@@ -16447,6 +16571,7 @@ self.onmessage = async (ev) => {
       B.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { openObra(b.dataset.open); }); });
       if ($('clSave')) $('clSave').addEventListener('click', function () { save(); });
       if ($('clHist')) $('clHist').addEventListener('click', function () { S.tab = 'historial'; render(); });
+      if ($('clFichaO')) $('clFichaO').addEventListener('click', function () { S.fichaObra = S.obra.id; S.tab = 'ficha'; render(); });
       if ($('clPap')) $('clPap').addEventListener('click', function () { S.tab = 'papelera'; render(); });
       if ($('clUpIfc')) $('clUpIfc').addEventListener('click', function () { if (window.__clLastIfc) { close(); uploadIfc(window.__clLastIfc); } });
       if ($('clNewObra')) $('clNewObra').addEventListener('submit', async function (ev) {
