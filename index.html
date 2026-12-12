@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212172437" />
+  <meta name="plataforma-build" content="20261212173538" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -4640,6 +4640,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const argsRaw = match[3];
         if (id > maxId) maxId = id;
         entities.set(id, { id, type, argsRaw, fullMatch: match[0] });
+        if ((entities.size & 8191) === 0 && performance.now() - (window.__yPaint || 0) > 80) { await yieldToBrowser(); window.__yPaint = performance.now(); }
       }
 
       setProgressBar(18, `Entidades STEP indexadas: ${entities.size.toLocaleString()}...`);
@@ -8533,6 +8534,37 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
+      // Hilo de triangulación (web-ifc en un Web Worker). Si no se puede crear, se usa el camino anterior en la página.
+      let geoW = null;
+      function geoEnHilo(text, skipPv, token) {
+        return new Promise((resolve, reject) => {
+          const wDir = window.__WEBIFC_DIR || 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/';
+          if (geoW) { try { geoW.terminate(); } catch (e) {} geoW = null; }
+          let w;
+          try {
+            const src = document.getElementById('geoWorkerSrc').textContent.replace('/*__PVCOMPUTE__*/', document.getElementById('pvComputeSrc').textContent).replace('__WEBIFC_API__', wDir + 'web-ifc-api.js').replace('__WEBIFC_DIR__', wDir);
+            w = geoW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
+          } catch (e) { reject(e); return; }
+          const out = { pieces: [], pv: null }, t0 = performance.now();
+          let started = false;
+          const fin = (fn, v) => { try { w.terminate(); } catch (e) {} if (geoW === w) geoW = null; fn(v); };
+          w.onerror = (e) => fin(reject, new Error(e.message || 'error en el hilo'));
+          w.onmessage = (ev) => {
+            const d = ev.data;
+            if (token !== buildToken) return fin(resolve, null);
+            if (d.t === 'p') {
+              started = true;
+              const s = ((performance.now() - t0) / 1000) | 0;
+              const pct = d.pv ? 33 : Math.min(32, 8 + Math.round(24 * (1 - Math.exp(-d.n / 4000))));
+              window.setProgressBar(pct, d.pv ? 'Calculando vista 3D…' : (d.n ? 'Triangulando: ' + d.n.toLocaleString('es-MX') + ' elementos' : 'Abriendo el modelo…') + ' (' + s + ' s)', true);
+            } else if (d.t === 'c') { for (const q of d.pieces) out.pieces.push(q); window.setProgressBar(34, 'Recibiendo geometría: ' + out.pieces.length.toLocaleString('es-MX') + ' piezas…', true); }
+            else if (d.t === 'ok') { out.gmin = d.gmin; out.gmax = d.gmax; out.pv = d.pv; fin(resolve, out); }
+            else if (d.t === 'err') fin(started ? reject : reject, new Error(d.msg));
+          };
+          const bytes = new TextEncoder().encode(text);
+          w.postMessage({ ifc: bytes.buffer, skipPv }, [bytes.buffer]);
+        });
+      }
       window.buildBatchedGpuModelFromString = async function(ifcString, titleLabel = 'Modelo IFC', isPaintedVersion = false) {
         const hud = document.getElementById('viewerHudTop');
         const ph = document.getElementById('viewerPlaceholder');
@@ -8564,11 +8596,23 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.clearSelection();
           window.clear3DViewer();
 
-          const modelID = api.OpenModel(new TextEncoder().encode(window.rawIfcText || ifcString), { COORDINATE_TO_ORIGIN: true });
           let rawPieces = [];
           const globalBox = new THREE.Box3();
           const tmpMat4 = new THREE.Matrix4(), tmpVec = new THREE.Vector3(), tmpNorm = new THREE.Vector3(), normalMat = new THREE.Matrix3(), tmpNativeColor = new THREE.Color();
-
+          // 1) Triangular en un hilo aparte (la página no se congela ni sale «La página no responde»)
+          let W = null;
+          try { W = await geoEnHilo(window.rawIfcText || ifcString, !!window.__pvSkipNext, token); } catch (e) { console.warn('Triangulación en hilo no disponible; se hace en la página:', e); W = null; }
+          if (token !== buildToken) return;
+          if (W) {
+            const gb = new THREE.Box3();
+            W.pieces.forEach((q) => {
+              gb.min.fromArray(q.bmin); gb.max.fromArray(q.bmax);
+              const pieceBox = expressIdBoxesMap.get(q.id) || new THREE.Box3(); pieceBox.union(gb); globalBox.union(gb); expressIdBoxesMap.set(q.id, pieceBox);
+              rawPieces.push({ expressID: q.id, pos: q.pos, norm: q.nrm, vertCount: q.vc, origR: q.r, origG: q.g, origB: q.b, origA: q.a, box: pieceBox, key: 0, detail: q.detail, cls: q.cls });
+            });
+            W.pieces = null;
+          } else {
+          const modelID = api.OpenModel(new TextEncoder().encode(window.rawIfcText || ifcString), { COORDINATE_TO_ORIGIN: true });
           api.StreamAllMeshes(modelID, (flatMesh) => {
             const expressID = flatMesh.expressID;
             const placedGeometries = flatMesh.geometries;
@@ -8619,6 +8663,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             }
           });
           api.CloseModel(modelID);
+          }
 
           const center = new THREE.Vector3(), span = new THREE.Vector3(1, 1, 1);
           if (!globalBox.isEmpty()) {
@@ -8633,9 +8678,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             p.box.getCenter(tmpVec).sub(globalBox.min).multiplyScalar(1023 / maxSpan);
             p.key = part(tmpVec.x | 0) + part(tmpVec.z | 0) * 2 + part(tmpVec.y | 0) * 4;
           });
+          await window.yieldToBrowser();
           rawPieces.sort((a, b) => a.cls - b.cls || a.key - b.key || a.expressID - b.expressID);
+          await window.yieldToBrowser(); if (token !== buildToken) return;
           expressIdBoxesMap.forEach(box => box.translate(modelCenterOffset));
-          if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; } else try {
+          if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; }
+          else if (W) window.__ifcPreview = W.pv ? { ver, n: W.pv.n, buffer: W.pv.buf } : null;
+          else try {
             const pvc = window.__pvCompute || (window.__pvCompute = new Function(document.getElementById('pvComputeSrc').textContent + '\nreturn pvCompute;')());
             const r = pvc(rawPieces.map(p => ({ id: p.expressID, pos: p.pos })), [modelCenterOffset.x, modelCenterOffset.y, modelCenterOffset.z]);
             window.__ifcPreview = { ver, n: r.n, buffer: r.buffer };
@@ -15181,6 +15230,77 @@ function pvCompute(pieces, off) {
   return { buffer: buf, n: ni, protos: np, uniqueTris: used, renderTris: rendered };
 }
 </script>
+<script type="text/plain" id="geoWorkerSrc">
+// Triangulación del IFC fuera de la página: la ventana sigue respondiendo mientras se arma un modelo grande.
+import * as WebIFC from '__WEBIFC_API__';
+const lin = (c) => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);   // sRGB → lineal (como THREE.Color con SRGBColorSpace)
+self.onmessage = async (ev) => {
+  try {
+    const api = new WebIFC.IfcAPI();
+    api.SetWasmPath('__WEBIFC_DIR__');
+    await api.Init();
+    const id = api.OpenModel(new Uint8Array(ev.data.ifc), { COORDINATE_TO_ORIGIN: true });
+    self.postMessage({ t: 'p', n: 0 });
+    const pieces = [], gmin = [Infinity, Infinity, Infinity], gmax = [-Infinity, -Infinity, -Infinity];
+    let cnt = 0, last = Date.now();
+    api.StreamAllMeshes(id, (fm) => {
+      const pgs = fm.geometries, sz = pgs.size();
+      for (let i = 0; i < sz; i++) {
+        const pg = pgs.get(i), geom = api.GetGeometry(id, pg.geometryExpressID);
+        const v = api.GetVertexArray(geom.GetVertexData(), geom.GetVertexDataSize()), ix = api.GetIndexArray(geom.GetIndexData(), geom.GetIndexDataSize());
+        if (!v || !v.length || !ix || !ix.length) { geom.delete(); continue; }
+        const m = pg.flatTransformation, nt = ix.length - ix.length % 3;
+        // matriz normal = inversa transpuesta de la parte 3×3
+        const a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], k = m[10];
+        const A = e * k - f * h, B = -(d * k - f * g), C = d * h - e * g, det = a * A + b * B + c * C, id2 = det ? 1 / det : 0;
+        const n00 = A * id2, n01 = B * id2, n02 = C * id2, n10 = -(b * k - c * h) * id2, n11 = (a * k - c * g) * id2, n12 = -(a * h - b * g) * id2, n20 = (b * f - c * e) * id2, n21 = -(a * f - c * d) * id2, n22 = (a * e - b * d) * id2;
+        const pos = new Float32Array(nt * 3), nrm = new Int8Array(nt * 4), bmin = [Infinity, Infinity, Infinity], bmax = [-Infinity, -Infinity, -Infinity];
+        let ok = nt > 0;
+        for (let q = 0; q < nt; q++) {
+          const o = ix[q] * 6, x = v[o], y = v[o + 1], z = v[o + 2];
+          const X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = m[2] * x + m[6] * y + m[10] * z + m[14];
+          if (!Number.isFinite(X + Y + Z)) { ok = false; break; }
+          const nx0 = v[o + 3], ny0 = v[o + 4], nz0 = v[o + 5];
+          let nx = n00 * nx0 + n01 * ny0 + n02 * nz0, ny = n10 * nx0 + n11 * ny0 + n12 * nz0, nz = n20 * nx0 + n21 * ny0 + n22 * nz0;
+          const L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= L; ny /= L; nz /= L;
+          pos[q * 3] = X; pos[q * 3 + 1] = Y; pos[q * 3 + 2] = Z;
+          nrm[q * 4] = Math.round(nx * 127); nrm[q * 4 + 1] = Math.round(ny * 127); nrm[q * 4 + 2] = Math.round(nz * 127);
+          if (X < bmin[0]) bmin[0] = X; if (Y < bmin[1]) bmin[1] = Y; if (Z < bmin[2]) bmin[2] = Z;
+          if (X > bmax[0]) bmax[0] = X; if (Y > bmax[1]) bmax[1] = Y; if (Z > bmax[2]) bmax[2] = Z;
+        }
+        if (ok) {
+          let e2 = 0;
+          for (let q = 0; q < pos.length; q += 9) for (let t = 0; t < 3; t++) {
+            const P = q + t * 3, Q = q + ((t + 1) % 3) * 3, dx = pos[P] - pos[Q], dy = pos[P + 1] - pos[Q + 1], dz = pos[P + 2] - pos[Q + 2], l = dx * dx + dy * dy + dz * dz;
+            if (l > e2) e2 = l;
+          }
+          const diag = Math.hypot(bmax[0] - bmin[0], bmax[1] - bmin[1], bmax[2] - bmin[2]), detail = Math.max(Math.sqrt(e2), diag * 0.25);
+          for (let t = 0; t < 3; t++) { if (bmin[t] < gmin[t]) gmin[t] = bmin[t]; if (bmax[t] > gmax[t]) gmax[t] = bmax[t]; }
+          const col = pg.color; let r = 0.76, gg = 0.80, bb = 0.85, al = 1;
+          if (col && typeof col.x === 'number') { r = lin(col.x); gg = lin(col.y); bb = lin(col.z); al = typeof col.w === 'number' ? col.w : 1; }
+          pieces.push({ id: fm.expressID, pos, nrm, vc: nt, r, g: gg, b: bb, a: al, bmin, bmax, detail, cls: detail <= 0.12 ? 0 : detail <= 0.4 ? 1 : 2 });
+        }
+        geom.delete();
+      }
+      cnt++; const t = Date.now(); if (t - last > 250) { last = t; self.postMessage({ t: 'p', n: cnt }); }
+    });
+    api.CloseModel(id);
+    let pv = null;
+    if (!ev.data.skipPv && pieces.length) {
+      self.postMessage({ t: 'p', n: cnt, pv: 1 });
+      try { const r = pvCompute(pieces.map((p) => ({ id: p.id, pos: p.pos })), [-(gmin[0] + gmax[0]) / 2, -gmin[1], -(gmin[2] + gmax[2]) / 2]); pv = { buf: r.buffer, n: r.n }; } catch (e) { pv = null; }
+    }
+    // se entrega por partes, sin copiar memoria
+    for (let i = 0; i < pieces.length;) {
+      const part = [], tr = []; let bytes = 0;
+      while (i < pieces.length && bytes < 24e6) { const p = pieces[i++]; part.push(p); tr.push(p.pos.buffer, p.nrm.buffer); bytes += p.pos.byteLength + p.nrm.byteLength; }
+      self.postMessage({ t: 'c', pieces: part }, tr);
+    }
+    self.postMessage({ t: 'ok', gmin, gmax, pv }, pv ? [pv.buf] : []);
+  } catch (e) { self.postMessage({ t: 'err', msg: String(e && e.message || e) }); }
+};
+/*__PVCOMPUTE__*/
+</script>
 <script type="text/plain" id="pvWorkerSrc">
 import * as WebIFC from '__WEBIFC_API__';
 self.onmessage = async (ev) => {
@@ -15661,8 +15781,10 @@ self.onmessage = async (ev) => {
       if (window.__bootDone) window.__bootDone();
       if (S.perfil && S.soloVisor) return;
       if (S.obra && S.obra.id !== id) {
-        if (!confirm('Para cambiar de obra se recarga la plataforma. Lo que no hayas guardado en la nube se perderá. ¿Continuar?')) return;
-        lsSet(LS_OBRA, id); lsSet('plat_cloud_abrir', id); location.reload(); return;
+        // sin preguntar: si hay cambios sin guardar, se guardan en la nube y luego se cambia de obra
+        if (dirty()) { toast('Guardando los cambios de «' + S.obra.nombre + '» antes de cambiar de obra…'); try { await save('auto'); } catch (e) {} }
+        if (dirty()) { toast('No se pudieron guardar los cambios (¿sin conexión?). Te quedas en «' + S.obra.nombre + '» para no perderlos; intenta de nuevo en un momento.', true, 9000); return; }
+        S.saliendo = true; lsSet(LS_OBRA, id); lsSet('plat_cloud_abrir', id); location.reload(); return;
       }
       var o = S.obras.filter(function (x) { return x.id === id; })[0]; if (!o) return;
       S.obra = o; lsSet(LS_OBRA, id); close(); if (window.__portal) window.__portal.hide();
@@ -15950,7 +16072,7 @@ self.onmessage = async (ev) => {
       document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
       window.addEventListener('focus', revisar);
     })();
-    window.addEventListener('beforeunload', function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', function (e) { if (!S.saliendo && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
     function setRO() { document.body.classList.toggle('cloud-ro', !canEdit()); }
     function label() {
@@ -16072,13 +16194,32 @@ self.onmessage = async (ev) => {
        Se comprime en bloques de 64 MB (cada bloque es una parte independiente). */
     var ZST = null, ZBLK = 64 * 1048576;
     function zstd() { if (!ZST) ZST = import(new URL('vendor/zstd.js', location.href).href).then(function (m) { return m.init(new URL('vendor/zstd.wasm', location.href).href).then(function () { return m; }); }); ZST.catch(function () { ZST = null; }); return ZST; }
+    // Compresión en un hilo aparte: comprimir 64 MB tarda varios segundos y congelaba la página («La página no responde»)
+    var zW = null, zWfail = false, zWq = Promise.resolve();
+    function zstdHilo(raw, lvl) {
+      if (zWfail || typeof Worker === 'undefined') return Promise.reject(new Error('sin hilo'));
+      if (!zW) {
+        var src = 'let Z=null;self.onmessage=async(e)=>{try{if(!Z){const m=await import(e.data.js);await m.init(e.data.wasm);Z=m;}const c=Z.compress(new Uint8Array(e.data.raw),e.data.lvl);self.postMessage({ok:1,c},[c.buffer]);}catch(x){self.postMessage({ok:0,msg:String(x&&x.message||x)});}};';
+        try { zW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' }); } catch (e) { zWfail = true; return Promise.reject(e); }
+      }
+      var job = zWq.then(function () {
+        return new Promise(function (res, rej) {
+          zW.onmessage = function (ev) { if (ev.data.ok) res(ev.data.c); else rej(new Error(ev.data.msg)); };
+          zW.onerror = function (ev) { zWfail = true; try { zW.terminate(); } catch (x) {} zW = null; rej(new Error(ev.message || 'error en el hilo')); };
+          zW.postMessage({ raw: raw.buffer, lvl: lvl, js: new URL('vendor/zstd.js', location.href).href, wasm: new URL('vendor/zstd.wasm', location.href).href }, [raw.buffer]);
+        });
+      });
+      zWq = job.catch(function () {});
+      return job;
+    }
     async function zstdPartes(file, onProg) {
-      var z = await zstd(), out = [], total = 0, nb = Math.max(1, Math.ceil(file.size / ZBLK));
+      var out = [], total = 0, nb = Math.max(1, Math.ceil(file.size / ZBLK)), lvl = file.size > 150 * 1048576 ? 9 : 12;
       for (var i = 0; i < nb; i++) {
         onProg(i, nb);
         await new Promise(function (r) { setTimeout(r, 0); });
-        var raw = new Uint8Array(await file.slice(i * ZBLK, (i + 1) * ZBLK).arrayBuffer());
-        var c = z.compress(raw, file.size > 150 * 1048576 ? 9 : 12); raw = null;
+        var blk = file.slice(i * ZBLK, (i + 1) * ZBLK), c = null;
+        try { c = await zstdHilo(new Uint8Array(await blk.arrayBuffer()), lvl); }
+        catch (e) { var z = await zstd(); c = z.compress(new Uint8Array(await blk.arrayBuffer()), lvl); }    // respaldo: en la página
         out.push(new Blob([c])); total += c.length;
       }
       return { partes: out, total: total };
