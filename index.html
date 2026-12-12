@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212044643" />
+  <meta name="plataforma-build" content="20261212045441" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15128,6 +15128,12 @@ self.onmessage = async (ev) => {
   .cl-btn.sec { background: #fff; color: #1e3a8a; border-color: #94a3b8; } .cl-btn.sec:hover { background: #eef2ff; }
   .cl-btn.red { background: #fff; color: #b91c1c; border-color: #fca5a5; }
   .cl-item.ob-item { grid-template-columns: 1fr auto; }
+  .ob-fi { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; margin-top: 4px; color: #0f172a; } .ob-fi em { font-style: normal; color: #64748b; }
+  .fi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; align-items: start; }
+  .fi-c { grid-column: span var(--sp, 3); min-width: 0; } .fi-c label { display: block; font-size: 12px; font-weight: 700; margin: 0 0 4px; color: #334155; }
+  .fi-c input, .fi-c textarea { width: 100%; box-sizing: border-box; }
+  .fi-prev { border: 1px dashed #94a3b8; border-radius: 10px; padding: 12px; background: #f8fafc; }
+  @media (max-width: 700px) { .fi-c { grid-column: span 6; } }
   .ob-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .ob-usr { grid-column: 1 / -1; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 4px; }
   .ob-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -16072,6 +16078,21 @@ self.onmessage = async (ev) => {
       return (S.campos || []).filter(function (c) { return c.activo && !c.sistema; }).map(function (c) { return { c: c, t: textoCampo(c, valorCampo(o, c)), v: valorCampo(o, c) }; });
     };
     var TIPOS_C = { texto: 'Texto', numero: 'Número', gps: 'Coordenadas GPS', fecha: 'Fecha', nota: 'Texto largo' };
+    var ANCHOS = { tercio: ['1/3 de la fila', 2], medio: ['1/2 fila', 3], dostercios: ['2/3 de la fila', 4], completo: ['Fila completa', 6] };
+    function spanDe(c) { return (ANCHOS[c.ancho] || ANCHOS.medio)[1]; }
+    // plantilla de la ficha: los campos en su orden y con su ancho (6 columnas)
+    function plantillaHtml(C, o, ed, prev) {
+      var dis = ed ? '' : ' disabled';
+      return '<div class="fi-grid">' + C.map(function (c) {
+        var v = o ? valorCampo(o, c) : '', id = (prev ? 'pv_' : 'clF_') + c.clave, lab = esc(c.etiqueta) + (c.unidad ? ' (' + esc(c.unidad) + ')' : '');
+        var ph = c.tipo === 'gps' ? '19.0414, -98.2063' : c.tipo === 'numero' ? '0' : '';
+        var inp = c.tipo === 'nota' ? '<textarea id="' + id + '"' + (prev ? '' : ' data-c="' + esc(c.clave) + '"') + ' rows="3"' + dis + '>' + esc(v) + '</textarea>'
+          : '<input id="' + id + '"' + (prev ? '' : ' data-c="' + esc(c.clave) + '"') + ' type="' + (c.tipo === 'numero' ? 'number" step="any' : c.tipo === 'fecha' ? 'date' : 'text') + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (c.tipo === 'gps' ? ' inputmode="decimal"' : '') + (c.clave === 'nombre' && !prev ? ' required maxlength="120"' : '') + dis + '>';
+        var extra = c.tipo === 'gps' && !prev ? '<div class="cl-row" style="margin:4px 0 0">' + (ed ? '<button class="cl-btn sec" type="button" data-gps="' + esc(c.clave) + '" style="min-height:28px;padding:2px 10px">📍 Usar mi ubicación</button>' : '') +
+          (v ? '<a class="cl-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(v) + '">Ver en el mapa</a>' : '') + '</div>' : '';
+        return '<div class="fi-c" style="--sp:' + spanDe(c) + '"><label for="' + id + '">' + lab + '</label>' + inp + extra + '</div>';
+      }).join('') + '</div>';
+    }
     async function renderCampos(B) {
       if (S.perfil.rol !== 'admin') { B.innerHTML = ''; return; }
       var C = await cargarCampos(true);
@@ -16081,21 +16102,23 @@ self.onmessage = async (ev) => {
       h += '<div class="cl-list" id="clCampos">' + C.map(function (c, i) {
         return '<div class="cl-item" data-k="' + esc(c.clave) + '" style="grid-template-columns:auto 1fr auto;align-items:center' + (c.activo ? '' : ';opacity:.6') + '">' +
           '<div style="display:flex;flex-direction:column;gap:2px"><button class="cl-btn sec" type="button" data-mv="-1" aria-label="Subir ' + esc(c.etiqueta) + '"' + (i ? '' : ' disabled') + ' style="min-height:24px;padding:0 8px">▲</button><button class="cl-btn sec" type="button" data-mv="1" aria-label="Bajar ' + esc(c.etiqueta) + '"' + (i < C.length - 1 ? '' : ' disabled') + ' style="min-height:24px;padding:0 8px">▼</button></div>' +
-          '<div class="cl-grid2" style="gap:6px;grid-template-columns:2fr 1fr 1fr"><label style="margin:0">Nombre del campo<input data-f="etiqueta" value="' + esc(c.etiqueta) + '" maxlength="80"></label>' +
-          '<label style="margin:0">Tipo<select data-f="tipo"' + (c.sistema ? ' disabled' : '') + '>' + Object.keys(TIPOS_C).map(function (t) { return '<option value="' + t + '"' + (c.tipo === t ? ' selected' : '') + '>' + TIPOS_C[t] + '</option>'; }).join('') + '</select></label>' +
-          '<label style="margin:0">Unidad<input data-f="unidad" value="' + esc(c.unidad || '') + '" maxlength="20" placeholder="m², kg…"' + (c.sistema ? ' disabled' : '') + '></label>' +
-          '<div class="cl-note" style="grid-column:1/-1;margin:0">' + (c.sistema ? 'Campo base de la obra' : (usados[c.clave] ? 'Capturado en ' + usados[c.clave] + ' obra(s)' : 'Sin capturas')) + (c.activo ? '' : ' · <b>oculto</b>') + '</div></div>' +
-          '<div style="display:flex;flex-direction:column;gap:4px">' + (c.sistema ? '' : '<button class="cl-btn sec" type="button" data-vis>' + (c.activo ? 'Ocultar' : 'Mostrar') + '</button>' + (usados[c.clave] ? '' : '<button class="cl-btn red" type="button" data-del>Quitar</button>')) + '</div></div>';
+          '<div class="cl-grid2" style="gap:6px;grid-template-columns:2fr 1fr 1fr 1fr"><label style="margin:0">Nombre del campo<input data-f="etiqueta" value="' + esc(c.etiqueta) + '" maxlength="80"></label>' +
+          '<label style="margin:0">Tipo<select data-f="tipo">' + Object.keys(TIPOS_C).filter(function (t) { return c.clave !== 'nombre' || t === 'texto'; }).map(function (t) { return '<option value="' + t + '"' + (c.tipo === t ? ' selected' : '') + '>' + TIPOS_C[t] + '</option>'; }).join('') + '</select></label>' +
+          '<label style="margin:0">Unidad<input data-f="unidad" value="' + esc(c.unidad || '') + '" maxlength="20" placeholder="m², kg…"></label>' +
+          '<label style="margin:0">Ancho en la ficha<select data-f="ancho">' + Object.keys(ANCHOS).map(function (a) { return '<option value="' + a + '"' + ((c.ancho || 'medio') === a ? ' selected' : '') + '>' + ANCHOS[a][0] + '</option>'; }).join('') + '</select></label>' +
+          '<div class="cl-note" style="grid-column:1/-1;margin:0">' + (c.sistema ? 'Campo base de la obra' + (c.clave === 'nombre' ? ' (siempre visible y de texto)' : '') : (usados[c.clave] ? 'Capturado en ' + usados[c.clave] + ' obra(s)' : 'Sin capturas')) + (c.activo ? '' : ' · <b>oculto</b>') + '</div></div>' +
+          '<div style="display:flex;flex-direction:column;gap:4px">' + (c.clave === 'nombre' ? '' : '<button class="cl-btn sec" type="button" data-vis>' + (c.activo ? 'Ocultar' : 'Mostrar') + '</button>') + (c.sistema || usados[c.clave] ? '' : '<button class="cl-btn red" type="button" data-del>Quitar</button>') + '</div></div>';
       }).join('') + '</div>';
       h += '<div class="cl-sect">Agregar campo</div><form id="clCampoNuevo" class="cl-grid2" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><div><label for="clCNom">Nombre</label><input id="clCNom" required maxlength="80" placeholder="Ej. Residente de obra"></div>' +
         '<div><label for="clCTipo">Tipo</label><select id="clCTipo">' + Object.keys(TIPOS_C).map(function (t) { return '<option value="' + t + '">' + TIPOS_C[t] + '</option>'; }).join('') + '</select></div>' +
         '<div><label for="clCUni">Unidad</label><input id="clCUni" maxlength="20"></div><button class="cl-btn" type="submit">Agregar</button></form>' +
         '<p class="cl-note">Un campo ya capturado en alguna obra no se puede quitar, solo ocultar; al volver a mostrarlo reaparecen sus valores.</p>';
+      h += '<div class="cl-sect">Vista previa de la ficha</div><p class="cl-note">Así se verá la ficha en cada obra (campos visibles, en su orden y con su ancho).</p><div class="fi-prev">' + plantillaHtml(C.filter(function (c) { return c.activo; }), null, false, true) + '</div>';
       B.innerHTML = h;
       var guardar = async function (clave, cambios) { var r = await S.sb.from('campos_obra').update(cambios).eq('clave', clave); if (r.error) { toast(errTxt(r.error), true); return false; } return true; };
       B.querySelectorAll('#clCampos [data-f]').forEach(function (el) { el.addEventListener('change', async function () {
         var k = el.closest('[data-k]').dataset.k, v = el.value.trim(); if (el.dataset.f === 'etiqueta' && !v) { el.value = C.filter(function (c) { return c.clave === k; })[0].etiqueta; return; }
-        var ch = {}; ch[el.dataset.f] = v || null; if (await guardar(k, ch)) { toast('Campo actualizado.'); await cargarCampos(true); }
+        var ch = {}; ch[el.dataset.f] = v || (el.dataset.f === 'unidad' ? null : v); if (await guardar(k, ch)) { toast('Campo actualizado.'); await cargarCampos(true); var pv = B.querySelector('.fi-prev'); if (pv) pv.innerHTML = plantillaHtml(S.campos.filter(function (c) { return c.activo; }), null, false, true); }
       }); });
       B.querySelectorAll('#clCampos [data-mv]').forEach(function (b) { b.addEventListener('click', async function () {
         var k = b.closest('[data-k]').dataset.k, i = C.findIndex(function (c) { return c.clave === k; }), j = i + Number(b.dataset.mv); if (j < 0 || j >= C.length) return;
@@ -16375,15 +16398,7 @@ self.onmessage = async (ev) => {
       if (!o) { B.innerHTML = '<p class="cl-note">Elige una obra.</p>'; return; }
       var ed = S.perfil.rol === 'admin' || (await esAdminDe(o.id)), dis = ed ? '' : ' disabled';
       var C = S.campos.filter(function (c) { return c.activo; });
-      var h = '<div class="cl-sect">📋 Ficha de la obra · ' + esc(o.nombre) + '</div>' + (ed ? '' : '<p class="cl-note">Solo consulta: la ficha la editan el administrador y el responsable de la obra.</p>') + '<form id="clFicha" class="cl-grid2">';
-      C.forEach(function (c) {
-        var v = valorCampo(o, c), id = 'clF_' + c.clave, lab = esc(c.etiqueta) + (c.unidad ? ' (' + esc(c.unidad) + ')' : '');
-        var inp = c.tipo === 'nota' ? '<textarea id="' + id + '" data-c="' + esc(c.clave) + '" rows="3"' + dis + '>' + esc(v) + '</textarea>'
-          : '<input id="' + id + '" data-c="' + esc(c.clave) + '" type="' + (c.tipo === 'numero' ? 'number" step="any' : c.tipo === 'fecha' ? 'date' : 'text') + '" value="' + esc(v) + '"' + (c.tipo === 'gps' ? ' placeholder="19.0414, -98.2063" inputmode="decimal"' : '') + (c.clave === 'nombre' ? ' required maxlength="120"' : '') + dis + '>';
-        var extra = c.tipo === 'gps' ? '<div class="cl-row" style="margin:4px 0 0">' + (ed ? '<button class="cl-btn sec" type="button" data-gps="' + esc(c.clave) + '" style="min-height:28px;padding:2px 10px">📍 Usar mi ubicación</button>' : '') +
-          (v ? '<a class="cl-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(v) + '">Ver en el mapa</a>' : '') + '</div>' : '';
-        h += '<div' + (c.tipo === 'nota' ? ' style="grid-column:1/-1"' : '') + '><label for="' + id + '">' + lab + '</label>' + inp + extra + '</div>';
-      });
+      var h = '<div class="cl-sect">📋 Ficha de la obra · ' + esc(o.nombre) + '</div>' + (ed ? '' : '<p class="cl-note">Solo consulta: la ficha la editan el administrador y el responsable de la obra.</p>') + '<form id="clFicha">' + plantillaHtml(C, o, ed, false);
       h += '</form><div class="cl-row" style="margin-top:12px">' + (ed ? '<button class="cl-btn" type="button" id="clFichaOk">Guardar ficha</button>' : '') + '<button class="cl-btn sec" type="button" id="clFichaBack">← Volver</button></div>';
       if (S.perfil.rol === 'admin') h += '<p class="cl-note">Para agregar, renombrar u ordenar campos: pestaña <b>🗂 Ficha de obra</b>.</p>';
       B.innerHTML = h;
@@ -16866,7 +16881,7 @@ self.onmessage = async (ev) => {
       $('espPlan').addEventListener('change', function () { lsSet('plat_plan', this.value); render(); });
     }
     async function renderObras(B) {
-      await loadObras();
+      await Promise.all([loadObras(), cargarCampos()]);
       var crea = S.perfil.rol === 'admin' || S.perfil.rol === 'supervisor';
       var h = '';
       if (S.obra) {
@@ -16882,7 +16897,8 @@ self.onmessage = async (ev) => {
       h += '<div class="cl-list">' + S.obras.map(function (o) {
         var r = o.res || {};
         return '<div class="cl-item ob-item' + (S.obra && S.obra.id === o.id ? ' cur' : '') + '" data-obi="' + esc(o.id) + '"><div><b>' + esc(o.nombre) + '</b>' + (o.ubicacion ? '<small>' + esc(o.ubicacion) + '</small>' : '') +
-          '<div class="cl-nums">Planeado ' + (r.ens_planeados || 0) + ' ens. · Suministrado ' + (r.ens_suministrados || 0) + ' ens. · Montado ' + (r.ens_montados || 0) + ' ens. (' + kg(r.kg_montados) + ')</div></div>' +
+          '<div class="cl-nums">Planeado ' + (r.ens_planeados || 0) + ' ens. · Suministrado ' + (r.ens_suministrados || 0) + ' ens. · Montado ' + (r.ens_montados || 0) + ' ens. (' + kg(r.kg_montados) + ')</div>' +
+          (function () { var f = window.__fichaTexto(o).filter(function (x) { return x.t; }); return f.length ? '<div class="ob-fi">' + f.map(function (x) { return '<span><em>' + esc(x.c.etiqueta) + ':</em> ' + esc(x.t) + '</span>'; }).join('') + '</div>' : ''; })() + '</div>' +
           '<div class="ob-acts"><button class="cl-btn sec" type="button" data-fic="' + esc(o.id) + '">📋 Ficha</button><button class="cl-btn sec" type="button" data-usr="' + esc(o.id) + '" aria-expanded="false">👥 Usuarios con acceso</button>' +
           (S.obra && S.obra.id === o.id ? '<span class="cl-pill">Abierta</span>' : '<button class="cl-btn sec" type="button" data-open="' + esc(o.id) + '">Abrir</button>') + '</div>' +
           '<div class="ob-usr" hidden></div></div>';
