@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212182211" />
+  <meta name="plataforma-build" content="20261212182511" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14378,6 +14378,13 @@ if (window.__mwSrc) {
   @media (prefers-reduced-motion: reduce) { #portal * { transition: none !important; } }
   /* modo lista: sin vista 3D, tarjetas grandes y botones para entrar (cómodo en celular) */
   .pt-acts, .pt-ini { display: none; }
+  /* ficha de la obra seleccionada integrada en el panel lateral, debajo de su tarjeta */
+  #pList .pt-detail { position: static; left: auto; right: auto; bottom: auto; width: auto; max-width: none; max-height: none; overflow: visible; margin: -9px 0 0; box-shadow: none;
+    background: #fff; border: 1px solid var(--brand); border-top: 1px dashed #e7b9a6; border-radius: 0 0 12px 12px; padding: 14px 14px 12px; box-shadow: 0 0 0 3px rgba(154,59,31,.12); clip-path: inset(0 -4px -4px -4px); }
+  #pList .pt-card.on.con-ficha { border-bottom-left-radius: 0; border-bottom-right-radius: 0; clip-path: inset(-4px -4px 0 -4px); }
+  #pList .pt-detail h2 { display: none; } #pList .pt-detail > .pt-meta { display: none; }
+  #pList .pt-detail .pt-rows { margin-top: 2px; }
+  #pList .pt-dx { right: 6px; top: 6px; width: 28px; height: 28px; font-size: 18px; }
   #portal.modo-lista .pt-body { grid-template-columns: 1fr; grid-template-rows: none; }
   #portal.modo-lista .pt-stage { display: none; }
   #portal.modo-lista .pt-side { border-right: 0; }
@@ -14836,7 +14843,7 @@ if (window.__mwSrc) {
     function detail() {
       legend();
       const o = P.data.obras.find((x) => x.id === P.sel), d = $('pDetail');
-      if (!o) { d.hidden = true; return; }
+      if (!o) { d.hidden = true; colocarFicha(); return; }
       const s = stats(o), cur = P.data.actual === o.id, pv = P.pv.get(o.id);
       d.hidden = !!P.hideDet;
       d.innerHTML = '<button type="button" class="pt-dx" id="pDx" aria-label="Cerrar ficha">×</button><h2>' + esc(o.nombre) + '</h2><div class="pt-meta">' + estChip(o) + (o.activa === false ? '<span class="pt-off">Desactivada</span>' : '') + '<span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + (cur ? '<span>· abierta ahora</span>' : '') + '</div>' +
@@ -14866,7 +14873,8 @@ if (window.__mwSrc) {
       }
       if ($('pGo')) $('pGo').addEventListener('click', () => cur ? api.hide() : open(o.id));
       $('pVer').addEventListener('click', () => P.h.onView && P.h.onView(o));
-      $('pDx').addEventListener('click', () => { P.hideDet = true; d.hidden = true; });
+      $('pDx').addEventListener('click', () => { P.hideDet = true; d.hidden = true; colocarFicha(); });
+      colocarFicha();
     }
     function kpis() {
       const d = P.data; if (!d) return;
@@ -14880,6 +14888,7 @@ if (window.__mwSrc) {
       const nI = P.data.obras.filter((o) => o.activa === false).length;
       $('pInactN').textContent = nI ? '(' + nI + ')' : ''; $('pInact').parentNode.hidden = !nI && !P.inact;
       const L = visible();
+      const fd = $('pDetail'); if (fd && fd.parentNode === $('pList')) $('pView').appendChild(fd);      // la ficha sobrevive al redibujar la lista
       $('pList').innerHTML = L.length ? L.map((o) => { const s = stats(o);
         return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + (o.activa === false ? ' inact' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
           '<div class="pt-meta">' + estChip(o) + (o.activa === false ? '<span class="pt-off">Desactivada</span>' : '') + '<span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) +
@@ -14895,6 +14904,14 @@ if (window.__mwSrc) {
           if (contra()) { const o = P.data.obras.find((x) => x.id === b.dataset.id); P.sel = o.id; if (P.h.onView) P.h.onView(o); return; } select(b.dataset.id, true); });
         b.addEventListener('dblclick', () => open(b.dataset.id));
       });
+      colocarFicha();
+    }
+    function colocarFicha() {
+      const d = $('pDetail'), lista = $('pList'); if (!d || !lista) return;
+      lista.querySelectorAll('.pt-card.con-ficha').forEach((c) => c.classList.remove('con-ficha'));
+      const card = P.modo !== 'lista' && P.sel ? lista.querySelector('.pt-card[data-id="' + CSS.escape(P.sel) + '"]') : null;
+      if (card && !d.hidden) { card.after(d); card.classList.add('con-ficha'); }
+      else if (d.parentNode === lista) $('pView').appendChild(d);
     }
     function select(id, fly, quiet) { if (CF.on && fly) cfTo(cfIdx(id)); P.sel = id; if (!quiet) P.hideDet = false; mark(); detail(); list(); if (fly) focus(id); const it = $('pList').querySelector('.pt-card.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
     function open(id) { if (P.h.onOpen) P.h.onOpen(id); }
