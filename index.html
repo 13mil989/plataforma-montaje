@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212024749" />
+  <meta name="plataforma-build" content="20261212032432" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14201,6 +14201,15 @@ if (window.__mwSrc) {
   .pt-ct { display: flex; align-items: flex-start; gap: 8px; } .pt-ct b { flex: 1; font-size: 14px; line-height: 1.3; }
   .pt-pc { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
   .pt-meta { font-size: 12px; color: var(--mut); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pt-est { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
+  .pt-est.planeacion { background: #dbeafe; color: #1e40af; } .pt-est.montaje { background: #dcfce7; color: #166534; } .pt-est.detalles { background: #fef3c7; color: #92400e; } .pt-est.terminada { background: #e2e8f0; color: #334155; }
+  .pt-card.inact { opacity: .6; border-style: dashed; } .pt-off { font-size: 11px; font-weight: 700; color: #64748b; }
+  .pt-opts { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; display: grid; gap: 8px; font-size: 13px; }
+  .pt-opts label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pt-opts select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .pt-opts .pt-del { all: unset; cursor: pointer; color: #b91c1c; font-weight: 600; font-size: 12px; justify-self: start; padding: 2px 0; }
+  .pt-opts .pt-del:hover, .pt-opts .pt-del:focus-visible { text-decoration: underline; }
+  .pt-inact { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--mut); padding: 0 16px 6px; }
   .pt-role { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #f1f5f9; color: #334155; }
   .pt-role.global { background: #ede9fe; color: #5b21b6; } .pt-role.admin { background: #fde7df; color: var(--brand2); }
   .pt-role.editor { background: #dbeafe; color: #1e40af; } .pt-role.lector { background: #fef3c7; color: #92400e; }
@@ -14273,7 +14282,9 @@ if (window.__mwSrc) {
         </select>
       </div>
       <div class="pt-tools" style="padding-top:0"><button type="button" class="pt-b pri" id="pNew" hidden style="flex:1;justify-content:center">＋ Nueva obra</button>
+        <button type="button" class="pt-b" id="pPap" hidden title="Obras eliminadas: restaurar o borrar definitivamente" aria-label="Papelera de obras">🗑</button>
         <button type="button" class="pt-b" id="pRefresh" title="Actualizar" aria-label="Actualizar">↻</button></div>
+      <label class="pt-inact"><input type="checkbox" id="pInact"> Mostrar obras desactivadas <span id="pInactN"></span></label>
       <div class="pt-list" id="pList"></div>
     </aside>
     <section class="pt-stage" id="pView">
@@ -14303,7 +14314,7 @@ if (window.__mwSrc) {
     const ROLE = { global: 'Administrador', admin: 'Responsable', editor: 'Edita', lector: 'Consulta' };
     const TIPOS = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente', contratista: 'Contratista' };
     const COL = { mont: 0x16a34a, sum: 0xf59e0b, plan: 0x5b8def, none: 0xb6c2d1 };
-    const P = { hideDet: matchMedia('(max-width: 900px)').matches, data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
+    const P = { hideDet: matchMedia('(max-width: 900px)').matches, data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', inact: false, built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
     let scene, camera, renderer, controls, root, selBox;
 
     /* ---------- datos ---------- */
@@ -14321,7 +14332,7 @@ if (window.__mwSrc) {
       const rk = { global: 0, admin: 1, editor: 2, lector: 3 }, q = P.q.trim().toLowerCase();
       const key = { nombre: (o) => o.nombre.toLowerCase(), avance: (o) => -stats(o).fm, peso: (o) => -stats(o).kp, rol: (o) => rk[o.rol] ?? 9,
         reciente: (o) => -(o.guardado ? +new Date(o.guardado) : 0) }[P.sort];
-      return P.data.obras.filter((o) => !q || (o.nombre + ' ' + (o.ubicacion || '')).toLowerCase().includes(q))
+      return P.data.obras.filter((o) => (P.inact || o.activa !== false) && (!q || (o.nombre + ' ' + (o.ubicacion || '')).toLowerCase().includes(q)))
         .sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : a.nombre.localeCompare(b.nombre); });
     }
 
@@ -14505,7 +14516,7 @@ if (window.__mwSrc) {
       if (!o) { d.hidden = true; return; }
       const s = stats(o), cur = P.data.actual === o.id, pv = P.pv.get(o.id);
       d.hidden = !!P.hideDet;
-      d.innerHTML = '<button type="button" class="pt-dx" id="pDx" aria-label="Cerrar ficha">×</button><h2>' + esc(o.nombre) + '</h2><div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + (cur ? '<span>· abierta ahora</span>' : '') + '</div>' +
+      d.innerHTML = '<button type="button" class="pt-dx" id="pDx" aria-label="Cerrar ficha">×</button><h2>' + esc(o.nombre) + '</h2><div class="pt-meta">' + estChip(o) + (o.activa === false ? '<span class="pt-off">Desactivada</span>' : '') + '<span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + (cur ? '<span>· abierta ahora</span>' : '') + '</div>' +
         '<div class="pt-rows">' +
         (s.byKg ? row('Planeado', s.kp, s.base, fmtT(s.kp), 'p') + row('Suministrado', s.ks, s.base, fmtT(s.ks), 's') + row('Montado', s.km, s.base, fmtT(s.km), 'm')
                 : row('Planeado', s.ep, s.base, s.ep + ' ens.', 'p') + row('Suministrado', s.es, s.base, s.es + ' ens.', 's') + row('Montado', s.em, s.base, s.em + ' ens.', 'm')) + '</div>' +
@@ -14516,6 +14527,16 @@ if (window.__mwSrc) {
         (contra() ? '<button type="button" class="pt-b pri" id="pVer">👁 Ver modelo de montaje</button>'
           : '<div style="display:flex;gap:8px"><button type="button" class="pt-b pri" id="pGo" style="flex:2">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>' +
             '<button type="button" class="pt-b" id="pVer" style="flex:1" title="Visor de montaje (pestaña 9)">👁 Visor</button></div>');
+      if (o.puedeAdmin) {
+        const op = document.createElement('div'); op.className = 'pt-opts';
+        op.innerHTML = '<label>Estatus <select id="pEst" aria-label="Estatus de la obra">' + Object.keys(ESTATUS).map((k) => '<option value="' + k + '"' + ((o.estatus || 'montaje') === k ? ' selected' : '') + '>' + ESTATUS[k] + '</option>').join('') + '</select></label>' +
+          '<label>Visible en la lista <input type="checkbox" id="pAct"' + (o.activa !== false ? ' checked' : '') + ' aria-label="Obra activa (visible en la lista)"></label>' +
+          '<button type="button" class="pt-del" id="pDel">🗑 Eliminar obra…</button>';
+        d.appendChild(op);
+        $('pEst').addEventListener('change', async (e) => { const v = e.target.value; if (P.h.onCambiar && await P.h.onCambiar(o, { estatus: v })) { o.estatus = v; list(); detail(); } else e.target.value = o.estatus || 'montaje'; });
+        $('pAct').addEventListener('change', async (e) => { const v = e.target.checked; if (P.h.onCambiar && await P.h.onCambiar(o, { activa: v })) { o.activa = v; if (!v && !P.inact) { P.sel = null; build(); } list(); detail(); } else e.target.checked = !v; });
+        $('pDel').addEventListener('click', async () => { if (P.h.onEliminar && await P.h.onEliminar(o)) { P.data.obras = P.data.obras.filter((x) => x.id !== o.id); P.sel = null; build(); list(); detail(); kpis(); } });
+      }
       if ($('pGo')) $('pGo').addEventListener('click', () => cur ? api.hide() : open(o.id));
       $('pVer').addEventListener('click', () => P.h.onView && P.h.onView(o));
       $('pDx').addEventListener('click', () => { P.hideDet = true; d.hidden = true; });
@@ -14525,12 +14546,16 @@ if (window.__mwSrc) {
       const kb = d.obras.reduce((a, o) => a + (stats(o).byKg ? stats(o).base : 0), 0), km = d.obras.reduce((a, o) => a + stats(o).km, 0);
       $('kObras').textContent = d.obras.length; $('kMont').textContent = fmtT(km); $('kAv').textContent = (kb ? Math.min(100, Math.round(km / kb * 100)) : 0) + '%';
     }
+    const ESTATUS = { planeacion: 'En planeación', montaje: 'Activa en montaje', detalles: 'En detalles', terminada: 'Terminada' };
+    const estChip = (o) => '<span class="pt-est ' + esc(o.estatus || 'montaje') + '">' + (ESTATUS[o.estatus] || ESTATUS.montaje) + '</span>';
     function list() {
       kpis();
+      const nI = P.data.obras.filter((o) => o.activa === false).length;
+      $('pInactN').textContent = nI ? '(' + nI + ')' : ''; $('pInact').parentNode.hidden = !nI && !P.inact;
       const L = visible();
       $('pList').innerHTML = L.length ? L.map((o) => { const s = stats(o);
-        return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
-          '<div class="pt-meta"><span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) + '</button>';
+        return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + (o.activa === false ? ' inact' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
+          '<div class="pt-meta">' + estChip(o) + (o.activa === false ? '<span class="pt-off">Desactivada</span>' : '') + '<span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) + '</button>';
       }).join('') : '<div class="pt-empty">' + (P.q ? 'Ninguna obra coincide con «' + esc(P.q) + '».' : 'Todavía no participas en ninguna obra.') + '</div>';
       $('pList').querySelectorAll('[data-id]').forEach((b) => {
         b.addEventListener('click', () => { if (contra()) { const o = P.data.obras.find((x) => x.id === b.dataset.id); P.sel = o.id; if (P.h.onView) P.h.onView(o); return; } select(b.dataset.id, true); });
@@ -14545,7 +14570,7 @@ if (window.__mwSrc) {
       $('pAv').textContent = nm.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
       const h = new Date().getHours(); $('pHello').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + nm.split(/[\s@]/)[0];
       $('pSub').textContent = !d.obras.length ? 'Aún no tienes obras asignadas.' : contra() ? 'Toca una obra para ver su modelo de montaje.' : 'Estas son las obras en las que participas.';
-      $('pAdmin').hidden = d.perfil.rol !== 'admin'; $('pNew').hidden = !canCreate(); $('pBack').hidden = !d.actual;
+      $('pAdmin').hidden = d.perfil.rol !== 'admin'; $('pNew').hidden = !canCreate(); $('pPap').hidden = !(d.perfil.rol === 'admin' || d.perfil.rol === 'supervisor'); $('pBack').hidden = !d.actual;
       kpis();
       if (!P.sel || !d.obras.some((o) => o.id === P.sel)) P.sel = d.actual || (d.obras.some((o) => o.id === d.ultima) ? d.ultima : (visible()[0] || {}).id || null);
       build(); list(); detail();
@@ -14554,6 +14579,8 @@ if (window.__mwSrc) {
     /* ---------- eventos ---------- */
     $('pNew').addEventListener('click', () => P.h.onNew && P.h.onNew());
     $('pRefresh').addEventListener('click', () => P.h.onRefresh && P.h.onRefresh());
+    $('pPap').addEventListener('click', () => P.h.onTab && P.h.onTab('papelera'));
+    $('pInact').addEventListener('change', (e) => { P.inact = e.target.checked; build(); list(); fit(); });
     $('pFit').addEventListener('click', fit);
     $('pBack').addEventListener('click', () => api.hide());
     $('pAdmin').addEventListener('click', () => P.h.onTab && P.h.onTab('usuarios'));
@@ -15408,7 +15435,7 @@ self.onmessage = async (ev) => {
 
     /* ---------- obras ---------- */
     async function loadObras() {
-      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo').order('nombre');
+      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo,estatus,activa').order('nombre');
       if (r.error) { toast(errTxt(r.error), true); S.obras = []; return; }
       S.obras = r.data;
       var s = await S.sb.from('resumen_obra').select('*');
@@ -15449,6 +15476,7 @@ self.onmessage = async (ev) => {
         } catch (x) { prog(100, ''); toast('No se pudieron trasladar los registros de montaje: ' + errTxt(x), true); }
       }
       else if (!S.ifc) toast(canEdit() ? 'Obra «' + o.nombre + '» abierta. Carga el .IFC en la pestaña IFC; se te ofrecerá subirlo a la obra.' : 'Obra «' + o.nombre + '» abierta. Aún no tiene modelo IFC en la nube.', false, 6000);
+      if (S.ifc && window.__ifcLoadOk) { try { var A1 = anclar(); if (A1 && A1.mov && canEdit()) save('auto'); } catch (x) {} }
     }
     /* ---------- estado de montaje (pestaña 5) para portal y visor ---------- */
     function estadoDeMt(mt) {
@@ -15643,7 +15671,7 @@ self.onmessage = async (ev) => {
         obras: S.obras.map(function (o) {
           var r = S.perfil.rol === 'admin' ? 'global' : (S.perfil.rol === 'gerente' || S.perfil.rol === 'contratista') ? 'lector' : (rol[o.id] || 'lector');
           var f = ifc[o.id];
-          return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null,
+          return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, estatus: o.estatus || 'montaje', activa: o.activa !== false, puedeAdmin: r === 'global' || r === 'admin',
             ifc: f ? f.nombre : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
             estado: st[o.id] || { mont: [], sum: [], plan: [] } };
         })
@@ -15664,6 +15692,8 @@ self.onmessage = async (ev) => {
         },
         onNew: function () { open('obra'); setTimeout(function () { var n = $('clONom'); if (n) n.focus(); }, 150); },
         onRefresh: showPortal,
+        onCambiar: function (o, c) { return window.__obraCambiar(o, c).then(function (ok) { if (ok) { var so = S.obras.filter(function (x) { return x.id === o.id; })[0]; if (so) Object.assign(so, c); } return ok; }); },
+        onEliminar: function (o) { return window.__obraEliminar(o); },
         onTab: function (t) { open(t); },
         onLogout: function () { $('clLogout').click(); },
         loadPreview: loadPreview,
@@ -15906,6 +15936,7 @@ self.onmessage = async (ev) => {
       var mine = !S.fromCloud;
       if (mine) { var gPrev = guidsDelModelo(); if (gPrev) S.gAntes = gPrev; else if (S.ifc && S.ifc.info_path) guidsDeFila(S.ifc).then(function (g) { if (!S.gAntes) S.gAntes = g; }).catch(function () {}); }
       var r = await origHandle.apply(this, arguments);
+      if (window.__ifcLoadOk && !S.fromCloud) { try { var A0 = anclar(); if (A0 && A0.mov) S.gAntes = null; } catch (x) {} }
       var hud = document.getElementById('viewerHudTop');
       if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); }
       else if (window.ifcFileName) prog(100, '¡Modelo listo!');
@@ -15939,6 +15970,109 @@ self.onmessage = async (ev) => {
       if (S.tab === 'usuarios') return renderUsuarios(B);
       if (S.tab === 'espacio') return renderEspacio(B);
       if (S.tab === 'cuenta') return renderCuenta(B);
+      if (S.tab === 'historial') return renderHistorial(B);
+      if (S.tab === 'papelera') return renderPapelera(B);
+    }
+    /* ---------- historial de guardados de la obra: restaurar una versión anterior ---------- */
+    function resumenDatos(d) {
+      d = d || {}; var mt = d.mt || {}, pz = 0; (mt.seq || []).forEach(function (st) { pz += (st.items || []).length; });
+      return { pasos: (mt.seq || []).length, pz: pz, mont: (mt.mounted || []).length, rem: (d.remisiones || []).length, dj: ((d.destajos && d.destajos.list) || []).length };
+    }
+    async function renderHistorial(B) {
+      if (!S.obra) { B.innerHTML = '<p class="cl-note">Abre una obra para ver su historial.</p>'; return; }
+      var r = await S.sb.from('estado_obra_hist').select('id,version,guardado_en,guardado_por,datos').eq('obra_id', S.obra.id).order('version', { ascending: false }).limit(30);
+      if (r.error) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(r.error)) + '</p>'; return; }
+      var filas = r.data || [];
+      var h = '<div class="cl-sect">Historial de guardados · ' + esc(S.obra.nombre) + '</div><p class="cl-note">Cada guardado (manual o automático) queda aquí; se conservan los últimos 30. Restaurar carga esa versión en la plataforma y la guarda como la más reciente: no se pierde nada, la actual también queda en el historial.</p>';
+      h += filas.length ? '<div class="cl-list">' + filas.map(function (f) {
+        var c = resumenDatos(f.datos), act = f.version === S.version;
+        return '<div class="cl-item"><div><b>Versión ' + f.version + '</b> · ' + esc(new Date(f.guardado_en).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + (f.guardado_por === S.user.id ? ' · tú' : '') +
+          '<div class="cl-nums">' + c.pasos + ' pasos de secuencia (' + c.pz + ' piezas) · ' + c.mont + ' montadas · ' + c.rem + ' remisiones · ' + c.dj + ' destajos</div></div>' +
+          (act ? '<span class="cl-pill ok">Actual</span>' : canEdit() ? '<button class="cl-btn sec" type="button" data-rest="' + f.id + '">↺ Restaurar</button>' : '<span></span>') + '</div>';
+      }).join('') + '</div>' : '<p class="cl-note">Aún no hay guardados.</p>';
+      h += '<div class="cl-row" style="margin-top:10px"><button class="cl-btn sec" type="button" id="clHistBack">← Volver a Obras</button></div>';
+      B.innerHTML = h;
+      $('clHistBack').addEventListener('click', function () { S.tab = 'obra'; render(); });
+      B.querySelectorAll('[data-rest]').forEach(function (b) { b.addEventListener('click', async function () {
+        var f = filas.filter(function (x) { return String(x.id) === b.dataset.rest; })[0]; if (!f) return;
+        var c = resumenDatos(f.datos);
+        if (!confirm('¿Restaurar la versión ' + f.version + ' del ' + new Date(f.guardado_en).toLocaleString('es-MX') + '?\n' + c.pasos + ' pasos de secuencia · ' + c.mont + ' montadas · ' + c.rem + ' remisiones · ' + c.dj + ' destajos.\n\nLo actual queda en el historial.')) return;
+        try {
+          window.__cloudApply(f.datos);
+          try { anclar(); } catch (x) {}
+          await save('auto'); toast('Versión ' + f.version + ' restaurada y guardada como versión ' + S.version + '.'); render();
+        } catch (e) { toast('No se pudo restaurar: ' + errTxt(e), true); }
+      }); });
+    }
+    /* ---------- papelera de obras ---------- */
+    async function listarTodo(bucket, prefix) {
+      var out = [], cola = [prefix];
+      while (cola.length) {
+        var pre = cola.shift(), off = 0;
+        while (true) {
+          var r = await S.sb.storage.from(bucket).list(pre, { limit: 1000, offset: off }); if (r.error) throw r.error;
+          (r.data || []).forEach(function (x) { if (x.id === null || x.metadata == null) cola.push(pre + '/' + x.name); else out.push(pre + '/' + x.name); });
+          if (!r.data || r.data.length < 1000) break; off += 1000;
+        }
+      }
+      return out;
+    }
+    window.__obraEliminar = async function (o) {
+      if (!confirm('¿Eliminar la obra «' + o.nombre + '»?\n\nSe manda a la papelera con un respaldo completo (avance, remisiones, miembros, modelos y fotos). Nadie la verá en la lista, y el administrador o el responsable de la obra pueden restaurarla.')) return false;
+      var r = await S.sb.rpc('eliminar_obra', { p_obra: o.id });
+      if (r.error) { toast('No se pudo eliminar: ' + errTxt(r.error), true); return false; }
+      toast('«' + o.nombre + '» se mandó a la papelera. Puedes restaurarla desde Obras → 🗑 Papelera.', false, 7000);
+      if (S.obra && S.obra.id === o.id) { if (dirty()) await save('auto'); lsSet(LS_OBRA, null); location.reload(); return true; }
+      return true;
+    };
+    window.__obraCambiar = async function (o, campos) {
+      var r = await S.sb.from('obras').update(campos).eq('id', o.id).select('id');
+      if (r.error || !r.data || !r.data.length) { toast('No se pudo cambiar: ' + (r.error ? errTxt(r.error) : 'solo el administrador o el responsable de la obra puede hacerlo'), true); return false; }
+      return true;
+    };
+    async function renderPapelera(B) {
+      var adm = S.perfil.rol === 'admin';
+      var r = await S.sb.rpc('papelera_obras'), q = adm ? await S.sb.rpc('respaldos_obras') : { data: [] };
+      if (r.error) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(r.error)) + '</p>'; return; }
+      var h = '<div class="cl-sect">🗑 Papelera de obras</div><p class="cl-note">Obras eliminadas: conservan todo (avance, modelos IFC, fotos y remisiones) hasta que se restauren o se borren definitivamente.</p>';
+      h += (r.data || []).length ? '<div class="cl-list">' + r.data.map(function (o) {
+        return '<div class="cl-item"><div><b>' + esc(o.nombre) + '</b>' + (o.ubicacion ? '<small>' + esc(o.ubicacion) + '</small>' : '') +
+          '<div class="cl-nums">Eliminada ' + esc(new Date(o.eliminada_en).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + (o.eliminada_por ? ' por ' + esc(o.eliminada_por) : '') + ' · ' + o.n_versiones + ' versión(es) de IFC</div></div>' +
+          '<div class="cl-row" style="margin:0"><button class="cl-btn" type="button" data-res="' + esc(o.id) + '">↺ Restaurar</button>' + (adm ? '<button class="cl-btn red" type="button" data-def="' + esc(o.id) + '" data-nom="' + esc(o.nombre) + '">Borrar definitivamente</button>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<p class="cl-note">La papelera está vacía.</p>';
+      if (adm) {
+        h += '<div class="cl-sect">Respaldos de obras borradas definitivamente</div><p class="cl-note">Se puede recrear la obra con su avance (secuencia, montaje, remisiones, destajos) y sus miembros. Los archivos ya no existen: vuelve a cargar el IFC y los registros se ligan por GlobalId.</p>';
+        h += (q.data || []).length ? '<div class="cl-list">' + q.data.map(function (x) {
+          return '<div class="cl-item"><div><b>' + esc(x.nombre) + '</b><div class="cl-nums">Respaldo del ' + esc(new Date(x.creado_en).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + ' · ' + esc(x.motivo) + '</div></div>' +
+            '<button class="cl-btn sec" type="button" data-rec="' + esc(x.id) + '">Recrear obra</button></div>';
+        }).join('') + '</div>' : '<p class="cl-note">Sin respaldos de obras borradas.</p>';
+      }
+      h += '<div class="cl-row" style="margin-top:10px"><button class="cl-btn sec" type="button" id="clPapBack">← Volver a Obras</button></div>';
+      B.innerHTML = h;
+      $('clPapBack').addEventListener('click', function () { S.tab = 'obra'; render(); });
+      var recargar = async function () { await loadObras(); if (window.__portal && window.__portal.isOpen()) showPortal(); render(); };
+      B.querySelectorAll('[data-res]').forEach(function (b) { b.addEventListener('click', async function () {
+        var x = await S.sb.rpc('restaurar_obra', { p_obra: b.dataset.res }); if (x.error) return toast(errTxt(x.error), true);
+        toast('Obra restaurada.'); recargar();
+      }); });
+      B.querySelectorAll('[data-def]').forEach(function (b) { b.addEventListener('click', async function () {
+        var nom = b.dataset.nom;
+        if (prompt('Borrar definitivamente «' + nom + '» elimina sus modelos IFC, fotos y PDF de la nube. Del avance queda un respaldo de datos.\n\nEscribe el nombre de la obra para confirmar:') !== nom) { toast('No se borró: el nombre no coincide.', true); return; }
+        b.disabled = true; b.textContent = 'Borrando archivos…';
+        try {
+          for (var bk of ['modelos-ifc', 'fotos-obra', 'documentos-obra']) {
+            var fs = await listarTodo(bk, b.dataset.def);
+            for (var i = 0; i < fs.length; i += 100) { var rm = await S.sb.storage.from(bk).remove(fs.slice(i, i + 100)); if (rm.error) throw rm.error; }
+          }
+          var x = await S.sb.rpc('borrar_obra_definitivo', { p_obra: b.dataset.def }); if (x.error) throw x.error;
+          toast('«' + nom + '» se borró definitivamente. Su respaldo de datos queda abajo.'); recargar();
+        } catch (e) { toast('No se pudo borrar: ' + errTxt(e), true); render(); }
+      }); });
+      B.querySelectorAll('[data-rec]').forEach(function (b) { b.addEventListener('click', async function () {
+        if (!confirm('¿Recrear la obra con su avance y miembros desde este respaldo?')) return;
+        var x = await S.sb.rpc('recrear_obra', { p_respaldo: b.dataset.rec }); if (x.error) return toast(errTxt(x.error), true);
+        toast('Obra recreada. Ábrela y carga su IFC: los registros se ligarán por GlobalId.', false, 8000); recargar();
+      }); });
     }
     /* ---------- optimizar el almacenamiento: archivos sin uso, versiones viejas de IFC y recompresión con zstd ---------- */
     async function espOptimizar(box) {
@@ -16077,6 +16211,68 @@ self.onmessage = async (ev) => {
        ===================================================================== */
     (function () { var cb0 = window.__cloudBody; window.__cloudBody = function () { var b = cb0(); b.ifcId = S.ifc ? S.ifc.id : (S.estadoIfcId || null); return b; }; })();
     window.__cloudObra = function () { return S.obra || null; };
+    /* ---------- Ancla por GlobalId: cada pieza guardada (secuencia, montaje, suministro, destajos) lleva su GlobalId del IFC.
+       Así el trabajo se vuelve a ligar con cualquier IFC nuevo aunque se hayan borrado todas las versiones anteriores. ---------- */
+    S.gMemo = {}; S.gsMemo = {};
+    function guidDe(id) { var X = window.ifcIndex; if (!X || !X.parts) return null; var r = (X.assemblies && X.assemblies.get(Number(id))) || X.parts.get(Number(id)) || (X.otherElements && X.otherElements.get(Number(id))); return (r && r.guid) || null; }
+    function unidadesDe(b) {
+      var out = [], mt = b && b.mt; if (!mt) return out;
+      (mt.seq || []).forEach(function (st) { (st.items || []).forEach(function (u) { out.push(u); }); });
+      (mt.mounted || []).forEach(function (u) { out.push(u); });
+      ((b.destajos && b.destajos.list) || []).forEach(function (d) { (d.items || []).forEach(function (u) { out.push(u); }); });
+      return out;
+    }
+    function bloquesDe(b) { return (b && b.mt && b.mt.supply && b.mt.supply.blocks) || []; }
+    function memorizar(b) {
+      unidadesDe(b).forEach(function (u) { if (u && u.g && u.uid) S.gMemo[u.uid] = u.g; });
+      bloquesDe(b).forEach(function (bl) { if (bl && Array.isArray(bl.gs) && bl.name) S.gsMemo[bl.name] = bl.gs; });
+    }
+    (function () {
+      var cb1 = window.__cloudBody;
+      window.__cloudBody = function () {
+        var b = cb1();
+        unidadesDe(b).forEach(function (u) { if (!u || !u.uid) return; var g = S.gMemo[u.uid] || guidDe(u.key); if (g) { u.g = g; S.gMemo[u.uid] = g; } });
+        bloquesDe(b).forEach(function (bl) {
+          if (!bl || !bl.name) return;
+          var gs = S.gsMemo[bl.name]; if (!gs && window.ifcIndex && window.ifcIndex.parts && window.ifcIndex.parts.size) { gs = (bl.ids || []).map(guidDe).filter(Boolean); if (gs.length) S.gsMemo[bl.name] = gs; }
+          if (gs) bl.gs = gs;
+        });
+        return b;
+      };
+      var ca1 = window.__cloudApply;
+      window.__cloudApply = function (d) { memorizar(d); return ca1(d); };
+    })();
+    // Al cargar un modelo: las piezas cuyo GlobalId ya no corresponde a su número interno se vuelven a ligar
+    function anclar(aviso) {
+      var G = guidsDelModelo(); if (!G) return null;
+      var inv = {}; Object.keys(G).forEach(function (id) { inv[G[id]] = +id; });
+      var api = window.__mtViewerApi, X = window.ifcIndex;
+      var expand = function (k, kind) {
+        if (kind === 'a') { var e = api && api.expandAsm ? api.expandAsm(k) : []; if (e.length) return e; var r = X.assemblies.get(k); return [k].concat((r && r.childIds) || []); }
+        return [k];
+      };
+      var b = window.__cloudBody(), mov = 0, ok = 0, perd = [];
+      unidadesDe(b).forEach(function (u) {
+        if (!u || !u.g) return;
+        var k = inv[u.g];
+        if (k == null) { perd.push(u.mark || u.g); return; }
+        ok++;
+        if (k !== Number(u.key)) { u.key = k; u.ids = expand(k, u.kind); u.uid = (u.kind === 'a' ? 'a' : 'p') + k; S.gMemo[u.uid] = u.g; mov++; }
+      });
+      bloquesDe(b).forEach(function (bl) {
+        if (!bl || !Array.isArray(bl.gs)) return;
+        var ids = bl.gs.map(function (g) { return inv[g]; }).filter(function (x) { return x != null; });
+        var antes = (bl.ids || []).join(','); if (ids.join(',') !== antes) { bl.ids = ids; mov++; }
+      });
+      if (!mov) return { mov: 0, ok: ok, perd: perd };
+      window.__cloudApply(b);
+      var msg = 'Registros de la obra ligados al modelo por GlobalId: ' + ok + ' piezas.' + (perd.length ? ' ' + perd.length + ' ya no existen en este IFC (p. ej. ' + perd.slice(0, 5).join(', ') + ').' : '');
+      if (aviso !== false) { toast(msg, perd.length > 0, 9000); log(msg, perd.length > 0); }
+      return { mov: mov, ok: ok, perd: perd };
+    }
+    window.__anclarGuid = anclar;
+    window.__gAnotar = function (us) { (us || []).forEach(function (u) { if (!u || !u.uid) return; var g = S.gMemo[u.uid] || guidDe(u.key); if (g) { u.g = g; S.gMemo[u.uid] = g; } }); };
+
     function filaActiva(filas, obra) {
       if (!filas || !filas.length) return null;
       var act = obra && obra.modelo_activo ? filas.filter(function (f) { return f.id === obra.modelo_activo; })[0] : null;
@@ -16235,7 +16431,9 @@ self.onmessage = async (ev) => {
           (canEdit() ? '<button class="cl-btn sec" type="button" id="clUpIfc"' + (window.__clLastIfc ? '' : ' disabled') + '>⬆ Subir IFC cargado</button>' : '') +
           (S.ifc ? '<span class="cl-note">Modelo en la nube: <b>' + esc(S.ifc.nombre) + '</b> · ' + (S.ifc.tamano_bytes / 1048576).toFixed(1) + ' MB · ' + new Date(S.ifc.subido_en).toLocaleDateString('es-MX') + '</span>' : '<span class="cl-note">Sin modelo IFC en la nube.</span>') + '</div>';
       }
+      if (S.obra && canEdit()) h += '<div class="cl-row"><button class="cl-btn sec" type="button" id="clHist">🕘 Historial de guardados</button></div>';
       h += '<div class="cl-sect">' + (S.obras.length ? 'Tus obras' : 'Sin obras') + '</div>';
+      if (S.perfil.rol === 'admin' || S.perfil.rol === 'supervisor') h += '<div class="cl-row" style="margin:4px 0 8px"><button class="cl-btn sec" type="button" id="clPap">🗑 Papelera de obras</button></div>';
       if (!S.obras.length) h += '<p class="cl-note">' + (crea ? 'Crea tu primera obra abajo.' : 'Todavía no tienes obras asignadas. Pide al administrador que te asigne una.') + '</p>';
       h += '<div class="cl-list">' + S.obras.map(function (o) {
         var r = o.res || {};
@@ -16248,6 +16446,8 @@ self.onmessage = async (ev) => {
       B.innerHTML = h;
       B.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { openObra(b.dataset.open); }); });
       if ($('clSave')) $('clSave').addEventListener('click', function () { save(); });
+      if ($('clHist')) $('clHist').addEventListener('click', function () { S.tab = 'historial'; render(); });
+      if ($('clPap')) $('clPap').addEventListener('click', function () { S.tab = 'papelera'; render(); });
       if ($('clUpIfc')) $('clUpIfc').addEventListener('click', function () { if (window.__clLastIfc) { close(); uploadIfc(window.__clLastIfc); } });
       if ($('clNewObra')) $('clNewObra').addEventListener('submit', async function (ev) {
         ev.preventDefault();
@@ -17114,7 +17314,7 @@ self.onmessage = async (ev) => {
   function limpiar(d) { var o = obraAct(); return { list: Array.isArray(d && d.list) ? d.list : [], activo: null, _obra: o ? o.id : '' }; }
   function alDia() { var o = obraAct(); if (o && DJ._obra !== o.id) DJ = limpiar(null); }
   (function () {
-    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); b.destajos = { list: JSON.parse(JSON.stringify(DJ.list)) }; return b; };
+    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); b.destajos = { list: JSON.parse(JSON.stringify(DJ.list)) }; if (window.__gAnotar) b.destajos.list.forEach(function (d) { window.__gAnotar(d.items); }); return b; };
     var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); DJ = limpiar(d && d.destajos); if (DJ.list.length) DJ.activo = DJ.list[DJ.list.length - 1].id; indexar(); render(); };
   })();
   window.__destajos = function () { return DJ; };
