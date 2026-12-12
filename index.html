@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212173907" />
+  <meta name="plataforma-build" content="20261212174143" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14463,7 +14463,7 @@ if (window.__mwSrc) {
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.shadowMap.autoUpdate = false;              // el sol no se mueve: la sombra se calcula solo cuando cambian las obras
-        scene = new THREE.Scene(); scene.background = new THREE.Color(T().fondo); scene.fog = new THREE.Fog(T().fondo, 900, 3200);
+        scene = new THREE.Scene(); scene.background = new THREE.Color(T().fondo);   // sin niebla: los modelos lejanos no se desvanecen
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
         controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; });
         controls.addEventListener('change', redraw);
@@ -14471,7 +14471,7 @@ if (window.__mwSrc) {
         const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { near: 10, far: 2000, left: -700, right: 700, top: 700, bottom: -700 }); sun.shadow.bias = -0.0004;
         scene.add(sun, sun.target);
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshLambertMaterial({ color: T().suelo })); P.ground = ground;   // mate: no cambia de brillo ni refleja al mover la cámara
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(200000, 200000), new THREE.MeshLambertMaterial({ color: T().suelo })); P.ground = ground;   // mate: no cambia de brillo ni refleja al mover la cámara
         ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; ground.matrixAutoUpdate = false; ground.updateMatrix(); scene.add(ground);
         root = new THREE.Group(); selBox = new THREE.Group(); scene.add(root, selBox);
         new ResizeObserver(resize).observe($('pView'));
@@ -14787,7 +14787,7 @@ if (window.__mwSrc) {
       $('pLetr').checked = P.letreros;
       $('pTema').textContent = P.tema === 'claro' ? '🌙 Tema oscuro' : '☀ Tema claro';
       if (!scene) return;
-      scene.background.setHex(t.fondo); scene.fog.color.setHex(t.fondo);
+      scene.background.setHex(t.fondo); if (scene.fog) scene.fog.color.setHex(t.fondo);
       P.hemi.color.setHex(t.cielo); P.hemi.groundColor.setHex(t.tierra); P.hemi.intensity = t.luz;
       P.ground.material.color.setHex(t.suelo);
       P.lots.forEach((g) => { g.children[0].material.color.setHex(t.losa); if (g.children[1] && g.children[1].isLineSegments) g.children[1].material.color.setHex(t.borde); });
