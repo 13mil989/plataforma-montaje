@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212194628" />
+  <meta name="plataforma-build" content="20261212195202" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14687,6 +14687,7 @@ if (window.__mwSrc) {
         if (!P.low && P.lentos > 4 && full > 1) { P.low = true; renderer.setPixelRatio(Math.max(1, full * 0.6)); renderer.setSize(P.vw, P.vh, false); }
         P.tPrev = now;
       } else { P.tPrev = 0; P.lentos = 0; if (P.low) { P.low = false; renderer.setPixelRatio(full); renderer.setSize(P.vw, P.vh, false); } }
+      letrerosLOD();
       if (FW.pts && FW.vivos && !FX.falla && fxListo()) {
         if (camMov || sucio || !FX.valido) { renderer.setRenderTarget(FX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); FX.valido = true; }
         FW.mat.uniforms.depthTex.value = FX.rt.depthTexture; FW.mat.uniforms.useDepth.value = 1; FW.mat.uniforms.res.value.set(FX.w, FX.h);
@@ -14898,7 +14899,8 @@ if (window.__mwSrc) {
     const LT = { mat: new Map() };
     function letreroMat(o) {
       const k = o.id + '|' + o.nombre + '|' + (o.ubicacion || ''); let m = LT.mat.get(k); if (m) return m;
-      const c = document.createElement('canvas'); c.width = 1000; c.height = 400; const x = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = 640; c.height = 256; const x = c.getContext('2d');
+      x.scale(0.64, 0.64);                                   // textura de 640 × 256 (suficiente para leerse; menos memoria)
       x.fillStyle = '#f8fafc'; x.fillRect(0, 0, 1000, 400);
       x.fillStyle = '#9a3b1f'; x.fillRect(0, 0, 1000, 78);
       x.fillStyle = '#fff'; x.font = '700 44px Inter, system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText('OBRA', 34, 41);
@@ -14916,17 +14918,27 @@ if (window.__mwSrc) {
     }
     function letrero(o, pv) {
       if (!LT.geo) {
-        LT.geo = new THREE.PlaneGeometry(5, 2); LT.post = new THREE.BoxGeometry(0.12, 3.2, 0.12);
+        LT.geo = new THREE.PlaneGeometry(5, 2); LT.post = new THREE.BoxGeometry(0.12, 3.2, 0.12); LT.tabla = new THREE.BoxGeometry(5.1, 2.1, 0.08);
         LT.dorso = new THREE.MeshLambertMaterial({ color: 0x64748b }); LT.dorso.userData.shared = true;
         LT.acero = new THREE.MeshLambertMaterial({ color: 0x334155 }); LT.acero.userData.shared = true;
-        [LT.geo, LT.post].forEach((gq) => { gq.userData = { shared: true }; gq.dispose = () => {}; });   // geometría compartida: no se libera al reconstruir
+        [LT.geo, LT.post, LT.tabla].forEach((gq) => { gq.userData = { shared: true }; gq.dispose = () => {}; });   // geometría compartida: no se libera al reconstruir
       }
-      const s = new THREE.Group(), f = new THREE.Mesh(LT.geo, letreroMat(o)), b = new THREE.Mesh(LT.geo, LT.dorso);
-      f.position.set(0, 3.2, 0.07); b.position.set(0, 3.2, -0.01); b.rotation.y = Math.PI; s.add(f, b);
+      const s = new THREE.Group(), f = new THREE.Mesh(LT.geo, letreroMat(o)), b = new THREE.Mesh(LT.tabla, LT.dorso);
+      f.position.set(0, 3.2, 0.045); b.position.set(0, 3.2, 0); s.add(f, b);
       [-2.2, 2.2].forEach((px) => { const p = new THREE.Mesh(LT.post, LT.acero); p.position.set(px, 1.6, 0); p.castShadow = true; s.add(p); });
       const ex = pv ? pv.size.x : 20, ez = pv ? pv.size.z : 20;
       s.position.set(-ex / 2 + 2.6, 0, ez / 2 + 3);             // frente a la esquina del modelo, mirando hacia la vista inicial
-      s.userData.letrero = true; return s;
+      s.userData.letrero = true; s.visible = false; return s;
+    }
+    // el letrero (5 × 2 m) solo se dibuja cuando se alcanza a leer: de lejos sería un punto y solo costaría llamadas de dibujo
+    const lv = new THREE.Vector3();
+    function letrerosLOD() {
+      const k = (P.vh || 600) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      P.lots.forEach((g) => {
+        const sg = g.userData.sign; if (!sg) return;
+        sg.getWorldPosition(lv); const px = 5 * (g.scale.x || 1) * k / Math.max(0.01, lv.distanceTo(camera.position));
+        const v = g.visible && px > 22; if (sg.visible !== v) sg.visible = v;
+      });
     }
     P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
     function firma(o, pv) {
@@ -14960,7 +14972,7 @@ if (window.__mwSrc) {
         slab.position.y = -0.3; slab.visible = false; g.add(slab);      // el lote se marca solo con su perímetro (la losa queda como referencia de tamaño, sin dibujarse)
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { g.add(modelMesh(o, pv.data, pv)); g.add(letrero(o, pv)); }
+        if (pv) { g.add(modelMesh(o, pv.data, pv)); const lt = letrero(o, pv); g.add(lt); g.userData.sign = lt; }
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
