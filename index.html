@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212213732" />
+  <meta name="plataforma-build" content="20261212215937" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.35</title>
 
@@ -14710,6 +14710,17 @@ if (window.__mwSrc) {
           if (CF.on || e.deltaY >= 0) return;
           const dist = camera.position.distanceTo(controls.target), lim = Math.max(6, (P.Lref || 60) * 0.12);
           let dentro = false; P.lots.forEach((g) => { const bx = g.userData.box; if (bx && g.visible && bx.containsPoint(camera.position)) dentro = true; });
+          // el zoom avanza según lo que está bajo el cursor: si el centro de giro quedó en la obra anterior (más cerca o más lejos),
+          // se recoloca a la distancia de la obra o del terreno que se apunta, sin mover la vista. Así el segundo zoom funciona como el primero.
+          if (!dentro) {
+            const r = cv.getBoundingClientRect(), rz = P.rzZoom || (P.rzZoom = new THREE.Raycaster()), hp = new THREE.Vector3();
+            rz.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+            let dHit = Infinity;
+            P.lots.forEach((g) => { const bx = g.userData.box; if (bx && g.visible && rz.ray.intersectBox(bx, hp)) dHit = Math.min(dHit, hp.distanceTo(camera.position)); });
+            if (!isFinite(dHit) && rz.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp)) dHit = hp.distanceTo(camera.position);
+            const vd = camera.getWorldDirection(new THREE.Vector3()), want = dHit * Math.max(0.2, rz.ray.direction.dot(vd));
+            if (isFinite(want) && want > 2 && (want > dist * 1.25 || want < dist * 0.6)) { controls.target.copy(camera.position).addScaledVector(vd, want); P.vuelo = null; return; }
+          }
           if (dist < lim && !dentro) { const dir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize(); controls.target.addScaledVector(dir, lim * 0.9); if (controls.target.y < 0.5) controls.target.y = 0.5; }
         }, { passive: true });
         controls.addEventListener('change', redraw);
@@ -15744,6 +15755,8 @@ if (window.__mwSrc) {
       // diagnóstico (pruebas de rendimiento): vista 3D ya decodificada y contadores del dibujo
       _pv(id, d) { P.pv.set(id, analizar(d)); build(); },
       _cam() { return { p: camera.position.toArray().map(Math.round), t: controls.target.toArray().map(Math.round), lots: [...P.lots].map(([id, g]) => [id, g.position.toArray().map(Math.round), g.scale.x, P.pv.get(id) && P.pv.get(id).size]) }; },
+      _scr(id) { const g = P.lots.get(id); if (!g) return null; const v = g.position.clone(); v.y = (P.pv.get(id) ? P.pv.get(id).size.y / 2 : 2); v.project(camera); return [(v.x + 1) / 2 * P.vw, (1 - v.y) / 2 * P.vh]; },
+      _dist(id) { const g = P.lots.get(id); return g ? Math.round(camera.position.distanceTo(g.position)) : null; },
       _info() { return renderer ? { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, frames: renderer.info.render.frame } : null; },
     };
     window.__portal = api;
