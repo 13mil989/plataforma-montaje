@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212041846" />
+  <meta name="plataforma-build" content="20261212042720" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15142,7 +15142,12 @@ self.onmessage = async (ev) => {
   .acc-mx thead .acc-mx-t { z-index: 3; } .acc-mx .acc-mx-t.sub { padding-left: 22px; font-weight: 500; color: #475569; }
   .acc-mx .acc-col { border: 0; border-bottom: 1px solid #eef2f6; border-radius: 0; min-height: 0; display: table-cell; }
   .acc-mx .acc-col.over { background: #eff6ff; box-shadow: inset 0 0 0 2px #1e5bd8; }
-  .acc-mx .acc-t { display: inline-block; min-width: 54px; text-align: center; border-radius: 6px; }
+  .acc-mx .acc-t, .acc-mx .acc-e { display: inline-block; min-width: 48px; text-align: center; border-radius: 6px; font-size: 12px; padding: 3px 6px; }
+  .acc-2 { display: inline-flex; gap: 4px; align-items: center; }
+  .acc-e { all: unset; cursor: pointer; border: 1px dashed #cbd5e1; color: #64748b; }
+  .acc-e.on { border: 1px solid #2563eb; background: #eff6ff; color: #1e40af; font-weight: 700; } .acc-e[disabled] { cursor: not-allowed; opacity: .45; }
+  .acc-e:focus-visible { outline: 2px solid #1e5bd8; outline-offset: 1px; }
+  .acc-na { display: inline-block; min-width: 48px; color: #cbd5e1; }
   .acc-mx .acc-t.on { font-weight: 800; }
   .acc-mv { display: flex; justify-content: center; gap: 4px; margin-bottom: 3px; }
   .acc-mv button { all: unset; cursor: pointer; font-size: 11px; padding: 1px 7px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; }
@@ -16003,7 +16008,7 @@ self.onmessage = async (ev) => {
       var hud = document.getElementById('viewerHudTop');
       if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); }
       else if (window.ifcFileName) prog(100, '¡Modelo listo!');
-      if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && S.obra) {
+      if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && window.__pestanaEditable('visor') && S.obra) {
         var auto = S.nuevaVersion; S.nuevaVersion = false;
         setTimeout(function () {
           if (auto || confirm('¿Guardar «' + file.name + '» como nueva versión del modelo IFC de la obra «' + S.obra.nombre + '»?\nQueda como la versión de trabajo; las anteriores se conservan en «1. IFC → Versiones y comparación».')) uploadIfc(file);
@@ -16124,12 +16129,41 @@ self.onmessage = async (ev) => {
       var clave = S.perfil.perfil_acceso || S.perfil.rol;
       S.acceso = S.perfilesAcceso.filter(function (x) { return x.clave === clave; })[0] || S.perfilesAcceso.filter(function (x) { return x.clave === S.perfil.rol; })[0] || null;
       S.permitidas = new Set(S.perfil.rol === 'admin' || !S.acceso ? PESTANAS.map(function (t) { return t.k; }) : S.acceso.pestanas);
+      S.editables = new Set(S.perfil.rol === 'admin' || !S.acceso ? PESTANAS.map(function (t) { return t.k; }) : (S.acceso.edita || []).filter(function (k) { return S.permitidas.has(k); }));
       S.soloVisor = S.perfil.rol === 'contratista' || !PRINCIPALES.some(function (k) { return S.permitidas.has(k); });
       S.perfil.soloVisor = S.soloVisor;
     }
     window.__pestanaPermitida = function (k) { return !S.permitidas || S.permitidas.has(k); };
+    window.__pestanaEditable = function (k) { return !S.editables || S.editables.has(k); };
+    var NOMBRE_P = {}; PESTANAS.forEach(function (t) { NOMBRE_P[t.k] = t.n; });
+    function soloVer(k) { toast('Tu puesto solo puede ver «' + (NOMBRE_P[k] || k) + '»; no puede modificarla.', true); }
+    // acciones que modifican datos, por pestaña: se bloquean si el puesto solo puede ver
+    var ACCIONES = {
+      secuencia: ['mtSeqFromSelection', 'mtClearSeq', 'mtAutoDates', 'mtDeleteStep', 'mtMoveStep', 'mtSetStepDate', 'mtRemoveFromSeq', 'mtCopyGroup', 'mtSetGroupColor', 'mtSetRowDate', 'mtSetRowColor', 'mtRemoveRow'],
+      remisiones: ['addEmptyManualBlock', 'addManualMarkFromForm', 'clearAllRemisionBlocks', 'processPastedRemisionText', 'paintCurrentSelectionManually', 'removeMarkFromBlock', 'removeRemisionBlock', 'toggleBlockAllChecked', 'toggleSingleMarkChecked', 'updateBlockColor', 'updateBlockDate', 'updateBlockName', 'updateMarkField'],
+      suministro: ['mtUpdateSupply', 'mtSetBlockDate', 'mtToggleSupplyBlock', 'projectOpen'],
+      montadas: ['mtMountSelection', 'mtUnmountSelection', 'mtClearMounted', 'mtRemoveMounted', 'mtSetMountedDate', 'mtSetMountedColor']
+    };
+    function blindarAcciones() {
+      Object.keys(ACCIONES).forEach(function (k) {
+        ACCIONES[k].forEach(function (fn) {
+          var f = window[fn]; if (typeof f !== 'function' || f.__acc) return;
+          var g = function () { if (!window.__pestanaEditable(k)) { soloVer(k); return; } return f.apply(this, arguments); };
+          g.__acc = true; window[fn] = g;
+        });
+      });
+      var ms = window.mtSetMode;
+      if (typeof ms === 'function' && !ms.__acc) { window.mtSetMode = function (m) { if (m === 'sequence' && !window.__pestanaEditable('secuencia')) { soloVer('secuencia'); return; } return ms.apply(this, arguments); }; window.mtSetMode.__acc = true; }
+    }
+    // archivos que se cargan dentro de una pestaña de solo vista (remisiones, montaje .json)
+    document.addEventListener('click', function (e) {
+      var inp = e.target.closest && e.target.closest('input[type=file]'); if (!inp || !S.editables) return;
+      var pane = inp.closest('.xp-tab-pane'), k = pane && { tabPaneRemisiones: 'remisiones', tabPaneMontadas: 'montadas', tabPaneSecuencia: 'secuencia', tabPaneSuministro: 'suministro' }[pane.id];
+      if (k && !window.__pestanaEditable(k)) { e.preventDefault(); e.stopPropagation(); soloVer(k); }
+    }, true);
     function aplicarAccesos() {
       if (!S.permitidas) return;
+      blindarAcciones();
       PESTANAS.forEach(function (t) {
         var ok = S.permitidas.has(t.k);
         document.querySelectorAll(t.sel).forEach(function (el) { var g = el.closest('.xp-tab-group'); (g || el).hidden = !ok; if (g) g.style.display = ok ? '' : 'none'; else el.style.display = ok ? '' : 'none'; });
@@ -16175,10 +16209,15 @@ self.onmessage = async (ev) => {
             (!pf.sistema ? '<button type="button" class="acc-del" data-delpf' + (n ? ' disabled title="Tiene usuarios asignados"' : '') + ' aria-label="Borrar el perfil ' + esc(pf.nombre) + '">🗑 Borrar</button>' : '') + '</th>';
         }).join('') + '</tr></thead><tbody>' + PESTANAS.map(function (t) {
           return '<tr><th scope="row" class="acc-mx-t' + (t.padre ? ' sub' : '') + '">' + esc(t.n) + '</th>' + PA.map(function (pf) {
-            var fijo = pf.clave === 'admin', on = fijo || pf.pestanas.indexOf(t.k) >= 0;
-            return '<td class="acc-col" data-pf="' + esc(pf.clave) + '"><button type="button" class="acc-t' + (on ? ' on' : '') + '" data-tk="' + t.k + '" aria-pressed="' + on + '" aria-label="' + esc(t.n) + ' en ' + esc(pf.nombre) + '"' + (fijo ? ' disabled' : '') + '>' + (on ? '✓' : '—') + '</button></td>';
+            var fijo = pf.clave === 'admin', on = fijo || pf.pestanas.indexOf(t.k) >= 0, ed = fijo || (on && (pf.edita || []).indexOf(t.k) >= 0);
+            var sinEd = !fijo && (pf.base === 'gerente' || pf.base === 'contratista') && t.k !== 'album' && t.k !== 'versiones' ? 'El nivel «' + (BASES[pf.base] || '') + '» no permite editar datos' : '';
+            var noAplica = ['resultados', 'comparativo', 'visor9', 'patio'].indexOf(t.k) >= 0;
+            return '<td class="acc-col" data-pf="' + esc(pf.clave) + '"><div class="acc-2">' +
+              '<button type="button" class="acc-t' + (on ? ' on' : '') + '" data-tk="' + t.k + '" aria-pressed="' + on + '" aria-label="Ver ' + esc(t.n) + ' (' + esc(pf.nombre) + ')" title="Ver"' + (fijo ? ' disabled' : '') + '>👁 ' + (on ? '✓' : '—') + '</button>' +
+              (noAplica ? '<span class="acc-na" title="Pestaña de consulta: no tiene nada que editar">·</span>' :
+              '<button type="button" class="acc-e' + (ed ? ' on' : '') + '" data-te="' + t.k + '" aria-pressed="' + ed + '" aria-label="Editar ' + esc(t.n) + ' (' + esc(pf.nombre) + ')" title="' + esc(sinEd || 'Editar') + '"' + (fijo || sinEd ? ' disabled' : '') + '>✏ ' + (ed ? '✓' : '—') + '</button>') + '</div></td>';
           }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div><p class="cl-note">El administrador siempre ve todo. Arrastra una pestaña de la paleta a la columna de un perfil, o toca ✓ / — para activarla o quitarla.</p>';
+        }).join('') + '</tbody></table></div><p class="cl-note"><b>👁 Ver</b>: el puesto ve la pestaña. <b>✏ Editar</b>: además puede modificar sus datos (registrar montaje, crear destajos, editar remisiones…). Editar incluye ver: no se puede editar una pestaña que no se ve. Arrastrar una pestaña de la paleta a un puesto le da «Ver». El administrador siempre ve y edita todo.</p>';
         h += '<div class="cl-sect">Nuevo puesto</div><form id="accNuevo" class="cl-grid2" style="grid-template-columns:2fr 2fr 2fr auto;align-items:end">' +
           '<div><label for="accNom">Nombre</label><input id="accNom" required maxlength="60" placeholder="Ej. Residente, Almacenista"></div>' +
           '<div><label for="accBase">Nivel de permisos</label><select id="accBase">' + Object.keys(BASES).map(function (k) { return '<option value="' + k + '">' + BASES[k] + '</option>'; }).join('') + '</select></div>' +
@@ -16242,9 +16281,19 @@ self.onmessage = async (ev) => {
         var x = PA.filter(function (y) { return y.clave === pf; })[0]; if (!x || pf === 'admin') return;
         var L = new Set(x.pestanas), t = PESTANAS.filter(function (y) { return y.k === tk; })[0];
         if (on) { L.add(tk); if (t.padre) L.add(t.padre); } else { L.delete(tk); PESTANAS.forEach(function (y) { if (y.padre === tk) L.delete(y.k); }); }
-        var r = await S.sb.from('perfiles_acceso').update({ pestanas: PESTANAS.map(function (y) { return y.k; }).filter(function (k) { return L.has(k); }) }).eq('clave', pf);
+        var E = new Set((x.edita || []).filter(function (k) { return L.has(k); }));
+        var r = await S.sb.from('perfiles_acceso').update({ pestanas: PESTANAS.map(function (y) { return y.k; }).filter(function (k) { return L.has(k); }), edita: PESTANAS.map(function (y) { return y.k; }).filter(function (k) { return E.has(k); }) }).eq('clave', pf);
         if (r.error) return toast(errTxt(r.error), true); otra();
       }
+      async function ponerEdita(pf, tk, on) {
+        var x = PA.filter(function (y) { return y.clave === pf; })[0]; if (!x || pf === 'admin') return;
+        var L = new Set(x.pestanas), E = new Set(x.edita || []), t = PESTANAS.filter(function (y) { return y.k === tk; })[0];
+        if (on) { E.add(tk); L.add(tk); if (t.padre) L.add(t.padre); } else E.delete(tk);
+        var ord = PESTANAS.map(function (y) { return y.k; });
+        var r = await S.sb.from('perfiles_acceso').update({ pestanas: ord.filter(function (k) { return L.has(k); }), edita: ord.filter(function (k) { return E.has(k) && L.has(k); }) }).eq('clave', pf);
+        if (r.error) return toast(errTxt(r.error), true); otra();
+      }
+      B.querySelectorAll('.acc-e').forEach(function (b) { b.addEventListener('click', function () { ponerEdita(b.closest('[data-pf]').dataset.pf, b.dataset.te, !b.classList.contains('on')); }); });
       async function asignarPerfil(uid, pf) {
         var u = US.filter(function (x) { return x.user_id === uid; })[0]; if (!u || perfilDe(u) === pf) return;
         var r = await S.sb.rpc('asignar_perfil', { p_user: uid, p_perfil: pf });
@@ -16298,7 +16347,7 @@ self.onmessage = async (ev) => {
         var base = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'perfil', clave = base, n = 2;
         while (PA.some(function (x) { return x.clave === clave; })) clave = base + '_' + (n++);
         var src = PA.filter(function (x) { return x.clave === $('accCopia').value; })[0];
-        var r = await S.sb.from('perfiles_acceso').insert({ clave: clave, nombre: nom, base: $('accBase').value, pestanas: src ? src.pestanas : [], orden: PA.length + 1 });
+        var r = await S.sb.from('perfiles_acceso').insert({ clave: clave, nombre: nom, base: $('accBase').value, pestanas: src ? src.pestanas : [], edita: src && ($('accBase').value === 'supervisor') ? (src.edita || []) : (src ? (src.edita || []).filter(function (k) { return k === 'album'; }) : []), orden: PA.length + 1 });
         if (r.error) return toast(errTxt(r.error), true);
         toast('Perfil «' + nom + '» creado. Ajusta sus pestañas y asígnalo en «Usuarios y perfiles».'); otra();
       });
@@ -16541,7 +16590,7 @@ self.onmessage = async (ev) => {
     var CMP_CACHE = {};
     window.__cmpApi = {
       obra: function () { return S.obra; },
-      puedeEditar: function () { return canEdit(); },
+      puedeEditar: function () { return canEdit() && window.__pestanaEditable('versiones'); },
       filas: async function () {
         if (!S.obra) return [];
         var r = await S.sb.from('modelos_ifc').select('*').eq('obra_id', S.obra.id).order('subido_en', { ascending: false });
@@ -16589,6 +16638,7 @@ self.onmessage = async (ev) => {
        ===================================================================== */
     (function () { var cb0 = window.__cloudBody; window.__cloudBody = function () { var b = cb0(); b.ifcId = S.ifc ? S.ifc.id : (S.estadoIfcId || null); return b; }; })();
     window.__cloudObra = function () { return S.obra || null; };
+    window.__cloudCanEdit = function () { return canEdit(); };
     /* ---------- Ancla por GlobalId: cada pieza guardada (secuencia, montaje, suministro, destajos) lleva su GlobalId del IFC.
        Así el trabajo se vuelve a ligar con cualquier IFC nuevo aunque se hayan borrado todas las versiones anteriores. ---------- */
     S.gMemo = {}; S.gsMemo = {};
@@ -16705,7 +16755,7 @@ self.onmessage = async (ev) => {
         i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; S.nuevaVersion = true; if (window.switchMainTab) window.switchMainTab('visor'); var b = document.querySelector('#ifcSubBar [data-sub=mod]'); if (b) b.click(); window.handleIfcFile(f); };
         i.click();
       },
-      puedeEditar: function () { return canEdit(); },
+      puedeEditar: function () { return canEdit() && window.__pestanaEditable('versiones'); },
       puedeBorrar: function () { return !!(S.perfil && (S.perfil.rol === 'admin' || S.rolObra === 'admin')); },
       // borra el IFC de la nube: sus partes, vista 3D e índice, y su registro. No se puede deshacer.
       eliminar: async function (row, filas) {
@@ -17630,6 +17680,19 @@ self.onmessage = async (ev) => {
     /* ---------- arranque ---------- */
     if (!window.supabase || !window.supabase.createClient) { gate('login', 'No se pudo cargar la conexión con la nube. Revisa tu internet y recarga la página.', true); return; }
     S.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    (function () {
+      var from0 = S.sb.from.bind(S.sb), GUARDA = { fotos: 'album', documentos: 'remisiones' };
+      var negado = function (k) {
+        var res = { data: null, error: { message: 'Tu puesto solo puede ver «' + (NOMBRE_P[k] || k) + '».' } };
+        var px = new Proxy(function () {}, { get: function (_, p) { if (p === 'then') return function (ok, ko) { return Promise.resolve(res).then(ok, ko); }; return function () { return px; }; } });
+        return px;
+      };
+      S.sb.from = function (t) {
+        var q = from0(t), k = GUARDA[t]; if (!k) return q;
+        ['insert', 'update', 'delete', 'upsert'].forEach(function (m) { var f = q[m]; if (typeof f === 'function') q[m] = function () { if (!window.__pestanaEditable(k)) return negado(k); return f.apply(q, arguments); }; });
+        return q;
+      };
+    })();
     S.sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') setTimeout(function () { gate('reset'); }, 0); });
     S.sb.auth.getSession().then(function (r) {
       if (/type=recovery/.test(location.hash)) return;
@@ -17698,7 +17761,7 @@ self.onmessage = async (ev) => {
   })();
   window.__destajos = function () { return DJ; };
   function cambio() { indexar(); render(); repintar(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
-  function puedeEditar() { var v = window.__versionIfc; return obraAct() && v && v.puedeEditar ? !!v.puedeEditar() : true; }
+  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('destajos') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
   var montada = function (uid) { var m = MTs(); return !!(m && m.mounted && m.mounted.has(uid)); };
 
   // pieza → destajo
@@ -18012,7 +18075,7 @@ self.onmessage = async (ev) => {
   })();
   function cambio() { if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
   function obraAct() { return window.__cloudObra ? window.__cloudObra() : null; }
-  function puedeEditar() { var v = window.__versionIfc; return obraAct() && v && v.puedeEditar ? !!v.puedeEditar() : true; }
+  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('bim') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
 
   /* ---------- piezas del modelo y su estado ---------- */
   function MT() { return window.montajeState || null; }
