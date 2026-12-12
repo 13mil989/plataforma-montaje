@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212202144" />
+  <meta name="plataforma-build" content="20261212202456" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14883,7 +14883,7 @@ if (window.__mwSrc) {
     function cfSombras(on) { P.mc.forEach((c) => c.group.traverse((x) => { if (x.isMesh) x.castShadow = on; })); }
     function cfEnter() {
       const vino = !CF.on; CF.on = true; controls.enabled = false; $('pView').classList.add('cf'); if (selBox) selBox.visible = false;
-      if (vino) CF.ya = false; const i = cfIdx(P.sel); if (vino) CF.cur = CF.tgt = i >= 0 ? i : 0; else CF.tgt = Math.min(CF.tgt, Math.max(0, (P.order || []).length - 1));
+      const i = cfIdx(P.sel); if (vino) CF.cur = CF.tgt = i >= 0 ? i : 0; else CF.tgt = Math.min(CF.tgt, Math.max(0, (P.order || []).length - 1));
       CF.cur = Math.min(CF.cur, Math.max(0, (P.order || []).length - 1)); CF.shown = -1;
       cfSombras(false); cfCam(); cfApply(); reshadow();
     }
@@ -14898,13 +14898,13 @@ if (window.__mwSrc) {
       if (Math.abs(dlt) < 0.002 && !CF.drag) {
         CF.t = 0; if (CF.cur !== CF.tgt) { CF.cur = CF.tgt; cfApply(); } const id = (P.order || [])[CF.tgt]; if (id && id !== P.sel) select(id, false, true);
         // después de 4 s quieto, la obra del centro gira lentamente sobre su eje (una vuelta cada ~20 s)
-        // la primera vez arranca en cuanto los modelos terminan de cargar al 100 %; después de navegar, a los 4 s
-        if (!CF.ya) {
-          if (!cargaCompleta()) { CF.quieto = 0; clearTimeout(CF.tm); CF.tm = setTimeout(redraw, 250); return false; }
-          CF.ya = true; CF.quieto = ahora - 4000;
+        // gira de inmediato, pero solo cuando todo terminó de cargar y el modelo del centro ya está construido
+        if (!CF.quieto) {
+          const g0 = P.lots.get(id), o0 = P.data && P.data.obras.find((x) => x.id === id);
+          const listo = cargaCompleta() && (!o0 || !o0.ifc || (P.pv.has(id) && g0 && g0.children.length));
+          if (!listo) { clearTimeout(CF.tm); CF.tm = setTimeout(redraw, 250); return false; }
+          CF.quieto = ahora;
         }
-        if (!CF.quieto) { CF.quieto = ahora; clearTimeout(CF.tm); CF.tm = setTimeout(redraw, 4050); return false; }
-        if (ahora - CF.quieto < 4000) return false;
         const dts = Math.min(100, ahora - (CF.ts || ahora)); CF.ts = ahora; CF.girando = true;
         if (CF.spinI !== CF.tgt) { CF.spinI = CF.tgt; CF.spin = 0; }
         CF.spin = (CF.spin + dts * 0.00031) % (Math.PI * 2); cfApply(); return true;
