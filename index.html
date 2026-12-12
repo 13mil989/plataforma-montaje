@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212072731" />
+  <meta name="plataforma-build" content="20261212163717" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -13989,7 +13989,7 @@ if (window.__mwSrc) {
       const matOf = (j) => { const k = j * 10; p3.set(f[k], f[k + 1], f[k + 2]); q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]); s3.set(f[k + 7], f[k + 8], f[k + 9]); return m4.compose(p3, q, s3); };
       let nInst = 0; const bake = { s: [], g: [] };
       list.forEach((G) => {
-        if (G.p === 0 || (G.js.length >= 3 && nInst < 700)) {      // instanciado: una llamada de dibujo para todas las piezas iguales
+        if (G.p === 0 || (G.js.length >= (opt.minInst || 3) && nInst < (opt.maxInst == null ? 700 : opt.maxInst))) {      // instanciado: una llamada de dibujo para todas las piezas iguales
           nInst++;
           const im = new THREE.InstancedMesh(geoOf(G.p), G.gh ? ghost() : solid(false), G.js.length);
           G.js.forEach((j, i) => { im.setMatrixAt(i, matOf(j)); if (!G.gh && !opt.mat) im.setColorAt(i, G.cs[i]); });
@@ -14351,52 +14351,80 @@ if (window.__mwSrc) {
       if (P.built) return true;
       try {
         const cv = $('pCanvas');
-        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, logarithmicDepthBuffer: true });
+        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.autoUpdate = false;              // el sol no se mueve: la sombra se calcula solo cuando cambian las obras
         scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f141b); scene.fog = new THREE.Fog(0x0f141b, 900, 3200);
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
         controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; });
+        controls.addEventListener('change', redraw);
         scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x1b2230, 0.9));
         const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { near: 10, far: 2000, left: -700, right: 700, top: 700, bottom: -700 }); sun.shadow.bias = -0.0004;
         scene.add(sun, sun.target);
         const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: 0x121821, roughness: 1 }));
-        ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; scene.add(ground);
+        ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; ground.matrixAutoUpdate = false; ground.updateMatrix(); scene.add(ground);
         root = new THREE.Group(); selBox = new THREE.Group(); scene.add(root, selBox);
         new ResizeObserver(resize).observe($('pView'));
         const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
-        const pick = (e) => {
+        const pick = (e, exacto) => {
           const r = cv.getBoundingClientRect(); nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           ray.setFromCamera(nd, camera);
-          for (const h of ray.intersectObject(root, true)) { let o = h.object; while (o) { if (o.userData.obraId) return o.userData.obraId; o = o.parent; } }
-          return null;
+          // 1) obras cuya caja cruza el rayo (barato, sirve para el cursor); 2) al hacer clic, la pieza real más cercana
+          const cand = [], hp = new THREE.Vector3();
+          P.lots.forEach((g, id) => { const bx = g.userData.box; if (bx && ray.ray.intersectBox(bx, hp)) cand.push([hp.distanceToSquared(ray.ray.origin), id, g]); });
+          if (!cand.length) return null;
+          cand.sort((a, b) => a[0] - b[0]);
+          if (!exacto || cand.length === 1) return cand[0][1];
+          let best = null, bd = Infinity;
+          cand.forEach(([, id, g]) => { const h = ray.intersectObject(g, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = id; } });
+          return best || cand[0][1];
         };
         let down = null;
         cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-        cv.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const id = pick(e); if (id) select(id, true); } down = null; });
-        cv.addEventListener('dblclick', (e) => { const id = pick(e); if (id) open(id); });
-        let hv = 0; cv.addEventListener('pointermove', (e) => { const t = performance.now(); if (t - hv < 60) return; hv = t; cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+        cv.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const id = pick(e, true); if (id) select(id, true); } down = null; });
+        cv.addEventListener('dblclick', (e) => { const id = pick(e, true); if (id) open(id); });
+        let hv = 0; cv.addEventListener('pointermove', (e) => { if (e.buttons) return; const t = performance.now(); if (t - hv < 60) return; hv = t; cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw(); });
         P.built = true; return true;
       } catch (e) { $('pNote').innerHTML = '<b>Vista 3D no disponible</b>Este navegador no pudo iniciar WebGL. La lista de obras funciona igual.'; $('pNote').classList.add('on'); return false; }
     }
     function resize() {
       if (!renderer) return; const v = $('pView'), w = Math.max(1, v.clientWidth), h = Math.max(1, v.clientHeight);
-      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); P.vw = w; P.vh = h; redraw();
     }
     const tv = new THREE.Vector3();
     function tags() {
-      const v = $('pView'), w = v.clientWidth, h = v.clientHeight;
+      const w = P.vw || 1, h = P.vh || 1;
       P.lots.forEach((g, id) => {
         const el = g.userData.tag; if (!el) return;
         tv.set(0, g.userData.top, 0).applyMatrix4(g.matrixWorld).project(camera);
         const vis = tv.z < 1 && Math.abs(tv.x) < 1.2 && Math.abs(tv.y) < 1.2;
-        el.style.display = vis ? '' : 'none';
+        if (el._vis !== vis) { el.style.display = vis ? '' : 'none'; el._vis = vis; }
         if (vis) el.style.transform = 'translate(' + ((tv.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - tv.y) / 2 * h).toFixed(1) + 'px) translate(-50%,-100%) translateY(-8px)';
       });
     }
-    function loop() { if (!P.running) return; requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); tags(); }
-    function dispose(o) { o.traverse((c) => { c.geometry && c.geometry.dispose(); if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); }); }
+    // Dibujo bajo demanda: quieto no se dibuja nada (la tarjeta gráfica descansa y la lista responde al instante);
+    // al girar se dibuja cada cuadro mientras dura el movimiento con inercia.
+    function redraw() { P.dirty = true; if (P.running && !P.raf) P.raf = requestAnimationFrame(frame); }
+    function reshadow() { if (renderer) renderer.shadowMap.needsUpdate = true; redraw(); }
+    const tgt = new THREE.Vector3();
+    function frame() {
+      P.raf = 0; if (!P.running) return;
+      P.dirty = false;
+      const moving = controls.update();                    // con inercia: devuelve true mientras la cámara sigue moviéndose
+      const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
+      if (Math.abs(near - camera.near) > camera.near * 0.15 || far !== camera.far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
+      renderer.render(scene, camera); tags();
+      if (moving) redraw();
+    }
+    function loop() { redraw(); }
+    function dispose(o) {
+      if (o.userData.keep) return;                       // modelo en caché: se conserva para la próxima vez
+      o.children.slice().forEach((c) => { if (c.userData.keep) o.remove(c); });
+      o.traverse((c) => { c.geometry && c.geometry.dispose(); if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); });
+    }
 
     function lotSize(o) { const p = P.pv.get(o.id); if (!p) return 100; const m = Math.max(p.size.x, p.size.z) + 24; return Math.max(100, Math.ceil(m / 25) * 25); }
     function coords(list) {
@@ -14416,11 +14444,23 @@ if (window.__mwSrc) {
       (st.montCol || []).forEach((u) => { const c = col(u.color); u.ids.forEach((id) => map.set(id, c)); });
       return (id) => map.get(id) || GRAY;
     }
+    P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
+    function firma(o, pv) {
+      const st = o.estado || {}, f = (a) => (a || []).map((u) => u.color + ':' + (u.ids ? u.ids.length + ':' + u.ids.reduce((x, y) => (x * 31 + (+y || 0)) % 2147483647, 7) : '')).join(',');
+      return (pv._sig || (pv._sig = Math.random().toString(36).slice(2))) + '|' + f(st.montCol) + '|' + f(st.supCol);
+    }
     function modelMesh(o, pv) {
-      const colOf = colorFn(o);
       if (!window.__visor || !window.__visor.buildModel) return new THREE.Group();
-      const M = window.__visor.buildModel(pv, colOf);              // misma geometría real que el visor del contratista
-      M.group.traverse((x) => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; } });
+      const sig = firma(o, pv), c = P.mc.get(o.id);
+      if (c && c.sig === sig) return c.group;
+      if (c) { if (c.group.parent) c.group.parent.remove(c.group); c.group.userData.dispose && c.group.userData.dispose(); }
+      // misma geometría real que el visor del contratista, fusionada en muy pocas llamadas de dibujo:
+      // todas las piezas se hornean en una malla (si el modelo es enorme, las formas más repetidas siguen instanciadas)
+      let vt = 0; const pr = pv.pr, prot = pv.protos; for (let j = 0; j < pv.n; j++) { const q = pr[j]; vt += q ? prot[q - 1].pos.length / 3 : 24; }
+      const M = window.__visor.buildModel(pv, colorFn(o), vt < 3e6 ? { maxInst: 0 } : { maxInst: 48, minInst: 40 });
+      M.group.traverse((x) => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; x.matrixAutoUpdate = false; x.updateMatrix(); } });
+      M.group.userData.keep = true; M.group.matrixAutoUpdate = false;
+      P.mc.set(o.id, { sig, group: M.group });
       return M.group;
     }
     function build() {
@@ -14429,7 +14469,7 @@ if (window.__mwSrc) {
       const list = visible(), cs = coords(list);
       list.forEach((o, i) => {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: .95 }));
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
         slab.position.y = -0.3; slab.receiveShadow = true; g.add(slab);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: 0x3a4658 }));
         edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
@@ -14441,6 +14481,8 @@ if (window.__mwSrc) {
         tag.addEventListener('click', () => select(o.id, true)); tag.addEventListener('dblclick', () => open(o.id));
         $('pTags').appendChild(tag); g.userData.tag = tag; g.userData.top = h + 4;
         root.add(g); P.lots.set(o.id, g);
+        g.updateMatrixWorld(true); g.userData.box = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(c.x, Math.max(h, 1) / 2, c.z), new THREE.Vector3(L, Math.max(h, 1) + 0.6, L));
+        g.traverse((x) => { if (!x.userData.keep && x.matrixAutoUpdate) { x.updateMatrix(); x.matrixAutoUpdate = false; } });
         if (o.ifcRow && o.ifcRow.info_path && o.totKg == null && !o._infoTry && P.h.loadInfo) {
           o._infoTry = true;
           P.h.loadInfo(o.ifcRow.info_path).then((inf) => {
@@ -14461,6 +14503,7 @@ if (window.__mwSrc) {
       $('pNote').classList.toggle('on', !P.data.obras.length);
       if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
+      reshadow();
     }
     function boxOf(d) {
       if (!d.legacyBoxes) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
@@ -14493,16 +14536,17 @@ if (window.__mwSrc) {
       const g = P.lots.get(P.sel); if (!g) return; const slab = g.children[0], L = slab.geometry.parameters.width + 4;
       const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: 0xe0673f }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(g.position.x, 0.08, g.position.z); ring.rotation.z = g.rotation.y; selBox.add(ring);
+      redraw();
     }
     function fit() {
       if (!P.built || !P.lots.size) { if (camera) { camera.position.set(0, 220, 320); controls.target.set(0, 0, 0); } return; }
       root.updateMatrixWorld(true); const b = new THREE.Box3(); P.lots.forEach((g) => b.expandByObject(g.children[0]));
       const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.z, 160);
-      controls.target.copy(c); camera.position.set(c.x + r * .25, r * .62, c.z + r * .85); controls.update();
+      controls.target.copy(c); camera.position.set(c.x + r * .25, r * .62, c.z + r * .85); controls.update(); redraw();
     }
     function focus(id) {
       const g = P.lots.get(id); if (!g) return; const p = g.position, L = g.children[0].geometry.parameters.width;
-      controls.target.set(p.x, 8, p.z); camera.position.set(p.x + L * .55, L * .55, p.z + L * .95); controls.update();
+      controls.target.set(p.x, 8, p.z); camera.position.set(p.x + L * .55, L * .55, p.z + L * .95); controls.update(); redraw();
     }
 
     /* ---------- panel ---------- */
@@ -14613,9 +14657,12 @@ if (window.__mwSrc) {
         if (P.data) draw();
         if (ok && !P.running) { P.running = true; loop(); }
       },
-      hide() { $('portal').classList.remove('on'); P.running = false; },
+      hide() { $('portal').classList.remove('on'); P.running = false; if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; } P.dirty = false; },
       isOpen() { return $('portal').classList.contains('on'); },
       data() { return P.data; },
+      // diagnóstico (pruebas de rendimiento): vista 3D ya decodificada y contadores del dibujo
+      _pv(id, d) { P.pv.set(id, { data: d, size: boxOf(d) }); build(); },
+      _info() { return renderer ? { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, frames: renderer.info.render.frame } : null; },
     };
     window.__portal = api;
     window.dispatchEvent(new Event('portal-ready'));
