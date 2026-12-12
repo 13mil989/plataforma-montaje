@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212183735" />
+  <meta name="plataforma-build" content="20261212183839" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14714,8 +14714,8 @@ if (window.__mwSrc) {
         g.visible = ad < 9;
         const pv = P.pv.get(id), L = g.userData.L || 100, h = pv ? pv.size.y : 0, ext = pv ? Math.max(pv.size.x, pv.size.z) : L * 0.6;
         // la del centro más grande; las laterales más chicas y separadas para que no se amontonen
-        const sc = ((0.86 - 0.36 * k) * S) / Math.max(ext, h * 1.75, 1);   // las altas (torres) también caben completas
-        const x = ad < 1 ? d * 1.0 * S : sg * (1.0 * S + (ad - 1) * 0.42 * S);
+        const sc = ((1.075 - 0.575 * k) * S) / Math.max(ext, h * 1.75, 1);   // central +25 %   // las altas (torres) también caben completas
+        const x = ad < 1 ? d * 1.15 * S : sg * (1.15 * S + (ad - 1) * 0.42 * S);
         const giro = i === CF.spinI ? CF.spin : 0;                         // la del centro gira sobre su propio eje
         g.position.set(x, 0, -k * 0.55 * S); g.rotation.set(0, -sg * k * 1.15 + giro, 0); g.scale.setScalar(sc);
         g.updateMatrix(); g.updateMatrixWorld(true);
