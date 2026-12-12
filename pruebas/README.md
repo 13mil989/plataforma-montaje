@@ -23,6 +23,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t37 | Obras por usuario y ficha desde la lista de obras |
 | t41 | Partidas (bolsas por kg, pieza o lote) |
 | t44 | Monto de destajos calculado con Partidas |
+| t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
 Una prueba pasa si termina con `errors []` y los valores impresos son los esperados.
 En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la base de datos real

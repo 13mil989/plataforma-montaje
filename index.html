@@ -2,21 +2,36 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212203818" />
+  <meta name="plataforma-build" content="20261212211059" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
+    // Librerías que solo se usan en algunas funciones (PDF, OCR, Excel, ortofoto): se descargan la primera vez que se necesitan,
+    // no al abrir la plataforma (así arranca más rápido y no se traba sin señal).
+    (function () {
+      var L = {
+        pdf: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'pdfjsLib', function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }],
+        tesseract: ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract'],
+        xlsx: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX'],
+        geotiff: ['https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js', 'GeoTIFF']
+      }, P = {};
+      window.__lib = function (k) {
+        var d = L[k]; if (!d) return Promise.reject(new Error('Librería desconocida: ' + k));
+        if (window[d[1]]) return Promise.resolve(window[d[1]]);
+        if (P[k]) return P[k];
+        P[k] = new Promise(function (ok, ko) {
+          var s = document.createElement('script'); s.src = d[0]; s.async = true;
+          s.onload = function () { if (!window[d[1]]) { P[k] = null; return ko(new Error('No se pudo cargar ' + k + '.')); } try { if (d[2]) d[2](); } catch (e) {} ok(window[d[1]]); };
+          s.onerror = function () { P[k] = null; ko(new Error('No se pudo descargar la librería ' + k + ' (¿sin conexión?).')); };
+          document.head.appendChild(s);
+        });
+        return P[k];
+      };
+    })();
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="vendor/supabase.js"></script>
   <script>window.supabase || window.__MW || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"><\/script>');</script>
-  <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
 
   <script>
     // Librerías principales desde el propio sitio (carpeta vendor/): la plataforma no depende de servidores externos.
@@ -29,6 +44,9 @@
         : { three: 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js', 'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/', 'web-ifc': 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/web-ifc-api.js' };
       window.__WEBIFC_DIR = local ? base + 'web-ifc/' : 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.57/';
       document.write('<script type="importmap">' + JSON.stringify({ imports: m }) + '<\/script>');
+      // el programa queda guardado en el equipo: si no hay señal en la obra, la plataforma abre igual
+      if (local && 'serviceWorker' in navigator && !/[?&]nosw\b/.test(location.search))
+        window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     })();
   </script>
 
@@ -3570,7 +3588,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     }
 
     async function extractTextFromPdfWithLayoutAndOcr(file) {
-      if (!window.pdfjsLib) throw new Error('PDF.js no está disponible.');
+      await window.__lib('pdf');
       const arrayBuf = await file.arrayBuffer();
       const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
       let fullText = '';
@@ -3600,7 +3618,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           .map(r => r.cells.sort((a, b) => a.x - b.x).map(c => c.str).join('  '))
           .join('\n');
 
-        if (pageText.replace(/\s+/g, '').length < 30 && window.Tesseract) {
+        if (pageText.replace(/\s+/g, '').length < 30 && await window.__lib('tesseract').catch(() => null)) {
           logMsg(`Página ${p}/${pdfDoc.numPages} de "${file.name}" escaneada · Ejecutando OCR 2.5x...`);
           const viewport = page.getViewport({ scale: 2.5 });
           const canvas = document.createElement('canvas');
@@ -3620,7 +3638,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     }
 
     async function extractTextFromImageOcr(file) {
-      if (!window.Tesseract) throw new Error('Tesseract OCR no disponible.');
+      await window.__lib('tesseract');
       logMsg(`Ejecutando OCR sobre imagen "${file.name}"...`);
       const res = await window.Tesseract.recognize(file, 'spa+eng');
       return res?.data?.text || '';
@@ -5503,8 +5521,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       logMsg(`Archivo IFC auditado y pintado 1:1 descargado: "${outName}".`);
     };
 
-    window.exportConciliationExcel = function() {
-      if (!window.XLSX || window.conciliationRows.length === 0) return;
+    window.exportConciliationExcel = async function() {
+      if (window.conciliationRows.length === 0) return;
+      try { await window.__lib('xlsx'); } catch (e) { logMsg(e.message, true); return; }
       const header = [
         'ARCHIVO / BLOQUE',
         'MARCA',
@@ -9571,7 +9590,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       let currentGeoTiffMeta = null;
 
       window.handleOrthoGeoTiffFile = async function(file) {
-        if (!file || !window.GeoTIFF) return;
+        if (!file) return;
+        try { await window.__lib('geotiff'); } catch (e) { window.logMsg(e.message, true); return; }
         initViewer();
         const statusEl = document.getElementById('orthoStatusLabel');
         statusEl.textContent = `Abriendo cabecera de "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB)...`;
@@ -11034,7 +11054,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
       window.clashExcel = async function () {
         if (!CL.shown.length) return;
-        if (!window.XLSX) { clStatus('No se pudo cargar el módulo de Excel (revisa la conexión a internet).'); return; }
+        try { await window.__lib('xlsx'); } catch (e) { clStatus('No se pudo cargar el módulo de Excel (revisa la conexión a internet).'); return; }
         let C = null; clStatus('Preparando Excel…'); try { C = await window.__ifcViewOffset(); } catch (e) { console.warn(e); }
         const r3 = v => Math.round(v * 1000) / 1000, r1 = v => Math.round(v * 10000) / 10;
         const rows = [['No.', 'Tipo', 'Nivel', 'Ensamble A', 'Ensamble B', 'Pieza A', 'Pieza B', 'Penetración (mm)', 'Separación (mm)', 'Puntos de choque', C ? 'X (m)' : 'X visor (m)', C ? 'Y (m)' : 'Y visor (m)', C ? 'Z (m)' : 'Z visor (m)', 'GUID A', 'GUID B']];
@@ -16259,6 +16279,9 @@ self.onmessage = async (ev) => {
   .cl-grid2 { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr) auto; gap: 8px; align-items: end; }
   .cl-sect { margin: 18px 0 6px; font-size: 13px; font-weight: 700; color: #0b3d91; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
   .cl-note { font-size: 12px; color: #475569; margin: 6px 0 0; }
+  #offBadge { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 2147483002; background: #b45309; color: #fff; padding: 6px 14px; border-radius: 999px;
+    font: 600 12.5px system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; max-width: calc(100vw - 20px); text-align: center; }
+  #offBadge.on { display: block; }
   #cloudToast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2147483001; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
     font: 13px Tahoma, Arial, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.3); display: none; max-width: calc(100vw - 24px); }
   #cloudToast.err { background: #991b1b; } #cloudToast.on { display: block; }
@@ -16474,6 +16497,68 @@ self.onmessage = async (ev) => {
     function toast(m, err, ms) { var t = $('cloudToast'); t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toast.h); toast.h = setTimeout(function () { t.className = ''; }, ms || (err ? 7000 : 3500)); }
     function log(m, err) { try { window.logMsg && window.logMsg('[Nube] ' + m, !!err); } catch (e) {} }
     function prog(p, txt) { try { window.setProgressBar && window.setProgressBar(p, txt, p < 100); } catch (e) {} }
+    /* ---------- trabajo sin conexión: borrador en este equipo y copia de lo último que se leyó de la nube ---------- */
+    var OFF = (function () {
+      var dbp = null;
+      function db() {
+        if (dbp) return dbp;
+        dbp = new Promise(function (ok, ko) {
+          try { var r = indexedDB.open('plataforma-offline', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ko(r.error); }; }
+          catch (e) { ko(e); }
+        });
+        return dbp;
+      }
+      function op(modo, fn) {
+        return db().then(function (d) { return new Promise(function (ok, ko) { var t = d.transaction('kv', modo), q = fn(t.objectStore('kv')); t.oncomplete = function () { ok(q && q.result); }; t.onerror = function () { ko(t.error); }; t.onabort = function () { ko(t.error); }; }); })
+          .catch(function () { return null; });
+      }
+      return {
+        get: function (k) { return op('readonly', function (st) { return st.get(k); }); },
+        set: function (k, v) { return op('readwrite', function (st) { return st.put(v, k); }); },
+        del: function (k) { return op('readwrite', function (st) { return st.delete(k); }); }
+      };
+    })();
+    window.__OFF = OFF;
+    function esRed(e) { var m = (e && (e.message || e.error_description || e.msg)) || String(e || ''); return !navigator.onLine || /Failed to fetch|NetworkError|Load failed|network ?error|fetch failed|ERR_INTERNET|ERR_NAME|timed? ?out|AbortError/i.test(m); }
+    // consulta con copia: si responde, se guarda una copia; si no hay red, se usa la última copia de este equipo
+    async function conCopia(clave, q) {
+      var k = 'q:' + (S.user ? S.user.id : '-') + ':' + clave, r;
+      try { r = await q; } catch (e) { r = { data: null, error: e }; }
+      if (!r.error) { OFF.set(k, r.data); return r; }
+      if (esRed(r.error)) { var c = await OFF.get(k); if (c !== undefined && c !== null) { marcarSinRed(true); return { data: c, error: null, copia: true }; } }
+      return r;
+    }
+    function marcarSinRed(on) {
+      S.sinRed = !!on; var b = $('offBadge');
+      if (!b) { b = document.createElement('div'); b.id = 'offBadge'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+      b.textContent = '⚡ Sin conexión · lo que captures se guarda en este equipo y se sube al volver la señal';
+      b.classList.toggle('on', !!on);
+    }
+    window.addEventListener('offline', function () { marcarSinRed(true); });
+    window.addEventListener('online', function () {
+      marcarSinRed(false); S.autoErr = 0;
+      if (S.obra && dirty() && !S.autoOff) { toast('Conexión recuperada: guardando en la nube…'); save('auto'); }
+    });
+    function kBor(id) { return 'borrador:' + (S.user ? S.user.id : '-') + ':' + id; }
+    function guardarBorrador() {
+      try {
+        if (!S.ready || !S.obra || !canEdit()) return;
+        var b = proteger(window.__cloudBody()), sg = sig(b), k = kBor(S.obra.id);
+        if (sg === S.lastSig) { if (S.borSig) { S.borSig = null; OFF.del(k); } return; }
+        if (sg === S.borSig) return;
+        S.borSig = sg; OFF.set(k, { body: b, base: S.base, version: S.version, at: Date.now(), obra: S.obra.nombre });
+      } catch (e) {}
+    }
+    setInterval(guardarBorrador, 4000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) guardarBorrador(); });
+    window.addEventListener('pagehide', guardarBorrador);
+    // la sesión terminó mientras se trabajaba (venció, la suspendieron o se cerró en otro lado)
+    function sesionTerminada() {
+      if (S.cerrando || S.sesionFin) return; S.sesionFin = true;
+      guardarBorrador(); if (S.obra) lsSet('plat_cloud_abrir', S.obra.id);
+      gate('login', 'Tu sesión terminó. Vuelve a entrar: lo que capturaste quedó guardado en este equipo y se sube al entrar.', true);
+    }
+    function esSesion(e) { var m = (e && (e.message || e.error_description || e.msg)) || String(e || ''); return /JWT|jwt|refresh.?token|not authenticated|invalid claim|session.*(expired|missing)|Auth session missing/i.test(m); }
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
     function errTxt(e) {
@@ -16485,6 +16570,16 @@ self.onmessage = async (ev) => {
       if (/rate limit/i.test(m)) return 'Demasiados intentos; espera unos minutos.';
       if (/row-level security|SIN_PERMISO/i.test(m)) return m.replace(/^.*SIN_PERMISO:?\s*/, 'Sin permiso: ') || 'Sin permiso para esta acción.';
       if (/Payload too large|exceeded the maximum/i.test(m)) return 'Archivo demasiado grande para el almacenamiento.';
+      if (esSesion(e)) return 'Tu sesión expiró; vuelve a entrar.';
+      if (esRed(e)) return 'Sin conexión a internet o el servidor no responde.';
+      if (/CONFLICTO/.test(m)) return 'Otro usuario guardó esta obra mientras trabajabas.';
+      if (/duplicate key|already exists/i.test(m)) return 'Ya existe un registro con esos datos.';
+      if (/foreign key/i.test(m)) return 'Ese dato está relacionado con otro registro y no se puede cambiar así.';
+      if (/statement timeout|canceling statement/i.test(m)) return 'La base de datos tardó demasiado; intenta de nuevo.';
+      if (/quota|storage.*(full|limit)/i.test(m)) return 'Se llenó el espacio de almacenamiento.';
+      if (/Password should be|weak password/i.test(m)) return 'La contraseña es muy débil: usa al menos 8 caracteres, con letras y números.';
+      if (/invalid.*email|Unable to validate email/i.test(m)) return 'El correo no es válido.';
+      if (/^[\x00-\x7F]*$/.test(m) && /[a-z]{4}/i.test(m)) return 'Ocurrió un error inesperado (' + m.slice(0, 80) + ').';
       return m;
     }
     function canEdit() { return !!(S.perfil && S.obra && S.perfil.rol !== 'gerente' && (S.perfil.rol === 'admin' || S.rolObra === 'admin' || S.rolObra === 'editor')); }
@@ -16532,16 +16627,16 @@ self.onmessage = async (ev) => {
     });
     $('clLogout').addEventListener('click', async function () {
       if (!confirm('¿Cerrar sesión? Lo que no hayas guardado en la nube se perderá.')) return;
-      await S.sb.auth.signOut(); lsSet(LS_OBRA, null); location.reload();
+      S.cerrando = true; await S.sb.auth.signOut(); lsSet(LS_OBRA, null); location.reload();
     });
 
     async function afterLogin(user) {
       if (window.__bootShow) window.__bootShow();          // la plataforma no se asoma mientras se prepara la pantalla de inicio
-      S.user = user; $('cloudGate').classList.remove('on');
-      var r = await S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso').eq('user_id', user.id).maybeSingle();
+      S.user = user; S.sesionFin = false; $('cloudGate').classList.remove('on');
+      var r = await conCopia('perfil', S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso').eq('user_id', user.id).maybeSingle());
       if (r.error || !r.data) { gate('login', 'Tu cuenta no tiene perfil todavía. Intenta de nuevo en un momento. ' + (r.error ? errTxt(r.error) : ''), true); return; }
       S.perfil = r.data;
-      if (S.perfil.activo === false) { await S.sb.auth.signOut(); gate('login', 'Tu cuenta está suspendida. Habla con el administrador.', true); return; }
+      if (S.perfil.activo === false) { S.cerrando = true; await S.sb.auth.signOut(); S.cerrando = false; gate('login', 'Tu cuenta está suspendida. Habla con el administrador.', true); return; }
       $('cloudBtn').style.display = ''; $('clTabUsers').hidden = S.perfil.rol !== 'admin'; $('clTabEspacio').hidden = S.perfil.rol !== 'admin'; $('clTabCampos').hidden = S.perfil.rol !== 'admin';
       await cargarAcceso();
       $('clWho').textContent = (S.perfil.nombre || S.perfil.email) + ' · ' + (S.acceso && S.acceso.nombre || TIPO[S.perfil.rol]);
@@ -16558,10 +16653,10 @@ self.onmessage = async (ev) => {
 
     /* ---------- obras ---------- */
     async function loadObras() {
-      var r = await S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo,estatus,activa,ficha,festejo_hasta').order('nombre');
+      var r = await conCopia('obras', S.sb.from('obras').select('id,nombre,ubicacion,creado_en,modelo_activo,estatus,activa,ficha,festejo_hasta').order('nombre'));
       if (r.error) { toast(errTxt(r.error), true); S.obras = []; return; }
       S.obras = r.data;
-      var s = await S.sb.from('resumen_obra').select('*');
+      var s = await conCopia('resumen', S.sb.from('resumen_obra').select('*'));
       var by = {}; (s.data || []).forEach(function (x) { by[x.obra_id] = x; });
       S.obras.forEach(function (o) { o.res = by[o.id]; });
     }
@@ -16577,21 +16672,23 @@ self.onmessage = async (ev) => {
       var o = S.obras.filter(function (x) { return x.id === id; })[0]; if (!o) return;
       S.obra = o; lsSet(LS_OBRA, id); close(); if (window.__portal) window.__portal.hide();
       if (S.perfil.rol === 'admin') S.rolObra = 'admin';
-      else { var m = await S.sb.from('obra_miembros').select('rol').eq('obra_id', id).eq('user_id', S.user.id).maybeSingle(); S.rolObra = m.data ? m.data.rol : null; }
+      else { var m = await conCopia('rol:' + id, S.sb.from('obra_miembros').select('rol').eq('obra_id', id).eq('user_id', S.user.id).maybeSingle()); S.rolObra = m.data ? m.data.rol : null; }
       setRO(); label();
-      var e = await S.sb.from('estado_obra').select('datos,version,guardado_en').eq('obra_id', id).maybeSingle();
+      var e = await conCopia('estado:' + id, S.sb.from('estado_obra').select('datos,version,guardado_en').eq('obra_id', id).maybeSingle());
       if (e.error) toast(errTxt(e.error), true);
+      if (e.copia) toast('Sin conexión: se abrió la última copia de «' + o.nombre + '» guardada en este equipo.', true, 8000);
       S.version = e.data ? e.data.version : 0; S.ready = false;
       S.estadoIfcId = e.data && e.data.datos ? e.data.datos.ifcId || null : null;
       if (e.data && e.data.datos) { try { window.__cloudApply(e.data.datos); log('Obra «' + o.nombre + '» cargada (versión ' + S.version + ', guardada ' + new Date(e.data.guardado_en).toLocaleString('es-MX') + ').'); } catch (x) { toast('No se pudo aplicar lo guardado: ' + x.message, true); } }
       else log('Obra «' + o.nombre + '» sin registros todavía.');
-      var f = await S.sb.from('modelos_ifc').select('*').eq('obra_id', id).order('subido_en', { ascending: false });
+      var f = await conCopia('ifc:' + id, S.sb.from('modelos_ifc').select('*').eq('obra_id', id).order('subido_en', { ascending: false }));
       S.filasIfc = f.data || []; S.ifc = filaActiva(S.filasIfc, o);
       var previa = S.estadoIfcId && S.ifc && S.estadoIfcId !== S.ifc.id ? S.filasIfc.filter(function (x) { return x.id === S.estadoIfcId; })[0] : null;
       if (!S.estadoIfcId && S.ifc) S.estadoIfcId = S.ifc.id;      // lo guardado antes de manejar versiones corresponde a esta
       docsCargar();
       S.base = e.data && e.data.datos ? JSON.parse(JSON.stringify(e.data.datos)) : {};
-      try { S.lastSig = sig(proteger(window.__cloudBody())); } catch (x) {} S.ready = true; S.autoOff = false;
+      try { S.lastSig = sig(proteger(window.__cloudBody())); } catch (x) {} S.ready = true; S.autoOff = false; S.borSig = null;
+      await recuperarBorrador(o);
       if (S.ifc && !window.ifcFileName) await downloadIfc(S.ifc);
       if (previa && window.__ifcLoadOk && e.data && e.data.datos && e.data.datos.mt) {
         try {
@@ -16777,9 +16874,9 @@ self.onmessage = async (ev) => {
       await Promise.all([loadObras(), cargarCampos(true)]);
       var ids = S.obras.map(function (o) { return o.id; });
       var res = await Promise.all([
-        S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id),
-        ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en,ifc,mt:datos->mt') : Promise.resolve({ data: [] }),
-        ids.length ? S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,info_path,storage_path,version').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
+        conCopia('misRoles', S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id)),
+        ids.length ? conCopia('estados', S.sb.from('estado_obra').select('obra_id,guardado_en,ifc,mt:datos->mt')) : Promise.resolve({ data: [] }),
+        ids.length ? conCopia('modelos', S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,info_path,storage_path,version').order('subido_en', { ascending: false })) : Promise.resolve({ data: [] })
       ]);
       var rol = {}, gu = {}, ifc = {}, st = {}, ifcEst = {}, ini = {};
       var idsOf = function (arr) { var out = []; (arr || []).forEach(function (u) { (u.ids || []).forEach(function (i) { out.push(Number(i)); }); }); return out; };
@@ -16841,7 +16938,7 @@ self.onmessage = async (ev) => {
         .catch(function (e) { window.__portal.loading(false); toast('No se pudieron cargar tus obras: ' + errTxt(e), true); });
     }
     window.__cloudHome = async function () { if (dirty() && !S.autoOff) await save('auto'); showPortal(); };
-    setInterval(function () { if (!S.busy && !S.autoOff && dirty()) save('auto'); }, 15000);
+    setInterval(function () { if (!S.busy && !S.autoOff && navigator.onLine && !S.sesionFin && dirty()) save('auto'); }, 15000);
     /* ---------- actualización automática: revisa si hay una versión nueva publicada ---------- */
     (function () {
       var meta = document.querySelector('meta[name="plataforma-build"]'), mia = meta ? meta.content : '', avisado = false, ultimo = 0;
@@ -16905,6 +17002,19 @@ self.onmessage = async (ev) => {
       if (local.mt && m.mt) Object.keys(local.mt).forEach(function (k) { if (['seq', 'mounted', 'supply'].indexOf(k) < 0) m.mt[k] = local.mt[k]; });
       return { datos: m, choques: choques };
     }
+    // lo que se capturó en este equipo y no llegó a la nube (sin señal, sesión vencida, pestaña cerrada) se recupera al abrir la obra
+    async function recuperarBorrador(o) {
+      try {
+        var bor = await OFF.get(kBor(o.id)); if (!bor || !bor.body) return;
+        if (!canEdit() || sig(bor.body) === S.lastSig) { OFF.del(kBor(o.id)); return; }
+        window.__cloudApply(bor.body);
+        if (bor.base) S.base = bor.base; S.version = bor.version || 0;   // si alguien guardó después, el guardado combina por secciones como siempre
+        S.borSig = sig(proteger(window.__cloudBody()));
+        toast('Se recuperó lo que capturaste en este equipo el ' + new Date(bor.at).toLocaleString('es-MX') + ' y no había llegado a la nube. Se guarda en cuanto haya conexión.', false, 10000);
+        log('Borrador recuperado de este equipo (' + new Date(bor.at).toLocaleString('es-MX') + ').');
+        if (navigator.onLine) setTimeout(function () { if (dirty()) save('auto'); }, 2500);
+      } catch (e) {}
+    }
     function sig(b) { var c = Object.assign({}, b); delete c.savedAt; if (c.mt) { c.mt = Object.assign({}, c.mt); delete c.mt.savedAt; } return JSON.stringify(c); }
     function dirty() { try { return !!(S.ready && S.obra && canEdit() && sig(proteger(window.__cloudBody())) !== S.lastSig); } catch (e) { return false; } }
     async function save(force) {
@@ -16945,10 +17055,11 @@ self.onmessage = async (ev) => {
           toast('No se guardó. Recarga la obra para ver la versión más reciente.', true); return;
         }
         if (r.error) throw r.error;
-        S.version = r.data; S.lastSig = bodySig; S.base = copia(body); S.autoOff = false; S.savedAt = new Date(); label();
+        S.version = r.data; S.lastSig = bodySig; S.base = copia(body); S.autoOff = false; S.savedAt = new Date(); label(); S.autoErr = 0;
+        guardarBorrador(); OFF.set('q:' + S.user.id + ':estado:' + S.obra.id, { datos: body, version: S.version, guardado_en: new Date().toISOString() }); if (S.sinRed && navigator.onLine) marcarSinRed(false);
         if (!auto) toast('☁ Guardado en «' + S.obra.nombre + '» (versión ' + S.version + ').');
         log((auto ? 'Guardado automático' : 'Guardado') + ' en la nube, versión ' + S.version + '.');
-      } catch (e) { if (auto && /SIN_PERMISO/.test(e && e.message || '')) { S.autoOff = true; toast('Guardado automático en pausa: tu cuenta ya no tiene permiso de guardar esta obra.', true, 9000); } else if (auto) { S.autoErr = (S.autoErr || 0) + 1; if (S.autoErr === 3) toast('No se pudo guardar automáticamente: ' + errTxt(e) + '. Revisa tu conexión.', true); } else toast('No se pudo guardar: ' + errTxt(e), true); }
+      } catch (e) { if (esSesion(e)) { var rs = null; try { rs = await S.sb.auth.refreshSession(); } catch (x) {} if (!rs || rs.error || !rs.data || !rs.data.session) { sesionTerminada(); return; } } if (esRed(e)) { guardarBorrador(); marcarSinRed(true); if (!auto) toast('Sin conexión: lo guardé en este equipo y se sube solo al volver la señal.', true); return; } if (auto && /SIN_PERMISO/.test(e && e.message || '')) { S.autoOff = true; toast('Guardado automático en pausa: tu cuenta ya no tiene permiso de guardar esta obra.', true, 9000); } else if (auto) { S.autoErr = (S.autoErr || 0) + 1; if (S.autoErr === 3) toast('No se pudo guardar automáticamente: ' + errTxt(e) + '. Revisa tu conexión.', true); } else toast('No se pudo guardar: ' + errTxt(e), true); }
       finally { S.busy = false; }
     }
 
@@ -17207,7 +17318,7 @@ self.onmessage = async (ev) => {
     S.campos = null;
     async function cargarCampos(forzar) {
       if (S.campos && !forzar) return S.campos;
-      var r = await S.sb.from('campos_obra').select('*').order('orden').order('creado_en');
+      var r = await conCopia('campos', S.sb.from('campos_obra').select('*').order('orden').order('creado_en'));
       S.campos = r.error ? [] : r.data; return S.campos;
     }
     window.__camposObra = function () { return S.campos || []; };
@@ -17299,7 +17410,7 @@ self.onmessage = async (ev) => {
     var PRINCIPALES = ['visor', 'secuencia', 'remisiones', 'suministro', 'montadas', 'resultados', 'patio', 'comparativo', 'bim'];
     var BASES = { supervisor: 'Supervisor (edita sus obras)', gerente: 'Gerente (solo consulta)', contratista: 'Contratista (solo visor)' };
     async function cargarAcceso() {
-      var r = await S.sb.from('perfiles_acceso').select('*').order('orden').order('creado_en');
+      var r = await conCopia('accesos', S.sb.from('perfiles_acceso').select('*').order('orden').order('creado_en'));
       S.perfilesAcceso = r.error ? [] : r.data;
       var clave = S.perfil.perfil_acceso || S.perfil.rol;
       S.acceso = S.perfilesAcceso.filter(function (x) { return x.clave === clave; })[0] || S.perfilesAcceso.filter(function (x) { return x.clave === S.perfil.rol; })[0] || null;
@@ -18995,7 +19106,11 @@ self.onmessage = async (ev) => {
         return q;
       };
     })();
-    S.sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') setTimeout(function () { gate('reset'); }, 0); });
+    S.sb.auth.onAuthStateChange(function (ev) {
+      if (ev === 'PASSWORD_RECOVERY') setTimeout(function () { gate('reset'); }, 0);
+      if (ev === 'SIGNED_OUT' && S.user) setTimeout(sesionTerminada, 0);
+      if (ev === 'SIGNED_IN') S.sesionFin = false;
+    });
     S.sb.auth.getSession().then(function (r) {
       if (/type=recovery/.test(location.hash)) return;
       var ses = r.data && r.data.session;
