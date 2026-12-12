@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212050051" />
+  <meta name="plataforma-build" content="20261212050723" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -17033,24 +17033,27 @@ self.onmessage = async (ev) => {
         var m = await S.sb.from('obra_miembros').select('obra_id,user_id,rol');
         S.users = u.data; S.mem = {};
         (m.data || []).forEach(function (x) { (S.mem[x.user_id] = S.mem[x.user_id] || {})[x.obra_id] = x.rol; });
+        var pq = await Promise.all([S.sb.from('perfiles_acceso').select('clave,nombre,base,orden').order('orden'), S.sb.from('perfiles').select('user_id,perfil_acceso')]);
+        S.puestos = pq[0].data || []; var pu = {}; (pq[1].data || []).forEach(function (x) { pu[x.user_id] = x.perfil_acceso; });
+        S.users.forEach(function (x) { x.puesto = pu[x.user_id] || x.rol; });
       }
       S.uq = S.uq || ''; S.uf = S.uf || 'todos';
       var all = S.users, n = { t: all.length, a: 0, s: 0, c: 0 };
       all.forEach(function (x) { x.activo ? n.a++ : n.s++; if (!x.confirmado) n.c++; });
       B.innerHTML = '<div class="adm-kpis"><div><b>' + n.t + '</b>usuarios</div><div><b>' + n.a + '</b>activos</div><div><b>' + n.s + '</b>suspendidos</div><div><b>' + n.c + '</b>sin confirmar</div></div>' +
         '<div class="adm-bar"><input id="admQ" type="search" placeholder="Buscar por nombre o correo" value="' + esc(S.uq) + '" aria-label="Buscar usuario">' +
-        '<select id="admF" aria-label="Filtrar usuarios">' + [['todos', 'Todos'], ['admin', 'Administradores'], ['supervisor', 'Supervisores'], ['gerente', 'Gerentes'], ['susp', 'Suspendidos'], ['conf', 'Sin confirmar']]
+        '<select id="admF" aria-label="Filtrar usuarios">' + [['todos', 'Todos']].concat((S.puestos || []).map(function (p) { return ['p:' + p.clave, p.nombre]; })).concat([['susp', 'Suspendidos'], ['conf', 'Sin confirmar']])
           .map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === S.uf ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
         '<button class="cl-btn sec" type="button" id="admRef">↻ Actualizar</button>' +
         '<button class="cl-btn" type="button" id="admNew">➕ Crear cuenta</button></div>' +
         '<div id="admNewBox"></div>' +
-        '<p class="cl-note">También pueden registrarse solos con el link de la plataforma: aparecen aquí como Gerente sin obras. Si no les llega el correo, usa «Confirmar correo».</p>' +
+        '<p class="cl-note">También pueden registrarse solos con el link de la plataforma: aparecen aquí como Contratista sin obras. Si no les llega el correo, usa «Confirmar correo».</p>' +
         '<div class="cl-list" id="admList" style="margin-top:10px"></div>';
       var q = S.uq.toLowerCase(), f = S.uf;
       var vis = all.filter(function (x) {
         if (q && (String(x.nombre || '') + ' ' + x.email).toLowerCase().indexOf(q) < 0) return false;
         if (f === 'susp') return !x.activo; if (f === 'conf') return !x.confirmado;
-        return f === 'todos' || x.rol === f;
+        return f === 'todos' || (f.indexOf('p:') === 0 ? x.puesto === f.slice(2) : x.rol === f);
       });
       $('admList').innerHTML = vis.length ? vis.map(card).join('') : '<p class="cl-note">Ningún usuario coincide.</p>';
       $('admQ').addEventListener('input', function (e) { S.uq = e.target.value; clearTimeout(S.uqT); S.uqT = setTimeout(function () { renderUsuarios(B, true).then(function () { var i = $('admQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); });
@@ -17061,24 +17064,25 @@ self.onmessage = async (ev) => {
       B.querySelectorAll('[data-act]').forEach(function (el) { el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'click', function () { act(el, B); }); });
       B.querySelectorAll('details[data-u]').forEach(function (d) { d.addEventListener('toggle', function () { S.open = S.open || {}; S.open[d.dataset.u] = d.open; }); });
     }
+    function nomPuesto(k) { var p = (S.puestos || []).filter(function (y) { return y.clave === k; })[0]; return p ? p.nombre : (TIPO[k] || k); }
     function card(x) {
       var me = x.user_id === S.user.id, mine = S.mem[x.user_id] || {}, nObras = Object.keys(mine).length, id = esc(x.user_id);
       var obras = x.rol === 'admin' ? '<p class="cl-note">El administrador tiene acceso a todas las obras.</p>' :
         !S.obras.length ? '<p class="cl-note">Todavía no hay obras creadas.</p>' :
         S.obras.map(function (o) {
-          var cur = mine[o.id] || '', opts = (x.rol === 'gerente' || x.rol === 'contratista') ? ['', 'lector'] : ['', 'lector', 'editor', 'admin'];
+          var cur = mine[o.id] || '', d = rolPorPuesto(x), opts = cur === 'admin' ? ['', 'admin'] : ['', d];
           return '<div class="adm-obra' + (cur ? ' on' : '') + '"><span>' + esc(o.nombre) + (o.ubicacion ? ' <small>' + esc(o.ubicacion) + '</small>' : '') + '</span>' +
             '<select data-act="obra" data-u="' + id + '" data-o="' + esc(o.id) + '" aria-label="Permiso en ' + esc(o.nombre) + '">' +
             opts.map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + PERM[k] + '</option>'; }).join('') + '</select></div>';
-        }).join('') + (x.rol === 'gerente' ? '<p class="cl-note">Un gerente solo puede tener permiso de consulta.</p>' : x.rol === 'contratista' ? '<p class="cl-note">Un contratista solo ve sus obras en el visor de montaje (pestaña 9).</p>' : '');
+        }).join('') + '<p class="cl-note">El permiso en cada obra (Edita o Consulta) lo da su puesto: ' + esc(nomPuesto(x.puesto)) + '.</p>';
       return '<div class="adm-u' + (x.activo ? '' : ' off') + '">' +
         '<div class="adm-top"><div class="adm-who"><b>' + esc(x.nombre || x.email) + (me ? ' (tú)' : '') + '</b>' +
-          ' <span class="cl-pill ' + x.rol + '">' + TIPO[x.rol] + '</span>' +
+          ' <span class="cl-pill ' + x.rol + '">' + esc(nomPuesto(x.puesto)) + '</span>' +
           (x.activo ? ' <span class="cl-pill ok">Activo</span>' : ' <span class="cl-pill off">Suspendido</span>') +
           (x.confirmado ? '' : ' <span class="cl-pill warn">Sin confirmar</span>') +
           '<small>' + esc(x.email) + ' · Alta ' + fecha(x.creado) + ' · Último acceso ' + fecha(x.ultimo_acceso) + '</small></div>' +
-        '<div class="adm-ctl"><select data-act="rol" data-u="' + id + '" aria-label="Tipo de cuenta">' +
-          ['admin', 'supervisor', 'gerente', 'contratista'].map(function (k) { return '<option value="' + k + '"' + (k === x.rol ? ' selected' : '') + '>' + TIPO[k] + '</option>'; }).join('') + '</select>' +
+        '<div class="adm-ctl"><select data-act="rol" data-u="' + id + '" aria-label="Puesto">' +
+          (S.puestos || []).map(function (p) { return '<option value="' + esc(p.clave) + '"' + (p.clave === x.puesto ? ' selected' : '') + '>' + esc(p.nombre) + '</option>'; }).join('') + '</select>' +
           (me ? '' : '<button class="cl-btn sec" type="button" data-act="estado" data-u="' + id + '" data-v="' + (x.activo ? '0' : '1') + '">' + (x.activo ? '⏸ Suspender' : '▶ Reactivar') + '</button>') +
           (x.confirmado ? '' : '<button class="cl-btn sec" type="button" data-act="confirmar" data-u="' + id + '">✔ Confirmar correo</button>') +
           (me ? '' : '<button class="cl-btn red" type="button" data-act="eliminar" data-u="' + id + '">🗑 Eliminar</button>') +
@@ -17097,35 +17101,35 @@ self.onmessage = async (ev) => {
       box.innerHTML = '<form id="admNewF" class="adm-new"><div class="cl-sect" style="margin-top:0">Nueva cuenta</div>' +
         '<div class="adm-g"><div><label for="nuNom">Nombre</label><input id="nuNom" required maxlength="120" autocomplete="off"></div>' +
         '<div><label for="nuMail">Correo</label><input id="nuMail" type="email" required autocomplete="off"></div>' +
-        '<div><label for="nuRol">Tipo de cuenta</label><select id="nuRol"><option value="supervisor">Supervisor</option><option value="gerente">Gerente</option><option value="contratista" selected>Contratista</option><option value="admin">Administrador</option></select></div>' +
+        '<div><label for="nuRol">Puesto</label><select id="nuRol">' + (S.puestos || []).map(function (p) { return '<option value="' + esc(p.clave) + '"' + (p.clave === 'contratista' ? ' selected' : '') + '>' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
         '<div><label for="nuPass">Contraseña inicial</label><div class="adm-pw"><input id="nuPass" type="text" required minlength="8" autocomplete="new-password" spellcheck="false"><button class="cl-btn sec" type="button" id="nuGen">Generar</button></div></div></div>' +
         '<label style="margin-top:12px">Obras</label><div id="nuObras" class="adm-obras">' +
         (S.obras.length ? S.obras.map(function (o) {
           return '<div class="adm-obra"><span>' + esc(o.nombre) + (o.ubicacion ? ' <small>' + esc(o.ubicacion) + '</small>' : '') + '</span>' +
-            '<select data-o="' + esc(o.id) + '" aria-label="Permiso en ' + esc(o.nombre) + '"><option value="">Sin acceso</option><option value="lector">Consulta</option><option value="editor">Edita</option><option value="admin">Responsable</option></select></div>';
+            '<label style="margin:0;display:inline-flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-o="' + esc(o.id) + '" aria-label="Dar acceso a ' + esc(o.nombre) + '"> Acceso</label></div>';
         }).join('') : '<p class="cl-note">Todavía no hay obras creadas.</p>') + '</div>' +
         '<p class="cl-note" id="nuNote"></p>' +
         '<div class="cl-row"><button class="cl-btn" type="submit">Crear cuenta</button><button class="cl-btn sec" type="button" id="nuCancel">Cancelar</button></div></form>';
       $('nuPass').value = genPass();
+      var baseNu = function () { var p = (S.puestos || []).filter(function (y) { return y.clave === $('nuRol').value; })[0]; return p ? p.base : 'contratista'; };
       var syncRol = function () {
-        var g = $('nuRol').value === 'gerente' || $('nuRol').value === 'contratista', a = $('nuRol').value === 'admin';
-        box.querySelectorAll('#nuObras select').forEach(function (s) {
-          s.querySelectorAll('option').forEach(function (op) { op.disabled = g && op.value !== '' && op.value !== 'lector'; });
-          if (g && s.value && s.value !== 'lector') s.value = 'lector'; s.disabled = a;
-        });
-        $('nuNote').textContent = a ? 'El administrador entra a todas las obras; no hace falta asignarlas.' : $('nuRol').value === 'contratista' ? 'Un contratista solo ve las obras que le asignes, en el visor de montaje (pestaña 9).' : g ? 'Un gerente solo puede tener permiso de consulta.' : 'La cuenta queda confirmada al momento: no necesita correo.';
+        var b0 = baseNu(), g = b0 === 'gerente' || b0 === 'contratista', a = b0 === 'admin';
+        box.querySelectorAll('#nuObras input').forEach(function (c) { c.disabled = a; });
+        $('nuNote').textContent = a ? 'El administrador entra a todas las obras; no hace falta asignarlas.' : b0 === 'contratista' ? 'Un contratista solo ve las obras que le asignes, en el visor de montaje (pestaña 9).' : g ? 'Un gerente solo puede tener permiso de consulta.' : 'La cuenta queda confirmada al momento: no necesita correo.';
       };
       $('nuRol').addEventListener('change', syncRol); syncRol();
       $('nuGen').addEventListener('click', function () { $('nuPass').value = genPass(); });
       $('nuCancel').addEventListener('click', function () { S.newOpen = false; box.innerHTML = ''; });
       $('admNewF').addEventListener('submit', async function (ev) {
         ev.preventDefault(); var f = ev.target; busyForm(f, true);
-        var body = { nombre: $('nuNom').value.trim(), email: $('nuMail').value.trim(), rol: $('nuRol').value, password: $('nuPass').value,
-          obras: Array.prototype.map.call(box.querySelectorAll('#nuObras select'), function (s) { return { obra_id: s.dataset.o, rol: s.value }; }).filter(function (o) { return o.rol; }) };
+        var b1 = baseNu(), puestoNu = $('nuRol').value;
+        var body = { nombre: $('nuNom').value.trim(), email: $('nuMail').value.trim(), rol: b1, password: $('nuPass').value,
+          obras: Array.prototype.filter.call(box.querySelectorAll('#nuObras input'), function (c) { return c.checked; }).map(function (c) { return { obra_id: c.dataset.o, rol: b1 === 'supervisor' ? 'editor' : 'lector' }; }) };
         var r = await S.sb.functions.invoke('admin-crear-usuario', { body: body });
         busyForm(f, false); syncRol();
         var err = r.error ? (await (async function () { try { var j = await r.error.context.json(); return j.error; } catch (e) { return r.error.message; } })()) : (r.data && r.data.error);
         if (err) { toast(err, true); if (!(r.data && r.data.user_id)) return; }
+        if (r.data && r.data.user_id && puestoNu !== b1) await S.sb.rpc('asignar_perfil', { p_user: r.data.user_id, p_perfil: puestoNu });
         S.newOpen = false;
         var cred = 'Plataforma de Montaje\nLink: ' + location.href.split('#')[0] + '\nCorreo: ' + body.email + '\nContraseña: ' + body.password + '\n(Cámbiala al entrar: ☁ → Mi cuenta)';
         await renderUsuarios(B);
@@ -17140,8 +17144,12 @@ self.onmessage = async (ev) => {
     async function act(el, B) {
       var uid = el.dataset.u, x = S.users.filter(function (y) { return y.user_id === uid; })[0], nom = x ? (x.nombre || x.email) : '', r, ok;
       if (el.dataset.act === 'rol') {
-        r = await S.sb.rpc('asignar_rol_cuenta', { p_user: uid, p_rol: el.value });
-        ok = 'Tipo de cuenta de ' + nom + ': ' + TIPO[el.value] + '.';
+        r = await S.sb.rpc('asignar_perfil', { p_user: uid, p_perfil: el.value });
+        if (!r.error) {   // el permiso en sus obras sigue a su nuevo puesto
+          var pz = (S.puestos || []).filter(function (p) { return p.clave === el.value; })[0], d = pz && (pz.base === 'supervisor' || pz.base === 'admin') ? 'editor' : 'lector', mm = S.mem[uid] || {};
+          for (var ob in mm) if (mm[ob] !== 'admin' && mm[ob] !== d) await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: ob, p_rol: d });
+        }
+        ok = 'Puesto de ' + nom + ': ' + nomPuesto(el.value) + '.';
       } else if (el.dataset.act === 'estado') {
         var on = el.dataset.v === '1';
         if (!on && !confirm('¿Suspender a ' + nom + '?\nNo podrá entrar ni ver obras hasta que lo reactives. Sus registros se conservan.')) return;
