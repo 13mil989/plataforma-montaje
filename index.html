@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212002653" />
+  <meta name="plataforma-build" content="20261212023202" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -16074,6 +16074,7 @@ self.onmessage = async (ev) => {
        Lo registrado en planeación, suministro y montaje se traslada entre versiones por el identificador de cada pieza (GlobalId).
        ===================================================================== */
     (function () { var cb0 = window.__cloudBody; window.__cloudBody = function () { var b = cb0(); b.ifcId = S.ifc ? S.ifc.id : (S.estadoIfcId || null); return b; }; })();
+    window.__cloudObra = function () { return S.obra || null; };
     function filaActiva(filas, obra) {
       if (!filas || !filas.length) return null;
       var act = obra && obra.modelo_activo ? filas.filter(function (f) { return f.id === obra.modelo_activo; })[0] : null;
@@ -16154,6 +16155,38 @@ self.onmessage = async (ev) => {
     /* ---------- reporte de almacenamiento (solo administrador) ---------- */
     var PLANES = { free: { n: 'Gratis', arch: 1024 * 1024 * 1024, db: 500 * 1024 * 1024 }, pro: { n: 'Pro', arch: 100 * 1024 * 1024 * 1024, db: 8 * 1024 * 1024 * 1024 } };
     function mb(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' GB' : b >= 1048576 ? (b / 1048576).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B'; }
+    // Respaldo completo de los datos (solo administrador): un .sql que se puede volver a cargar
+    async function respaldoDatos(btn) {
+      var tablas = ['perfiles', 'obras', 'obra_miembros', 'modelos_ifc', 'estado_obra', 'remisiones', 'remision_items', 'planeacion', 'montaje', 'fotos', 'documentos'];
+      var txt = btn.textContent; btn.disabled = true;
+      try {
+        var out = ['-- Respaldo de datos · Plataforma de Montaje', '-- Generado: ' + new Date().toLocaleString('es-MX'),
+          '-- Se carga después del esquema (plataforma-montaje-esquema.sql). Las cuentas de auth.users deben existir antes que «perfiles».',
+          '-- Los archivos (IFC, fotos y PDF) están en Storage; aquí solo va la lista de rutas.', 'begin;', ''];
+        var activos = [], resumen = [];
+        for (var i = 0; i < tablas.length; i++) {
+          var t = tablas[i]; btn.textContent = 'Respaldando ' + t + '…';
+          var filas = [], desde = 0;
+          while (true) {
+            var r = await S.sb.from(t).select('*').range(desde, desde + 999);
+            if (r.error) throw r.error;
+            filas = filas.concat(r.data || []); if (!r.data || r.data.length < 1000) break; desde += 1000;
+          }
+          if (t === 'obras') filas = filas.map(function (o) { if (o.modelo_activo) activos.push([o.id, o.modelo_activo]); var c = Object.assign({}, o); delete c.modelo_activo; return c; });
+          resumen.push(t + ': ' + filas.length);
+          if (!filas.length) { out.push('-- ' + t + ': sin registros', ''); continue; }
+          out.push('-- ' + t + ' (' + filas.length + ')',
+            'insert into public.' + t + ' select * from jsonb_populate_recordset(null::public.' + t + ', $respaldo$' + JSON.stringify(filas) + '$respaldo$::jsonb);', '');
+        }
+        activos.forEach(function (a) { out.push("update public.obras set modelo_activo = '" + a[1] + "' where id = '" + a[0] + "';"); });
+        out.push('', 'commit;', '', '-- ' + resumen.join(' · '));
+        var blob = new Blob([out.join('\n')], { type: 'application/sql' }), u = URL.createObjectURL(blob), aEl = document.createElement('a');
+        aEl.href = u; var hl = new Date(); hl.setMinutes(hl.getMinutes() - hl.getTimezoneOffset()); aEl.download = 'respaldo-datos-' + hl.toISOString().slice(0, 10) + '.sql'; document.body.appendChild(aEl); aEl.click(); aEl.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+        toast('Respaldo descargado · ' + resumen.join(' · '));
+      } catch (e) { toast('No se pudo hacer el respaldo: ' + errTxt(e), true); }
+      finally { btn.disabled = false; btn.textContent = txt; }
+    }
     async function renderEspacio(B) {
       if (S.perfil.rol !== 'admin') { B.innerHTML = ''; return; }
       var r = await S.sb.rpc('admin_almacenamiento');
@@ -16169,7 +16202,7 @@ self.onmessage = async (ev) => {
         '<div class="esp-card"><span>Base de datos (avances, remisiones, usuarios)</span><b>' + mb(d.db_total) + ' <small>de ' + mb(plan.db) + '</small></b>' + barra(pD, nivel(pD)) +
           '<em>' + (pD * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + '% usado · <strong>' + mb(Math.max(0, plan.db - d.db_total)) + ' disponibles</strong></em></div></div>' +
         '<div class="adm-bar"><label class="esp-plan">Plan de Supabase <select id="espPlan" aria-label="Plan de Supabase"><option value="free"' + (pk === 'free' ? ' selected' : '') + '>Gratis · 1 GB archivos · 500 MB base</option><option value="pro"' + (pk === 'pro' ? ' selected' : '') + '>Pro · 100 GB archivos · 8 GB base</option></select></label>' +
-        '<button class="cl-btn sec" type="button" id="espRef">↻ Actualizar</button></div>' +
+        '<button class="cl-btn sec" type="button" id="espRef">↻ Actualizar</button><button class="cl-btn sec" type="button" id="espBak" title="Descarga todos los datos de la nube en un archivo .sql">⬇ Descargar respaldo de datos</button></div>' +
         (pA >= 0.7 ? '<p class="cl-msg ' + (pA >= 0.9 ? 'err' : '') + '">El espacio de archivos va al ' + Math.round(pA * 100) + '%. Al llenarse ya no se podrán subir IFC ni fotos. Borra versiones viejas de IFC o pasa al plan Pro.</p>' : '') +
         '<p class="cl-note">Caben aproximadamente <b>' + caben.toLocaleString('es-MX') + ' fotos</b> más' + (nF ? ' (promedio actual ' + mb(promFoto) + ' por foto)' : ' (unos 0.9 MB por foto)') + '.</p>' +
         '<div class="esp-tw"><table class="esp-t"><caption class="sr-only">Espacio por obra</caption><thead><tr><th scope="col">Obra</th><th scope="col">Modelos IFC</th><th scope="col">Vistas 3D</th><th scope="col">Fotos</th><th scope="col">Remisiones</th><th scope="col">Datos</th><th scope="col">Total</th><th scope="col">% del plan</th></tr></thead><tbody>' +
@@ -16185,6 +16218,7 @@ self.onmessage = async (ev) => {
         '<p class="cl-note">Medido el ' + esc(new Date(d.generado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })) + ' · «Datos» es lo que ocupa cada obra en la base de datos (avance de montaje, remisiones, registro de fotos); el total de la base incluye además las tablas del sistema. El plan Gratis también limita la transferencia a 5 GB por mes (descargas de IFC y fotos).</p>';
       B.innerHTML = h + '<div id="espOpt" class="esp-opt"><p class="cl-note">Buscando qué se puede optimizar…</p></div>';
       $('espRef').addEventListener('click', function () { render(); });
+      $('espBak').addEventListener('click', function () { respaldoDatos(this); });
       espOptimizar($('espOpt'));
       $('espPlan').addEventListener('change', function () { lsSet('plat_plan', this.value); render(); });
     }
@@ -17025,5 +17059,561 @@ self.onmessage = async (ev) => {
 </script>
 <!-- =================== FIN NUBE (Supabase) =================== -->
 
+
+<!-- ===================== PESTAÑA 10 · GESTIÓN BIM (4D · 5D · 6D · 7D) ===================== -->
+<style>
+  #bim { position: fixed; inset: 0; z-index: 2147482400; display: none; flex-direction: column; background: #f4f5f7; color: #0f172a;
+    font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  #bim.on { display: flex; }
+  #bim * { box-sizing: border-box; }
+  #bim [hidden] { display: none !important; }
+  #bim .bm-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  #bim .bm-top h2 { margin: 0; font-size: 17px; font-weight: 700; } #bim .bm-top small { color: #64748b; }
+  #bim .bm-x { margin-left: auto; all: unset; cursor: pointer; font-size: 24px; line-height: 1; padding: 4px 10px; border-radius: 8px; color: #334155; }
+  #bim .bm-x:hover, #bim .bm-x:focus-visible { background: #eef2f6; outline: 2px solid #9a3b1f; }
+  #bim .bm-tabs { display: flex; gap: 4px; padding: 8px 16px 0; background: #fff; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
+  #bim .bm-tabs button { all: unset; cursor: pointer; padding: 8px 14px; border-radius: 8px 8px 0 0; font-weight: 600; color: #475569; white-space: nowrap; border-bottom: 3px solid transparent; }
+  #bim .bm-tabs button[aria-selected="true"] { color: #9a3b1f; border-bottom-color: #9a3b1f; }
+  #bim .bm-tabs button:focus-visible { outline: 2px solid #9a3b1f; }
+  #bim .bm-body { flex: 1; overflow: auto; padding: 16px; }
+  #bim .bm-wrap { max-width: 1200px; margin: 0 auto; }
+  #bim .bm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  #bim .bm-k { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  #bim .bm-k span { display: block; font-size: 12px; color: #64748b; } #bim .bm-k b { display: block; font-size: 22px; line-height: 1.2; margin-top: 2px; }
+  #bim .bm-k em { display: block; font-style: normal; font-size: 12px; color: #475569; margin-top: 2px; }
+  #bim .bm-k.ok b { color: #15803d; } #bim .bm-k.warn b { color: #b45309; } #bim .bm-k.err b { color: #b91c1c; }
+  #bim .bm-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  #bim .bm-card h3 { margin: 0 0 4px; font-size: 15px; } #bim .bm-card > p.bm-sub { margin: 0 0 10px; color: #64748b; font-size: 13px; }
+  #bim .bm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @media (max-width: 860px) { #bim .bm-grid2 { grid-template-columns: 1fr; } }
+  #bim .bm-dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  #bim .bm-dim { all: unset; cursor: pointer; display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
+  #bim .bm-dim:hover, #bim .bm-dim:focus-visible { border-color: #9a3b1f; box-shadow: 0 0 0 2px rgba(154,59,31,.15); }
+  #bim .bm-dim b { font-size: 15px; } #bim .bm-dim p { margin: 4px 0 8px; color: #64748b; font-size: 13px; } #bim .bm-dim ul { margin: 0; padding-left: 18px; font-size: 13px; }
+  #bim table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  #bim th, #bim td { padding: 6px 8px; border-bottom: 1px solid #eef2f6; text-align: left; vertical-align: middle; }
+  #bim thead th { background: #f8fafc; color: #334155; font-weight: 700; position: sticky; top: 0; z-index: 1; }
+  #bim td.r, #bim th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  #bim .bm-tw { max-height: 460px; overflow: auto; border: 1px solid #eef2f6; border-radius: 8px; }
+  #bim input, #bim select, #bim textarea { font: inherit; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #0f172a; }
+  #bim input:focus, #bim select:focus, #bim textarea:focus { outline: 2px solid #9a3b1f; outline-offset: 0; }
+  #bim input.n { width: 90px; text-align: right; } #bim input.s { width: 70px; text-align: right; }
+  #bim .bm-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-weight: 600; font-size: 13px; }
+  #bim .bm-btn:hover { background: #f1f5f9; } #bim .bm-btn:focus-visible { outline: 2px solid #9a3b1f; }
+  #bim .bm-btn.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; } #bim .bm-btn.pri:hover { background: #7f2f17; }
+  #bim .bm-btn.xs { padding: 3px 8px; font-size: 12px; } #bim .bm-btn.danger { color: #b91c1c; border-color: #fecaca; }
+  #bim .bm-btn[disabled] { opacity: .45; cursor: default; }
+  #bim .bm-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  #bim .bm-row label { font-size: 13px; color: #334155; display: inline-flex; gap: 6px; align-items: center; }
+  #bim .bm-tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #334155; }
+  #bim .bm-tag.ok { background: #dcfce7; color: #166534; } #bim .bm-tag.warn { background: #fef3c7; color: #92400e; } #bim .bm-tag.err { background: #fee2e2; color: #991b1b; } #bim .bm-tag.info { background: #dbeafe; color: #1e40af; }
+  #bim .bm-note { font-size: 12px; color: #64748b; margin: 6px 0 0; }
+  #bim .bm-empty { padding: 30px 16px; text-align: center; color: #475569; }
+  #bim .bm-chart { width: 100%; height: auto; max-height: 320px; display: block; }
+  #bim .bm-chart text { font: 11px Inter, system-ui, sans-serif; fill: #475569; }
+  #bim .bm-leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #334155; margin-top: 6px; }
+  #bim .bm-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
+  #bim .ro .bm-edit { display: none !important; }
+  #bimPaintBar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2147482350; display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #0f172a; color: #fff; padding: 8px 12px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); font: 13px Inter, system-ui, sans-serif; max-width: calc(100vw - 24px); }
+  #bimPaintBar.on { display: flex; }
+  #bimPaintBar i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  #bimPaintBar button { all: unset; cursor: pointer; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,.14); font-weight: 600; }
+  #bimPaintBar button:hover, #bimPaintBar button:focus-visible { background: rgba(255,255,255,.28); outline: 2px solid #fff; }
+  html[data-dark] #bim { background: #0b1220; color: #e2e8f0; }
+  html[data-dark] #bim .bm-top, html[data-dark] #bim .bm-tabs, html[data-dark] #bim .bm-card, html[data-dark] #bim .bm-k, html[data-dark] #bim .bm-dim { background: #111a2e; border-color: #24324d; color: #e2e8f0; }
+  html[data-dark] #bim thead th { background: #17223a; color: #cbd5e1; } html[data-dark] #bim th, html[data-dark] #bim td { border-color: #1e2a44; }
+  html[data-dark] #bim input, html[data-dark] #bim select, html[data-dark] #bim textarea, html[data-dark] #bim .bm-btn { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+  html[data-dark] #bim .bm-tabs button { color: #94a3b8; } html[data-dark] #bim .bm-tabs button[aria-selected="true"] { color: #fb923c; border-bottom-color: #fb923c; }
+  html[data-dark] #bim .bm-chart text { fill: #94a3b8; }
+</style>
+
+<div id="bim" role="dialog" aria-modal="true" aria-labelledby="bimTitle">
+  <div class="bm-top"><h2 id="bimTitle">📈 Gestión BIM</h2><small id="bimObra"></small>
+    <button type="button" class="bm-x" id="bimClose" aria-label="Cerrar Gestión BIM">×</button></div>
+  <div class="bm-tabs" role="tablist" aria-label="Dimensiones BIM">
+    <button type="button" role="tab" data-t="tab" aria-selected="true">Tablero</button>
+    <button type="button" role="tab" data-t="4d" aria-selected="false">4D · Tiempo</button>
+    <button type="button" role="tab" data-t="5d" aria-selected="false">5D · Costo</button>
+    <button type="button" role="tab" data-t="6d" aria-selected="false">6D · Sustentabilidad y seguridad</button>
+    <button type="button" role="tab" data-t="7d" aria-selected="false">7D · As-built y mantenimiento</button>
+  </div>
+  <div class="bm-body" id="bimBody" role="tabpanel"></div>
+</div>
+<div id="bimPaintBar" role="status" aria-live="polite"><span id="bimPaintLeg"></span>
+  <button type="button" id="bimPaintBack">↩ Volver a Gestión BIM</button><button type="button" id="bimPaintOff">✕ Quitar colores</button></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: d || 0 }); };
+  var ton = function (kg) { return nf((kg || 0) / 1000, 2) + ' t'; };
+  var money = function (v) { return '$' + nf(v, 0); };
+  var pct = function (v) { return nf((v || 0) * 100, 1) + '%'; };
+  var hoyISO = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var dISO = function (s) { return s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ''; };
+  var addDays = function (iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  var dias = function (a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); };
+  var lunes = function (iso) { var d = new Date(iso + 'T12:00:00'), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.toISOString().slice(0, 10); };
+  var fCorta = function (iso) { return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : '—'; };
+  var nid = function () { return Math.random().toString(36).slice(2, 10); };
+
+  /* ---------- datos BIM guardados con la obra ---------- */
+  function nuevo() {
+    return { v: 1,
+      tiempo: { inicio: '', fin: '', semanas: 3 },
+      costo: { precioKg: 0, moneda: 'MXN', conceptos: [], gastos: [], estimaciones: [] },
+      sust: { factorCO2: 1.85, merma: 3, reciclado: 30, riesgos: [], residuos: [] },
+      om: { tolPlomo: 6, tolNivel: 6, reg: {}, nc: [], mant: [], docs: [] } };
+  }
+  function normal(b) {
+    var n = nuevo(); if (!b || typeof b !== 'object') return n;
+    ['tiempo', 'costo', 'sust', 'om'].forEach(function (k) { n[k] = Object.assign(n[k], b[k] || {}); });
+    ['conceptos', 'gastos', 'estimaciones'].forEach(function (k) { if (!Array.isArray(n.costo[k])) n.costo[k] = []; });
+    ['riesgos', 'residuos'].forEach(function (k) { if (!Array.isArray(n.sust[k])) n.sust[k] = []; });
+    ['nc', 'mant', 'docs'].forEach(function (k) { if (!Array.isArray(n.om[k])) n.om[k] = []; });
+    if (!n.om.reg || typeof n.om.reg !== 'object') n.om.reg = {};
+    return n;
+  }
+  var B = nuevo();
+  window.__bimData = function () { return B; };
+  (function () {
+    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(), o = obraAct(); if (o && B._obra !== o.id) { B = nuevo(); B._obra = o.id; } b.bim = JSON.parse(JSON.stringify(B)); return b; };
+    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { B = normal(d && d.bim); var o = obraAct(); B._obra = o ? o.id : ''; ca(d); if ($('bim').classList.contains('on')) pintar(); };
+  })();
+  function cambio() { if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
+  function obraAct() { return window.__cloudObra ? window.__cloudObra() : null; }
+  function puedeEditar() { var v = window.__versionIfc; return obraAct() && v && v.puedeEditar ? !!v.puedeEditar() : true; }
+
+  /* ---------- piezas del modelo y su estado ---------- */
+  function MT() { return window.montajeState || null; }
+  function unidades() {
+    var idx = window.ifcIndex; if (!idx || !idx.assemblies) return null;
+    var out = [], byUid = new Map();
+    var add = function (kind, id, r) {
+      var mk = String(r.assemblyPos || r.castUnitMark || r.mark || ('#' + id)), nm = String(r.name || '').trim();
+      if (!nm || nm === mk) nm = String(r.profile || r.objectType || '').trim() || String(r.ifcType || '').replace(/^IFC/, '');
+      var u = { uid: kind + id, key: id, guid: r.guid || '', mark: mk, tipo: nm || 'Sin tipo',
+        perfil: String(r.profile || '').trim(), kg: Number(r.weightKg) || 0, ids: kind === 'a' ? [id].concat(r.childIds || []) : [id] };
+      out.push(u); byUid.set(u.uid, u);
+    };
+    idx.assemblies.forEach(function (r, id) { add('a', id, r); });
+    if (idx.parts) idx.parts.forEach(function (r, id) { if (!r.parentAssemblyId && !/FASTENER|OPENING/i.test(r.ifcType || '')) add('p', id, r); });
+    return { lista: out, porUid: byUid };
+  }
+  var cacheU = null, cacheSig = '';
+  function datos() {
+    var idx = window.ifcIndex, sig = (window.ifcFileName || '') + ':' + (idx && idx.assemblies ? idx.assemblies.size : 0);
+    if (sig !== cacheSig) { cacheU = unidades(); cacheSig = sig; }
+    if (!cacheU || !cacheU.lista.length) return null;
+    var mt = MT(), plan = new Map(), real = new Map(), sum = new Set();
+    if (mt) {
+      var pesoReg = function (it) { var u = cacheU.porUid.get(it.uid); if (u && !u.kg && Number(it.weightKg) > 0) u.kg = Number(it.weightKg); };   // modelo sin peso: usa el registrado
+      (mt.seq || []).forEach(function (st, i) { var f = dISO(st.date); st.items.forEach(function (it) { pesoReg(it); if (!plan.has(it.uid)) plan.set(it.uid, { paso: i + 1, fecha: f }); }); });
+      if (mt.mounted) mt.mounted.forEach(function (m, uid) { pesoReg(m); real.set(uid, dISO(m.date) || ''); });
+      if (mt.suppSet) mt.suppSet.forEach(function (i) { sum.add(Number(i)); });
+    }
+    var hoy = hoyISO();
+    cacheU.lista.forEach(function (u) {
+      var p = plan.get(u.uid); u.paso = p ? p.paso : 0; u.fPlan = p ? p.fecha : '';
+      u.montada = real.has(u.uid); u.fReal = real.get(u.uid) || '';
+      u.sumin = u.montada || u.ids.some(function (i) { return sum.has(Number(i)); });
+      u.atrasada = !u.montada && !!u.fPlan && u.fPlan < hoy;
+      u.llave = u.guid || u.uid;
+    });
+    return { U: cacheU.lista, porUid: cacheU.porUid, hoy: hoy, seq: mt ? mt.seq : [] };
+  }
+
+  /* ---------- gráficas SVG ---------- */
+  function curvaS(series, opt) {
+    var W = 760, H = 240, L = 46, R = 12, T = 14, Bt = 34;
+    var fechas = []; series.forEach(function (s) { s.pts.forEach(function (p) { fechas.push(p[0]); }); });
+    if (opt.hoy) fechas.push(opt.hoy);
+    fechas = fechas.filter(Boolean).sort(); if (!fechas.length) return '<p class="bm-note">Aún no hay fechas para dibujar la curva.</p>';
+    var f0 = fechas[0], f1 = fechas[fechas.length - 1]; if (f0 === f1) f1 = addDays(f0, 7);
+    var span = Math.max(1, dias(f0, f1)), X = function (f) { return L + (W - L - R) * dias(f0, f) / span; }, Y = function (v) { return T + (H - T - Bt) * (1 - v); };
+    var h = '<svg class="bm-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opt.titulo || 'Curva S') + '">';
+    for (var g = 0; g <= 4; g++) { var y = Y(g / 4); h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#e2e8f0"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + (g * 25) + '%</text>'; }
+    var nT = 6; for (var t = 0; t <= nT; t++) { var f = addDays(f0, Math.round(span * t / nT)); h += '<text x="' + X(f) + '" y="' + (H - 12) + '" text-anchor="middle">' + fCorta(f) + '</text>'; }
+    if (opt.hoy && opt.hoy >= f0 && opt.hoy <= f1) h += '<line x1="' + X(opt.hoy) + '" x2="' + X(opt.hoy) + '" y1="' + T + '" y2="' + (H - Bt) + '" stroke="#64748b" stroke-dasharray="4 4"/><text x="' + (X(opt.hoy) + 4) + '" y="' + (T + 10) + '">hoy</text>';
+    series.forEach(function (s) {
+      if (!s.pts.length) return;
+      var d = 'M' + X(s.pts[0][0]).toFixed(1) + ' ' + Y(0).toFixed(1);
+      s.pts.forEach(function (p) { d += ' L' + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+      h += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2.5" stroke-linejoin="round"' + (s.dash ? ' stroke-dasharray="6 4"' : '') + '/>';
+      var u = s.pts[s.pts.length - 1]; h += '<circle cx="' + X(u[0]) + '" cy="' + Y(u[1]) + '" r="3.5" fill="' + s.color + '"/>';
+    });
+    return h + '</svg><div class="bm-leg">' + series.map(function (s) { return '<span><i style="background:' + s.color + '"></i>' + esc(s.nombre) + '</span>'; }).join('') + '</div>';
+  }
+  function barras(cats, series, opt) {
+    if (!cats.length) return '<p class="bm-note">Sin datos todavía.</p>';
+    var W = 760, H = 220, L = 46, R = 10, T = 12, Bt = 34, max = 0;
+    series.forEach(function (s) { s.vals.forEach(function (v) { max = Math.max(max, v); }); }); max = max || 1;
+    var bw = (W - L - R) / cats.length, gw = bw * 0.8 / series.length, Y = function (v) { return T + (H - T - Bt) * (1 - v / max); };
+    var h = '<svg class="bm-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opt.titulo || '') + '">';
+    for (var g = 0; g <= 4; g++) { var y = Y(max * g / 4); h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#e2e8f0"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + nf(max * g / 4 / (opt.div || 1), opt.dec || 0) + '</text>'; }
+    var cada = Math.ceil(cats.length / 12);
+    cats.forEach(function (c, i) {
+      series.forEach(function (s, k) { var v = s.vals[i] || 0, x = L + bw * i + bw * 0.1 + gw * k; h += '<rect x="' + x.toFixed(1) + '" y="' + Y(v).toFixed(1) + '" width="' + Math.max(1, gw - 1).toFixed(1) + '" height="' + (Y(0) - Y(v)).toFixed(1) + '" rx="2" fill="' + s.color + '"><title>' + esc(c + ' · ' + s.nombre + ': ' + nf(v / (opt.div || 1), 2)) + '</title></rect>'; });
+      if (i % cada === 0) h += '<text x="' + (L + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + esc(c) + '</text>';
+    });
+    return h + '</svg><div class="bm-leg">' + series.map(function (s) { return '<span><i style="background:' + s.color + '"></i>' + esc(s.nombre) + '</span>'; }).join('') + '</div>';
+  }
+
+  /* ---------- cálculos por dimensión ---------- */
+  function calc4D(D) {
+    var tot = 0, planD = new Map(), realD = new Map(), sinPlan = 0, plHoy = 0, mont = 0, nMont = 0;
+    D.U.forEach(function (u) {
+      tot += u.kg;
+      if (u.fPlan) { planD.set(u.fPlan, (planD.get(u.fPlan) || 0) + u.kg); if (u.fPlan <= D.hoy) plHoy += u.kg; } else sinPlan += u.kg;
+      if (u.montada) { mont += u.kg; nMont++; if (u.fReal) realD.set(u.fReal, (realD.get(u.fReal) || 0) + u.kg); }
+    });
+    var acum = function (m) { var a = 0; return Array.from(m.keys()).sort().map(function (f) { a += m.get(f); return [f, tot ? a / tot : 0]; }); };
+    // ritmo de las últimas 4 semanas y proyección de término
+    var desde = addDays(D.hoy, -28), ult = 0; realD.forEach(function (kg, f) { if (f > desde && f <= D.hoy) ult += kg; });
+    var ritmo = ult / 4, resta = tot - mont, fin = ritmo > 0 ? addDays(D.hoy, Math.ceil(resta / ritmo * 7)) : '';
+    var finPlan = ''; planD.forEach(function (_, f) { if (f > finPlan) finPlan = f; });
+    return { tot: tot, mont: mont, nMont: nMont, plHoy: plHoy, sinPlan: sinPlan, planS: acum(planD), realS: acum(realD), planD: planD, realD: realD,
+      avance: tot ? mont / tot : 0, planPct: tot ? plHoy / tot : 0, spi: plHoy ? mont / plHoy : (mont ? 1 : 0), ritmo: ritmo, finProy: fin, finPlan: finPlan };
+  }
+  function presupuesto(D) {
+    var c = B.costo, acero = D ? calc4D(D).tot * (Number(c.precioKg) || 0) : 0;
+    var extra = c.conceptos.reduce(function (a, k) { return a + (Number(k.cant) || 0) * (Number(k.pu) || 0); }, 0);
+    return { acero: acero, extra: extra, bac: acero + extra };
+  }
+  function calc5D(D) {
+    var t = calc4D(D), p = presupuesto(D), c = B.costo;
+    var ac = c.gastos.reduce(function (a, g) { return a + (Number(g.monto) || 0); }, 0);
+    // valor ganado: acero por avance físico + conceptos por su % de avance
+    var evExtra = c.conceptos.reduce(function (a, k) { return a + (Number(k.cant) || 0) * (Number(k.pu) || 0) * Math.min(1, (Number(k.av) || 0) / 100); }, 0);
+    var ev = p.acero * t.avance + evExtra, pv = p.acero * t.planPct + p.extra * t.planPct;
+    var sumKg = D.U.reduce(function (a, u) { return a + (u.sumin ? u.kg : 0); }, 0);
+    var estKg = c.estimaciones.reduce(function (a, e) { return a + (Number(e.kg) || 0); }, 0), estMonto = c.estimaciones.reduce(function (a, e) { return a + (Number(e.monto) || 0); }, 0);
+    var cpi = ac ? ev / ac : 0, spi = pv ? ev / pv : 0;
+    return { t: t, p: p, ac: ac, ev: ev, pv: pv, cpi: cpi, spi: spi, eac: cpi ? p.bac / cpi : p.bac, sumKg: sumKg, estKg: estKg, estMonto: estMonto };
+  }
+  function calc6D(D) {
+    var s = B.sust, t = calc4D(D), f = Number(s.factorCO2) || 0, m = (Number(s.merma) || 0) / 100;
+    var compra = t.tot * (1 + m), resid = s.residuos.reduce(function (a, r) { return a + (Number(r.kg) || 0); }, 0);
+    var recic = s.residuos.reduce(function (a, r) { return a + (r.destino === 'Reciclaje' ? (Number(r.kg) || 0) : 0); }, 0);
+    var altos = s.riesgos.filter(function (r) { return r.nivel === 'Alto'; }).length;
+    return { t: t, co2: compra * f, co2Mont: t.mont * (1 + m) * f, mermaKg: t.tot * m, reciclado: t.tot * (Number(s.reciclado) || 0) / 100, resid: resid, recic: recic, altos: altos };
+  }
+  function estado7(u) {
+    var r = B.om.reg[u.llave]; if (!u.montada) return 'nomont';
+    if (!r || !r.insp) return 'pend';
+    var fuera = (r.plomo !== '' && r.plomo != null && Math.abs(Number(r.plomo)) > Number(B.om.tolPlomo)) || (r.nivel !== '' && r.nivel != null && Math.abs(Number(r.nivel)) > Number(B.om.tolNivel));
+    if (r.insp === 'nc' || fuera) return 'nc';
+    if (r.insp === 'obs' || !r.torque) return 'obs';
+    return 'ok';
+  }
+  function calc7D(D) {
+    var c = { ok: 0, obs: 0, nc: 0, pend: 0, nomont: 0 }; D.U.forEach(function (u) { c[estado7(u)]++; });
+    var abiertas = B.om.nc.filter(function (n) { return n.estado !== 'Cerrada'; }).length;
+    var mont = D.U.length - c.nomont;
+    return { c: c, mont: mont, insp: mont ? (c.ok + c.obs + c.nc) / mont : 0, abiertas: abiertas, cerradas: B.om.nc.length - abiertas };
+  }
+
+  /* ---------- pintar en el modelo ---------- */
+  var PAINT = null;
+  (function () {
+    var hook = function () {
+      var base = window.__mtOverride;
+      if (!base || base.__bim) return !!base;
+      var w = function (id) { if (PAINT) { var o = PAINT.map.get(id); return o || PAINT.resto; } return base(id); };
+      w.__bim = true; window.__mtOverride = w; return true;
+    };
+    if (!hook()) { var n = 0, t = setInterval(function () { if (hook() || ++n > 120) clearInterval(t); }, 500); }
+  })();
+  function refrescar() { try { if (window.updateGpuVertexColorsInstant) window.updateGpuVertexColorsInstant(); } catch (e) {} }
+  function pintarModelo(nombre, porUnidad, leyenda) {
+    var api = window.__mtViewerApi, D = datos();
+    if (!D || !api || !api.hasModel || !api.hasModel()) { aviso('Primero carga el modelo IFC de la obra.'); return; }
+    var map = new Map(), cache = {};
+    var ov = function (hex) { return cache[hex] || (cache[hex] = { rgb: api.hexToRgb(hex), alpha: 1 }); };
+    D.U.forEach(function (u) { var hex = porUnidad(u); if (hex) u.ids.forEach(function (i) { map.set(Number(i), ov(hex)); }); });
+    var dk = document.documentElement.hasAttribute('data-dark');
+    PAINT = { nombre: nombre, map: map, resto: { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true } };
+    if (typeof window.switchMainTab === 'function') try { window.switchMainTab('visor'); } catch (e) {}
+    cerrar(true);
+    // el cambio de pestaña puede repintar con su propia vista: re-aplicar después
+    window.__mtOverride && setTimeout(refrescar, 60); refrescar();
+    $('bimPaintLeg').innerHTML = '<b>' + esc(nombre) + '</b> ' + leyenda.map(function (l) { return '<span><i style="background:' + l[1] + '"></i>' + esc(l[0]) + '</span>'; }).join(' ');
+    $('bimPaintBar').classList.add('on');
+  }
+  function quitarPintura() { PAINT = null; $('bimPaintBar').classList.remove('on'); refrescar(); }
+  $('bimPaintOff').addEventListener('click', quitarPintura);
+  $('bimPaintBack').addEventListener('click', function () { quitarPintura(); abrir(); });
+
+  /* ---------- interfaz ---------- */
+  var TAB = 'tab', F7 = { q: '', est: 'todas' };
+  function aviso(m) { var t = document.getElementById('cloudToast'); if (t) { t.textContent = m; t.className = 'on'; clearTimeout(aviso.h); aviso.h = setTimeout(function () { t.className = ''; }, 3500); } else alert(m); }
+  function abrir(t) {
+    if (t) TAB = t;
+    var o = obraAct();
+    if (o && B._obra !== o.id) { B = nuevo(); B._obra = o.id; }   // obra sin datos BIM guardados
+    $('bimObra').textContent = o ? o.nombre + (o.ubicacion ? ' · ' + o.ubicacion : '') : (window.ifcFileName || '');
+    $('bim').classList.add('on'); document.body.style.overflow = 'hidden'; pintar();
+    setTimeout(function () { var b = $('bim').querySelector('.bm-tabs [aria-selected="true"]'); if (b) b.focus(); }, 30);
+  }
+  function cerrar(sinFoco) { $('bim').classList.remove('on'); document.body.style.overflow = ''; if (!sinFoco) { var b = $('tabBtnBim'); if (b) b.focus(); } }
+  window.__bimOpen = abrir;
+  $('bimClose').addEventListener('click', function () { cerrar(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('bim').classList.contains('on')) { e.stopImmediatePropagation(); cerrar(); } }, true);
+  $('bim').querySelector('.bm-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) return; TAB = b.dataset.t; pintar(); b.focus(); });
+  $('bim').querySelector('.bm-tabs').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var bs = Array.from(this.querySelectorAll('[data-t]')), i = bs.findIndex(function (b) { return b.dataset.t === TAB; });
+    i = (i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length; TAB = bs[i].dataset.t; pintar(); bs[i].focus(); e.preventDefault();
+  });
+
+  function kpi(t, v, sub, cls) { return '<div class="bm-k ' + (cls || '') + '"><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>'; }
+  function sinModelo() {
+    return '<div class="bm-card bm-empty"><b>Abre una obra con su modelo IFC.</b><p>Las dimensiones 4D a 7D se calculan con las piezas del modelo y con lo registrado en Planeación (pestaña 2), Remisiones (3) y Montaje (5).</p></div>';
+  }
+  function pintar() {
+    $('bim').querySelectorAll('.bm-tabs [data-t]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.t === TAB)); b.tabIndex = b.dataset.t === TAB ? 0 : -1; });
+    var body = $('bimBody'), D = datos(), ed = puedeEditar();
+    body.classList.toggle('ro', !ed);
+    var h = '<div class="bm-wrap">' + (ed ? '' : '<p class="bm-note" style="margin:0 0 10px">👁 Solo consulta: tu rol en esta obra no permite editar.</p>');
+    if (!D) h += sinModelo();
+    else h += ({ tab: vTablero, '4d': v4D, '5d': v5D, '6d': v6D, '7d': v7D })[TAB](D);
+    body.innerHTML = h + '</div>';
+    enlazar(body, D);
+  }
+
+  function vTablero(D) {
+    var t = calc4D(D), c = calc5D(D), s = calc6D(D), o = calc7D(D);
+    var h = '<div class="bm-kpis">' +
+      kpi('Avance físico (peso montado)', pct(t.avance), ton(t.mont) + ' de ' + ton(t.tot), t.avance >= t.planPct ? 'ok' : 'warn') +
+      kpi('Programado a hoy', pct(t.planPct), 'SPI ' + nf(t.spi, 2), t.spi >= 0.95 ? 'ok' : t.spi >= 0.8 ? 'warn' : 'err') +
+      kpi('Presupuesto (BAC)', c.p.bac ? money(c.p.bac) : '—', c.p.bac ? 'Valor ganado ' + money(c.ev) : 'Captura el precio por kg en 5D') +
+      kpi('Huella de carbono', nf(s.co2 / 1000, 1) + ' t CO₂e', 'Montado: ' + nf(s.co2Mont / 1000, 1) + ' t') +
+      kpi('Piezas montadas inspeccionadas', pct(o.insp), o.abiertas + ' no conformidades abiertas', o.abiertas ? 'warn' : 'ok') + '</div>';
+    h += '<div class="bm-card"><h3>Curva S de montaje</h3><p class="bm-sub">Peso acumulado: planeado (fechas de la pestaña 2) contra montado (fechas de la pestaña 5).</p>' +
+      curvaS([{ nombre: 'Planeado', color: '#F59E0B', pts: t.planS, dash: true }, { nombre: 'Montado', color: '#16A34A', pts: t.realS }], { hoy: D.hoy, titulo: 'Curva S de montaje' }) + '</div>';
+    h += '<div class="bm-dims">' +
+      dim('4d', '4D · Tiempo', 'Secuencia de montaje contra avance real.', ['Curva S y avance por semana', 'Look-ahead de ' + B.tiempo.semanas + ' semanas', 'Pasos atrasados y proyección de término']) +
+      dim('5d', '5D · Costo', 'Tonelaje, presupuesto y valor ganado.', ['Cubicación por tipo de pieza', 'Embarcado contra montado contra estimado', 'Valor ganado (EVM): CPI, SPI, EAC']) +
+      dim('6d', '6D · Sustentabilidad y seguridad', 'Carbono, mermas y riesgos de izaje.', ['CO₂e del acero y merma', 'Registro de residuos y reciclaje', 'Matriz de riesgos por paso de izaje']) +
+      dim('7d', '7D · As-built y mantenimiento', 'Expediente de entrega de cada pieza.', ['Inspección, torque, plomeo y nivel', 'No conformidades', 'Plan de mantenimiento y fichas técnicas']) + '</div>';
+    return h;
+  }
+  function dim(t, ti, p, li) { return '<button type="button" class="bm-dim" data-ir="' + t + '"><b>' + ti + '</b><p>' + p + '</p><ul>' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></button>'; }
+
+  /* ----- 4D ----- */
+  function v4D(D) {
+    var t = calc4D(D), sem = Math.max(1, Number(B.tiempo.semanas) || 3);
+    var h = '<div class="bm-kpis">' +
+      kpi('Avance físico', pct(t.avance), ton(t.mont) + ' montadas · ' + nf(t.nMont) + ' piezas') +
+      kpi('Programado a hoy', pct(t.planPct), ton(t.plHoy)) +
+      kpi('Índice de programa (SPI)', nf(t.spi, 2), t.spi >= 1 ? 'Adelantado o en tiempo' : 'Atrasado', t.spi >= 0.95 ? 'ok' : t.spi >= 0.8 ? 'warn' : 'err') +
+      kpi('Ritmo (últimas 4 semanas)', nf(t.ritmo / 1000, 1) + ' t/sem', t.finProy ? 'Término proyectado ' + fCorta(t.finProy) : 'Sin montaje reciente') +
+      kpi('Término planeado', t.finPlan ? fCorta(t.finPlan) : '—', B.tiempo.fin ? 'Contractual ' + fCorta(B.tiempo.fin) : '', t.finProy && t.finPlan && t.finProy > t.finPlan ? 'warn' : '') +
+      kpi('Sin fecha de plan', ton(t.sinPlan), 'Asígnalas en la pestaña 2', t.sinPlan > 0 ? 'warn' : 'ok') + '</div>';
+    h += '<div class="bm-card"><div class="bm-row"><label>Inicio contractual <input type="date" data-k="tiempo.inicio" value="' + esc(B.tiempo.inicio) + '" class="bm-edit"></label>' +
+      '<label>Término contractual <input type="date" data-k="tiempo.fin" value="' + esc(B.tiempo.fin) + '" class="bm-edit"></label>' +
+      '<label>Look-ahead <input type="number" min="1" max="12" class="s bm-edit" data-k="tiempo.semanas" value="' + sem + '"> semanas</label>' +
+      '<span style="flex:1"></span><button type="button" class="bm-btn pri" data-pintar="4d">🎨 Ver estado 4D en el modelo</button>' +
+      '<button type="button" class="bm-btn" data-tab="comparativo">🎬 Simulador (pestaña 8)</button></div></div>';
+    h += '<div class="bm-grid2"><div class="bm-card"><h3>Curva S</h3>' + curvaS([{ nombre: 'Planeado', color: '#F59E0B', pts: t.planS, dash: true }, { nombre: 'Montado', color: '#16A34A', pts: t.realS }], { hoy: D.hoy }) + '</div>';
+    var semanas = new Map(); t.planD.forEach(function (kg, f) { var w = lunes(f), e = semanas.get(w) || [0, 0]; e[0] += kg; semanas.set(w, e); });
+    t.realD.forEach(function (kg, f) { var w = lunes(f), e = semanas.get(w) || [0, 0]; e[1] += kg; semanas.set(w, e); });
+    var ks = Array.from(semanas.keys()).sort().slice(-16);
+    h += '<div class="bm-card"><h3>Toneladas por semana</h3>' + barras(ks.map(fCorta), [{ nombre: 'Planeado', color: '#F59E0B', vals: ks.map(function (k) { return semanas.get(k)[0]; }) }, { nombre: 'Montado', color: '#16A34A', vals: ks.map(function (k) { return semanas.get(k)[1]; }) }], { div: 1000, dec: 1, titulo: 'Toneladas por semana' }) + '</div></div>';
+    // pasos: look-ahead y atrasados
+    var pasos = (D.seq || []).map(function (st, i) {
+      var us = st.items.map(function (it) { return D.porUid.get(it.uid); }).filter(Boolean), kg = 0, km = 0, nm = 0, ns = 0, fr = '';
+      us.forEach(function (u) { kg += u.kg; if (u.montada) { km += u.kg; nm++; if (u.fReal > fr) fr = u.fReal; } if (u.sumin) ns++; });
+      return { n: i + 1, fecha: dISO(st.date), piezas: us.length, kg: kg, km: km, nm: nm, ns: ns, fr: fr, marcas: us.slice(0, 6).map(function (u) { return u.mark; }).join(', ') + (us.length > 6 ? '…' : '') };
+    });
+    var lim = addDays(D.hoy, sem * 7);
+    var la = pasos.filter(function (p) { return p.fecha && p.fecha >= D.hoy && p.fecha <= lim && p.nm < p.piezas; });
+    var atr = pasos.filter(function (p) { return p.fecha && p.fecha < D.hoy && p.nm < p.piezas; });
+    var fila = function (p, tipo) {
+      var listo = p.ns >= p.piezas, tag = tipo === 'atr' ? '<span class="bm-tag err">' + dias(p.fecha, D.hoy) + ' días de atraso</span>' : listo ? '<span class="bm-tag ok">Material completo</span>' : '<span class="bm-tag warn">Faltan ' + (p.piezas - p.ns) + ' por suministrar</span>';
+      return '<tr><td>Paso ' + p.n + '</td><td>' + fCorta(p.fecha) + '</td><td>' + esc(p.marcas) + '</td><td class="r">' + p.nm + ' / ' + p.piezas + '</td><td class="r">' + nf(p.kg / 1000, 2) + '</td><td>' + tag + '</td></tr>';
+    };
+    var tabla = function (arr, tipo, vacio) { return arr.length ? '<div class="bm-tw"><table><thead><tr><th>Paso</th><th>Fecha plan</th><th>Marcas</th><th class="r">Montadas</th><th class="r">t</th><th>Estado</th></tr></thead><tbody>' + arr.map(function (p) { return fila(p, tipo); }).join('') + '</tbody></table></div>' : '<p class="bm-note">' + vacio + '</p>'; };
+    h += '<div class="bm-card"><h3>Look-ahead · próximas ' + sem + ' semanas</h3><p class="bm-sub">Pasos de montaje programados hasta el ' + fCorta(lim) + ' y si el material ya llegó (remisiones).</p>' + tabla(la, 'la', 'No hay pasos programados en este periodo.') + '</div>';
+    h += '<div class="bm-card"><h3>Pasos atrasados</h3><p class="bm-sub">Fecha planeada vencida y con piezas sin montar.</p>' + tabla(atr, 'atr', 'Sin atrasos. 👍') + '</div>';
+    if (!pasos.length) h += '<p class="bm-note">Aún no hay secuencia: planéala en la pestaña 2 y asigna fecha a cada paso.</p>';
+    return h;
+  }
+
+  /* ----- 5D ----- */
+  function v5D(D) {
+    var c = calc5D(D), C = B.costo;
+    var h = '<div class="bm-kpis">' +
+      kpi('Presupuesto (BAC)', money(c.p.bac), 'Acero ' + money(c.p.acero) + ' · otros ' + money(c.p.extra)) +
+      kpi('Valor planeado (PV)', money(c.pv), 'a hoy') + kpi('Valor ganado (EV)', money(c.ev), 'por avance físico') +
+      kpi('Costo real (AC)', money(c.ac), C.gastos.length + ' gastos registrados') +
+      kpi('CPI · eficiencia de costo', c.ac ? nf(c.cpi, 2) : '—', c.ac ? (c.cpi >= 1 ? 'Bajo presupuesto' : 'Sobre presupuesto') : 'Registra gastos', c.ac ? (c.cpi >= 1 ? 'ok' : c.cpi >= 0.9 ? 'warn' : 'err') : '') +
+      kpi('Costo estimado al término (EAC)', money(c.eac), 'Variación ' + money(c.p.bac - c.eac), c.eac > c.p.bac ? 'err' : 'ok') + '</div>';
+    h += '<div class="bm-card"><h3>Precio del acero</h3><div class="bm-row"><label>Precio de montaje por kg <input type="number" step="0.01" min="0" class="n bm-edit" data-k="costo.precioKg" value="' + esc(C.precioKg) + '"> ' + esc(C.moneda) + '/kg</label>' +
+      '<span class="bm-note">Se multiplica por el peso de cada pieza del modelo (' + ton(c.t.tot) + ').</span></div></div>';
+    // conciliación
+    h += '<div class="bm-card"><h3>Conciliación de tonelaje</h3><p class="bm-sub">Lo embarcado (remisiones) contra lo montado y lo ya cobrado en estimaciones.</p><div class="bm-kpis">' +
+      kpi('Modelo', ton(c.t.tot)) + kpi('Embarcado', ton(c.sumKg), pct(c.t.tot ? c.sumKg / c.t.tot : 0)) + kpi('Montado', ton(c.t.mont), pct(c.t.avance)) +
+      kpi('Estimado (cobrado)', ton(c.estKg), money(c.estMonto)) +
+      kpi('Montado sin estimar', ton(Math.max(0, c.t.mont - c.estKg)), money(Math.max(0, c.t.mont - c.estKg) * (Number(C.precioKg) || 0)), c.t.mont - c.estKg > 0 ? 'warn' : 'ok') + '</div>' +
+      '<button type="button" class="bm-btn" data-pintar="5d">🎨 Ver embarcado / montado en el modelo</button></div>';
+    // cubicación
+    var g = new Map(); D.U.forEach(function (u) { var e = g.get(u.tipo) || { n: 0, kg: 0, km: 0 }; e.n++; e.kg += u.kg; if (u.montada) e.km += u.kg; g.set(u.tipo, e); });
+    var filas = Array.from(g.entries()).sort(function (a, b) { return b[1].kg - a[1].kg; });
+    h += '<div class="bm-card"><h3>Cubicación por tipo de pieza</h3><p class="bm-sub">Extraída del modelo IFC.</p><div class="bm-tw"><table><thead><tr><th>Tipo</th><th class="r">Piezas</th><th class="r">Toneladas</th><th class="r">Montado</th><th class="r">Importe</th></tr></thead><tbody>' +
+      filas.map(function (f) { return '<tr><td>' + esc(f[0]) + '</td><td class="r">' + nf(f[1].n) + '</td><td class="r">' + nf(f[1].kg / 1000, 2) + '</td><td class="r">' + pct(f[1].kg ? f[1].km / f[1].kg : 0) + '</td><td class="r">' + money(f[1].kg * (Number(C.precioKg) || 0)) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="bm-row"><button type="button" class="bm-btn" data-csv="cubicacion">⬇ Descargar CSV</button></div></div>';
+    h += lista('costo.conceptos', 'Otros conceptos del presupuesto', 'Grúas, maniobras especiales, fletes, mano de obra, retrabajos…', [['nombre', 'Concepto', 'text'], ['unidad', 'Unidad', 'text', 's'], ['cant', 'Cantidad', 'number', 'n'], ['pu', 'Precio unitario', 'number', 'n'], ['av', '% avance', 'number', 's']],
+      function (k) { return money((Number(k.cant) || 0) * (Number(k.pu) || 0)); }, 'Importe');
+    h += '<div class="bm-grid2">' + lista('costo.gastos', 'Costo real (gastos)', 'Lo que ya se pagó: alimenta el CPI.', [['fecha', 'Fecha', 'date'], ['concepto', 'Concepto', 'text'], ['monto', 'Monto', 'number', 'n']]) +
+      lista('costo.estimaciones', 'Estimaciones cobradas', 'Toneladas y monto de cada estimación.', [['no', 'No.', 'text', 's'], ['fecha', 'Fecha', 'date'], ['kg', 'kg', 'number', 'n'], ['monto', 'Monto', 'number', 'n']]) + '</div>';
+    return h;
+  }
+
+  /* ----- 6D ----- */
+  function v6D(D) {
+    var s = calc6D(D), S = B.sust;
+    var h = '<div class="bm-kpis">' +
+      kpi('Huella de carbono del acero', nf(s.co2 / 1000, 1) + ' t CO₂e', nf(S.factorCO2, 2) + ' kg CO₂e por kg') +
+      kpi('Carbono ya montado', nf(s.co2Mont / 1000, 1) + ' t CO₂e', pct(s.t.avance) + ' del total') +
+      kpi('Merma estimada', ton(s.mermaKg), nf(S.merma, 1) + '% del acero') +
+      kpi('Contenido reciclado', ton(s.reciclado), nf(S.reciclado, 0) + '% del acero') +
+      kpi('Residuos registrados', ton(s.resid), ton(s.recic) + ' a reciclaje', s.resid && s.recic / s.resid < 0.5 ? 'warn' : 'ok') +
+      kpi('Riesgos altos', nf(s.altos), S.riesgos.length + ' riesgos en la matriz', s.altos ? 'err' : 'ok') + '</div>';
+    h += '<div class="bm-card"><h3>Parámetros</h3><div class="bm-row">' +
+      '<label>Factor de emisión <input type="number" step="0.01" min="0" class="s bm-edit" data-k="sust.factorCO2" value="' + esc(S.factorCO2) + '"> kg CO₂e/kg</label>' +
+      '<label>Merma de corte <input type="number" step="0.1" min="0" class="s bm-edit" data-k="sust.merma" value="' + esc(S.merma) + '"> %</label>' +
+      '<label>Contenido reciclado <input type="number" step="1" min="0" max="100" class="s bm-edit" data-k="sust.reciclado" value="' + esc(S.reciclado) + '"> %</label></div>' +
+      '<p class="bm-note">El factor depende de la acería: alto horno ≈ 2.2, horno eléctrico con chatarra ≈ 0.7. Usa el de la declaración ambiental (EPD) del proveedor si la tienes.</p></div>';
+    var pasos = (D.seq || []).map(function (_, i) { return i + 1; });
+    h += lista('sust.riesgos', 'Matriz de riesgos por paso de izaje', 'Maniobras en altura, radios y capacidad de grúa, estabilidad temporal, liberación de áreas.',
+      [['paso', 'Paso', 'paso', 's'], ['actividad', 'Actividad', 'text'], ['riesgo', 'Riesgo', 'text'], ['nivel', 'Nivel', ['Alto', 'Medio', 'Bajo']], ['medidas', 'Medidas de control', 'text'], ['resp', 'Responsable', 'text']], null, null, { pasos: pasos });
+    h += '<div class="bm-row"><button type="button" class="bm-btn" data-pintar="6d">🎨 Ver riesgos por paso en el modelo</button></div>';
+    h += lista('sust.residuos', 'Residuos y destino', 'Despuntes, retazos de lámina, embalaje…', [['fecha', 'Fecha', 'date'], ['material', 'Material', 'text'], ['kg', 'kg', 'number', 'n'], ['destino', 'Destino', ['Reciclaje', 'Reúso en obra', 'Relleno / tiradero']]]);
+    return h;
+  }
+
+  /* ----- 7D ----- */
+  function v7D(D) {
+    var o = calc7D(D), O = B.om;
+    var h = '<div class="bm-kpis">' +
+      kpi('Piezas montadas', nf(o.mont), 'de ' + nf(D.U.length)) +
+      kpi('Inspeccionadas', pct(o.insp), nf(o.c.ok + o.c.obs + o.c.nc) + ' piezas', o.insp >= 0.9 ? 'ok' : 'warn') +
+      kpi('Liberadas', nf(o.c.ok), 'torque y tolerancias correctos', 'ok') +
+      kpi('Con observación', nf(o.c.obs), 'sin torque o con observación', o.c.obs ? 'warn' : '') +
+      kpi('Fuera de tolerancia / NC', nf(o.c.nc), '', o.c.nc ? 'err' : 'ok') +
+      kpi('No conformidades abiertas', nf(o.abiertas), o.cerradas + ' cerradas', o.abiertas ? 'err' : 'ok') + '</div>';
+    h += '<div class="bm-card"><h3>Registro as-built por pieza</h3><div class="bm-row">' +
+      '<label>Tolerancia de plomeo ± <input type="number" step="0.5" min="0" class="s bm-edit" data-k="om.tolPlomo" value="' + esc(O.tolPlomo) + '"> mm</label>' +
+      '<label>Tolerancia de nivel ± <input type="number" step="0.5" min="0" class="s bm-edit" data-k="om.tolNivel" value="' + esc(O.tolNivel) + '"> mm</label>' +
+      '<label>Buscar <input type="search" id="bim7q" value="' + esc(F7.q) + '" placeholder="Marca o tipo"></label>' +
+      '<label>Mostrar <select id="bim7e">' + [['todas', 'Montadas'], ['pend', 'Sin inspección'], ['obs', 'Con observación'], ['nc', 'Fuera de tolerancia / NC'], ['ok', 'Liberadas']].map(function (x) { return '<option value="' + x[0] + '"' + (F7.est === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      '<span style="flex:1"></span><button type="button" class="bm-btn pri" data-pintar="7d">🎨 Ver en el modelo</button><button type="button" class="bm-btn" data-csv="asbuilt">⬇ Expediente as-built (CSV)</button></div>';
+    var q = F7.q.trim().toLowerCase();
+    var us = D.U.filter(function (u) { if (!u.montada) return false; var e = estado7(u); if (F7.est !== 'todas' && e !== F7.est) return false; return !q || (u.mark + ' ' + u.tipo).toLowerCase().indexOf(q) >= 0; });
+    var tot = us.length; us = us.slice(0, 200);
+    var TAGS = { ok: ['ok', 'Liberada'], obs: ['warn', 'Observación'], nc: ['err', 'Fuera / NC'], pend: ['info', 'Pendiente'] };
+    h += tot ? '<div class="bm-tw"><table><thead><tr><th>Marca</th><th>Tipo</th><th>Montada</th><th>Inspección</th><th>Torque</th><th class="r">Plomeo mm</th><th class="r">Nivel mm</th><th>Nota</th><th>Estado</th></tr></thead><tbody>' +
+      us.map(function (u) {
+        var r = O.reg[u.llave] || {}, e = estado7(u), dis = puedeEditar() ? '' : ' disabled';
+        return '<tr data-llave="' + esc(u.llave) + '"><td><b>' + esc(u.mark) + '</b></td><td>' + esc(u.tipo) + '</td><td>' + fCorta(u.fReal) + '</td>' +
+          '<td><select data-r="insp" aria-label="Inspección de ' + esc(u.mark) + '"' + dis + '>' + [['', '—'], ['ok', 'Correcta'], ['obs', 'Con observación'], ['nc', 'No conforme']].map(function (x) { return '<option value="' + x[0] + '"' + ((r.insp || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></td>' +
+          '<td><input type="checkbox" data-r="torque" aria-label="Torque verificado en ' + esc(u.mark) + '"' + (r.torque ? ' checked' : '') + dis + '></td>' +
+          '<td class="r"><input type="number" step="0.5" class="s" data-r="plomo" aria-label="Plomeo de ' + esc(u.mark) + '" value="' + esc(r.plomo == null ? '' : r.plomo) + '"' + dis + '></td>' +
+          '<td class="r"><input type="number" step="0.5" class="s" data-r="nivel" aria-label="Nivel de ' + esc(u.mark) + '" value="' + esc(r.nivel == null ? '' : r.nivel) + '"' + dis + '></td>' +
+          '<td><input type="text" data-r="nota" aria-label="Nota de ' + esc(u.mark) + '" value="' + esc(r.nota || '') + '"' + dis + '></td>' +
+          '<td><span class="bm-tag ' + TAGS[e][0] + '">' + TAGS[e][1] + '</span></td></tr>';
+      }).join('') + '</tbody></table></div>' + (tot > 200 ? '<p class="bm-note">Mostrando 200 de ' + nf(tot) + '. Usa la búsqueda para encontrar una marca.</p>' : '')
+      : '<p class="bm-note">' + (o.mont ? 'Ninguna pieza coincide con el filtro.' : 'Aún no hay piezas montadas: regístralas en la pestaña 5.') + '</p>';
+    h += '</div>';
+    h += lista('om.nc', 'No conformidades', 'Desviaciones encontradas en campo y su cierre.', [['marca', 'Marca', 'text', 's'], ['fecha', 'Fecha', 'date'], ['desc', 'Descripción', 'text'], ['accion', 'Acción correctiva', 'text'], ['estado', 'Estado', ['Abierta', 'Cerrada']]]);
+    h += lista('om.mant', 'Plan de mantenimiento preventivo', 'Para el expediente de entrega del activo.', [['elemento', 'Elemento', 'text'], ['actividad', 'Actividad', 'text'], ['frecuencia', 'Frecuencia', ['Mensual', 'Trimestral', 'Semestral', 'Anual', 'Cada 5 años']], ['prox', 'Próxima', 'date']]);
+    h += lista('om.docs', 'Fichas técnicas y garantías', 'Enlaces a PDF, certificados de material, garantías de pintura o cubierta.', [['nombre', 'Documento', 'text'], ['tipo', 'Tipo', ['Ficha técnica', 'Certificado', 'Garantía', 'Plano as-built', 'Nube de puntos', 'Otro']], ['url', 'Enlace', 'url'], ['vence', 'Vence', 'date']]);
+    return h;
+  }
+
+  /* ----- listas editables genéricas ----- */
+  function get(path) { return path.split('.').reduce(function (o, k) { return o && o[k]; }, B); }
+  function lista(path, titulo, sub, cols, extra, extraT, ctx) {
+    var arr = get(path) || [], ed = puedeEditar();
+    var celda = function (it, c) {
+      var v = it[c[0]] == null ? '' : it[c[0]], dis = ed ? '' : ' disabled', lbl = ' aria-label="' + esc(c[1]) + '"';
+      if (Array.isArray(c[2])) return '<select data-f="' + c[0] + '"' + lbl + dis + '><option value=""></option>' + c[2].map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+      if (c[2] === 'paso') return '<select data-f="paso"' + lbl + dis + '><option value=""></option>' + ((ctx && ctx.pasos) || []).map(function (p) { return '<option value="' + p + '"' + (String(v) === String(p) ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select>';
+      if (c[2] === 'url' && !ed) return v ? '<a href="' + esc(v) + '" target="_blank" rel="noopener">Abrir</a>' : '';
+      return '<input type="' + (c[2] === 'url' ? 'url' : c[2]) + '"' + (c[3] ? ' class="' + c[3] + '"' : '') + (c[2] === 'number' ? ' step="any"' : '') + ' data-f="' + c[0] + '" value="' + esc(v) + '"' + lbl + dis + '>';
+    };
+    return '<div class="bm-card"><h3>' + esc(titulo) + '</h3><p class="bm-sub">' + esc(sub) + '</p>' +
+      (arr.length ? '<div class="bm-tw"><table data-lista="' + path + '"><thead><tr>' + cols.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + (extra ? '<th class="r">' + esc(extraT) + '</th>' : '') + '<th class="bm-edit"><span class="sr-only">Quitar</span></th></tr></thead><tbody>' +
+        arr.map(function (it) { return '<tr data-id="' + esc(it.id) + '">' + cols.map(function (c) { return '<td>' + celda(it, c) + '</td>'; }).join('') + (extra ? '<td class="r">' + extra(it) + '</td>' : '') + '<td class="bm-edit"><button type="button" class="bm-btn xs danger" data-del="' + path + '" aria-label="Quitar renglón">✕</button></td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="bm-note">Sin registros.</p>') +
+      '<div class="bm-row bm-edit"><button type="button" class="bm-btn xs" data-add="' + path + '">＋ Agregar</button></div></div>';
+  }
+
+  function setPath(path, val) { var ks = path.split('.'), o = B; for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = val; }
+  function enlazar(body, D) {
+    body.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.ir) { TAB = b.dataset.ir; pintar(); return; }
+      if (b.dataset.tab) { cerrar(true); try { window.switchMainTab(b.dataset.tab); } catch (x) {} return; }
+      if (b.dataset.add) { var a = get(b.dataset.add); var it = { id: nid() }; if (/fecha|gastos|residuos|nc$/.test(b.dataset.add)) it.fecha = hoyISO(); if (b.dataset.add === 'om.nc') it.estado = 'Abierta'; a.push(it); cambio(); pintar(); return; }
+      if (b.dataset.del) { var tr = b.closest('tr'), arr = get(b.dataset.del), i = arr.findIndex(function (x) { return x.id === tr.dataset.id; }); if (i >= 0 && confirm('¿Quitar este renglón?')) { arr.splice(i, 1); cambio(); pintar(); } return; }
+      if (b.dataset.pintar) return pintarDim(b.dataset.pintar);
+      if (b.dataset.csv) return csv(b.dataset.csv, D);
+    };
+    body.onchange = function (e) {
+      var el = e.target, val = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
+      if (el.id === 'bim7e') { F7.est = el.value; pintar(); return; }
+      if (el.dataset.k) { setPath(el.dataset.k, val); cambio(); pintar(); return; }
+      if (el.dataset.f) { var tb = el.closest('table'), tr = el.closest('tr'), it = (get(tb.dataset.lista) || []).find(function (x) { return x.id === tr.dataset.id; }); if (it) { it[el.dataset.f] = val; cambio(); } return; }
+      if (el.dataset.r) { var ll = el.closest('tr').dataset.llave, r = B.om.reg[ll] || (B.om.reg[ll] = {}); r[el.dataset.r] = val; if (!r.fecha) r.fecha = hoyISO(); cambio(); pintar(); }
+    };
+    var q = $('bim7q'); if (q) q.oninput = function () { F7.q = q.value; clearTimeout(q.t); q.t = setTimeout(function () { var p = q.selectionStart; pintar(); var n = $('bim7q'); if (n) { n.focus(); n.setSelectionRange(p, p); } }, 250); };
+  }
+
+  function pintarDim(d) {
+    var D = datos(); if (!D) return;
+    if (d === '4d') return pintarModelo('Estado 4D a hoy', function (u) { return u.montada ? '#16A34A' : u.atrasada ? '#DC2626' : u.fPlan ? '#F59E0B' : null; }, [['Montada', '#16A34A'], ['Atrasada', '#DC2626'], ['Programada', '#F59E0B']]);
+    if (d === '5d') return pintarModelo('Embarcado / montado', function (u) { return u.montada ? '#16A34A' : u.sumin ? '#2563EB' : null; }, [['Montada', '#16A34A'], ['Embarcada (en obra)', '#2563EB']]);
+    if (d === '6d') {
+      var niv = new Map(), rk = { Alto: 3, Medio: 2, Bajo: 1 };
+      B.sust.riesgos.forEach(function (r) { var p = Number(r.paso); if (p && rk[r.nivel] > (niv.get(p) || 0)) niv.set(p, rk[r.nivel]); });
+      if (!niv.size) { aviso('Asigna un paso y un nivel a los riesgos para verlos en el modelo.'); return; }
+      return pintarModelo('Riesgo por paso de izaje', function (u) { var n = niv.get(u.paso); return n === 3 ? '#DC2626' : n === 2 ? '#F59E0B' : n === 1 ? '#16A34A' : null; }, [['Alto', '#DC2626'], ['Medio', '#F59E0B'], ['Bajo', '#16A34A']]);
+    }
+    if (d === '7d') return pintarModelo('Expediente as-built', function (u) { var e = estado7(u); return { ok: '#16A34A', obs: '#F59E0B', nc: '#DC2626', pend: '#2563EB' }[e] || null; }, [['Liberada', '#16A34A'], ['Observación', '#F59E0B'], ['Fuera / NC', '#DC2626'], ['Sin inspección', '#2563EB']]);
+  }
+
+  function csv(tipo, D) {
+    var rows, q = function (v) { v = v == null ? '' : String(v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    if (tipo === 'asbuilt') {
+      var E = { ok: 'Liberada', obs: 'Observación', nc: 'Fuera de tolerancia / NC', pend: 'Sin inspección', nomont: 'No montada' };
+      rows = [['Marca', 'Tipo', 'Perfil', 'Peso kg', 'GUID IFC', 'Paso plan', 'Fecha plan', 'Fecha montaje', 'Inspección', 'Torque', 'Plomeo mm', 'Nivel mm', 'Nota', 'Estado']].concat(D.U.map(function (u) {
+        var r = B.om.reg[u.llave] || {}; return [u.mark, u.tipo, u.perfil, u.kg.toFixed(2), u.guid, u.paso || '', u.fPlan, u.fReal, r.insp || '', r.torque ? 'Sí' : '', r.plomo == null ? '' : r.plomo, r.nivel == null ? '' : r.nivel, r.nota || '', E[estado7(u)]];
+      }));
+    } else {
+      var g = new Map(); D.U.forEach(function (u) { var e = g.get(u.tipo) || { n: 0, kg: 0, km: 0 }; e.n++; e.kg += u.kg; if (u.montada) e.km += u.kg; g.set(u.tipo, e); });
+      rows = [['Tipo', 'Piezas', 'Peso kg', 'Montado kg', 'Importe']].concat(Array.from(g.entries()).map(function (f) { return [f[0], f[1].n, f[1].kg.toFixed(2), f[1].km.toFixed(2), (f[1].kg * (Number(B.costo.precioKg) || 0)).toFixed(2)]; }));
+    }
+    var txt = '﻿' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
+    var u = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+    var o = obraAct();
+    a.href = u; a.download = (tipo === 'asbuilt' ? 'Expediente_as-built_' : 'Cubicacion_') + ((o && o.nombre) || 'obra').replace(/[^\w\- ]+/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 3000);
+  }
+
+  // botón de la pestaña 10
+  (function () {
+    var v9 = document.getElementById('tabBtnVisorMontaje'); if (!v9) return;
+    var g = document.createElement('span'); g.className = 'xp-tab-group';
+    g.innerHTML = '<button type="button" id="tabBtnBim" class="xp-tab-btn" role="tab" aria-selected="false" title="Dimensiones BIM: 4D tiempo, 5D costo, 6D sustentabilidad y seguridad, 7D as-built y mantenimiento"><span class="tab-lbl">📈 10. Gestión BIM</span></button>';
+    v9.parentNode.parentNode.insertBefore(g, v9.parentNode.nextSibling);
+    g.firstChild.addEventListener('click', function () { abrir(); });
+  })();
+})();
+</script>
+<!-- ===================== FIN GESTIÓN BIM ===================== -->
 </body>
 </html>
