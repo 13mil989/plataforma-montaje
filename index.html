@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212195202" />
+  <meta name="plataforma-build" content="20261212200325" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14608,7 +14608,13 @@ if (window.__mwSrc) {
           down = null;
         });
         cv.addEventListener('dblclick', (e) => { const id = pick(e, true); if (id) open(id); });
-        let hv = 0; cv.addEventListener('pointermove', (e) => { if (e.buttons) return; const t = performance.now(); if (t - hv < 60) return; hv = t; cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+        let hv = 0; cv.addEventListener('pointermove', (e) => {
+          if (e.buttons) { if (P.hov.id) { P.hov = { id: null, t: 0 }; redraw(); } return; }
+          const t = performance.now(); if (t - hv < 60) return; hv = t;
+          const id = pick(e); cv.style.cursor = id ? 'pointer' : 'grab';
+          if (id !== P.hov.id) { P.hov = { id, t }; clearTimeout(P.hovTm); if (id) P.hovTm = setTimeout(redraw, 2050); redraw(); }
+        });
+        cv.addEventListener('pointerleave', () => { if (P.hov.id) { P.hov = { id: null, t: 0 }; redraw(); } });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw(); });
         P.built = true; return true;
       } catch (e) { $('pNote').innerHTML = '<b>Vista 3D no disponible</b>Este navegador no pudo iniciar WebGL. La lista de obras funciona igual.'; $('pNote').classList.add('on'); return false; }
@@ -14677,7 +14683,7 @@ if (window.__mwSrc) {
     function frame() {
       P.raf = 0; if (!P.running) return;
       const sucio = P.dirty; P.dirty = false;
-      const camMov = (CF.on ? false : controls.update()) | cfPaso();   // con inercia: true mientras la cámara (o el carrusel) se mueve
+      const camMov = (CF.on ? false : controls.update()) | cfPaso() | giroPaso();   // con inercia: true mientras la cámara, el carrusel o una obra se mueven
       const fwMov = fwPaso(), moving = camMov | fwMov;
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
       if (Math.abs(near - camera.near) > camera.near * 0.15 || far !== camera.far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
@@ -14895,6 +14901,35 @@ if (window.__mwSrc) {
       if (Math.abs(dlt) >= 0.002) { CF.cur += dlt * (1 - Math.exp(-dt / 55)); if (Math.abs(CF.tgt - CF.cur) < 0.015) CF.cur = CF.tgt; }
       cfApply(); return true;
     }
+    /* ---------- obra enfocada: con el mouse 2 s encima, gira sobre su eje; al quitarlo se detiene y vuelve a su posición ---------- */
+    P.hov = { id: null, t: 0 }; P.gir = new Map();             // id → ángulo actual
+    const gv = new THREE.Vector3();
+    function enfocada(g) {                                  // la obra se ve grande en pantalla (se acercó con el zoom)
+      const k = (P.vh || 600) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      g.getWorldPosition(gv); return (g.userData.L || 100) * (g.scale.x || 1) * k / Math.max(0.01, gv.distanceTo(camera.position)) > (P.vh || 600) * 0.28;
+    }
+    function giroPaso() {
+      if (CF.on || !P.lots.size) return false;
+      const now = performance.now(), dt = Math.min(0.05, P.girT ? (now - P.girT) / 1000 : 0.016);
+      const h = P.hov.id, g0 = h && P.lots.get(h), activo = !!(g0 && now - P.hov.t >= 2000 && enfocada(g0));
+      if (activo && !P.gir.has(h)) { P.gir.set(h, 0); sombraModelo(h, false); }
+      let algo = false;
+      P.gir.forEach((a, id) => {
+        const g = P.lots.get(id); if (!g) { P.gir.delete(id); return; }
+        if (activo && id === h) a += dt * 0.6;                                   // gira despacio (una vuelta cada ~10 s)
+        else {                                                                    // regresa por el camino más corto a su posición original
+          a = Math.atan2(Math.sin(a), Math.cos(a)); a *= Math.exp(-dt * 6);
+          if (Math.abs(a) < 0.002) { a = 0; P.gir.delete(id); sombraModelo(id, true); }
+        }
+        if (P.gir.has(id)) P.gir.set(id, a);
+        g.rotation.y = (g.userData.yaw0 || 0) + a; g.updateMatrix(); g.updateMatrixWorld(true); algo = true;
+      });
+      P.girT = algo ? now : 0; return algo;
+    }
+    function sombraModelo(id, on) {                       // mientras gira no proyecta sombra (la sombra es fija); al terminar se recalcula
+      const c = P.mc.get(id); if (c) c.group.traverse((x) => { if (x.isMesh) x.castShadow = on; });
+      if (renderer) renderer.shadowMap.needsUpdate = true;
+    }
     /* ---------- letrero de obra a escala real (5 × 2 m) frente al modelo ---------- */
     const LT = { mat: new Map() };
     function letreroMat(o) {
@@ -14967,7 +15002,7 @@ if (window.__mwSrc) {
       root.children.slice().forEach((c) => { root.remove(c); dispose(c); }); P.lots.clear(); $('pTags').innerHTML = '';
       const list = visible(), cs = coords(list);
       list.forEach((o, i) => {
-        const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
+        const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: T().losa, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
         slab.position.y = -0.3; slab.visible = false; g.add(slab);      // el lote se marca solo con su perímetro (la losa queda como referencia de tamaño, sin dibujarse)
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
@@ -15000,7 +15035,7 @@ if (window.__mwSrc) {
       $('pHud').textContent = list.length + (list.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
       $('pNote').classList.toggle('on', !P.data.obras.length);
       if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
-      P.order = list.map((o) => o.id); fwLimpiar();
+      P.order = list.map((o) => o.id); fwLimpiar(); P.gir.forEach((a, id) => sombraModelo(id, true)); P.gir.clear();
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
       if (P.lay === 'line') cfEnter(); else cfExit();
       reshadow();
