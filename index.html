@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212172204" />
+  <meta name="plataforma-build" content="20261212172437" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14535,7 +14535,7 @@ if (window.__mwSrc) {
         edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
         const pv = P.pv.get(o.id);
         if (pv) g.add(modelMesh(o, pv.data));
-        const h = pv ? pv.size.y : 0, sub = !o.ifc ? 'Sin modelo IFC' : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
+        const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
         tag.addEventListener('click', () => select(o.id, true)); tag.addEventListener('dblclick', () => open(o.id));
@@ -14638,6 +14638,7 @@ if (window.__mwSrc) {
         '<div class="pt-facts"><span>Último guardado: ' + esc(fmtD(o.guardado)) + '</span><span>Modelo: ' + esc(o.ifc || 'sin IFC en la nube') + '</span>' +
         (pv ? '<span>Tamaño: ' + pv.size.x.toFixed(0) + ' × ' + pv.size.z.toFixed(0) + ' m · altura ' + pv.size.y.toFixed(1) + ' m · ' + pv.data.n.toLocaleString('es-MX') + ' piezas</span>' + (o._queued && o._genMsg ? '<span id="pGenMsg">' + esc(o._genMsg) + '</span>' : '')
           : o._genErr ? '<span>No se pudo generar la vista 3D: ' + esc(o._genErr) + '</span>'
+          : o.ifcLocal ? '<span style="color:#b45309">⚠ Se trabajó con «' + esc(o.ifcLocal) + '», pero ese archivo nunca se subió a la nube. Abre la obra y vuelve a cargar el IFC: se guardará solo.</span>'
           : o.ifc ? '<span id="pGenMsg">' + esc(o._genMsg || 'En espera para generar la vista 3D…') + '</span>' : '') + '</div>' +
         (contra() ? '<button type="button" class="pt-b pri" id="pVer">👁 Ver modelo de montaje</button>'
           : '<div style="display:flex;gap:8px"><button type="button" class="pt-b pri" id="pGo" style="flex:2">' + (cur ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</button>' +
@@ -15867,14 +15868,14 @@ self.onmessage = async (ev) => {
       var ids = S.obras.map(function (o) { return o.id; });
       var res = await Promise.all([
         S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id),
-        ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en,mt:datos->mt') : Promise.resolve({ data: [] }),
+        ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en,ifc,mt:datos->mt') : Promise.resolve({ data: [] }),
         ids.length ? S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,info_path,storage_path,version').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
       ]);
-      var rol = {}, gu = {}, ifc = {}, st = {};
+      var rol = {}, gu = {}, ifc = {}, st = {}, ifcEst = {};
       var idsOf = function (arr) { var out = []; (arr || []).forEach(function (u) { (u.ids || []).forEach(function (i) { out.push(Number(i)); }); }); return out; };
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
-        gu[e.obra_id] = e.guardado_en; var mt = e.mt || {};
+        gu[e.obra_id] = e.guardado_en; ifcEst[e.obra_id] = e.ifc || null; var mt = e.mt || {};
         st[e.obra_id] = Object.assign(estadoDeMt(mt), {
           mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) });
       });
@@ -15891,7 +15892,7 @@ self.onmessage = async (ev) => {
           var r = S.perfil.rol === 'admin' ? 'global' : (S.perfil.rol === 'gerente' || S.perfil.rol === 'contratista') ? 'lector' : (rol[o.id] || 'lector');
           var f = ifc[o.id];
           return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, estatus: o.estatus || 'montaje', activa: o.activa !== false, puedeAdmin: r === 'global' || r === 'admin', ficha: window.__fichaTexto ? window.__fichaTexto(o) : [],
-            ifc: f ? f.nombre : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
+            ifc: f ? f.nombre : null, ifcLocal: !f ? ifcEst[o.id] || null : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
             estado: st[o.id] || { mont: [], sum: [], plan: [] } };
         })
       };
@@ -16228,10 +16229,11 @@ self.onmessage = async (ev) => {
       if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); if (S.obra && window.__cloudVisor) setTimeout(function () { if (confirm('El modelo completo no cupo en la memoria de este equipo.\n\n¿Abrir el visor ligero (pestaña 9)? Muestra el modelo y el avance de montaje con mucha menos memoria.')) window.__cloudVisor(); }, 400); }
       else if (window.ifcFileName) prog(100, '¡Modelo listo!');
       if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && window.__pestanaEditable('visor') && S.obra) {
-        var auto = S.nuevaVersion; S.nuevaVersion = false;
+        // si la obra todavía no tiene ningún IFC en la nube, se sube solo (antes dependía de un «Aceptar» y podía quedarse solo en este equipo)
+        var auto = S.nuevaVersion || !(S.filasIfc && S.filasIfc.length); S.nuevaVersion = false;
         setTimeout(function () {
           if (auto || confirm('¿Guardar «' + file.name + '» como nueva versión del modelo IFC de la obra «' + S.obra.nombre + '»?\nQueda como la versión de trabajo; las anteriores se conservan en «1. IFC → Versiones y comparación».')) uploadIfc(file);
-          else S.gAntes = null;
+          else { S.gAntes = null; toast('«' + file.name + '» quedó solo en este equipo: no se guardó en la nube. Para subirlo: ☁ → Obras → «⬆ Subir IFC cargado».', true, 10000); }
         }, 400);
       }
       return r;
