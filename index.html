@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212190122" />
+  <meta name="plataforma-build" content="20261212190538" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14378,6 +14378,22 @@ if (window.__mwSrc) {
   @media (prefers-reduced-motion: reduce) { #portal * { transition: none !important; } }
   /* modo lista: sin vista 3D, tarjetas grandes y botones para entrar (cómodo en celular) */
   .pt-acts, .pt-ini { display: none; }
+  /* comparar modelos: dos obras lado a lado, a la misma escala */
+  .cmp-m { position: absolute; inset: 0; z-index: 30; background: #0b0f15; }
+  .cmp-m[hidden] { display: none; }
+  .cmp-m canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  .cmp-m canvas:active { cursor: grabbing; }
+  .cmp-bar { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: rgba(15,20,27,.82); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 8px 10px; color: #e2e8f0; font: 600 13px Inter, system-ui, sans-serif; backdrop-filter: blur(8px); }
+  .cmp-t { margin-right: 6px; font-size: 14px; color: #fff; }
+  .cmp-bar label { display: inline-flex; align-items: center; gap: 6px; }
+  .cmp-bar select { height: 34px; max-width: 260px; border-radius: 8px; border: 1px solid #334155; background: #111827; color: #f8fafc; padding: 0 8px; font: 13px Inter, system-ui, sans-serif; }
+  .cmp-ck input { accent-color: #e0673f; }
+  .cmp-b { all: unset; cursor: pointer; height: 34px; padding: 0 12px; border-radius: 8px; background: #e0673f; color: #fff; display: inline-flex; align-items: center; }
+  .cmp-b:hover { filter: brightness(1.1); } .cmp-x { margin-left: auto; background: #334155; width: 34px; padding: 0; justify-content: center; }
+  .cmp-lab { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); text-align: center; color: #f8fafc; pointer-events: none; white-space: nowrap; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .cmp-lab b { display: block; font-size: 16px; } .cmp-lab span { font-size: 12px; color: #cbd5e1; }
+  .cmp-tip { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); color: #94a3b8; font-size: 12px; text-align: center; max-width: 92%; pointer-events: none; }
+  .cmp-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #cbd5e1; font-size: 15px; }
   /* ficha de la obra seleccionada integrada en el panel lateral, debajo de su tarjeta */
   #pFichaLat { flex: none; padding: 0 12px; }
   #pFichaLat .pt-detail { position: relative; left: auto; right: auto; bottom: auto; width: auto; max-width: none; max-height: 48vh; overflow-y: auto; margin: 0 0 12px;
@@ -14443,7 +14459,7 @@ if (window.__mwSrc) {
         <div class="pt-seg" role="group" aria-label="Disposición de los lotes">
           <button type="button" data-lay="grid" class="on">Cuadrícula</button><button type="button" data-lay="circle">Círculo</button><button type="button" data-lay="line" title="Desliza entre las obras, como las portadas de discos">En línea</button>
         </div>
-        <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button></div>
+        <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button><button type="button" id="pCmp" title="Ver dos modelos lado a lado y comparar sus proporciones">⚖ Comparar</button></div>
         <div class="pt-seg"><label class="pt-chk" title="Mostrar u ocultar los nombres flotantes de las obras"><input type="checkbox" id="pLetr" checked /> Letreros</label><button type="button" id="pTema" title="Cambiar el fondo de la vista 3D">☀ Tema claro</button></div>
       </div>
       <div class="pt-float" style="top:16px;right:16px"><div class="pt-chip" id="pHud">—</div></div>
@@ -14451,6 +14467,20 @@ if (window.__mwSrc) {
       <div class="pt-note" id="pNote"></div>
       <div class="pt-detail" id="pDetail" hidden></div>
       <div class="pt-load" id="pLoad">Cargando tus obras…</div>
+      <div class="cmp-m" id="cmpM" hidden role="dialog" aria-label="Comparar modelos">
+        <canvas id="cmpCv" aria-label="Dos modelos lado a lado"></canvas>
+        <div class="cmp-bar">
+          <b class="cmp-t">⚖ Comparar modelos</b>
+          <label>A <select id="cmpA" aria-label="Modelo A"></select></label>
+          <label>B <select id="cmpB" aria-label="Modelo B"></select></label>
+          <label class="cmp-ck"><input type="checkbox" id="cmpGiro" checked> Giro automático</label>
+          <button type="button" class="cmp-b" id="cmpReset" title="Regresar a la vista general de los dos modelos">⟲ Reset</button>
+          <button type="button" class="cmp-b cmp-x" id="cmpX" aria-label="Cerrar comparación">✕</button>
+        </div>
+        <div class="cmp-lab" id="cmpLA"></div><div class="cmp-lab" id="cmpLB"></div>
+        <div class="cmp-tip" id="cmpTip">Arrastra sobre un modelo para girarlo en cualquier eje (gira sobre su centro, no se desplaza) · Rueda o dos dedos: zoom · Mayús + arrastrar: gira los dos</div>
+        <div class="cmp-msg" id="cmpMsg" hidden></div>
+      </div>
     </section>
   </div>
 </div>
@@ -15127,6 +15157,137 @@ if (window.__mwSrc) {
     $('pSort').addEventListener('change', (e) => { P.sort = e.target.value; build(); list(); });
     $('pQ').addEventListener('input', (e) => { P.q = e.target.value; clearTimeout(P.qt); P.qt = setTimeout(() => { build(); list(); fit(); }, 200); });
 
+
+    /* ---------- Comparar modelos: dos obras lado a lado, a escala real entre ellas, sin fuegos artificiales ---------- */
+    const CM = { on: false };
+    const conModelo = () => (P.data ? P.data.obras : []).filter((o) => P.pv.has(o.id) || o.preview);
+    async function cmPv(o) {
+      if (P.pv.has(o.id)) return P.pv.get(o.id);
+      if (!o.preview || !P.h.loadPreview) return null;
+      const d = await P.h.loadPreview(o.preview); const a = analizar(d); P.pv.set(o.id, a); return a;
+    }
+    function cmInit() {
+      if (CM.r) return true;
+      try {
+        const cv = $('cmpCv');
+        CM.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+        CM.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+        CM.s = new THREE.Scene(); CM.s.background = new THREE.Color(0x0b0f15);
+        CM.cam = new THREE.PerspectiveCamera(40, 1, 0.05, 50000);
+        CM.s.add(new THREE.HemisphereLight(0xe2e8f0, 0x1b2230, 1.0));
+        const sol = new THREE.DirectionalLight(0xfff6e5, 1.5); sol.position.set(0.6, 1, 0.8); CM.s.add(sol);
+        const sol2 = new THREE.DirectionalLight(0xbcd3ff, 0.5); sol2.position.set(-0.7, 0.4, -0.6); CM.s.add(sol2);
+        CM.ctl = new OrbitControls(CM.cam, cv);                // solo zoom (hacia donde apunta el mouse); el giro es de cada modelo
+        CM.ctl.enableRotate = false; CM.ctl.enablePan = false; CM.ctl.zoomToCursor = true; CM.ctl.zoomSpeed = 1.4; CM.ctl.enableDamping = true;
+        CM.ctl.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
+        CM.ctl.addEventListener('change', cmDibujar);
+        CM.piv = [new THREE.Group(), new THREE.Group()]; CM.piv.forEach((p) => CM.s.add(p));
+        CM.mod = [null, null]; CM.dat = [null, null];
+        const ptrs = new Map(); let drag = null;
+        cv.addEventListener('pointerdown', (e) => {
+          ptrs.set(e.pointerId, e); if (ptrs.size > 1) { drag = null; return; }
+          const r = cv.getBoundingClientRect(), x = e.clientX - r.left, v = new THREE.Vector3();
+          const px = CM.piv.map((p) => { v.setFromMatrixPosition(p.matrixWorld).project(CM.cam); return (v.x + 1) / 2 * r.width; });
+          drag = { x: e.clientX, y: e.clientY, cual: e.shiftKey ? -1 : (Math.abs(x - px[0]) <= Math.abs(x - px[1]) ? 0 : 1) };
+          CM.quieto = performance.now() + 2500; try { cv.setPointerCapture(e.pointerId); } catch (x2) {}
+        });
+        cv.addEventListener('pointermove', (e) => {
+          if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, e);
+          if (!drag || ptrs.size > 1) return;
+          const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+          const der = new THREE.Vector3().setFromMatrixColumn(CM.cam.matrixWorld, 0).normalize(), arr = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+          (drag.cual < 0 ? CM.piv : [CM.piv[drag.cual]]).forEach((p) => {        // gira sobre su propio centro en cualquier eje
+            q.setFromAxisAngle(arr, dx * 0.009); p.quaternion.premultiply(q);
+            q.setFromAxisAngle(der, dy * 0.009); p.quaternion.premultiply(q);
+          });
+          CM.quieto = performance.now() + 2500; cmDibujar();
+        });
+        const fin = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) drag = null; };
+        cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+        new ResizeObserver(() => { cmTam(); cmDibujar(); }).observe($('cmpM'));
+        return true;
+      } catch (e) { $('cmpMsg').textContent = 'Este navegador no pudo iniciar la vista 3D.'; $('cmpMsg').hidden = false; return false; }
+    }
+    function cmTam() { const m = $('cmpM'), w = Math.max(1, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.cam.aspect = w / h; CM.cam.updateProjectionMatrix(); CM.w = w; CM.h = h; }
+    function cmRadio(i) { const a = CM.dat[i]; return a ? 0.5 * Math.hypot(a.size.x, a.size.y, a.size.z) : 0; }
+    function cmAcomodar() {                                // separación suficiente para que giren sin tocarse
+      const rA = cmRadio(0) || cmRadio(1) || 10, rB = cmRadio(1) || cmRadio(0) || 10, sep = rA + rB + 0.2 * (rA + rB);
+      CM.piv[0].position.set(-sep / 2, CM.dat[0] ? CM.dat[0].size.y / 2 : 0, 0); CM.piv[1].position.set(sep / 2, CM.dat[1] ? CM.dat[1].size.y / 2 : 0, 0);
+      if (CM.rejilla) { CM.s.remove(CM.rejilla); CM.rejilla.geometry.dispose(); CM.rejilla.material.dispose(); }
+      const tot = 2 * (sep + rA + rB), paso = [1, 2, 5, 10, 20, 50, 100, 200].find((x) => tot / x <= 40) || 500;
+      CM.rejilla = new THREE.GridHelper(Math.ceil(tot / paso) * paso, Math.ceil(tot / paso), 0x334155, 0x1e293b); CM.s.add(CM.rejilla);
+      CM.paso = paso; CM.sep = sep; CM.rMax = Math.max(rA, rB);
+    }
+    function cmGeneral() {                                 // vista general de los dos modelos
+      CM.piv.forEach((p) => p.quaternion.identity());
+      const anchoTot = CM.sep + cmRadio(0) + cmRadio(1), hMax = Math.max(CM.dat[0] ? CM.dat[0].size.y : 0, CM.dat[1] ? CM.dat[1].size.y : 0);
+      const f = Math.tan(THREE.MathUtils.degToRad(CM.cam.fov / 2)), d = Math.max((anchoTot / 2) / (f * CM.cam.aspect), (Math.max(hMax, CM.rMax * 1.2)) / f) * 1.15;
+      CM.ctl.target.set(0, hMax * 0.45, 0); CM.cam.position.set(0, hMax * 0.45 + d * 0.32, d); CM.cam.near = Math.max(0.01, d / 4000); CM.cam.far = d * 40; CM.cam.updateProjectionMatrix();
+      CM.ctl.minDistance = Math.max(0.05, CM.rMax * 0.004); CM.ctl.maxDistance = d * 6; CM.ctl.update();
+      CM.quieto = performance.now() + 1200; cmDibujar();
+    }
+    async function cmCargar(i, id) {
+      const o = P.data.obras.find((x) => x.id === id), lab = $(i ? 'cmpLB' : 'cmpLA');
+      if (CM.mod[i]) { CM.piv[i].remove(CM.mod[i]); CM.mod[i].userData.dispose && CM.mod[i].userData.dispose(); CM.mod[i] = null; }
+      CM.dat[i] = null; lab.innerHTML = o ? '<b>' + esc(o.nombre) + '</b><span>Cargando modelo…</span>' : '';
+      if (!o) { cmAcomodar(); cmGeneral(); return; }
+      let a = null; try { a = await cmPv(o); } catch (e) { a = null; }
+      if ((i ? $('cmpB') : $('cmpA')).value !== id) return;            // se eligió otra mientras cargaba
+      if (!a || !window.__visor || !window.__visor.buildModel) { lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>Sin vista 3D disponible</span>'; cmAcomodar(); cmGeneral(); return; }
+      const opt = { maxInst: 0 }; if (a.mask) opt.only = (j) => a.mask[j] === 1;
+      const M = window.__visor.buildModel(a.data, colorFn(o), opt);
+      M.group.position.set(a.off[0], a.off[1] - a.size.y / 2, a.off[2]);          // el centro del modelo es el punto fijo de giro
+      CM.piv[i].add(M.group); CM.mod[i] = M.group; CM.dat[i] = a;
+      const p = a.data.n ? a.data.n.toLocaleString('es-MX') + ' piezas' : '';
+      lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + a.size.x.toFixed(1) + ' × ' + a.size.z.toFixed(1) + ' m · altura ' + a.size.y.toFixed(1) + ' m' + (p ? ' · ' + p : '') + '</span>';
+      cmAcomodar(); cmGeneral();
+    }
+    function cmEtiquetas() {
+      const v = new THREE.Vector3();
+      [0, 1].forEach((i) => {
+        const el = $(i ? 'cmpLB' : 'cmpLA'), p = CM.piv[i], r = cmRadio(i) || 5;
+        v.set(p.position.x, p.position.y - r * 1.05, 0).project(CM.cam);
+        const vis = v.z < 1 && Math.abs(v.x) < 1.3 && v.y > -1.1;
+        el.style.display = vis ? '' : 'none';
+        if (vis) el.style.transform = 'translate(' + ((v.x + 1) / 2 * CM.w).toFixed(0) + 'px,' + Math.min(CM.h - 60, (1 - v.y) / 2 * CM.h + 6).toFixed(0) + 'px) translate(-50%,0)';
+      });
+      $('cmpTip').textContent = 'Arrastra sobre un modelo para girarlo en cualquier eje (gira sobre su centro, no se desplaza) · Rueda o dos dedos: zoom · Mayús + arrastrar: gira los dos · Cuadrícula: ' + (CM.paso || 10) + ' m';
+    }
+    function cmDibujar() { if (CM.on && !CM.raf) CM.raf = requestAnimationFrame(cmCuadro); }
+    function cmCuadro(t) {
+      CM.raf = 0; if (!CM.on) return;
+      const mov = CM.ctl.update(), dt = Math.min(0.05, CM.t ? (t - CM.t) / 1000 : 0.016); CM.t = t;
+      let gira = false;
+      if ($('cmpGiro').checked && performance.now() > (CM.quieto || 0)) {            // giro automático sobre su propio eje
+        CM.piv.forEach((p, i) => { if (CM.mod[i]) { p.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 0.35); gira = true; } });
+      }
+      CM.r.render(CM.s, CM.cam); cmEtiquetas();
+      if (mov || gira || performance.now() < (CM.quieto || 0)) cmDibujar(); else CM.t = 0;
+    }
+    function cmLlenar(sel, val) {
+      const L = conModelo();
+      sel.innerHTML = L.map((o) => '<option value="' + esc(o.id) + '"' + (o.id === val ? ' selected' : '') + '>' + esc(o.nombre) + '</option>').join('');
+    }
+    function cmAbrir() {
+      const L = conModelo(); if (L.length < 1) { alert('Todavía no hay obras con vista 3D para comparar.'); return; }
+      $('cmpM').hidden = false; if (!cmInit()) return;
+      CM.on = true; P.running = false; if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; }    // el portal (y sus fuegos) se pausa
+      const a = P.sel && L.some((o) => o.id === P.sel) ? P.sel : L[0].id, b = (L.find((o) => o.id !== a) || L[0]).id;
+      cmLlenar($('cmpA'), a); cmLlenar($('cmpB'), b); cmTam();
+      cmCargar(0, a); cmCargar(1, b);
+    }
+    function cmCerrar() {
+      if (!CM.on) return; CM.on = false; $('cmpM').hidden = true;
+      [0, 1].forEach((i) => { if (CM.mod[i]) { CM.piv[i].remove(CM.mod[i]); CM.mod[i].userData.dispose && CM.mod[i].userData.dispose(); CM.mod[i] = null; } CM.dat[i] = null; });
+      if ($('portal').classList.contains('on') && P.modo !== 'lista' && P.built) { P.running = true; resize(); redraw(); }
+    }
+    $('pCmp').addEventListener('click', cmAbrir);
+    $('cmpX').addEventListener('click', cmCerrar);
+    $('cmpReset').addEventListener('click', () => { if (CM.on) cmGeneral(); });
+    $('cmpGiro').addEventListener('change', cmDibujar);
+    $('cmpA').addEventListener('change', (e) => cmCargar(0, e.target.value));
+    $('cmpB').addEventListener('change', (e) => cmCargar(1, e.target.value));
+    document.addEventListener('keydown', (e) => { if (CM.on && e.key === 'Escape') cmCerrar(); });
     const api = {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
       show(data, handlers) {
@@ -15137,7 +15298,7 @@ if (window.__mwSrc) {
         if (P.data) draw();
         if (ok && !P.running) { P.running = true; loop(); }
       },
-      hide() { $('portal').classList.remove('on'); P.running = false; if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; } P.dirty = false; },
+      hide() { if (CM.on) cmCerrar(); $('portal').classList.remove('on'); P.running = false; if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; } P.dirty = false; },
       isOpen() { return $('portal').classList.contains('on'); },
       data() { return P.data; },
       // diagnóstico (pruebas de rendimiento): vista 3D ya decodificada y contadores del dibujo
