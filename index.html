@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212191438" />
+  <meta name="plataforma-build" content="20261212192006" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14389,11 +14389,11 @@ if (window.__mwSrc) {
   .cmp-bar select { height: 34px; max-width: 260px; border-radius: 8px; border: 1px solid #334155; background: #111827; color: #f8fafc; padding: 0 8px; font: 13px Inter, system-ui, sans-serif; }
   .cmp-ck input { accent-color: #e0673f; }
   .cmp-b { all: unset; cursor: pointer; height: 34px; padding: 0 12px; border-radius: 8px; background: #e0673f; color: #fff; display: inline-flex; align-items: center; }
-  .cmp-bar .cmp-b, .cmp-bar .cmp-b:hover, .cmp-bar .cmp-b:active { background: #e0673f; color: #fff; border: 0; transform: none; box-shadow: none; }
+  .cmp-bar .cmp-b, .cmp-bar .cmp-b:hover, .cmp-bar .cmp-b:active, .cmp-bar .cmp-b:focus { background: #e0673f !important; color: #fff !important; border: 0 !important; transform: none !important; box-shadow: none !important; }
   .cmp-bar .cmp-b:hover { filter: brightness(1.12); } .cmp-bar .cmp-b:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .cmp-bar .cmp-x, .cmp-bar .cmp-x:hover, .cmp-bar .cmp-x:active { background: #334155; }
-  .cmp-bar .cmp-c, .cmp-bar .cmp-c:hover, .cmp-bar .cmp-c:active { background: #1e293b; border: 1px solid #475569; }
-  .cmp-bar .cmp-c[aria-pressed="true"], .cmp-bar .cmp-c[aria-pressed="true"]:hover { background: #2563eb; border-color: #60a5fa; } .cmp-x { margin-left: auto; background: #334155; width: 34px; padding: 0; justify-content: center; }
+  .cmp-bar .cmp-x, .cmp-bar .cmp-x:hover, .cmp-bar .cmp-x:active, .cmp-bar .cmp-x:focus { background: #334155 !important; }
+  .cmp-bar .cmp-c, .cmp-bar .cmp-c:hover, .cmp-bar .cmp-c:active, .cmp-bar .cmp-c:focus { background: #1e293b !important; border: 1px solid #475569 !important; }
+  .cmp-bar .cmp-c[aria-pressed="true"] { background: #2563eb !important; border-color: #60a5fa !important; }
   .cmp-lab { position: absolute; bottom: 64px; width: 50%; text-align: center; color: #f8fafc; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); padding: 0 12px; }
   #cmpLA { left: 0; } #cmpLB { left: 50%; }
   .cmp-m::after { content: ""; position: absolute; left: 50%; top: 64px; bottom: 0; width: 1px; background: rgba(255,255,255,.14); pointer-events: none; }
@@ -14480,6 +14480,7 @@ if (window.__mwSrc) {
           <label>A <select id="cmpA" aria-label="Modelo A"></select></label>
           <label>B <select id="cmpB" aria-label="Modelo B"></select></label>
           <label class="cmp-ck"><input type="checkbox" id="cmpGiro" checked> Giro automático</label>
+          <button type="button" class="cmp-b cmp-c" id="cmpLat" aria-pressed="false" title="Vista de frente a la altura de los modelos: siempre derechos, giran solo sobre su eje vertical">▭ Vista lateral</button>
           <button type="button" class="cmp-b cmp-c" id="cmpCentro" aria-pressed="false" title="Colocarte en el centro de cada modelo y mirar alrededor, como si estuvieras dentro">🎯 Centro</button>
           <button type="button" class="cmp-b" id="cmpReset" title="Regresar a la vista general de los dos modelos">⟲ Reset</button>
           <button type="button" class="cmp-b cmp-x" id="cmpX" aria-label="Cerrar comparación">✕</button>
@@ -15208,7 +15209,7 @@ if (window.__mwSrc) {
           (drag.cual < 0 ? CM.L : [CM.L[drag.cual]]).forEach((l) => {      // gira sobre su propio centro en cualquier eje
             if (l.centro) { const k = l.cam.fov / 78; l.yaw = (l.yaw || 0) - dx * 0.006 * k; l.pitch = Math.max(-1.5, Math.min(1.5, (l.pitch || 0) - dy * 0.006 * k)); cmCam(l); return; }
             q.setFromAxisAngle(arr, dx * 0.009); l.piv.quaternion.premultiply(q);
-            q.setFromAxisAngle(der, dy * 0.009); l.piv.quaternion.premultiply(q);
+            if (!CM.lateral) { q.setFromAxisAngle(der, dy * 0.009); l.piv.quaternion.premultiply(q); }        // en lateral el modelo nunca se inclina
           });
           CM.quieto = performance.now() + 2500; cmDibujar();
         });
@@ -15234,7 +15235,7 @@ if (window.__mwSrc) {
       }
       // mismo nivel de desplante en las dos mitades: la cámara mira a la misma altura sobre el piso de cada modelo
       const d = l.dist, hM = Math.max(CM.L[0].dat ? CM.L[0].dat.size.y : 0, CM.L[1].dat ? CM.L[1].dat.size.y : 0), ty = hM / 2 - (l.dat ? l.dat.size.y / 2 : 0);
-      l.cam.position.set(0, ty + d * 0.28, d); l.cam.lookAt(0, ty, 0); l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
+      l.cam.position.set(0, ty + (CM.lateral ? 0 : d * 0.28), d); l.cam.lookAt(0, ty, 0); /* lateral: a la altura, sin inclinación */ l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
     function cmTam() {
       const m = $('cmpM'), w = Math.max(2, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.w = w; CM.h = h;
       CM.L.forEach((l) => { l.cam.aspect = (w / 2) / h; l.cam.updateProjectionMatrix(); });
@@ -15305,7 +15306,12 @@ if (window.__mwSrc) {
     $('pCmp').addEventListener('click', cmAbrir);
     $('cmpX').addEventListener('click', cmCerrar);
     $('cmpReset').addEventListener('click', () => { if (CM.on) cmGeneral(); });
-    $('cmpCentro').addEventListener('click', () => { if (CM.on) cmCentro($('cmpCentro').getAttribute('aria-pressed') !== 'true'); });
+    $('cmpCentro').addEventListener('click', () => { if (!CM.on) return; const on = $('cmpCentro').getAttribute('aria-pressed') !== 'true'; if (on && CM.lateral) { CM.lateral = false; $('cmpLat').setAttribute('aria-pressed', 'false'); } cmCentro(on); });
+    $('cmpLat').addEventListener('click', () => {
+      if (!CM.on) return; CM.lateral = !CM.lateral; $('cmpLat').setAttribute('aria-pressed', String(CM.lateral));
+      if (CM.lateral) { CM.L.forEach((l) => { const e = new THREE.Euler().setFromQuaternion(l.piv.quaternion, 'YXZ'); l.piv.quaternion.setFromEuler(new THREE.Euler(0, e.y, 0)); }); }   // quedan derechos
+      cmGeneral();
+    });
     $('cmpGiro').addEventListener('change', cmDibujar);
     $('cmpA').addEventListener('change', (e) => cmCargar(0, e.target.value));
     $('cmpB').addEventListener('change', (e) => cmCargar(1, e.target.value));
