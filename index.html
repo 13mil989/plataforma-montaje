@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212184939" />
+  <meta name="plataforma-build" content="20261212185457" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14663,9 +14663,11 @@ if (window.__mwSrc) {
     function fwLanzar(g, o) {                              // un cohete desde la huella del modelo hacia su espacio aéreo
       const pv = P.pv.get(o.id), L = g.userData.L || 100, h = pv ? pv.size.y : 10;
       const ex = pv ? pv.size.x : L * 0.6, ez = pv ? pv.size.z : L * 0.6, R = Math.max(ex, ez);
-      const alto = Math.max(h * 1.8, R * 0.95) * (0.7 + Math.random() * 0.6), gr = R * 0.5;
+      // en el carrusel la obra está ampliada: los fuegos estallan dentro de la vista, no por encima de la pantalla
+      const sc = g.scale.x || 1, enCF = CF.on;
+      const alto = enCF ? (40 + Math.random() * 26) / sc : Math.max(h * 1.8, R * 0.95) * (0.7 + Math.random() * 0.6), gr = enCF ? 60 / sc : R * 0.5, Rx = enCF ? 34 / sc : R;
       const x0 = (Math.random() - .5) * ex * 0.7, z0 = (Math.random() - .5) * ez * 0.7;    // dentro de la huella del modelo, no en el lote vecino
-      FW.cohetes.push({ lid: lidDe(o.id), x: x0, y: h * 0.2, z: z0, vx: (Math.random() - .5) * R * 0.04, vy: Math.sqrt(2 * gr * alto), vz: (Math.random() - .5) * R * 0.04, gr, R, c: PALETA[(Math.random() * PALETA.length) | 0], c2: Math.random() < .35 ? PALETA[(Math.random() * PALETA.length) | 0] : null, tipo: Math.random() });
+      FW.cohetes.push({ lid: lidDe(o.id), x: x0, y: h * 0.2, z: z0, vx: (Math.random() - .5) * R * 0.04, vy: Math.sqrt(2 * gr * alto), vz: (Math.random() - .5) * R * 0.04, gr, R: Rx, c: PALETA[(Math.random() * PALETA.length) | 0], c2: Math.random() < .35 ? PALETA[(Math.random() * PALETA.length) | 0] : null, tipo: Math.random() });
     }
     function fwExplotar(k) {
       const n = 220 + ((Math.random() * 140) | 0), v0 = k.R * (0.3 + Math.random() * 0.14), anillo = k.tipo > 0.82;
@@ -14678,10 +14680,23 @@ if (window.__mwSrc) {
       }
       for (let q = 0; q < 6; q++) chispa(k.lid, k.x, k.y, k.z, 0, 0, 0, 1, 1, 1, 0.3, 0);   // destello
     }
+    // primero se cargan todos los modelos; 3 s después empiezan los fuegos (máximo 1 min de espera)
+    function cargaCompleta() {
+      if (!P.data) return false;
+      if (P.queue && (P.queue.length || P.busy)) return false;
+      return visible().every((o) => !o.ifc || P.pv.has(o.id) || o._pvFail || o._genErr || (!o.preview && !o.guardaPv));
+    }
     function fwPaso() {
       const activos = [];
       if (P.data && P.modo !== 'lista') P.lots.forEach((g, id) => { if (!g.visible) return; const o = P.data.obras.find((x) => x.id === id); if (festejoActivo(o)) activos.push([g, o]); });
       if (!activos.length && !FW.vivos) { FW.t = 0; return false; }
+      if (!FW.listo) {
+        const ahora = performance.now(); FW.inicio = FW.inicio || ahora;
+        if (!cargaCompleta() && ahora - FW.inicio < 60000) { FW.desde = 0; clearTimeout(FW.tm); FW.tm = setTimeout(redraw, 1000); return false; }
+        FW.desde = FW.desde || ahora;
+        if (ahora - FW.desde < 3000) { clearTimeout(FW.tm); FW.tm = setTimeout(redraw, 3000 - (ahora - FW.desde) + 20); return false; }
+        FW.listo = true; FW.t = 0;
+      }
       fwInit();
       const now = performance.now(), dt = Math.min(0.05, FW.t ? (now - FW.t) / 1000 : 0.016); FW.t = now;
       activos.forEach(([g, o]) => { FW.acum[o.id] = (FW.acum[o.id] || 0) + dt * (3 + Math.random() * 3.5); while (FW.acum[o.id] >= 1) { FW.acum[o.id] -= 1; fwLanzar(g, o); } });
@@ -14708,7 +14723,7 @@ if (window.__mwSrc) {
       }
       FW.vivos = vivos + FW.cohetes.length;
       let Lm = 100; activos.forEach(([g]) => { Lm = Math.max(Lm, (g.userData.L || 100) * (g.scale.x || 1)); }); if (!activos.length) Lm = FW.Lm || 100; FW.Lm = Lm;
-      FW.mat.size = Math.max(2, Lm / 32);
+      FW.mat.size = CF.on ? 1.7 : Math.max(2, Lm / 32);
       FW.pts.geometry.attributes.position.needsUpdate = true; FW.pts.geometry.attributes.color.needsUpdate = true;
       return true;
     }
@@ -15072,7 +15087,7 @@ if (window.__mwSrc) {
     const api = {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
       show(data, handlers) {
-        if (handlers) P.h = handlers; if (data) P.data = data;
+        if (handlers) P.h = handlers; if (data) { P.data = data; FW.listo = false; FW.inicio = 0; FW.desde = 0; }
         $('portal').classList.add('on');
         $('portal').classList.toggle('modo-lista', P.modo === 'lista'); $('pModo').innerHTML = P.modo === 'lista' ? '🧊 <span>Vista 3D</span>' : '☰ <span>Lista</span>';
         const ok = P.modo === 'lista' ? false : initScene(); if (ok) { aplicarVista(); resize(); }
