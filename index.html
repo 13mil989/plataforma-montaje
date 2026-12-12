@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212045441" />
+  <meta name="plataforma-build" content="20261212050051" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15140,6 +15140,8 @@ self.onmessage = async (ev) => {
   .ob-tab th, .ob-tab td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
   .ob-tab th { background: #f8fafc; font-size: 12px; color: #334155; } .ob-tab small { display: block; color: #64748b; font-size: 11px; }
   .ob-tab select { width: auto; font-size: 13px; padding: 3px 6px; }
+  .ob-perm { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #f1f5f9; color: #334155; }
+  .ob-perm.editor { background: #dbeafe; color: #1e40af; } .ob-perm.admin { background: #ede9fe; color: #5b21b6; } .ob-perm.lector { background: #f1f5f9; color: #475569; }
   @media (max-width: 700px) { .ob-tab thead { display: none; } .ob-tab tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #e2e8f0; } .ob-tab td { border: 0; } }
   #cloudModal.cl-full { padding: 0; }
   #cloudModal.cl-full .cl-card.cl-wide { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; }
@@ -16221,6 +16223,7 @@ self.onmessage = async (ev) => {
         S.sb.from('obra_miembros').select('obra_id,user_id,rol'), loadObras()]);
       var err = R[0].error || R[1].error || R[2].error; if (err) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(err)) + '</p>'; return; }
       var PA = R[0].data, US = R[1].data, OM = R[2].data;
+      if (S.accVista === 'obras') { var PU = {}; US.forEach(function (u) { PU[u.user_id] = u; }); await alinearPermisos(OM, PU); }
       S.perfilesAcceso = PA;
       var nomU = function (u) { return u.nombre || u.email.split('@')[0]; };
       var perfilDe = function (u) { return u.perfil_acceso || u.rol; };
@@ -16275,15 +16278,14 @@ self.onmessage = async (ev) => {
       } else {
         var lvl = function (u) { return u.rol === 'gerente' || u.rol === 'contratista'; };
         var ROLO = { lector: 'Consulta', editor: 'Edita', admin: 'Responsable' };
-        h += '<p class="cl-note">Arrastra un usuario de la lista a una obra para darle acceso, o usa «＋ Agregar» en la obra. Gerentes y contratistas solo pueden tener permiso de consulta. El administrador ve todas las obras.</p>' +
+        h += '<p class="cl-note">Arrastra un usuario de la lista a una obra para darle acceso, o usa «＋ Agregar» en la obra. Su permiso (Edita o Consulta) lo da su puesto. El administrador ve todas las obras.</p>' +
           '<div class="acc-wrap"><div class="acc-pal acc-users" aria-label="Usuarios">' + US.filter(function (u) { return u.rol !== 'admin'; }).map(function (u) {
             return '<span class="acc-chip" draggable="true" data-u="' + esc(u.user_id) + '">' + esc(nomU(u)) + ' <small>' + esc((PA.filter(function (x) { return x.clave === perfilDe(u); })[0] || {}).nombre || u.rol) + '</small></span>'; }).join('') + '</div>' +
           '<div class="acc-cols">' + S.obras.map(function (o) {
             var ms = OM.filter(function (m) { return m.obra_id === o.id; }).map(function (m) { return { m: m, u: US.filter(function (u) { return u.user_id === m.user_id; })[0] }; }).filter(function (x) { return x.u && x.u.rol !== 'admin'; });
             var fuera = US.filter(function (u) { return u.rol !== 'admin' && !ms.some(function (x) { return x.u.user_id === u.user_id; }); });
             return '<div class="acc-col acc-drop" data-ob="' + esc(o.id) + '"><div class="acc-h"><b>' + esc(o.nombre) + '</b><small>' + esc(o.ubicacion || '') + ' · ' + ms.length + ' usuario(s)</small></div>' +
-              ms.map(function (x) { return '<div class="acc-u" data-u="' + esc(x.u.user_id) + '"><span><b>' + esc(nomU(x.u)) + '</b></span><select data-rolo aria-label="Permiso de ' + esc(nomU(x.u)) + ' en ' + esc(o.nombre) + '">' +
-                (lvl(x.u) ? ['lector'] : ['lector', 'editor', 'admin']).map(function (r) { return '<option value="' + r + '"' + (x.m.rol === r ? ' selected' : '') + '>' + ROLO[r] + '</option>'; }).join('') + '</select><button type="button" class="cl-x" data-quita aria-label="Quitar a ' + esc(nomU(x.u)) + ' de ' + esc(o.nombre) + '">×</button></div>'; }).join('') +
+              ms.map(function (x) { return '<div class="acc-u" data-u="' + esc(x.u.user_id) + '"><span><b>' + esc(nomU(x.u)) + '</b><small>' + esc((PA.filter(function (y) { return y.clave === perfilDe(x.u); })[0] || {}).nombre || '') + '</small></span><span class="ob-perm ' + x.m.rol + '">' + ROLO[x.m.rol] + '</span><button type="button" class="cl-x" data-quita aria-label="Quitar a ' + esc(nomU(x.u)) + ' de ' + esc(o.nombre) + '">×</button></div>'; }).join('') +
               (fuera.length ? '<select data-agrega aria-label="Agregar usuario a ' + esc(o.nombre) + '"><option value="">＋ Agregar…</option>' + fuera.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc(nomU(u)) + '</option>'; }).join('') + '</select>' : '') + '</div>';
           }).join('') + '</div></div>';
       }
@@ -16348,7 +16350,7 @@ self.onmessage = async (ev) => {
       async function darObra(uid, ob, rol) {
         var u = US.filter(function (x) { return x.user_id === uid; })[0]; if (!u) return;
         if (u.rol === 'admin') { toast('El administrador ya ve todas las obras.'); return; }
-        var r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: ob, p_rol: rol === undefined ? (u.rol === 'gerente' || u.rol === 'contratista' ? 'lector' : 'editor') : rol });
+        var r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: ob, p_rol: rol === undefined ? rolPorPuesto(u) : rol });
         if (r.error) return toast(errTxt(r.error), true); otra();
       }
       B.querySelectorAll('.acc-t').forEach(function (b) { b.addEventListener('click', function () { ponerPestana(b.closest('[data-pf]').dataset.pf, b.dataset.tk, !b.classList.contains('on')); }); });
@@ -16926,6 +16928,16 @@ self.onmessage = async (ev) => {
       });
     }
     /* ---------- quién tiene acceso a una obra y con qué condiciones (puesto + permiso en la obra) ---------- */
+    // el permiso en cada obra lo decide el puesto: quien edita según su puesto → Edita; quien solo consulta → Consulta
+    function rolPorPuesto(u) { return u && (u.rol === 'supervisor' || u.rol === 'admin') ? 'editor' : 'lector'; }
+    async function alinearPermisos(M, P, obraId) {
+      var n = 0;
+      for (var i = 0; i < M.length; i++) {
+        var m = M[i], u = P[m.user_id], d = rolPorPuesto(u); if (!u || u.rol === 'admin' || m.rol === 'admin' || m.rol === d) continue;
+        var r = await S.sb.rpc('admin_asignar_obra', { p_user: m.user_id, p_obra: obraId || m.obra_id, p_rol: d }); if (!r.error) { m.rol = d; n++; }
+      }
+      return n;
+    }
     async function usuariosObra(obraId, box) {
       box.innerHTML = '<p class="cl-note">Cargando…</p>';
       var adm = S.perfil.rol === 'admin', ROLO = { lector: 'Consulta', editor: 'Edita', admin: 'Responsable' };
@@ -16936,12 +16948,13 @@ self.onmessage = async (ev) => {
         var q = await Promise.all([S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso'), S.sb.from('perfiles_acceso').select('clave,nombre,pestanas,edita,base')]);
         (q[0].data || []).forEach(function (u) { P[u.user_id] = u; }); (q[1].data || []).forEach(function (x) { PA[x.clave] = x; }); todos = q[0].data || [];
       }
+      if (adm) await alinearPermisos(M, P, obraId);
       var puesto = function (u) { var x = u && PA[u.perfil_acceso || u.rol]; return x ? x.nombre : (u ? TIPO[u.rol] : ''); };
       var cond = function (u, m) {
         if (!u) return ROLO[m.rol];
         if (u.rol === 'admin') return 'Administrador: ve y edita todas las obras';
         var x = PA[u.perfil_acceso || u.rol], efectivo = (u.rol === 'gerente' || u.rol === 'contratista') ? 'lector' : m.rol;
-        var t = ROLO[efectivo] + (efectivo !== m.rol ? ' (su puesto solo consulta)' : '');
+        var t = efectivo === 'lector' ? 'Solo consulta' : m.rol === 'admin' ? 'Responsable: edita y administra la obra' : 'Edita';
         if (x) { var nv = (x.pestanas || []).length, ne = (x.edita || []).filter(function (k) { return x.pestanas.indexOf(k) >= 0; }).length; t += ' · ve ' + nv + ' pestañas' + (efectivo !== 'lector' ? ', edita ' + ne : ''); }
         return t;
       };
@@ -16952,7 +16965,7 @@ self.onmessage = async (ev) => {
         var u = P[m.user_id]; if (u && u.rol === 'admin') return;
         var soloC = u && (u.rol === 'gerente' || u.rol === 'contratista');
         h += '<tr data-u="' + esc(m.user_id) + '"><td><b>' + esc(u ? (u.nombre || u.email) : m.email) + '</b><small>' + esc(m.email) + (u && !u.activo ? ' · suspendido' : '') + '</small></td><td>' + esc(puesto(u) || '—') + '</td><td>' +
-          (adm ? '<select data-rolo aria-label="Permiso de ' + esc(m.email) + '">' + (soloC ? ['lector'] : ['lector', 'editor', 'admin']).map(function (k) { return '<option value="' + k + '"' + (m.rol === k ? ' selected' : '') + '>' + ROLO[k] + '</option>'; }).join('') + '</select>' : esc(ROLO[m.rol])) +
+          '<span class="ob-perm ' + m.rol + '">' + esc(ROLO[m.rol]) + '</span>' + (adm ? '<small>según su puesto</small>' : '') +
           '</td><td>' + esc(cond(u, m)) + '</td>' + (adm ? '<td><button type="button" class="cl-btn red" data-quita style="min-height:28px;padding:2px 10px">Quitar</button></td>' : '') + '</tr>';
       });
       h += '</tbody></table>';
@@ -16960,14 +16973,14 @@ self.onmessage = async (ev) => {
       if (adm) {
         var fuera = todos.filter(function (u) { return u.rol !== 'admin' && !M.some(function (m) { return m.user_id === u.user_id; }); });
         if (fuera.length) h += '<div class="cl-row" style="margin-top:6px"><select data-agrega aria-label="Agregar usuario a la obra"><option value="">＋ Dar acceso a…</option>' + fuera.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc((u.nombre || u.email) + ' · ' + puesto(u)) + '</option>'; }).join('') + '</select></div>';
-        h += '<p class="cl-note">Las pestañas que ve y edita cada puesto se configuran en <b>🧩 Accesos</b>.</p>';
+        h += '<p class="cl-note">El permiso en la obra lo da el puesto de cada usuario: si su puesto edita, edita; si solo consulta, consulta. Para cambiarlo, cambia su puesto o las pestañas del puesto en <b>🧩 Accesos</b>.</p>';
       } else h += '<p class="cl-note">Solo el administrador cambia estos accesos.</p>';
       box.innerHTML = h;
       var asignar = async function (uid, rol) { var x = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: obraId, p_rol: rol }); if (x.error) toast(errTxt(x.error), true); else toast('Acceso actualizado.'); usuariosObra(obraId, box); };
       box.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { asignar(sel.closest('[data-u]').dataset.u, sel.value); }); });
       box.querySelectorAll('[data-quita]').forEach(function (b) { b.addEventListener('click', function () { if (confirm('¿Quitar el acceso a esta obra?')) asignar(b.closest('[data-u]').dataset.u, null); }); });
       box.querySelectorAll('[data-agrega]').forEach(function (sel) { sel.addEventListener('change', function () {
-        var u = P[sel.value]; if (!u) return; asignar(u.user_id, (u.rol === 'gerente' || u.rol === 'contratista') ? 'lector' : 'editor');
+        var u = P[sel.value]; if (!u) return; asignar(u.user_id, rolPorPuesto(u));
       }); });
     }
     async function renderMiembros(B) {
