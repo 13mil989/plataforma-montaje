@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212192637" />
+  <meta name="plataforma-build" content="20261212193502" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14394,11 +14394,15 @@ if (window.__mwSrc) {
   .cmp-bar .cmp-x, .cmp-bar .cmp-x:hover, .cmp-bar .cmp-x:active, .cmp-bar .cmp-x:focus { background: #334155 !important; }
   .cmp-bar .cmp-c, .cmp-bar .cmp-c:hover, .cmp-bar .cmp-c:active, .cmp-bar .cmp-c:focus { background: #1e293b !important; border: 1px solid #475569 !important; }
   .cmp-bar .cmp-c[aria-pressed="true"] { background: #2563eb !important; border-color: #60a5fa !important; }
-  .cmp-lab { position: absolute; bottom: 64px; width: 50%; text-align: center; color: #f8fafc; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); padding: 0 12px; }
+  .cmp-lab { position: absolute; bottom: 84px; width: 50%; text-align: center; color: #f8fafc; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); padding: 0 12px; }
   #cmpLA { left: 0; } #cmpLB { left: 50%; }
   .cmp-m::after { content: ""; position: absolute; left: 50%; top: 64px; bottom: 0; width: 1px; background: rgba(255,255,255,.14); pointer-events: none; }
   .cmp-lab b { display: block; font-size: 16px; } .cmp-lab span { font-size: 12px; color: #cbd5e1; }
   .cmp-tip { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); color: #94a3b8; font-size: 11px; background: rgba(11,15,21,.8); padding: 4px 10px; border-radius: 8px; text-align: center; max-width: 92%; pointer-events: none; }
+  .cmp-pad { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+  .cmp-pad[data-l="0"] { left: 10px; } .cmp-pad[data-l="1"] { left: calc(50% + 10px); }
+  .cmp-pad button, .cmp-pad button:hover, .cmp-pad button:active, .cmp-pad button:focus { all: unset; cursor: pointer; width: 42px !important; height: 42px !important; border-radius: 12px !important; display: grid !important; place-items: center; background: rgba(15,20,27,.8) !important; border: 1px solid rgba(255,255,255,.22) !important; color: #fff !important; font: 700 20px/1 system-ui, sans-serif !important; touch-action: manipulation; box-shadow: none !important; transform: none !important; }
+  .cmp-pad button:hover { background: rgba(224,103,63,.85) !important; }
   .cmp-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #cbd5e1; font-size: 15px; }
   /* ficha de la obra seleccionada integrada en el panel lateral, debajo de su tarjeta */
   #pFichaLat { flex: none; padding: 0 12px; }
@@ -14486,7 +14490,9 @@ if (window.__mwSrc) {
           <button type="button" class="cmp-b cmp-x" id="cmpX" aria-label="Cerrar comparación">✕</button>
         </div>
         <div class="cmp-lab" id="cmpLA"></div><div class="cmp-lab" id="cmpLB"></div>
-        <div class="cmp-tip" id="cmpTip">Cada mitad es independiente: arrastra para girar el modelo en cualquier eje sobre su centro · Rueda o dos dedos: zoom de ese modelo · Doble clic: restablece ese lado · Mayús + arrastrar: gira los dos</div>
+        <div class="cmp-pad" data-l="0"><button type="button" data-z="0.7" aria-label="Acercar modelo A">＋</button><button type="button" data-z="1.43" aria-label="Alejar modelo A">−</button><button type="button" data-r aria-label="Restablecer modelo A">⟲</button></div>
+        <div class="cmp-pad" data-l="1"><button type="button" data-z="0.7" aria-label="Acercar modelo B">＋</button><button type="button" data-z="1.43" aria-label="Alejar modelo B">−</button><button type="button" data-r aria-label="Restablecer modelo B">⟲</button></div>
+        <div class="cmp-tip" id="cmpTip">Arrastrar: girar · Clic derecho, Ctrl o Espacio + arrastrar: desplazar · Rueda: zoom hacia el cursor · Doble clic: acercar ahí · Táctil: 1 dedo gira, 2 dedos zoom y desplazan · Teclado: flechas, + / −, 0</div>
         <div class="cmp-msg" id="cmpMsg" hidden></div>
       </div>
     </section>
@@ -15180,7 +15186,7 @@ if (window.__mwSrc) {
       const a = new THREE.DirectionalLight(0xfff6e5, 1.5); a.position.set(0.6, 1, 0.8); s.add(a);
       const b = new THREE.DirectionalLight(0xbcd3ff, 0.5); b.position.set(-0.7, 0.4, -0.6); s.add(b);
       const piv = new THREE.Group(); s.add(piv);
-      return { s, piv, cam: new THREE.PerspectiveCamera(40, 1, 0.05, 50000), orto: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100000), oz: 1, dist: 100, mod: null, dat: null, rej: null };
+      return { s, piv, cam: new THREE.PerspectiveCamera(40, 1, 0.05, 50000), orto: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100000), oz: 1, pan: { x: 0, y: 0 }, dist: 100, mod: null, dat: null, rej: null };
     }
     function cmInit() {
       if (CM.r) return true;
@@ -15191,20 +15197,28 @@ if (window.__mwSrc) {
         CM.L = [cmLado(), cmLado()];
         const ptrs = new Map(); let drag = null, pinch = null;
         const ladoDe = (cx) => { const r = cv.getBoundingClientRect(); return cx - r.left < r.width / 2 ? 0 : 1; };
+        // Mouse: izquierdo gira · derecho, rueda presionada, Ctrl o Espacio + arrastrar desplaza · rueda: zoom hacia el cursor · doble clic: acercar ahí
+        // Táctil: un dedo gira · dos dedos: pellizcar = zoom, mover = desplazar · doble toque: acercar ahí
         cv.addEventListener('pointerdown', (e) => {
           ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (x2) {}
-          CM.quieto = performance.now() + 2500;
-          if (ptrs.size === 2) { const [p1, p2] = [...ptrs.values()]; pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), lado: ladoDe((p1.x + p2.x) / 2) }; drag = null; return; }
-          drag = { x: e.clientX, y: e.clientY, cual: e.shiftKey ? -1 : ladoDe(e.clientX) };
+          CM.quieto = performance.now() + 2500; CM.activo = ladoDe(e.clientX);
+          if (ptrs.size === 2) { const [p1, p2] = [...ptrs.values()]; pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2, lado: ladoDe((p1.x + p2.x) / 2) }; drag = null; return; }
+          const mover = e.button === 1 || e.button === 2 || e.ctrlKey || e.metaKey || CM.espacio;
+          drag = { x: e.clientX, y: e.clientY, cual: e.shiftKey && !mover ? -1 : ladoDe(e.clientX), mover };
+          cv.style.cursor = mover ? 'move' : 'grabbing';
         });
         cv.addEventListener('pointermove', (e) => {
-          if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (pinch && ptrs.size === 2) {                      // dos dedos: zoom del modelo de esa mitad
-            const [p1, p2] = [...ptrs.values()], d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-            if (d > 0 && pinch.d > 0) cmZoom(pinch.lado, pinch.d / d); pinch.d = d; return;
+          if (!ptrs.has(e.pointerId)) { cv.style.cursor = CM.espacio ? 'move' : 'grab'; return; }
+          ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pinch && ptrs.size === 2) {                      // dos dedos: pellizcar = zoom hacia el centro de los dedos; mover = desplazar
+            const [p1, p2] = [...ptrs.values()], d = Math.hypot(p1.x - p2.x, p1.y - p2.y), cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2;
+            cmMover(pinch.lado, cx - pinch.cx, cy - pinch.cy);
+            if (d > 0 && pinch.d > 0) cmZoomEn(pinch.lado, pinch.d / d, cx, cy);
+            pinch.d = d; pinch.cx = cx; pinch.cy = cy; CM.quieto = performance.now() + 2500; return;
           }
           if (!drag) return;
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+          if (drag.mover) { cmMover(drag.cual < 0 ? 0 : drag.cual, dx, dy); CM.quieto = performance.now() + 2500; return; }
           const q = new THREE.Quaternion(), arr = new THREE.Vector3(0, 1, 0), der = new THREE.Vector3(1, 0, 0);
           (drag.cual < 0 ? CM.L : [CM.L[drag.cual]]).forEach((l) => {      // gira sobre su propio centro en cualquier eje
             if (l.centro) { const k = l.cam.fov / 78; l.yaw = (l.yaw || 0) - dx * 0.006 * k; l.pitch = Math.max(-1.5, Math.min(1.5, (l.pitch || 0) - dy * 0.006 * k)); cmCam(l); return; }
@@ -15213,16 +15227,41 @@ if (window.__mwSrc) {
           });
           CM.quieto = performance.now() + 2500; cmDibujar();
         });
-        const fin = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null; };
+        const fin = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) { drag = null; cv.style.cursor = ''; } };
         cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
-        cv.addEventListener('wheel', (e) => { e.preventDefault(); cmZoom(ladoDe(e.clientX), Math.exp(e.deltaY * 0.0012)); CM.quieto = performance.now() + 1500; }, { passive: false });
-        cv.addEventListener('dblclick', (e) => cmResetLado(ladoDe(e.clientX)));
+        cv.addEventListener('wheel', (e) => { e.preventDefault(); const k = e.ctrlKey ? 0.01 : 0.0015; cmZoomEn(ladoDe(e.clientX), Math.exp(e.deltaY * k), e.clientX, e.clientY); CM.quieto = performance.now() + 1500; }, { passive: false });
+        cv.addEventListener('dblclick', (e) => { cmZoomEn(ladoDe(e.clientX), 0.45, e.clientX, e.clientY); CM.quieto = performance.now() + 2500; });
+        document.addEventListener('keydown', (e) => {                // teclado: flechas desplazan, + / − zoom, 0 restablece (el lado donde está el mouse)
+          if (!CM.on || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+          const i = CM.activo || 0, paso = 40;
+          if (e.key === ' ') { CM.espacio = true; e.preventDefault(); return; }
+          const m = { ArrowLeft: [paso, 0], ArrowRight: [-paso, 0], ArrowUp: [0, paso], ArrowDown: [0, -paso] }[e.key];
+          if (m) { cmMover(i, m[0], m[1]); e.preventDefault(); }
+          else if (e.key === '+' || e.key === '=') cmZoom(i, 0.8); else if (e.key === '-' || e.key === '_') cmZoom(i, 1.25); else if (e.key === '0') cmResetLado(i);
+        });
+        document.addEventListener('keyup', (e) => { if (e.key === ' ') CM.espacio = false; });
+        cv.addEventListener('pointerenter', (e) => { CM.activo = ladoDe(e.clientX); });
         cv.addEventListener('contextmenu', (e) => e.preventDefault());
         new ResizeObserver(() => { cmTam(); cmDibujar(); }).observe($('cmpM'));
         return true;
       } catch (e) { $('cmpMsg').textContent = 'Este navegador no pudo iniciar la vista 3D.'; $('cmpMsg').hidden = false; return false; }
     }
     const cmRadio = (l) => l.dat ? 0.5 * Math.hypot(l.dat.size.x, l.dat.size.y, l.dat.size.z) : 10;
+    function cmPx(l) {                                    // metros por pixel en el plano del modelo
+      if (CM.lateral && !l.centro) return (l.orto.top - l.orto.bottom) / (l.orto.zoom || 1) / Math.max(1, CM.h);
+      return 2 * l.dist * Math.tan(THREE.MathUtils.degToRad(l.cam.fov / 2)) / Math.max(1, CM.h);
+    }
+    function cmMover(i, dx, dy) {                          // desplazar el modelo en pantalla (ya no queda fijo en su punto)
+      const l = CM.L[i]; if (!l || l.centro) return; const k = cmPx(l);
+      l.pan.x -= dx * k; l.pan.y += dy * k; cmCam(l); cmDibujar();
+    }
+    function cmZoomEn(i, f, cx, cy) {                       // zoom hacia el punto que señalas: ese punto se queda bajo el cursor
+      const l = CM.L[i]; if (!l) return;
+      if (l.centro) { cmZoom(i, f); return; }
+      const r = $('cmpCv').getBoundingClientRect(), ox = cx - (r.left + (i ? r.width * 0.75 : r.width * 0.25)), oy = cy - (r.top + r.height / 2);
+      const k0 = cmPx(l); cmZoom(i, f); const k1 = cmPx(l);
+      l.pan.x += ox * (k0 - k1); l.pan.y -= oy * (k0 - k1); cmCam(l); cmDibujar();
+    }
     function cmZoom(i, f) {
       const l = CM.L[i];
       if (l.centro) { l.cam.fov = Math.min(110, Math.max(15, l.cam.fov * f)); cmCam(l); cmDibujar(); return; }      // dentro: el zoom cierra o abre el ángulo de visión
@@ -15240,11 +15279,11 @@ if (window.__mwSrc) {
         const halfH = Math.max(hM2 * 0.75, (rM * 1.05) / asp), halfW = halfH * asp;
         const fy = -(l.dat ? l.dat.size.y / 2 : 0), cy = fy + halfH * 0.55;   // el piso de los dos queda a la misma altura en pantalla
         const o = l.orto; o.left = -halfW; o.right = halfW; o.top = halfH; o.bottom = -halfH; o.zoom = l.oz;
-        o.position.set(0, cy, rM * 6 + 10); o.lookAt(0, cy, 0); o.near = 0.1; o.far = rM * 14 + 50; o.updateProjectionMatrix(); return;
+        o.position.set(l.pan.x, cy + l.pan.y, rM * 6 + 10); o.lookAt(l.pan.x, cy + l.pan.y, 0); o.near = 0.1; o.far = rM * 14 + 50; o.updateProjectionMatrix(); return;
       }
       // mismo nivel de desplante en las dos mitades: la cámara mira a la misma altura sobre el piso de cada modelo
       const d = l.dist, hM = Math.max(CM.L[0].dat ? CM.L[0].dat.size.y : 0, CM.L[1].dat ? CM.L[1].dat.size.y : 0), ty = hM / 2 - (l.dat ? l.dat.size.y / 2 : 0);
-      l.cam.position.set(0, ty + (CM.lateral ? 0 : d * 0.28), d); l.cam.lookAt(0, ty, 0); /* lateral: a la altura, sin inclinación */ l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
+      l.cam.position.set(l.pan.x, ty + l.pan.y + (CM.lateral ? 0 : d * 0.28), d); l.cam.lookAt(l.pan.x, ty + l.pan.y, 0); /* lateral: a la altura, sin inclinación */ l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
     function cmTam() {
       const m = $('cmpM'), w = Math.max(2, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.w = w; CM.h = h;
       CM.L.forEach((l) => { l.cam.aspect = (w / 2) / h; l.cam.updateProjectionMatrix(); if (CM.lateral) cmCam(l); });
@@ -15253,13 +15292,13 @@ if (window.__mwSrc) {
       const f = Math.tan(THREE.MathUtils.degToRad(20)), asp = (CM.w / 2) / CM.h, rMax = Math.max(cmRadio(CM.L[0]), cmRadio(CM.L[1]));
       return Math.max(rMax / (f * asp), rMax / f) * 1.15;
     }
-    function cmResetLado(i) { const l = CM.L[i]; l.oz = 1; if (l.centro) { l.yaw = 0; l.pitch = 0; l.cam.fov = 78; cmCam(l); cmDibujar(); return; } l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
+    function cmResetLado(i) { const l = CM.L[i]; l.oz = 1; l.pan.x = l.pan.y = 0; if (l.centro) { l.yaw = 0; l.pitch = 0; l.cam.fov = 78; cmCam(l); cmDibujar(); return; } l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
     function cmCentro(on) {
       CM.L.forEach((l) => { l.centro = on; l.yaw = 0; l.pitch = 0; l.cam.fov = on ? 78 : 40; if (on) l.piv.quaternion.identity(); cmCam(l); });
       $('cmpCentro').setAttribute('aria-pressed', String(on)); CM.quieto = performance.now() + 1500; cmDibujar();
     }
     function cmGeneral() { CM.L.forEach((l) => { l.centro = false; l.cam.fov = 40; }); $('cmpCentro').setAttribute('aria-pressed', 'false');
-      const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; l.oz = 1; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
+      const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; l.oz = 1; l.pan.x = l.pan.y = 0; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
     function cmRejilla(l) {                                 // cuadrícula bajo el modelo, en metros
       if (l.rej) { l.s.remove(l.rej); l.rej.geometry.dispose(); l.rej.material.dispose(); l.rej = null; }
       if (!l.dat) return;
@@ -15315,6 +15354,11 @@ if (window.__mwSrc) {
     $('pCmp').addEventListener('click', cmAbrir);
     $('cmpX').addEventListener('click', cmCerrar);
     $('cmpReset').addEventListener('click', () => { if (CM.on) cmGeneral(); });
+    document.querySelectorAll('#cmpM .cmp-pad').forEach((pd) => pd.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || !CM.on) return; const i = +pd.dataset.l; CM.activo = i;
+      if (b.dataset.r != null) cmResetLado(i); else cmZoom(i, +b.dataset.z);
+      CM.quieto = performance.now() + 2500;
+    }));
     $('cmpCentro').addEventListener('click', () => { if (!CM.on) return; const on = $('cmpCentro').getAttribute('aria-pressed') !== 'true'; if (on && CM.lateral) { CM.lateral = false; $('cmpLat').setAttribute('aria-pressed', 'false'); } cmCentro(on); });
     $('cmpLat').addEventListener('click', () => {
       if (!CM.on) return; CM.lateral = !CM.lateral; $('cmpLat').setAttribute('aria-pressed', String(CM.lateral));
