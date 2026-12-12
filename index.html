@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212173744" />
+  <meta name="plataforma-build" content="20261212173907" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14471,7 +14471,7 @@ if (window.__mwSrc) {
         const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { near: 10, far: 2000, left: -700, right: 700, top: 700, bottom: -700 }); sun.shadow.bias = -0.0004;
         scene.add(sun, sun.target);
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: T().suelo, roughness: 1 })); P.ground = ground;
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshLambertMaterial({ color: T().suelo })); P.ground = ground;   // mate: no cambia de brillo ni refleja al mover la cámara
         ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; ground.matrixAutoUpdate = false; ground.updateMatrix(); scene.add(ground);
         root = new THREE.Group(); selBox = new THREE.Group(); scene.add(root, selBox);
         new ResizeObserver(resize).observe($('pView'));
@@ -14581,7 +14581,7 @@ if (window.__mwSrc) {
       list.forEach((o, i) => {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: T().losa, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-        slab.position.y = -0.3; slab.receiveShadow = true; g.add(slab);
+        slab.position.y = -0.3; slab.visible = false; g.add(slab);      // el lote se marca solo con su perímetro (la losa queda como referencia de tamaño, sin dibujarse)
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: T().borde }));
         edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
         const pv = P.pv.get(o.id);
