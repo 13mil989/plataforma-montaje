@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212203607" />
+  <meta name="plataforma-build" content="20261212203818" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15185,7 +15185,7 @@ if (window.__mwSrc) {
       const dir = new THREE.Vector3().subVectors(camera.position, controls.target); dir.y = Math.max(dir.y, 0);
       if (dir.lengthSq() < 1e-6) dir.set(0.5, 0.5, 0.9); dir.normalize();
       if (dir.y < 0.35) { dir.y = 0.35; dir.normalize(); }                    // siempre un poco desde arriba
-      P.Lref = Math.max(ex, h);
+      P.Lref = Math.max(ex, h); P.moved = true;
       P.vuelo = { t0: performance.now(), dur: 750, p0: camera.position.clone(), t1: controls.target.clone(), p1: c.clone().addScaledVector(dir, d), c };
       redraw();
     }
@@ -15559,10 +15559,13 @@ if (window.__mwSrc) {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
       show(data, handlers) {
         if (handlers) P.h = handlers; if (data) { P.data = data; FW.listo = false; FW.inicio = 0; FW.desde = 0; }
+        const volvio = !$('portal').classList.contains('on');   // al regresar de la plataforma: panorama completo
+        if (volvio) { P.moved = false; P.vuelo = null; P.hov = { id: null, t: 0 }; }
         $('portal').classList.add('on');
         $('portal').classList.toggle('modo-lista', P.modo === 'lista'); $('pModo').innerHTML = P.modo === 'lista' ? '🧊 <span>Vista 3D</span>' : '☰ <span>Lista</span>';
         const ok = P.modo === 'lista' ? false : initScene(); if (ok) { aplicarVista(); resize(); }
         if (P.data) draw();
+        if (ok && volvio && P.lots.size) fit();
         if (ok && !P.running) { P.running = true; loop(); }
       },
       hide() { if (CM.on) cmCerrar(); $('portal').classList.remove('on'); P.running = false; if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; } P.dirty = false; },
