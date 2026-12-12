@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212184241" />
+  <meta name="plataforma-build" content="20261212184939" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14630,45 +14630,53 @@ if (window.__mwSrc) {
     }
 
     /* ---------- Fuegos artificiales sobre una obra (los activa el administrador; duran 2 días; solo en «Mis obras» 3D) ---------- */
-    const FW = { n: 14000, i: 0, cohetes: [], pts: null, t: 0, acum: {} };
+    const FW = { n: 14000, i: 0, cohetes: [], pts: null, t: 0, acum: {}, ids: [] };
     const festejoActivo = (o) => !!(o && o.festejo && new Date(o.festejo).getTime() > Date.now());
     function fwInit() {
       if (FW.pts) return;
       const n = FW.n, g = new THREE.BufferGeometry();
-      FW.pos = new Float32Array(n * 3).fill(-1e6); FW.col = new Float32Array(n * 3); FW.vel = new Float32Array(n * 3); FW.vida = new Float32Array(n); FW.vmax = new Float32Array(n); FW.base = new Float32Array(n * 3); FW.grav = new Float32Array(n);
+      FW.pos = new Float32Array(n * 3).fill(-1e6); FW.col = new Float32Array(n * 3);
+      FW.loc = new Float32Array(n * 3); FW.vel = new Float32Array(n * 3); FW.vida = new Float32Array(n); FW.vmax = new Float32Array(n); FW.base = new Float32Array(n * 3); FW.grav = new Float32Array(n); FW.lid = new Int16Array(n);
       g.setAttribute('position', new THREE.BufferAttribute(FW.pos, 3).setUsage(THREE.DynamicDrawUsage));
       g.setAttribute('color', new THREE.BufferAttribute(FW.col, 3).setUsage(THREE.DynamicDrawUsage));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
       const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.85)'); gr.addColorStop(0.6, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-      const tex = new THREE.CanvasTexture(c);
-      FW.mat = new THREE.PointsMaterial({ size: 2.2, map: tex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
+      FW.mat = new THREE.PointsMaterial({ size: 2.2, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
       FW.mat.userData.shared = true;
       FW.pts = new THREE.Points(g, FW.mat); FW.pts.frustumCulled = false; FW.pts.renderOrder = 10; scene.add(FW.pts);
     }
+    function fwLimpiar() {                                  // al reacomodar la escena: nada queda flotando sobre otra obra
+      FW.cohetes.length = 0; FW.acum = {}; FW.vivos = 0;
+      if (!FW.pts) return; FW.vida.fill(0); FW.pos.fill(-1e6); FW.col.fill(0);
+      FW.pts.geometry.attributes.position.needsUpdate = true; FW.pts.geometry.attributes.color.needsUpdate = true;
+    }
     const PALETA = [[1, .25, .2], [1, .75, .15], [.3, .85, 1], [.55, 1, .35], [1, .35, .9], [1, 1, 1], [.75, .45, 1], [1, .55, .2]];
-    function chispa(x, y, z, vx, vy, vz, r, g, b, vida, grav) {
+    const lidDe = (id) => { let k = FW.ids.indexOf(id); if (k < 0) { k = FW.ids.length; FW.ids.push(id); } return k; };
+    // todas las posiciones son relativas al centro del lote de su obra (en unidades del modelo): siguen a la obra si se mueve o cambia de escala
+    function chispa(lid, x, y, z, vx, vy, vz, r, g, b, vida, grav) {
       const k = FW.i; FW.i = (FW.i + 1) % FW.n; const j = k * 3;
-      FW.pos[j] = x; FW.pos[j + 1] = y; FW.pos[j + 2] = z; FW.vel[j] = vx; FW.vel[j + 1] = vy; FW.vel[j + 2] = vz;
+      FW.lid[k] = lid; FW.loc[j] = x; FW.loc[j + 1] = y; FW.loc[j + 2] = z; FW.vel[j] = vx; FW.vel[j + 1] = vy; FW.vel[j + 2] = vz;
       FW.base[j] = r; FW.base[j + 1] = g; FW.base[j + 2] = b; FW.vida[k] = vida; FW.vmax[k] = vida; FW.grav[k] = grav;
     }
-    function fwLanzar(g, o) {                              // un cohete desde el lote hacia el espacio aéreo de la obra
-      const pv = P.pv.get(o.id), s = g.scale.x || 1, L = (g.userData.L || 100) * s, h = (pv ? pv.size.y : 10) * s;
-      const alto = Math.max(h * 1.8, L * 0.95) * (0.7 + Math.random() * 0.6), gr = L * 0.5;
-      const a = Math.random() * Math.PI * 2, r = Math.random() * L * 0.3, x0 = g.position.x + Math.cos(a) * r, z0 = g.position.z + Math.sin(a) * r;
-      FW.cohetes.push({ x: x0, y: 0, z: z0, vx: (Math.random() - .5) * L * 0.05, vy: Math.sqrt(2 * gr * alto), vz: (Math.random() - .5) * L * 0.05, gr, L, c: PALETA[(Math.random() * PALETA.length) | 0], c2: Math.random() < .35 ? PALETA[(Math.random() * PALETA.length) | 0] : null, tipo: Math.random() });
+    function fwLanzar(g, o) {                              // un cohete desde la huella del modelo hacia su espacio aéreo
+      const pv = P.pv.get(o.id), L = g.userData.L || 100, h = pv ? pv.size.y : 10;
+      const ex = pv ? pv.size.x : L * 0.6, ez = pv ? pv.size.z : L * 0.6, R = Math.max(ex, ez);
+      const alto = Math.max(h * 1.8, R * 0.95) * (0.7 + Math.random() * 0.6), gr = R * 0.5;
+      const x0 = (Math.random() - .5) * ex * 0.7, z0 = (Math.random() - .5) * ez * 0.7;    // dentro de la huella del modelo, no en el lote vecino
+      FW.cohetes.push({ lid: lidDe(o.id), x: x0, y: h * 0.2, z: z0, vx: (Math.random() - .5) * R * 0.04, vy: Math.sqrt(2 * gr * alto), vz: (Math.random() - .5) * R * 0.04, gr, R, c: PALETA[(Math.random() * PALETA.length) | 0], c2: Math.random() < .35 ? PALETA[(Math.random() * PALETA.length) | 0] : null, tipo: Math.random() });
     }
     function fwExplotar(k) {
-      const n = 220 + ((Math.random() * 140) | 0), v0 = k.L * (0.34 + Math.random() * 0.16), anillo = k.tipo > 0.82;
+      const n = 220 + ((Math.random() * 140) | 0), v0 = k.R * (0.3 + Math.random() * 0.14), anillo = k.tipo > 0.82;
       for (let i = 0; i < n; i++) {
         let dx, dy, dz;
         if (anillo) { const a = (i / n) * Math.PI * 2; dx = Math.cos(a); dy = (Math.random() - .5) * 0.15; dz = Math.sin(a); }
         else { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, q = Math.sqrt(1 - u * u); dx = q * Math.cos(a); dy = u; dz = q * Math.sin(a); }
         const sp = v0 * (anillo ? 1 : 0.65 + Math.random() * 0.45), c = k.c2 && i % 2 ? k.c2 : k.c;
-        chispa(k.x, k.y, k.z, k.vx * .3 + dx * sp, k.vy * .1 + dy * sp, k.vz * .3 + dz * sp, c[0], c[1], c[2], 1.3 + Math.random() * 1.1, k.gr * 0.32);
+        chispa(k.lid, k.x, k.y, k.z, k.vx * .3 + dx * sp, k.vy * .1 + dy * sp, k.vz * .3 + dz * sp, c[0], c[1], c[2], 1.3 + Math.random() * 1.1, k.gr * 0.32);
       }
-      for (let q = 0; q < 6; q++) chispa(k.x, k.y, k.z, 0, 0, 0, 1, 1, 1, 0.3, 0);                // destello
+      for (let q = 0; q < 6; q++) chispa(k.lid, k.x, k.y, k.z, 0, 0, 0, 1, 1, 1, 0.3, 0);   // destello
     }
     function fwPaso() {
       const activos = [];
@@ -14677,26 +14685,29 @@ if (window.__mwSrc) {
       fwInit();
       const now = performance.now(), dt = Math.min(0.05, FW.t ? (now - FW.t) / 1000 : 0.016); FW.t = now;
       activos.forEach(([g, o]) => { FW.acum[o.id] = (FW.acum[o.id] || 0) + dt * (3 + Math.random() * 3.5); while (FW.acum[o.id] >= 1) { FW.acum[o.id] -= 1; fwLanzar(g, o); } });
-      // cohetes: suben dejando estela y explotan en lo alto
+      const lotes = FW.ids.map((id) => { const g = P.lots.get(id), o = P.data && P.data.obras.find((x) => x.id === id); return g && g.visible && o && (festejoActivo(o) || FW.vivos) ? { g, c: Math.cos(g.rotation.y), s: Math.sin(g.rotation.y) } : null; });
       for (let i = FW.cohetes.length - 1; i >= 0; i--) {
-        const k = FW.cohetes[i]; k.vy -= k.gr * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt;
-        chispa(k.x, k.y, k.z, (Math.random() - .5) * k.L * .01, -k.L * 0.02, (Math.random() - .5) * k.L * .01, 1, .8, .45, 0.35, 0);
+        const k = FW.cohetes[i]; if (!lotes[k.lid]) { FW.cohetes.splice(i, 1); continue; }
+        k.vy -= k.gr * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt;
+        chispa(k.lid, k.x, k.y, k.z, (Math.random() - .5) * k.R * .01, -k.R * 0.02, (Math.random() - .5) * k.R * .01, 1, .8, .45, 0.35, 0);
         if (k.vy <= 0) { fwExplotar(k); FW.cohetes.splice(i, 1); }
       }
-      // chispas: gravedad, frenado del aire, se apagan con un parpadeo
       let vivos = 0; const fr = Math.exp(-dt * 1.3);
       for (let k = 0; k < FW.n; k++) {
         if (FW.vida[k] <= 0) continue;
-        FW.vida[k] -= dt; const j = k * 3;
-        if (FW.vida[k] <= 0) { FW.pos[j + 1] = -1e6; FW.col[j] = FW.col[j + 1] = FW.col[j + 2] = 0; continue; }
+        const j = k * 3, lt = lotes[FW.lid[k]], g = lt && lt.g;
+        FW.vida[k] -= dt;
+        if (FW.vida[k] <= 0 || !g) { FW.vida[k] = 0; FW.pos[j] = FW.pos[j + 1] = FW.pos[j + 2] = -1e6; FW.col[j] = FW.col[j + 1] = FW.col[j + 2] = 0; continue; }
         vivos++;
         FW.vel[j] *= fr; FW.vel[j + 1] = FW.vel[j + 1] * fr - FW.grav[k] * dt; FW.vel[j + 2] *= fr;
-        FW.pos[j] += FW.vel[j] * dt; FW.pos[j + 1] += FW.vel[j + 1] * dt; FW.pos[j + 2] += FW.vel[j + 2] * dt;
+        FW.loc[j] += FW.vel[j] * dt; FW.loc[j + 1] += FW.vel[j + 1] * dt; FW.loc[j + 2] += FW.vel[j + 2] * dt;
+        const s = g.scale.x || 1, lx = FW.loc[j], lz = FW.loc[j + 2];                       // gira con el lote (círculo y carrusel)
+        FW.pos[j] = g.position.x + (lx * lt.c + lz * lt.s) * s; FW.pos[j + 1] = g.position.y + FW.loc[j + 1] * s; FW.pos[j + 2] = g.position.z + (-lx * lt.s + lz * lt.c) * s;
         const t = FW.vida[k] / FW.vmax[k], b = Math.sqrt(t) * t * (t < 0.35 && Math.random() < 0.3 ? 0.2 : 1) * 2.4;
         FW.col[j] = FW.base[j] * b; FW.col[j + 1] = FW.base[j + 1] * b; FW.col[j + 2] = FW.base[j + 2] * b;
       }
       FW.vivos = vivos + FW.cohetes.length;
-      let Lm = 100; P.lots.forEach((g) => { Lm = Math.max(Lm, (g.userData.L || 100) * (g.scale.x || 1)); });
+      let Lm = 100; activos.forEach(([g]) => { Lm = Math.max(Lm, (g.userData.L || 100) * (g.scale.x || 1)); }); if (!activos.length) Lm = FW.Lm || 100; FW.Lm = Lm;
       FW.mat.size = Math.max(2, Lm / 32);
       FW.pts.geometry.attributes.position.needsUpdate = true; FW.pts.geometry.attributes.color.needsUpdate = true;
       return true;
@@ -14817,7 +14828,7 @@ if (window.__mwSrc) {
       $('pHud').textContent = list.length + (list.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
       $('pNote').classList.toggle('on', !P.data.obras.length);
       if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
-      P.order = list.map((o) => o.id);
+      P.order = list.map((o) => o.id); fwLimpiar();
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
       if (P.lay === 'line') cfEnter(); else cfExit();
       reshadow();
