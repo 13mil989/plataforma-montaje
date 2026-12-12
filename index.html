@@ -2,10 +2,52 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212212216" />
+  <meta name="plataforma-build" content="20261212213724" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.34</title>
+  <title>PLATAFORMA DE MONTAJE V04.35</title>
 
+  <script>
+    // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
+    // window.__dlg.confirmar(texto) → Promise<boolean> · pedir(texto, valor) → Promise<string|null> · aviso(texto) → Promise
+    (function () {
+      var auto = function () { return window.__dlgAuto != null ? !!window.__dlgAuto : !!navigator.webdriver; };   // pruebas automáticas: se aceptan solos, como antes con el navegador
+      function abrir(tipo, msg, def) {
+        if (auto()) return Promise.resolve(tipo === 'confirmar' ? true : tipo === 'pedir' ? (def == null ? '' : String(def)) : undefined);
+        return new Promise(function (ok) {
+          var t = String(msg == null ? '' : msg), peligro = /no se puede deshacer|definitiv|eliminar|borrar|suspender|quitar/i.test(t);
+          var fondo = document.createElement('div'); fondo.className = 'dlg-fondo'; fondo.setAttribute('role', 'presentation');
+          var caja = document.createElement('div'); caja.className = 'dlg-caja'; caja.setAttribute('role', tipo === 'aviso' ? 'alertdialog' : 'dialog'); caja.setAttribute('aria-modal', 'true');
+          var p = document.createElement('div'); p.className = 'dlg-txt'; p.textContent = t; caja.appendChild(p);
+          var inp = null; if (tipo === 'pedir') { inp = document.createElement('input'); inp.type = 'text'; inp.className = 'dlg-in'; inp.value = def == null ? '' : String(def); caja.appendChild(inp); }
+          var fila = document.createElement('div'); fila.className = 'dlg-bts';
+          var no = document.createElement('button'); no.type = 'button'; no.className = 'dlg-b dlg-no'; no.textContent = 'Cancelar';
+          var si = document.createElement('button'); si.type = 'button'; si.className = 'dlg-b dlg-si' + (peligro && tipo === 'confirmar' ? ' dlg-peligro' : ''); si.textContent = tipo === 'aviso' ? 'Entendido' : 'Aceptar';
+          if (tipo !== 'aviso') fila.appendChild(no); fila.appendChild(si); caja.appendChild(fila); fondo.appendChild(caja); document.body.appendChild(fondo);
+          var antes = document.activeElement;
+          function fin(v) { document.removeEventListener('keydown', tecla, true); fondo.remove(); try { antes && antes.focus && antes.focus(); } catch (e) {} ok(v); }
+          function tecla(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(tipo === 'confirmar' ? false : tipo === 'pedir' ? null : undefined); } else if (e.key === 'Enter' && (tipo !== 'confirmar' || document.activeElement !== no)) { e.preventDefault(); e.stopPropagation(); si.click(); } }
+          document.addEventListener('keydown', tecla, true);
+          no.onclick = function () { fin(tipo === 'confirmar' ? false : null); };
+          si.onclick = function () { fin(tipo === 'confirmar' ? true : tipo === 'pedir' ? inp.value : undefined); };
+          fondo.addEventListener('mousedown', function (e) { if (e.target === fondo && tipo !== 'aviso') fin(tipo === 'confirmar' ? false : null); });
+          setTimeout(function () { (inp || (peligro ? no : si)).focus(); if (inp) inp.select(); }, 0);
+        });
+      }
+      window.__dlg = { confirmar: function (m) { return abrir('confirmar', m); }, pedir: function (m, d) { return abrir('pedir', m, d); }, aviso: function (m) { return abrir('aviso', m); } };
+      window.alert = function (m) { abrir('aviso', m); };
+    })();
+  </script>
+  <style>
+    .dlg-fondo { position: fixed; inset: 0; z-index: 2147483640; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .dlg-caja { background: #fff; color: #0f172a; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.35); width: min(460px, 100%); padding: 20px 20px 16px; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+    .dlg-txt { white-space: pre-line; max-height: 55vh; overflow: auto; }
+    .dlg-in { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .dlg-bts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+    .dlg-b { min-height: 40px; padding: 0 18px; border-radius: 9px; font: 700 14px system-ui, sans-serif; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+    .dlg-si { background: #9a3412; border-color: #9a3412; color: #fff; }
+    .dlg-si.dlg-peligro { background: #b91c1c; border-color: #b91c1c; }
+    .dlg-b:focus-visible { outline: 3px solid #fb923c; outline-offset: 2px; }
+  </style>
   <script>
     // Librerías que solo se usan en algunas funciones (PDF, OCR, Excel, ortofoto): se descargan la primera vez que se necesitan,
     // no al abrir la plataforma (así arranca más rápido y no se traba sin señal).
@@ -2172,6 +2214,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <button type="button" class="ws-item ws-lang" data-lang="es" onclick="window.__setLang('es')"><span class="ws-chk">✔</span> Español</button>
             <button type="button" class="ws-item ws-lang" data-lang="en" onclick="window.__setLang('en')"><span class="ws-chk">✔</span> English</button>
             <button type="button" class="ws-item ws-lang" data-lang="it" onclick="window.__setLang('it')"><span class="ws-chk">✔</span> Italiano</button>
+            <div class="ws-sep"></div>
+            <div class="ws-grp" id="verPlat" title="Versión publicada de la plataforma: dila cuando reportes un problema"></div>
+            <script>(function () { var m = document.querySelector('meta[name="plataforma-build"]'), v = m ? m.content : '', e = document.getElementById('verPlat'); if (!e) return;
+              var d = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v), t = d ? new Date(Date.UTC(+d[1], d[2] - 1, +d[3], +d[4], +d[5])) : null;
+              e.textContent = 'ℹ Versión ' + (document.title.match(/V\d+\.\d+/) || [''])[0] + (t ? ' · ' + t.toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : ''); })();</script>
           </div>
         </div>
         <button type="button" id="homeBtn" class="ws-btn" style="display:none;min-width:0" onclick="window.__cloudHome && window.__cloudHome()" title="Volver a la página de inicio con todas tus obras">🏠 INICIO</button>
@@ -2601,7 +2648,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.34 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.35 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3401,7 +3448,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.34]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.35]', msg);
     }
     window.logMsg = logMsg;
 
@@ -5811,7 +5858,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         cmpOverlay(rgb);
       }
     }
+    // capas de color de otros módulos (Destajos, Partidas, Gestión BIM): la primera activa decide el color; ya no se enganchan revisando cada pocos segundos
+    window.__capasColor = window.__capasColor || [];
     window.__mtOverride = function (id) {
+      for (var ci = 0; ci < window.__capasColor.length; ci++) { var cr = window.__capasColor[ci](id); if (cr !== undefined) return cr; }
       if (MT.view === 'color') return null;
       if (MT.view === 'patio') return window.__p4Override ? window.__p4Override(id) : null;
       var o = MT.ov.get(id); if (o) return o;
@@ -6013,9 +6063,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     };
     window.mtSetRowDate = function (i, v) { unitsOfRow(i).forEach(function (u) { u.date = v; }); invalidate(); persist(); renderAll(); if (window.p4MaybeRefresh) window.p4MaybeRefresh(); };
     window.mtSetRowColor = function (i, v) { unitsOfRow(i).forEach(function (u) { u.color = v; }); invalidate(); persist(); applyView(); if (window.p4MaybeRefresh) window.p4MaybeRefresh(); };
-    window.mtRemoveRow = function (i) {
+    window.mtRemoveRow = async function (i) {
       var us = unitsOfRow(i); if (!us.length) return;
-      if (us.length > 1 && !confirm('¿Quitar el estado de montada a las ' + us.length + ' piezas «' + us[0].mark + '» del ' + (us[0].date || 'sin fecha') + '?')) return;
+      if (us.length > 1 && !(await window.__dlg.confirmar('¿Quitar el estado de montada a las ' + us.length + ' piezas «' + us[0].mark + '» del ' + (us[0].date || 'sin fecha') + '?'))) return;
       us.forEach(function (u) { MT.mounted.delete(u.uid); }); changed();
     };
     window.mtSetMGroupBy = function (v) { MT.mGroupBy = v || 'none'; window.mtRenderMounted(); };
@@ -6167,7 +6217,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var u = findUnit(uid), api = API(); if (!u || !api) return;
       api.select(u.ids); api.focus();
     };
-    window.mtClearMounted = function () { if (!MT.mounted.size || confirm('¿Quitar el estado de montada a todas las piezas?')) { MT.mounted = new Map(); changed(); } };
+    window.mtClearMounted = async function () { if (!MT.mounted.size || (await window.__dlg.confirmar('¿Quitar el estado de montada a todas las piezas?'))) { MT.mounted = new Map(); changed(); } };
 
     /* ---------- secuencia de montaje ---------- */
     window.__mtClickHook = function (ev, raw) {
@@ -6213,8 +6263,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var t = MT.seq[k]; MT.seq[k] = MT.seq[n]; MT.seq[n] = t; MT.activeStep = n; changed();
     };
     window.mtDeleteStep = function (k) { MT.seq.splice(k, 1); changed(); };
-    window.mtClearSeq = function () {
-      if (!MT.seq.length || confirm('¿Borrar toda la secuencia de montaje?')) {
+    window.mtClearSeq = async function () {
+      if (!MT.seq.length || (await window.__dlg.confirmar('¿Borrar toda la secuencia de montaje?'))) {
         mtAnimPause(); MT.seq = []; MT.animStep = 0; MT.activeStep = -1;
         if (MT.view === 'anim') setViewState('seq');
         changed();
@@ -16726,7 +16776,7 @@ self.onmessage = async (ev) => {
       toast('Contraseña actualizada.'); afterLogin(r.data.user);
     });
     $('clLogout').addEventListener('click', async function () {
-      if (!confirm('¿Cerrar sesión? Lo que no hayas guardado en la nube se perderá.')) return;
+      if (!(await window.__dlg.confirmar('¿Cerrar sesión? Lo que no hayas guardado en la nube se perderá.'))) return;
       S.cerrando = true; await S.sb.auth.signOut(); lsSet(LS_OBRA, null); location.reload();
     });
 
@@ -17158,7 +17208,7 @@ self.onmessage = async (ev) => {
           var NOMS = { remisiones: 'Remisiones', secuencia: 'Planeación', montadas: 'Montaje', suministro: 'Suministro', destajos: 'Destajos', partidas: 'Partidas', bim: 'Gestión BIM' };
           var donde = (S.choques || []).map(function (k) { return NOMS[k] || k; }).join(', ');
           if (auto) { S.autoOff = true; toast('Guardado automático en pausa: ' + quien + ' y tú cambiaron ' + (donde || 'la misma sección') + '. Pulsa Ctrl+S para decidir.', true, 9000); return; }
-          if (force || confirm('⚠ ' + quien + ' guardó esta obra mientras trabajabas y los dos cambiaron: ' + (donde || 'la misma sección') + ' (versión ' + (cur.data && cur.data.version) + ').\n\nAceptar: en esas secciones se queda TU versión; lo demás que cambió ' + quien + ' se conserva.\nCancelar: no guardar (puedes recargar para ver su versión).')) {
+          if (force || (await window.__dlg.confirmar('⚠ ' + quien + ' guardó esta obra mientras trabajabas y los dos cambiaron: ' + (donde || 'la misma sección') + ' (versión ' + (cur.data && cur.data.version) + ').\n\nAceptar: en esas secciones se queda TU versión; lo demás que cambió ' + quien + ' se conserva.\nCancelar: no guardar (puedes recargar para ver su versión).'))) {
             if (S.fusion) { try { window.__cloudApply(S.fusion.datos); } catch (x) {} S.base = copia(S.baseSrv); S.fusion = null; }
             S.version = cur.data ? cur.data.version : 0; S.busy = false; return save(true);
           }
@@ -17384,13 +17434,13 @@ self.onmessage = async (ev) => {
       var r = await origHandle.apply(this, arguments);
       if (window.__ifcLoadOk && !S.fromCloud) { try { var A0 = anclar(); if (A0 && A0.mov) S.gAntes = null; } catch (x) {} }
       var hud = document.getElementById('viewerHudTop');
-      if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); if (S.obra && window.__cloudVisor) setTimeout(function () { if (confirm('El modelo completo no cupo en la memoria de este equipo.\n\n¿Abrir el visor ligero (pestaña 9)? Muestra el modelo y el avance de montaje con mucha menos memoria.')) window.__cloudVisor(); }, 400); }
+      if (!window.__ifcLoadOk || (hud && /Error/.test(hud.textContent))) { prog(100, ''); toast('El modelo no se pudo armar (posible falta de memoria en el navegador). Cierra otras pestañas y vuelve a abrir la obra; mientras carga, no cambies de pestaña.', true, 12000); if (S.obra && window.__cloudVisor) setTimeout(async function () { if ((await window.__dlg.confirmar('El modelo completo no cupo en la memoria de este equipo.\n\n¿Abrir el visor ligero (pestaña 9)? Muestra el modelo y el avance de montaje con mucha menos memoria.'))) window.__cloudVisor(); }, 400); }
       else if (window.ifcFileName) prog(100, '¡Modelo listo!');
       if (mine && file && /\.ifc$/i.test(file.name) && canEdit() && window.__pestanaEditable('visor') && S.obra) {
         // si la obra todavía no tiene ningún IFC en la nube, se sube solo (antes dependía de un «Aceptar» y podía quedarse solo en este equipo)
         var auto = S.nuevaVersion || !(S.filasIfc && S.filasIfc.length); S.nuevaVersion = false;
-        setTimeout(function () {
-          if (auto || confirm('¿Guardar «' + file.name + '» como nueva versión del modelo IFC de la obra «' + S.obra.nombre + '»?\nQueda como la versión de trabajo; las anteriores se conservan en «1. IFC → Versiones y comparación».')) uploadIfc(file);
+        setTimeout(async function () {
+          if (auto || (await window.__dlg.confirmar('¿Guardar «' + file.name + '» como nueva versión del modelo IFC de la obra «' + S.obra.nombre + '»?\nQueda como la versión de trabajo; las anteriores se conservan en «1. IFC → Versiones y comparación».'))) uploadIfc(file);
           else { S.gAntes = null; toast('«' + file.name + '» quedó solo en este equipo: no se guardó en la nube. Para subirlo: ☁ → Obras → «⬆ Subir IFC cargado».', true, 10000); }
         }, 400);
       }
@@ -17495,7 +17545,7 @@ self.onmessage = async (ev) => {
         var k = b.closest('[data-k]').dataset.k, c = C.filter(function (x) { return x.clave === k; })[0]; if (await guardar(k, { activo: !c.activo })) render();
       }); });
       B.querySelectorAll('#clCampos [data-del]').forEach(function (b) { b.addEventListener('click', async function () {
-        var k = b.closest('[data-k]').dataset.k; if (!confirm('¿Quitar este campo? No tiene capturas.')) return;
+        var k = b.closest('[data-k]').dataset.k; if (!(await window.__dlg.confirmar('¿Quitar este campo? No tiene capturas.'))) return;
         var r = await S.sb.from('campos_obra').delete().eq('clave', k); if (r.error) return toast(errTxt(r.error), true); render();
       }); });
       $('clCampoNuevo').addEventListener('submit', async function (ev) {
@@ -17716,7 +17766,7 @@ self.onmessage = async (ev) => {
       B.querySelectorAll('.acc-t').forEach(function (b) { b.addEventListener('click', function () { ponerPestana(b.closest('[data-pf]').dataset.pf, b.dataset.tk, !b.classList.contains('on')); }); });
       B.querySelectorAll('[data-nom]').forEach(function (inp) { inp.addEventListener('change', async function () { var v = inp.value.trim(); if (!v) return otra(); var r = await S.sb.from('perfiles_acceso').update({ nombre: v }).eq('clave', inp.closest('[data-pf]').dataset.pf); if (r.error) toast(errTxt(r.error), true); else toast('Puesto renombrado.'); }); });
       B.querySelectorAll('[data-delpf]').forEach(function (b) { b.addEventListener('click', async function () {
-        var pf = b.closest('[data-pf]').dataset.pf; if (!confirm('¿Borrar este perfil?')) return;
+        var pf = b.closest('[data-pf]').dataset.pf; if (!(await window.__dlg.confirmar('¿Borrar este perfil?'))) return;
         var r = await S.sb.from('perfiles_acceso').delete().eq('clave', pf); if (r.error) return toast(errTxt(r.error), true); otra();
       }); });
       async function estatusObra(id, c) {
@@ -17816,7 +17866,7 @@ self.onmessage = async (ev) => {
       B.querySelectorAll('[data-rest]').forEach(function (b) { b.addEventListener('click', async function () {
         var f = filas.filter(function (x) { return String(x.id) === b.dataset.rest; })[0]; if (!f) return;
         var c = resumenDatos(f.datos);
-        if (!confirm('¿Restaurar la versión ' + f.version + ' del ' + new Date(f.guardado_en).toLocaleString('es-MX') + '?\n' + c.pasos + ' pasos de secuencia · ' + c.mont + ' montadas · ' + c.rem + ' remisiones · ' + c.dj + ' destajos.\n\nLo actual queda en el historial.')) return;
+        if (!(await window.__dlg.confirmar('¿Restaurar la versión ' + f.version + ' del ' + new Date(f.guardado_en).toLocaleString('es-MX') + '?\n' + c.pasos + ' pasos de secuencia · ' + c.mont + ' montadas · ' + c.rem + ' remisiones · ' + c.dj + ' destajos.\n\nLo actual queda en el historial.'))) return;
         try {
           window.__cloudApply(f.datos);
           try { anclar(); } catch (x) {}
@@ -17838,7 +17888,7 @@ self.onmessage = async (ev) => {
       return out;
     }
     window.__obraEliminar = async function (o) {
-      if (!confirm('¿Eliminar la obra «' + o.nombre + '»?\n\nSe manda a la papelera con un respaldo completo (avance, remisiones, miembros, modelos y fotos). Nadie la verá en la lista, y el administrador o el responsable de la obra pueden restaurarla.')) return false;
+      if (!(await window.__dlg.confirmar('¿Eliminar la obra «' + o.nombre + '»?\n\nSe manda a la papelera con un respaldo completo (avance, remisiones, miembros, modelos y fotos). Nadie la verá en la lista, y el administrador o el responsable de la obra pueden restaurarla.'))) return false;
       var r = await S.sb.rpc('eliminar_obra', { p_obra: o.id });
       if (r.error) { toast('No se pudo eliminar: ' + errTxt(r.error), true); return false; }
       toast('«' + o.nombre + '» se mandó a la papelera. Puedes restaurarla desde Obras → 🗑 Papelera.', false, 7000);
@@ -17877,7 +17927,7 @@ self.onmessage = async (ev) => {
       }); });
       B.querySelectorAll('[data-def]').forEach(function (b) { b.addEventListener('click', async function () {
         var nom = b.dataset.nom;
-        if (prompt('Borrar definitivamente «' + nom + '» elimina sus modelos IFC, fotos y PDF de la nube. Del avance queda un respaldo de datos.\n\nEscribe el nombre de la obra para confirmar:') !== nom) { toast('No se borró: el nombre no coincide.', true); return; }
+        if ((await window.__dlg.pedir('Borrar definitivamente «' + nom + '» elimina sus modelos IFC, fotos y PDF de la nube. Del avance queda un respaldo de datos.\n\nEscribe el nombre de la obra para confirmar:')) !== nom) { toast('No se borró: el nombre no coincide.', true); return; }
         b.disabled = true; b.textContent = 'Borrando archivos…';
         try {
           for (var bk of ['modelos-ifc', 'fotos-obra', 'documentos-obra']) {
@@ -17889,7 +17939,7 @@ self.onmessage = async (ev) => {
         } catch (e) { toast('No se pudo borrar: ' + errTxt(e), true); render(); }
       }); });
       B.querySelectorAll('[data-rec]').forEach(function (b) { b.addEventListener('click', async function () {
-        if (!confirm('¿Recrear la obra con su avance y miembros desde este respaldo?')) return;
+        if (!(await window.__dlg.confirmar('¿Recrear la obra con su avance y miembros desde este respaldo?'))) return;
         var x = await S.sb.rpc('recrear_obra', { p_respaldo: b.dataset.rec }); if (x.error) return toast(errTxt(x.error), true);
         toast('Obra recreada. Ábrela y carga su IFC: los registros se ligarán por GlobalId.', false, 8000); recargar();
       }); });
@@ -17916,7 +17966,7 @@ self.onmessage = async (ev) => {
       box.innerHTML = h;
       var rehacer = function () { render(); };
       var bH = $('espHuer'); if (bH) bH.addEventListener('click', async function () {
-        if (!confirm('¿Borrar ' + L.huerfanos.length + ' archivo(s) sin uso (' + mb(hb) + ')? No se puede deshacer.')) return;
+        if (!(await window.__dlg.confirmar('¿Borrar ' + L.huerfanos.length + ' archivo(s) sin uso (' + mb(hb) + ')? No se puede deshacer.'))) return;
         bH.disabled = true; var porB = {};
         L.huerfanos.forEach(function (x) { (porB[x.bucket] = porB[x.bucket] || []).push(x.name); });
         for (var bk in porB) { var rr = await S.sb.storage.from(bk).remove(porB[bk]); if (rr.error) { toast('No se pudieron borrar: ' + errTxt(rr.error), true); bH.disabled = false; return; } }
@@ -17925,7 +17975,7 @@ self.onmessage = async (ev) => {
       var bV = $('espVer'); if (bV) bV.addEventListener('click', async function () {
         var marc = Array.prototype.filter.call(box.querySelectorAll('.esp-vers input'), function (i) { return i.checked; }); if (!marc.length) return;
         var tot = marc.reduce(function (a, i) { return a + (+i.dataset.b); }, 0);
-        if (!confirm('¿Borrar ' + marc.length + ' versión(es) anterior(es) de IFC (' + mb(tot) + ')? Las obras siguen usando su modelo más reciente. No se puede deshacer.')) return;
+        if (!(await window.__dlg.confirmar('¿Borrar ' + marc.length + ' versión(es) anterior(es) de IFC (' + mb(tot) + ')? Las obras siguen usando su modelo más reciente. No se puede deshacer.'))) return;
         bV.disabled = true;
         for (var k = 0; k < marc.length; k++) {
           var base = marc[k].dataset.base, ls = await S.sb.storage.from(BUCKET).list(base, { limit: 1000 });
@@ -18148,7 +18198,7 @@ self.onmessage = async (ev) => {
     }
     window.__versionIfc = {
       activa: function () { return S.ifc ? S.ifc.id : null; },
-      elegir: function (row) { if (!confirm('¿Trabajar con «' + row.nombre + '»?\nLa plataforma se recarga con esa versión del modelo y los registros de montaje se trasladan a ella.')) return; elegirVersion(row, true); },
+      elegir: async function (row) { if (!(await window.__dlg.confirmar('¿Trabajar con «' + row.nombre + '»?\nLa plataforma se recarga con esa versión del modelo y los registros de montaje se trasladan a ella.'))) return; elegirVersion(row, true); },
       subir: function () {                                        // cargar una nueva versión: se abre en el visor, se sube y queda como la versión de trabajo
         var i = document.createElement('input'); i.type = 'file'; i.accept = '.ifc,.IFC,.ifczip,.IFCZIP';
         i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; S.nuevaVersion = true; if (window.switchMainTab) window.switchMainTab('visor'); var b = document.querySelector('#ifcSubBar [data-sub=mod]'); if (b) b.click(); window.handleIfcFile(f); };
@@ -18163,7 +18213,7 @@ self.onmessage = async (ev) => {
         if (enUso && otras.length) { toast('Esta es la versión en uso. Primero elige otra con «▶ Trabajar con esta» y después elimínala.', true, 8000); return false; }
         var aviso = '¿Eliminar definitivamente «' + row.nombre + '» (' + ((row.tamano_bytes || 0) / 1048576).toFixed(1) + ' MB) de la obra «' + S.obra.nombre + '»?\n\n' +
           (enUso ? 'Es el único modelo de la obra: la obra se queda sin IFC hasta que cargues otro. Las remisiones y registros de montaje se conservan.\n\n' : 'Las demás versiones y los registros de la obra no se tocan.\n\n') + 'No se puede deshacer.';
-        if (!confirm(aviso)) return false;
+        if (!(await window.__dlg.confirmar(aviso))) return false;
         var ls = await S.sb.storage.from(BUCKET).list(row.storage_path, { limit: 1000 });
         if (ls.error) { toast('No se pudo eliminar: ' + errTxt(ls.error), true); return false; }
         var arch = (ls.data || []).map(function (x) { return row.storage_path + '/' + x.name; });
@@ -18183,7 +18233,7 @@ self.onmessage = async (ev) => {
     function mb(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' GB' : b >= 1048576 ? (b / 1048576).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B'; }
     // Respaldo completo de los datos (solo administrador): un .sql que se puede volver a cargar
     async function respaldoDatos(btn) {
-      if (!confirm('El respaldo incluye todos los datos de la nube, también nombres y correos de los usuarios. Guárdalo en un lugar seguro.\n\nLos archivos (IFC, fotos y PDF) no van dentro: solo sus rutas. ¿Descargar?')) return;
+      if (!(await window.__dlg.confirmar('El respaldo incluye todos los datos de la nube, también nombres y correos de los usuarios. Guárdalo en un lugar seguro.\n\nLos archivos (IFC, fotos y PDF) no van dentro: solo sus rutas. ¿Descargar?'))) return;
       var tablas = ['perfiles_acceso', 'campos_obra', 'perfiles', 'obras', 'obra_miembros', 'modelos_ifc', 'estado_obra', 'remisiones', 'remision_items', 'planeacion', 'montaje', 'fotos', 'documentos'];
       var txt = btn.textContent; btn.disabled = true;
       try {
@@ -18392,7 +18442,7 @@ self.onmessage = async (ev) => {
       box.innerHTML = h;
       var asignar = async function (uid, rol) { var x = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: obraId, p_rol: rol }); if (x.error) toast(errTxt(x.error), true); else toast('Acceso actualizado.'); usuariosObra(obraId, box); };
       box.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { asignar(sel.closest('[data-u]').dataset.u, sel.value); }); });
-      box.querySelectorAll('[data-quita]').forEach(function (b) { b.addEventListener('click', function () { if (confirm('¿Quitar el acceso a esta obra?')) asignar(b.closest('[data-u]').dataset.u, null); }); });
+      box.querySelectorAll('[data-quita]').forEach(function (b) { b.addEventListener('click', async function () { if ((await window.__dlg.confirmar('¿Quitar el acceso a esta obra?'))) asignar(b.closest('[data-u]').dataset.u, null); }); });
       box.querySelectorAll('[data-resp]').forEach(function (c) { c.addEventListener('change', async function () {
         var x = await S.sb.rpc('poner_responsable', { p_obra: obraId, p_user: c.closest('[data-u]').dataset.u, p_si: c.checked });
         if (x.error) { toast(errTxt(x.error), true); c.checked = !c.checked; } else { toast('Acceso actualizado.'); usuariosObra(obraId, box); }
@@ -18414,7 +18464,7 @@ self.onmessage = async (ev) => {
         '<button class="cl-btn" type="submit">Agregar</button></form><p class="cl-note">El permiso (Edita o Consulta) lo da el puesto de cada usuario. «Responsable» además le deja administrar la obra (ficha, miembros, versiones); solo para puestos que editan.</p>';
       B.innerHTML = h;
       B.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', async function () {
-        if (!confirm('¿Quitar a este usuario de la obra?')) return;
+        if (!(await window.__dlg.confirmar('¿Quitar a este usuario de la obra?'))) return;
         var d = await S.sb.rpc('quitar_miembro', { p_obra: S.obra.id, p_user: b.dataset.del });
         if (d.error) toast(errTxt(d.error), true); else { toast('Usuario quitado de la obra.'); render(); }
       }); });
@@ -18573,13 +18623,13 @@ self.onmessage = async (ev) => {
         ok = 'Puesto de ' + nom + ': ' + nomPuesto(el.value) + '.';
       } else if (el.dataset.act === 'estado') {
         var on = el.dataset.v === '1';
-        if (!on && !confirm('¿Suspender a ' + nom + '?\nNo podrá entrar ni ver obras hasta que lo reactives. Sus registros se conservan.')) return;
+        if (!on && !(await window.__dlg.confirmar('¿Suspender a ' + nom + '?\nNo podrá entrar ni ver obras hasta que lo reactives. Sus registros se conservan.'))) return;
         r = await S.sb.rpc('admin_estado', { p_user: uid, p_activo: on });
         ok = nom + (on ? ' reactivado.' : ' suspendido.');
       } else if (el.dataset.act === 'confirmar') {
         r = await S.sb.rpc('admin_confirmar', { p_user: uid }); ok = 'Correo de ' + nom + ' confirmado; ya puede entrar.';
       } else if (el.dataset.act === 'eliminar') {
-        if (!confirm('¿Eliminar definitivamente la cuenta de ' + nom + ' (' + (x && x.email) + ')?\n\nNo se puede deshacer. Lo que registró en las obras se conserva, pero ya no podrá entrar; si vuelve, tendrá que crear una cuenta nueva.')) return;
+        if (!(await window.__dlg.confirmar('¿Eliminar definitivamente la cuenta de ' + nom + ' (' + (x && x.email) + ')?\n\nNo se puede deshacer. Lo que registró en las obras se conserva, pero ya no podrá entrar; si vuelve, tendrá que crear una cuenta nueva.'))) return;
         r = await S.sb.rpc('admin_eliminar', { p_user: uid }); ok = 'Cuenta de ' + nom + ' eliminada.';
       } else if (el.dataset.act === 'obra') {
         r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: el.dataset.o, p_rol: el.value || null });
@@ -18878,7 +18928,7 @@ self.onmessage = async (ev) => {
       }
       var q = function (c) { return lb.querySelector(c); };
       if (q('.alb-del')) q('.alb-del').addEventListener('click', async function () {
-        if (!confirm('¿Borrar esta foto del álbum? No se puede deshacer.')) return;
+        if (!(await window.__dlg.confirmar('¿Borrar esta foto del álbum? No se puede deshacer.'))) return;
         var d = await S.sb.from('fotos').delete().eq('id', r.id);
         if (d.error) return toast('No se pudo borrar: ' + errTxt(d.error), true);
         S.sb.storage.from(FOTOS).remove([r.path, r.thumb_path]);
@@ -18888,7 +18938,7 @@ self.onmessage = async (ev) => {
         var c = $('albCount'); if (c) c.textContent = AL.rows.length || '';
       });
       if (q('.alb-edit')) q('.alb-edit').addEventListener('click', async function () {
-        var n = prompt('Nota de la foto:', r.nota || ''); if (n === null) return;
+        var n = (await window.__dlg.pedir('Nota de la foto:', r.nota || '')); if (n === null) return;
         var u = await S.sb.from('fotos').update({ nota: n.trim() || null }).eq('id', r.id);
         if (u.error) return toast('No se pudo guardar la nota: ' + errTxt(u.error), true);
         r.nota = n.trim() || null; alPintar(); alMostrar();
@@ -19488,16 +19538,7 @@ self.onmessage = async (ev) => {
     MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true };
     void mont;
   }
-  (function () {
-    var hook = function () {
-      var base = window.__mtOverride; if (!base) return false; if (base.__dj) return true;
-      var w = function (id) { if (ACTIVO) return MAPA.get(id) || MAPA.resto || null; return base(id); };
-      w.__dj = true; window.__mtOverride = w; return true;
-    };
-    if (!hook()) { var n = 0, t = setInterval(function () { if (hook() || ++n > 120) clearInterval(t); }, 500); }
-    // otras capas que se instalan después (Gestión BIM) envuelven a esta; si alguien reemplaza la función, volver a engancharse
-    setInterval(function () { var f = window.__mtOverride; if (f && !f.__dj && !f.__bim) hook(); }, 3000);
-  })();
+  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa de Destajos
   function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function evaluar() {
     var on = pane.classList.contains('dj-on') && pane.offsetParent !== null;
@@ -19625,11 +19666,11 @@ self.onmessage = async (ev) => {
     });
     side.innerHTML = h;
   }
-  side.addEventListener('change', function (e) {
+  side.addEventListener('change', async function (e) {
     var el0 = e.target, c0 = el0.closest('[data-dj]');
     if (c0 && el0.hasAttribute('data-est')) {
       var d0 = buscar(c0.dataset.dj); if (!d0) return;
-      if ((el0.value === 'aprobado' || el0.value === 'pagado') && !confirm('¿Marcar «' + d0.nombre + '» como ' + EST[el0.value].toLowerCase() + '?\nYa no se podrán agregar ni quitar piezas mientras tenga ese estado.')) { el0.value = d0.estado || 'borrador'; return; }
+      if ((el0.value === 'aprobado' || el0.value === 'pagado') && !(await window.__dlg.confirmar('¿Marcar «' + d0.nombre + '» como ' + EST[el0.value].toLowerCase() + '?\nYa no se podrán agregar ni quitar piezas mientras tenga ese estado.'))) { el0.value = d0.estado || 'borrador'; return; }
       d0.estado = el0.value; (d0.hist = d0.hist || []).push({ estado: el0.value, fecha: hoy(), quien: window.__cloudUsuario ? window.__cloudUsuario() : '' });
       cambio(); return;
     }
@@ -19638,11 +19679,11 @@ self.onmessage = async (ev) => {
     d[el.dataset.f] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
     if (el.dataset.f === 'color' || el.dataset.f === 'nombre' || el.dataset.f === 'precioKg') cambio(); else if (window.__mwChanged) try { window.__mwChanged(); } catch (x) {}
   });
-  side.addEventListener('click', function (e) {
+  side.addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return; var c = b.closest('[data-dj]'), d = c && buscar(c.dataset.dj); if (!d) return;
     if (b.dataset.a === 'activo') { DJ.activo = d.id; render(); }
     else if (b.dataset.a === 'ver') { var api = API(); if (!api) return; var ids = []; d.items.forEach(function (it) { ids = ids.concat(it.ids); }); api.select(ids); try { api.focus(); } catch (x) {} }
-    else if (b.dataset.a === 'borrar') { if (confirm('¿Borrar «' + d.nombre + '»? Sus ' + d.items.length + ' piezas quedan libres para otro destajo.')) { DJ.list = DJ.list.filter(function (x) { return x !== d; }); if (DJ.activo === d.id) DJ.activo = DJ.list.length ? DJ.list[DJ.list.length - 1].id : null; cambio(); } }
+    else if (b.dataset.a === 'borrar') { if ((await window.__dlg.confirmar('¿Borrar «' + d.nombre + '»? Sus ' + d.items.length + ' piezas quedan libres para otro destajo.'))) { DJ.list = DJ.list.filter(function (x) { return x !== d; }); if (DJ.activo === d.id) DJ.activo = DJ.list.length ? DJ.list[DJ.list.length - 1].id : null; cambio(); } }
     else if (b.dataset.q) { d.items = d.items.filter(function (it) { return it.uid !== b.dataset.q; }); cambio(); }
   });
 
@@ -19778,14 +19819,7 @@ self.onmessage = async (ev) => {
     PT.list.forEach(function (d) { var o = cache[d.color] || (cache[d.color] = { rgb: api.hexToRgb(d.color), alpha: 1 }); d.items.forEach(function (it) { it.ids.forEach(function (i) { MAPA.set(Number(i), o); }); }); });
     MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true };
   }
-  (function () {
-    var hook = function () {
-      var base = window.__mtOverride; if (!base) return false; if (base.__pt) return true;
-      var w = function (id) { if (ACTIVO) return MAPA.get(id) || MAPA.resto || null; return base(id); };
-      w.__pt = true; window.__mtOverride = w; return true;
-    };
-    if (!hook()) { var n = 0, t = setInterval(function () { if (hook() || ++n > 120) clearInterval(t); }, 500); }
-  })();
+  (window.__capasColor = window.__capasColor || []).unshift(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa de Partidas (antes que Destajos)
   function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function evaluar() {
     var on = pane.classList.contains('pt-on') && pane.offsetParent !== null;
@@ -19897,11 +19931,11 @@ self.onmessage = async (ev) => {
     d[el.dataset.f] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
     cambio();
   });
-  side.addEventListener('click', function (e) {
+  side.addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return; var c = b.closest('[data-pt]'), d = c && buscar(c.dataset.pt); if (!d) return;
     if (b.dataset.a === 'activo') { PT.activo = d.id; render(); }
     else if (b.dataset.a === 'ver') { var api = API(); if (!api) return; var ids = []; d.items.forEach(function (it) { ids = ids.concat(it.ids); }); api.select(ids); try { api.focus(); } catch (x) {} }
-    else if (b.dataset.a === 'borrar') { if (confirm('¿Borrar «' + d.nombre + '» y su bolsa? Sus ' + d.items.length + ' piezas quedan libres.')) { PT.list = PT.list.filter(function (x) { return x !== d; }); if (PT.activo === d.id) PT.activo = PT.list.length ? PT.list[PT.list.length - 1].id : null; cambio(); } }
+    else if (b.dataset.a === 'borrar') { if ((await window.__dlg.confirmar('¿Borrar «' + d.nombre + '» y su bolsa? Sus ' + d.items.length + ' piezas quedan libres.'))) { PT.list = PT.list.filter(function (x) { return x !== d; }); if (PT.activo === d.id) PT.activo = PT.list.length ? PT.list[PT.list.length - 1].id : null; cambio(); } }
     else if (b.dataset.q) { d.items = d.items.filter(function (it) { return it.uid !== b.dataset.q; }); cambio(); }
   });
 
@@ -20181,15 +20215,7 @@ self.onmessage = async (ev) => {
 
   /* ---------- pintar en el modelo ---------- */
   var PAINT = null;
-  (function () {
-    var hook = function () {
-      var base = window.__mtOverride;
-      if (!base || base.__bim) return !!base;
-      var w = function (id) { if (PAINT) { var o = PAINT.map.get(id); return o || PAINT.resto; } return base(id); };
-      w.__bim = true; window.__mtOverride = w; return true;
-    };
-    if (!hook()) { var n = 0, t = setInterval(function () { if (hook() || ++n > 120) clearInterval(t); }, 500); }
-  })();
+  (window.__capasColor = window.__capasColor || []).unshift(function (id) { if (!PAINT) return undefined; var o = PAINT.map.get(id); return o || PAINT.resto || null; });   // capa de Gestión BIM (primera)
   function refrescar() { try { if (window.updateGpuVertexColorsInstant) window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function pintarModelo(nombre, porUnidad, leyenda) {
     var api = window.__mtViewerApi, D = datos();
@@ -20420,12 +20446,12 @@ self.onmessage = async (ev) => {
 
   function setPath(path, val) { var ks = path.split('.'), o = B; for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = val; }
   function enlazar(body, D) {
-    body.onclick = function (e) {
+    body.onclick = async function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.ir) { TAB = b.dataset.ir; pintar(); return; }
       if (b.dataset.tab) { cerrar(true); try { window.switchMainTab(b.dataset.tab); } catch (x) {} return; }
       if (b.dataset.add) { var a = get(b.dataset.add); var it = { id: nid() }; if (/fecha|gastos|residuos|nc$/.test(b.dataset.add)) it.fecha = hoyISO(); if (b.dataset.add === 'om.nc') it.estado = 'Abierta'; a.push(it); cambio(); pintar(); return; }
-      if (b.dataset.del) { var tr = b.closest('tr'), arr = get(b.dataset.del), i = arr.findIndex(function (x) { return x.id === tr.dataset.id; }); if (i >= 0 && confirm('¿Quitar este renglón?')) { arr.splice(i, 1); cambio(); pintar(); } return; }
+      if (b.dataset.del) { var tr = b.closest('tr'), arr = get(b.dataset.del), i = arr.findIndex(function (x) { return x.id === tr.dataset.id; }); if (i >= 0 && (await window.__dlg.confirmar('¿Quitar este renglón?'))) { arr.splice(i, 1); cambio(); pintar(); } return; }
       if (b.dataset.pintar) return pintarDim(b.dataset.pintar);
       if (b.dataset.csv) return csv(b.dataset.csv, D);
     };

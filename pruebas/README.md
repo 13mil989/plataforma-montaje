@@ -23,8 +23,14 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t37 | Obras por usuario y ficha desde la lista de obras |
 | t41 | Partidas (bolsas por kg, pieza o lote) |
 | t44 | Monto de destajos calculado con Partidas |
+| t51 | Sesión que termina mientras se trabaja: aviso y pantalla de entrada sin perder lo capturado |
+| t52 | Portal 3D: encuadre, clic derecho, «En línea» con giro, Comparar y menú de pestañas en celular |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
 Una prueba pasa si termina con `errors []` y los valores impresos son los esperados.
 En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la base de datos real
 (permisos, seguridad por filas, coherencia de puestos y tamaños).
+
+## En GitHub
+Las pruebas corren solas en cada publicación (Actions → «Pruebas»). Si alguna falla, la publicación queda marcada en rojo.
+En las pruebas automáticas los diálogos de confirmación se aceptan solos (igual que antes con las ventanas del navegador).

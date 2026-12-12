@@ -1,0 +1,35 @@
+# Respaldo semanal cifrado de la nube: datos de todas las tablas, usuarios y archivos (IFC, fotos y PDF).
+# Requiere dos secretos en GitHub (Settings → Secrets and variables → Actions):
+#   SUPABASE_SERVICE_KEY  clave «service_role» o «secret» del proyecto (Supabase → Project Settings → API keys)
+#   RESPALDO_CLAVE        contraseña con la que se cifra el respaldo (guárdala: sin ella no se puede abrir)
+# Sin esos secretos el trabajo termina sin hacer nada. El resultado queda en Actions → «Respaldo semanal» → Artifacts,
+# cifrado (respaldo.tar.gz.gpg), por 90 días. Para abrirlo: gpg -d respaldo.tar.gz.gpg > respaldo.tar.gz
+name: Respaldo semanal
+on:
+  schedule:
+    - cron: '41 9 * * 0'   # domingos, 3:41 a. m. hora de México
+  workflow_dispatch:
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar datos y archivos
+        env:
+          SB_URL: https://hclixocfikqfidduymwc.supabase.co
+          SB_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          if [ -z "$SB_KEY" ] || [ -z "$CLAVE" ]; then echo "::warning::Faltan los secretos SUPABASE_SERVICE_KEY y RESPALDO_CLAVE; no se hizo respaldo."; exit 0; fi
+          python3 scripts/respaldo.py respaldo
+          tar czf respaldo.tar.gz respaldo
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" --symmetric --cipher-algo AES256 -o respaldo.tar.gz.gpg respaldo.tar.gz
+          rm -rf respaldo respaldo.tar.gz
+          ls -la respaldo.tar.gz.gpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_number }}
+          path: respaldo.tar.gz.gpg
+          if-no-files-found: ignore
+          retention-days: 90

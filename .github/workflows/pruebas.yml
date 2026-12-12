@@ -1,0 +1,37 @@
+# Corre las pruebas de regresión en cada publicación (no tocan la base de datos real: usan una nube simulada).
+name: Pruebas
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+concurrency:
+  group: pruebas
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Correr pruebas
+        run: |
+          python3 -m http.server 8766 >/dev/null 2>&1 &
+          sleep 2
+          fallas=0
+          for t in pruebas/t*.py; do
+            echo "::group::$t"
+            if timeout 600 python3 "$t" > salida.txt 2>&1 && tail -1 salida.txt | grep -q "errors \[\]"; then
+              tail -3 salida.txt; echo "OK $t"
+            else
+              cat salida.txt; echo "::error::Falló $t"; fallas=$((fallas+1))
+            fi
+            echo "::endgroup::"
+          done
+          exit $fallas
