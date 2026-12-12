@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212035240" />
+  <meta name="plataforma-build" content="20261212035706" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15127,6 +15127,24 @@ self.onmessage = async (ev) => {
   .cl-btn:hover { background: #1747b5; } .cl-btn:disabled { opacity: .5; cursor: not-allowed; }
   .cl-btn.sec { background: #fff; color: #1e3a8a; border-color: #94a3b8; } .cl-btn.sec:hover { background: #eef2ff; }
   .cl-btn.red { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+  #cloudModal.cl-full { padding: 0; }
+  #cloudModal.cl-full .cl-card.cl-wide { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; }
+  #cloudModal.cl-full .cl-body { flex: 1; max-height: none; overflow: auto; }
+  .acc-mx-w { overflow: auto; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .acc-mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+  .acc-mx th, .acc-mx td { border-bottom: 1px solid #eef2f6; padding: 4px 6px; text-align: center; background: #fff; }
+  .acc-mx thead th { position: sticky; top: 0; z-index: 2; background: #f8fafc; vertical-align: top; min-width: 130px; }
+  .acc-mx thead th b, .acc-mx thead th input { display: block; font-weight: 700; width: 100%; box-sizing: border-box; }
+  .acc-mx thead th small { display: block; color: #64748b; font-weight: 500; font-size: 11px; margin-top: 2px; }
+  .acc-mx .acc-mx-t { text-align: left; position: sticky; left: 0; z-index: 1; font-weight: 600; white-space: nowrap; min-width: 190px; }
+  .acc-mx thead .acc-mx-t { z-index: 3; } .acc-mx .acc-mx-t.sub { padding-left: 22px; font-weight: 500; color: #475569; }
+  .acc-mx .acc-col { border: 0; border-bottom: 1px solid #eef2f6; border-radius: 0; min-height: 0; display: table-cell; }
+  .acc-mx .acc-col.over { background: #eff6ff; box-shadow: inset 0 0 0 2px #1e5bd8; }
+  .acc-mx .acc-t { display: inline-block; min-width: 54px; text-align: center; border-radius: 6px; }
+  .acc-mx .acc-t.on { font-weight: 800; }
+  .acc-del { all: unset; cursor: pointer; font-size: 11px; color: #b91c1c; font-weight: 600; margin-top: 4px; display: inline-block; }
+  .acc-del[disabled] { color: #94a3b8; cursor: default; }
+  #cloudModal.cl-full .acc-cols { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .acc-seg { display: flex; gap: 4px; padding: 4px; background: #eef2f6; border-radius: 10px; margin: 0 0 10px; flex-wrap: wrap; }
   .acc-seg button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; color: #334155; }
   .acc-seg button[aria-selected="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
@@ -15995,6 +16013,7 @@ self.onmessage = async (ev) => {
     function kg(x) { return (Number(x) || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 }) + ' kg'; }
     async function render() {
       document.querySelectorAll('#cloudModal .cl-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
+      $('cloudModal').classList.toggle('cl-full', ['accesos', 'campos', 'usuarios', 'espacio', 'papelera', 'historial'].indexOf(S.tab) >= 0);
       var B = $('clBody'); B.innerHTML = '<p class="cl-note">Cargando…</p>';
       if (S.tab === 'obra') return renderObras(B);
       if (S.tab === 'miembros') return renderMiembros(B);
@@ -16131,14 +16150,17 @@ self.onmessage = async (ev) => {
       if (S.accVista === 'pestanas') {
         h += '<p class="cl-note">Arrastra una pestaña de la paleta a un perfil para darle acceso, o toca las pestañas dentro de cada perfil para activarlas o quitarlas. Los cambios se guardan al momento y se aplican la próxima vez que el usuario abra la plataforma.</p>' +
           '<div class="acc-pal" aria-label="Pestañas disponibles">' + PESTANAS.map(function (t) { return '<span class="acc-chip" draggable="true" data-tk="' + t.k + '">' + esc(t.n) + '</span>'; }).join('') + '</div>';
-        h += '<div class="acc-cols">' + PA.map(function (pf) {
-          var fijo = pf.clave === 'admin', n = US.filter(function (u) { return perfilDe(u) === pf.clave; }).length;
-          return '<div class="acc-col" data-pf="' + esc(pf.clave) + '"><div class="acc-h">' + (pf.sistema ? '<b>' + esc(pf.nombre) + '</b>' : '<input data-nom value="' + esc(pf.nombre) + '" maxlength="60" aria-label="Nombre del perfil">') +
-            '<small>' + esc(BASES[pf.base] || 'Acceso total') + ' · ' + n + ' usuario(s)</small></div>' +
-            '<div class="acc-tabs">' + PESTANAS.map(function (t) { var on = fijo || pf.pestanas.indexOf(t.k) >= 0;
-              return '<button type="button" class="acc-t' + (on ? ' on' : '') + (t.padre ? ' sub' : '') + '" data-tk="' + t.k + '" aria-pressed="' + on + '"' + (fijo ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(t.n) + '</button>'; }).join('') + '</div>' +
-            (fijo ? '<p class="cl-note">El administrador siempre ve todo.</p>' : '') + (!pf.sistema ? '<button type="button" class="cl-btn red" data-delpf' + (n ? ' disabled title="Tiene usuarios asignados"' : '') + '>Borrar perfil</button>' : '') + '</div>';
-        }).join('') + '</div>';
+        h += '<div class="acc-mx-w"><table class="acc-mx"><thead><tr><th scope="col" class="acc-mx-t">Pestaña</th>' + PA.map(function (pf) {
+          var n = US.filter(function (u) { return perfilDe(u) === pf.clave; }).length;
+          return '<th scope="col" class="acc-col" data-pf="' + esc(pf.clave) + '">' + (pf.sistema ? '<b>' + esc(pf.nombre) + '</b>' : '<input data-nom value="' + esc(pf.nombre) + '" maxlength="60" aria-label="Nombre del perfil">') +
+            '<small>' + esc(BASES[pf.base] || 'Acceso total') + '<br>' + n + ' usuario(s)</small>' +
+            (!pf.sistema ? '<button type="button" class="acc-del" data-delpf' + (n ? ' disabled title="Tiene usuarios asignados"' : '') + ' aria-label="Borrar el perfil ' + esc(pf.nombre) + '">🗑 Borrar</button>' : '') + '</th>';
+        }).join('') + '</tr></thead><tbody>' + PESTANAS.map(function (t) {
+          return '<tr><th scope="row" class="acc-mx-t' + (t.padre ? ' sub' : '') + '">' + esc(t.n) + '</th>' + PA.map(function (pf) {
+            var fijo = pf.clave === 'admin', on = fijo || pf.pestanas.indexOf(t.k) >= 0;
+            return '<td class="acc-col" data-pf="' + esc(pf.clave) + '"><button type="button" class="acc-t' + (on ? ' on' : '') + '" data-tk="' + t.k + '" aria-pressed="' + on + '" aria-label="' + esc(t.n) + ' en ' + esc(pf.nombre) + '"' + (fijo ? ' disabled' : '') + '>' + (on ? '✓' : '—') + '</button></td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div><p class="cl-note">El administrador siempre ve todo. Arrastra una pestaña de la paleta a la columna de un perfil, o toca ✓ / — para activarla o quitarla.</p>';
         h += '<div class="cl-sect">Nuevo perfil</div><form id="accNuevo" class="cl-grid2" style="grid-template-columns:2fr 2fr 2fr auto;align-items:end">' +
           '<div><label for="accNom">Nombre</label><input id="accNom" required maxlength="60" placeholder="Ej. Residente, Almacenista"></div>' +
           '<div><label for="accBase">Nivel de permisos</label><select id="accBase">' + Object.keys(BASES).map(function (k) { return '<option value="' + k + '">' + BASES[k] + '</option>'; }).join('') + '</select></div>' +
