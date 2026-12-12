@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212042720" />
+  <meta name="plataforma-build" content="20261212043631" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -16204,26 +16204,22 @@ self.onmessage = async (ev) => {
           return '<th scope="col" class="acc-col" data-pf="' + esc(pf.clave) + '">' +
             (mov ? '<div class="acc-mv"><button type="button" data-mvp="-1" aria-label="Mover ' + esc(pf.nombre) + ' a la izquierda"' + (ix > 1 ? '' : ' disabled') + '>◀</button><button type="button" data-mvp="1" aria-label="Mover ' + esc(pf.nombre) + ' a la derecha"' + (ix < PA.length - 1 ? '' : ' disabled') + '>▶</button></div>' : '') +
             (pf.clave === 'admin' ? '<b>' + esc(pf.nombre) + '</b>' : '<input data-nom value="' + esc(pf.nombre) + '" maxlength="60" aria-label="Nombre del puesto">') +
-            (pf.sistema ? '<small>' + esc(BASES[pf.base] || 'Acceso total') + '</small>' : '<select data-base aria-label="Nivel de permisos de ' + esc(pf.nombre) + '">' + Object.keys(BASES).map(function (k) { return '<option value="' + k + '"' + (pf.base === k ? ' selected' : '') + '>' + esc(BASES[k]) + '</option>'; }).join('') + '</select>') +
+            (pf.clave === 'admin' ? '<small>Acceso total</small>' : '') +
             '<small>' + n + ' usuario(s)</small>' +
             (!pf.sistema ? '<button type="button" class="acc-del" data-delpf' + (n ? ' disabled title="Tiene usuarios asignados"' : '') + ' aria-label="Borrar el perfil ' + esc(pf.nombre) + '">🗑 Borrar</button>' : '') + '</th>';
         }).join('') + '</tr></thead><tbody>' + PESTANAS.map(function (t) {
           return '<tr><th scope="row" class="acc-mx-t' + (t.padre ? ' sub' : '') + '">' + esc(t.n) + '</th>' + PA.map(function (pf) {
             var fijo = pf.clave === 'admin', on = fijo || pf.pestanas.indexOf(t.k) >= 0, ed = fijo || (on && (pf.edita || []).indexOf(t.k) >= 0);
-            var sinEd = !fijo && (pf.base === 'gerente' || pf.base === 'contratista') && t.k !== 'album' && t.k !== 'versiones' ? 'El nivel «' + (BASES[pf.base] || '') + '» no permite editar datos' : '';
-            var noAplica = ['resultados', 'comparativo', 'visor9', 'patio'].indexOf(t.k) >= 0;
             return '<td class="acc-col" data-pf="' + esc(pf.clave) + '"><div class="acc-2">' +
               '<button type="button" class="acc-t' + (on ? ' on' : '') + '" data-tk="' + t.k + '" aria-pressed="' + on + '" aria-label="Ver ' + esc(t.n) + ' (' + esc(pf.nombre) + ')" title="Ver"' + (fijo ? ' disabled' : '') + '>👁 ' + (on ? '✓' : '—') + '</button>' +
-              (noAplica ? '<span class="acc-na" title="Pestaña de consulta: no tiene nada que editar">·</span>' :
-              '<button type="button" class="acc-e' + (ed ? ' on' : '') + '" data-te="' + t.k + '" aria-pressed="' + ed + '" aria-label="Editar ' + esc(t.n) + ' (' + esc(pf.nombre) + ')" title="' + esc(sinEd || 'Editar') + '"' + (fijo || sinEd ? ' disabled' : '') + '>✏ ' + (ed ? '✓' : '—') + '</button>') + '</div></td>';
+              '<button type="button" class="acc-e' + (ed ? ' on' : '') + '" data-te="' + t.k + '" aria-pressed="' + ed + '" aria-label="Editar ' + esc(t.n) + ' (' + esc(pf.nombre) + ')" title="Editar"' + (fijo ? ' disabled' : '') + '>✏ ' + (ed ? '✓' : '—') + '</button></div></td>';
           }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div><p class="cl-note"><b>👁 Ver</b>: el puesto ve la pestaña. <b>✏ Editar</b>: además puede modificar sus datos (registrar montaje, crear destajos, editar remisiones…). Editar incluye ver: no se puede editar una pestaña que no se ve. Arrastrar una pestaña de la paleta a un puesto le da «Ver». El administrador siempre ve y edita todo.</p>';
-        h += '<div class="cl-sect">Nuevo puesto</div><form id="accNuevo" class="cl-grid2" style="grid-template-columns:2fr 2fr 2fr auto;align-items:end">' +
+        }).join('') + '</tbody></table></div><p class="cl-note"><b>👁 Ver</b>: el puesto ve la pestaña. <b>✏ Editar</b>: además puede modificar sus datos (registrar montaje, crear destajos, editar remisiones…). Editar incluye ver. Arrastrar una pestaña de la paleta a un puesto le da «Ver». Esta matriz rige los accesos: un puesto que edita alguna pestaña puede guardar en sus obras; uno que solo ve queda en consulta. El administrador siempre ve y edita todo.</p>';
+        h += '<div class="cl-sect">Nuevo puesto</div><form id="accNuevo" class="cl-grid2" style="grid-template-columns:2fr 2fr auto;align-items:end">' +
           '<div><label for="accNom">Nombre</label><input id="accNom" required maxlength="60" placeholder="Ej. Residente, Almacenista"></div>' +
-          '<div><label for="accBase">Nivel de permisos</label><select id="accBase">' + Object.keys(BASES).map(function (k) { return '<option value="' + k + '">' + BASES[k] + '</option>'; }).join('') + '</select></div>' +
           '<div><label for="accCopia">Copiar pestañas de</label><select id="accCopia">' + PA.map(function (pf) { return '<option value="' + esc(pf.clave) + '"' + (pf.clave === 'supervisor' ? ' selected' : '') + '>' + esc(pf.nombre) + '</option>'; }).join('') + '</select></div>' +
           '<button class="cl-btn" type="submit">Crear</button></form>' +
-          '<p class="cl-note"><b>Nivel de permisos</b>: lo que el perfil puede hacer con los datos (editar o solo consultar); las pestañas definen qué ve. Un perfil sin pestañas de trabajo (1 a 8 y 10) entra directo al visor de montaje, como el contratista.</p>';
+          '<p class="cl-note">Un puesto sin pestañas de trabajo (1 a 8 y 10) entra directo al visor de montaje, como el contratista.</p>';
       } else if (S.accVista === 'usuarios') {
         h += '<p class="cl-note">Arrastra a cada usuario al puesto que le corresponde, o elígelo en su lista. Al cambiar de puesto también cambia su nivel de permisos.</p><div class="acc-cols">' + PA.map(function (pf) {
           var us = US.filter(function (u) { return perfilDe(u) === pf.clave; });
@@ -16281,17 +16277,35 @@ self.onmessage = async (ev) => {
         var x = PA.filter(function (y) { return y.clave === pf; })[0]; if (!x || pf === 'admin') return;
         var L = new Set(x.pestanas), t = PESTANAS.filter(function (y) { return y.k === tk; })[0];
         if (on) { L.add(tk); if (t.padre) L.add(t.padre); } else { L.delete(tk); PESTANAS.forEach(function (y) { if (y.padre === tk) L.delete(y.k); }); }
-        var E = new Set((x.edita || []).filter(function (k) { return L.has(k); }));
-        var r = await S.sb.from('perfiles_acceso').update({ pestanas: PESTANAS.map(function (y) { return y.k; }).filter(function (k) { return L.has(k); }), edita: PESTANAS.map(function (y) { return y.k; }).filter(function (k) { return E.has(k); }) }).eq('clave', pf);
-        if (r.error) return toast(errTxt(r.error), true); otra();
+        var E = new Set((x.edita || []).filter(function (k) { return L.has(k); })), ord = PESTANAS.map(function (y) { return y.k; });
+        return guardarMatriz(x, ord.filter(function (k) { return L.has(k); }), ord.filter(function (k) { return E.has(k); }));
+      }
+      // el nivel de permisos sobre los datos sale de la matriz
+      function nivelDe(pest, edi) {
+        if (edi.some(function (k) { return k !== 'album' && pest.indexOf(k) >= 0; })) return 'supervisor';
+        if (PRINCIPALES.some(function (k) { return pest.indexOf(k) >= 0; })) return 'gerente';
+        return 'contratista';
+      }
+      async function guardarMatriz(x, pest, edi) {
+        var base = nivelDe(pest, edi), ch = { pestanas: pest, edita: edi }; if (base !== x.base) ch.base = base;
+        var r = await S.sb.from('perfiles_acceso').update(ch).eq('clave', x.clave);
+        if (r.error) { toast(errTxt(r.error), true); return otra(); }
+        if (ch.base) {
+          var us = US.filter(function (u) { return perfilDe(u) === x.clave; });
+          for (var k = 0; k < us.length; k++) {
+            var q = await S.sb.rpc('asignar_perfil', { p_user: us[k].user_id, p_perfil: x.clave }); if (q.error) { toast(nomU(us[k]) + ': ' + errTxt(q.error), true); continue; }
+            if (base === 'supervisor') { var mis = OM.filter(function (m) { return m.user_id === us[k].user_id && m.rol === 'lector'; }); for (var j = 0; j < mis.length; j++) await S.sb.rpc('admin_asignar_obra', { p_user: us[k].user_id, p_obra: mis[j].obra_id, p_rol: 'editor' }); }
+          }
+          toast('«' + x.nombre + '» ahora ' + (base === 'supervisor' ? 'puede editar en sus obras' : base === 'gerente' ? 'queda en consulta' : 'entra solo al visor') + (us.length ? ' (' + us.length + ' usuario(s) actualizados)' : '') + '.', false, 6000);
+        }
+        otra();
       }
       async function ponerEdita(pf, tk, on) {
         var x = PA.filter(function (y) { return y.clave === pf; })[0]; if (!x || pf === 'admin') return;
         var L = new Set(x.pestanas), E = new Set(x.edita || []), t = PESTANAS.filter(function (y) { return y.k === tk; })[0];
         if (on) { E.add(tk); L.add(tk); if (t.padre) L.add(t.padre); } else E.delete(tk);
         var ord = PESTANAS.map(function (y) { return y.k; });
-        var r = await S.sb.from('perfiles_acceso').update({ pestanas: ord.filter(function (k) { return L.has(k); }), edita: ord.filter(function (k) { return E.has(k) && L.has(k); }) }).eq('clave', pf);
-        if (r.error) return toast(errTxt(r.error), true); otra();
+        return guardarMatriz(x, ord.filter(function (k) { return L.has(k); }), ord.filter(function (k) { return E.has(k) && L.has(k); }));
       }
       B.querySelectorAll('.acc-e').forEach(function (b) { b.addEventListener('click', function () { ponerEdita(b.closest('[data-pf]').dataset.pf, b.dataset.te, !b.classList.contains('on')); }); });
       async function asignarPerfil(uid, pf) {
@@ -16329,13 +16343,6 @@ self.onmessage = async (ev) => {
         for (var n = 1; n < L.length; n++) if (L[n].orden !== n + 1) { var r = await S.sb.from('perfiles_acceso').update({ orden: n + 1 }).eq('clave', L[n].clave); if (r.error) { toast(errTxt(r.error), true); break; } }
         otra();
       }); });
-      B.querySelectorAll('[data-base]').forEach(function (sel) { sel.addEventListener('change', async function () {
-        var pf = sel.closest('[data-pf]').dataset.pf, us = US.filter(function (u) { return perfilDe(u) === pf; });
-        if (us.length && !confirm('Cambiar el nivel de permisos cambia lo que pueden hacer sus ' + us.length + ' usuario(s). ¿Continuar?')) return otra();
-        var r = await S.sb.from('perfiles_acceso').update({ base: sel.value }).eq('clave', pf); if (r.error) { toast(errTxt(r.error), true); return otra(); }
-        for (var k = 0; k < us.length; k++) { var x = await S.sb.rpc('asignar_perfil', { p_user: us[k].user_id, p_perfil: pf }); if (x.error) toast(nomU(us[k]) + ': ' + errTxt(x.error), true); }
-        toast('Nivel de permisos actualizado.'); otra();
-      }); });
       if (S.accFoco) { var fo = B.querySelector('[data-ob="' + S.accFoco + '"].acc-col'); S.accFoco = null; if (fo) { fo.scrollIntoView({ block: 'center' }); fo.classList.add('over'); setTimeout(function () { fo.classList.remove('over'); }, 1500); } }
       B.querySelectorAll('[data-asig]').forEach(function (sel) { sel.addEventListener('change', function () { asignarPerfil(sel.closest('[data-u]').dataset.u, sel.value); }); });
       B.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { darObra(sel.closest('[data-u]').dataset.u, sel.closest('[data-ob]').dataset.ob, sel.value); }); });
@@ -16347,7 +16354,8 @@ self.onmessage = async (ev) => {
         var base = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'perfil', clave = base, n = 2;
         while (PA.some(function (x) { return x.clave === clave; })) clave = base + '_' + (n++);
         var src = PA.filter(function (x) { return x.clave === $('accCopia').value; })[0];
-        var r = await S.sb.from('perfiles_acceso').insert({ clave: clave, nombre: nom, base: $('accBase').value, pestanas: src ? src.pestanas : [], edita: src && ($('accBase').value === 'supervisor') ? (src.edita || []) : (src ? (src.edita || []).filter(function (k) { return k === 'album'; }) : []), orden: PA.length + 1 });
+        var pest = src ? src.pestanas : ['visor9'], edi = src ? (src.edita || []) : [];
+        var r = await S.sb.from('perfiles_acceso').insert({ clave: clave, nombre: nom, base: nivelDe(pest, edi), pestanas: pest, edita: edi, orden: PA.length + 1 });
         if (r.error) return toast(errTxt(r.error), true);
         toast('Perfil «' + nom + '» creado. Ajusta sus pestañas y asígnalo en «Usuarios y perfiles».'); otra();
       });
