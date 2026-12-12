@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212184113" />
+  <meta name="plataforma-build" content="20261212184241" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14942,7 +14942,6 @@ if (window.__mwSrc) {
         d.appendChild(op);
         if ($('pFw')) $('pFw').addEventListener('click', async () => {
           const on = !festejoActivo(o), v = on ? new Date(Date.now() + 2 * 86400000).toISOString() : null;
-          if (on && !confirm('¿Activar fuegos artificiales sobre «' + o.nombre + '» durante 2 días?\nLos verán en «Mis obras» todos los que tienen acceso a esta obra.')) return;
           if (P.h.onCambiar && await P.h.onCambiar(o, { festejo_hasta: v })) { o.festejo = v; detail(); list(); redraw(); }
         });
         $('pEst').addEventListener('change', async (e) => { const v = e.target.value; if (P.h.onCambiar && await P.h.onCambiar(o, { estatus: v })) { o.estatus = v; list(); detail(); } else e.target.value = o.estatus || 'montaje'; });
@@ -17589,7 +17588,6 @@ self.onmessage = async (ev) => {
       B.querySelectorAll('[data-fw]').forEach(function (b) { b.addEventListener('click', async function () {
         var o = S.obras.filter(function (x) { return x.id === b.dataset.fw; })[0]; if (!o) return;
         var on = !b.dataset.fwon, v = on ? new Date(Date.now() + 2 * 86400000).toISOString() : null;
-        if (on && !confirm('🎆 Entrega de «' + o.nombre + '»\n\n¿Activar fuegos artificiales sobre esta obra durante 2 días?\nLos verán en «Mis obras» todos los que tienen acceso a ella.')) return;
         b.disabled = true;
         if (await window.__obraCambiar(o, { festejo_hasta: v })) { o.festejo_hasta = v; var pd = window.__portal && window.__portal.data(); if (pd) pd.obras.forEach(function (x) { if (x.id === o.id) x.festejo = v; }); toast(on ? '🎆 Fuegos artificiales activos sobre «' + o.nombre + '» hasta ' + new Date(v).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) + '.' : 'Fuegos artificiales de «' + o.nombre + '» terminados.'); }
         render();
