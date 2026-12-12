@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212034220" />
+  <meta name="plataforma-build" content="20261212035240" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14498,7 +14498,7 @@ if (window.__mwSrc) {
     }
 
     /* ---------- panel ---------- */
-    const contra = () => P.data && P.data.perfil.rol === 'contratista';
+    const contra = () => P.data && (P.data.perfil.soloVisor || P.data.perfil.rol === 'contratista');
     const canCreate = () => P.data && (P.data.perfil.rol === 'admin' || P.data.perfil.rol === 'supervisor');
     function bar(fm, fs) { return '<div class="pt-bar"><span class="m" style="width:' + (fm * 100).toFixed(1) + '%"></span><span class="s" style="width:' + (Math.max(0, fs - fm) * 100).toFixed(1) + '%"></span></div>'; }
     function row(lbl, v, tot, txt, cls) { const pc = tot ? Math.min(100, v / tot * 100) : 0;
@@ -15127,6 +15127,26 @@ self.onmessage = async (ev) => {
   .cl-btn:hover { background: #1747b5; } .cl-btn:disabled { opacity: .5; cursor: not-allowed; }
   .cl-btn.sec { background: #fff; color: #1e3a8a; border-color: #94a3b8; } .cl-btn.sec:hover { background: #eef2ff; }
   .cl-btn.red { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+  .acc-seg { display: flex; gap: 4px; padding: 4px; background: #eef2f6; border-radius: 10px; margin: 0 0 10px; flex-wrap: wrap; }
+  .acc-seg button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; color: #334155; }
+  .acc-seg button[aria-selected="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+  .acc-seg button:focus-visible, .acc-t:focus-visible { outline: 2px solid #1e5bd8; outline-offset: 1px; }
+  .acc-pal { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px dashed #94a3b8; border-radius: 10px; background: #f8fafc; margin-bottom: 10px; }
+  .acc-chip { cursor: grab; user-select: none; padding: 4px 10px; border-radius: 99px; background: #fff; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; }
+  .acc-chip small { color: #64748b; font-weight: 500; }
+  .acc-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .acc-col { border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; background: #fff; display: flex; flex-direction: column; gap: 6px; min-height: 90px; }
+  .acc-col.over { border-color: #1e5bd8; box-shadow: 0 0 0 3px rgba(30,91,216,.2); background: #f8fbff; }
+  .acc-h { display: flex; flex-direction: column; gap: 1px; } .acc-h small { color: #64748b; font-size: 11px; } .acc-h input { font-weight: 700; }
+  .acc-tabs { display: flex; flex-direction: column; gap: 3px; }
+  .acc-t { all: unset; cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px dashed #cbd5e1; color: #64748b; }
+  .acc-t.on { border: 1px solid #16a34a; background: #f0fdf4; color: #166534; font-weight: 600; } .acc-t.sub { margin-left: 14px; } .acc-t[disabled] { cursor: default; }
+  .acc-u { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; align-items: center; padding: 5px 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; cursor: grab; font-size: 12px; }
+  .acc-u span { display: flex; flex-direction: column; min-width: 0; } .acc-u small { color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-u select { font-size: 12px; width: auto; padding: 2px 4px; } .acc-u .cl-x { font-size: 18px; padding: 0 4px; color: #64748b; }
+  .acc-col select[data-agrega] { font-size: 12px; }
+  .acc-wrap .acc-users { max-height: 150px; overflow: auto; }
+
   .cl-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
   .cl-link { background: none; border: 0; color: #1e5bd8; cursor: pointer; font-size: 13px; padding: 4px 0; text-decoration: underline; }
   .cl-msg { margin-top: 12px; font-size: 13px; min-height: 18px; } .cl-msg.err { color: #b91c1c; } .cl-msg.ok { color: #15803d; }
@@ -15229,6 +15249,7 @@ self.onmessage = async (ev) => {
       <button type="button" data-tab="usuarios" id="clTabUsers" hidden>🔑 Administración</button>
       <button type="button" data-tab="espacio" id="clTabEspacio" hidden>💾 Almacenamiento</button>
       <button type="button" data-tab="campos" id="clTabCampos" hidden>🗂 Ficha de obra</button>
+      <button type="button" data-tab="accesos" id="clTabAccesos" hidden>🧩 Accesos</button>
       <button type="button" data-tab="cuenta">🔒 Mi cuenta</button>
     </div>
     <div class="cl-body" id="clBody"></div>
@@ -15424,15 +15445,18 @@ self.onmessage = async (ev) => {
     async function afterLogin(user) {
       if (window.__bootShow) window.__bootShow();          // la plataforma no se asoma mientras se prepara la pantalla de inicio
       S.user = user; $('cloudGate').classList.remove('on');
-      var r = await S.sb.from('perfiles').select('user_id,email,nombre,rol,activo').eq('user_id', user.id).maybeSingle();
+      var r = await S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso').eq('user_id', user.id).maybeSingle();
       if (r.error || !r.data) { gate('login', 'Tu cuenta no tiene perfil todavía. Intenta de nuevo en un momento. ' + (r.error ? errTxt(r.error) : ''), true); return; }
       S.perfil = r.data;
       if (S.perfil.activo === false) { await S.sb.auth.signOut(); gate('login', 'Tu cuenta está suspendida. Habla con el administrador.', true); return; }
       $('cloudBtn').style.display = ''; $('clTabUsers').hidden = S.perfil.rol !== 'admin'; $('clTabEspacio').hidden = S.perfil.rol !== 'admin'; $('clTabCampos').hidden = S.perfil.rol !== 'admin';
-      $('clWho').textContent = (S.perfil.nombre || S.perfil.email) + ' · ' + TIPO[S.perfil.rol];
+      await cargarAcceso();
+      $('clWho').textContent = (S.perfil.nombre || S.perfil.email) + ' · ' + (S.acceso && S.acceso.nombre || TIPO[S.perfil.rol]);
       setRO(); label();
       await loadObras();
-      if (S.perfil.rol === 'contratista') { document.body.classList.add('solo-visor'); $('cloudBtn').style.display = 'none'; showPortal(); return; }
+      aplicarAccesos();
+      $('clTabAccesos').hidden = S.perfil.rol !== 'admin';
+      if (S.soloVisor) { document.body.classList.add('solo-visor'); $('cloudBtn').style.display = 'none'; showPortal(); return; }
       $('homeBtn').style.display = '';
       var go = lsGet('plat_cloud_abrir'); lsSet('plat_cloud_abrir', null);
       var hit = go && S.obras.filter(function (o) { return o.id === go; })[0];
@@ -15450,7 +15474,7 @@ self.onmessage = async (ev) => {
     }
     async function openObra(id) {
       if (window.__bootDone) window.__bootDone();
-      if (S.perfil && S.perfil.rol === 'contratista') return;
+      if (S.perfil && S.soloVisor) return;
       if (S.obra && S.obra.id !== id) {
         if (!confirm('Para cambiar de obra se recarga la plataforma. Lo que no hayas guardado en la nube se perderá. ¿Continuar?')) return;
         lsSet(LS_OBRA, id); lsSet('plat_cloud_abrir', id); location.reload(); return;
@@ -15689,7 +15713,7 @@ self.onmessage = async (ev) => {
       close();
       var handlers = {
         onOpen: function (id) {
-          if (S.perfil.rol === 'contratista') { var oc = (window.__portal.data() || { obras: [] }).obras.filter(function (x) { return x.id === id; })[0]; if (oc) abrirVisor(oc, true); return; }
+          if (S.soloVisor) { var oc = (window.__portal.data() || { obras: [] }).obras.filter(function (x) { return x.id === id; })[0]; if (oc) abrirVisor(oc, true); return; }
           if (S.obra && S.obra.id === id) { window.__portal.hide(); return; } openObra(id);
         },
         onView: function (o) {
@@ -15980,6 +16004,7 @@ self.onmessage = async (ev) => {
       if (S.tab === 'historial') return renderHistorial(B);
       if (S.tab === 'papelera') return renderPapelera(B);
       if (S.tab === 'campos') return renderCampos(B);
+      if (S.tab === 'accesos') return renderAccesos(B);
       if (S.tab === 'ficha') return renderFicha(B);
     }
     /* ---------- ficha de obra: campos configurables (administrador) y valores de cada obra ---------- */
@@ -16047,6 +16072,156 @@ self.onmessage = async (ev) => {
         var r = await S.sb.from('campos_obra').insert({ clave: clave, etiqueta: nom, tipo: $('clCTipo').value, unidad: $('clCUni').value.trim() || null, orden: C.length + 1 });
         if (r.error) return toast(errTxt(r.error), true);
         toast('Campo «' + nom + '» agregado: ya aparece en la ficha de todas las obras.'); await cargarCampos(true); render();
+      });
+    }
+    /* ---------- accesos: pestañas por perfil, perfiles de usuario y obras por usuario ---------- */
+    var PESTANAS = [
+      { k: 'visor', n: '1. IFC', sel: '#tabBtnVisor' }, { k: 'versiones', n: '1 · Versiones y comparación', sel: '#ifcSubBar [data-sub=cmp]', padre: 'visor' },
+      { k: 'secuencia', n: '2. Planeación de montaje', sel: '#tabBtnSecuencia' }, { k: 'remisiones', n: '3. Remisiones', sel: '#tabBtnRemisiones' },
+      { k: 'suministro', n: '4. Suministro', sel: '#tabBtnSuministro' }, { k: 'montadas', n: '5. Montaje', sel: '#tabBtnMontadas' },
+      { k: 'destajos', n: '5 · Destajos', sel: '#mtSubBar [data-sub=destajos]', padre: 'montadas' }, { k: 'album', n: '5 · Álbum fotográfico', sel: '#mtSubBar [data-sub=album]', padre: 'montadas', extra: '#vzFotos, #v9Fotos' },
+      { k: 'resultados', n: '6. Tablas de resultados', sel: '#tabBtnResultados' }, { k: 'patio', n: '7. Estructura en piso', sel: '#tabBtnPatio' },
+      { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' }
+    ];
+    var PRINCIPALES = ['visor', 'secuencia', 'remisiones', 'suministro', 'montadas', 'resultados', 'patio', 'comparativo', 'bim'];
+    var BASES = { supervisor: 'Supervisor (edita sus obras)', gerente: 'Gerente (solo consulta)', contratista: 'Contratista (solo visor)' };
+    async function cargarAcceso() {
+      var r = await S.sb.from('perfiles_acceso').select('*').order('orden').order('creado_en');
+      S.perfilesAcceso = r.error ? [] : r.data;
+      var clave = S.perfil.perfil_acceso || S.perfil.rol;
+      S.acceso = S.perfilesAcceso.filter(function (x) { return x.clave === clave; })[0] || S.perfilesAcceso.filter(function (x) { return x.clave === S.perfil.rol; })[0] || null;
+      S.permitidas = new Set(S.perfil.rol === 'admin' || !S.acceso ? PESTANAS.map(function (t) { return t.k; }) : S.acceso.pestanas);
+      S.soloVisor = S.perfil.rol === 'contratista' || !PRINCIPALES.some(function (k) { return S.permitidas.has(k); });
+      S.perfil.soloVisor = S.soloVisor;
+    }
+    window.__pestanaPermitida = function (k) { return !S.permitidas || S.permitidas.has(k); };
+    function aplicarAccesos() {
+      if (!S.permitidas) return;
+      PESTANAS.forEach(function (t) {
+        var ok = S.permitidas.has(t.k);
+        document.querySelectorAll(t.sel).forEach(function (el) { var g = el.closest('.xp-tab-group'); (g || el).hidden = !ok; if (g) g.style.display = ok ? '' : 'none'; else el.style.display = ok ? '' : 'none'; });
+        if (t.extra) document.querySelectorAll(t.extra).forEach(function (el) { el.style.display = ok ? '' : 'none'; });
+      });
+      if (!aplicarAccesos.env && typeof window.switchMainTab === 'function') {
+        aplicarAccesos.env = true;
+        var sw = window.switchMainTab;
+        window.switchMainTab = function (t) {
+          if (S.permitidas && PRINCIPALES.indexOf(t) >= 0 && !S.permitidas.has(t)) { toast('Tu perfil no tiene acceso a esa pestaña.', true); return; }
+          return sw.apply(this, arguments);
+        };
+      }
+      if (!S.permitidas.has('visor')) { var pri = PRINCIPALES.filter(function (k) { return S.permitidas.has(k) && k !== 'bim'; })[0]; if (pri) try { window.switchMainTab(pri); } catch (e) {} }
+      // la pestaña 10 se crea después: volver a aplicar cuando aparezca
+      if (!document.getElementById('tabBtnBim')) setTimeout(aplicarAccesos, 800);
+    }
+
+    async function renderAccesos(B) {
+      if (S.perfil.rol !== 'admin') { B.innerHTML = ''; return; }
+      S.accVista = S.accVista || 'pestanas';
+      var R = await Promise.all([S.sb.from('perfiles_acceso').select('*').order('orden').order('creado_en'),
+        S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso').order('email'),
+        S.sb.from('obra_miembros').select('obra_id,user_id,rol'), loadObras()]);
+      var err = R[0].error || R[1].error || R[2].error; if (err) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(err)) + '</p>'; return; }
+      var PA = R[0].data, US = R[1].data, OM = R[2].data;
+      S.perfilesAcceso = PA;
+      var nomU = function (u) { return u.nombre || u.email.split('@')[0]; };
+      var perfilDe = function (u) { return u.perfil_acceso || u.rol; };
+      var h = '<div class="acc-seg" role="tablist" aria-label="Secciones de accesos">' +
+        [['pestanas', '🧩 Pestañas por perfil'], ['usuarios', '👤 Usuarios y perfiles'], ['obras', '🏗️ Obras por usuario']].map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '" aria-selected="' + (S.accVista === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      if (S.accVista === 'pestanas') {
+        h += '<p class="cl-note">Arrastra una pestaña de la paleta a un perfil para darle acceso, o toca las pestañas dentro de cada perfil para activarlas o quitarlas. Los cambios se guardan al momento y se aplican la próxima vez que el usuario abra la plataforma.</p>' +
+          '<div class="acc-pal" aria-label="Pestañas disponibles">' + PESTANAS.map(function (t) { return '<span class="acc-chip" draggable="true" data-tk="' + t.k + '">' + esc(t.n) + '</span>'; }).join('') + '</div>';
+        h += '<div class="acc-cols">' + PA.map(function (pf) {
+          var fijo = pf.clave === 'admin', n = US.filter(function (u) { return perfilDe(u) === pf.clave; }).length;
+          return '<div class="acc-col" data-pf="' + esc(pf.clave) + '"><div class="acc-h">' + (pf.sistema ? '<b>' + esc(pf.nombre) + '</b>' : '<input data-nom value="' + esc(pf.nombre) + '" maxlength="60" aria-label="Nombre del perfil">') +
+            '<small>' + esc(BASES[pf.base] || 'Acceso total') + ' · ' + n + ' usuario(s)</small></div>' +
+            '<div class="acc-tabs">' + PESTANAS.map(function (t) { var on = fijo || pf.pestanas.indexOf(t.k) >= 0;
+              return '<button type="button" class="acc-t' + (on ? ' on' : '') + (t.padre ? ' sub' : '') + '" data-tk="' + t.k + '" aria-pressed="' + on + '"' + (fijo ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(t.n) + '</button>'; }).join('') + '</div>' +
+            (fijo ? '<p class="cl-note">El administrador siempre ve todo.</p>' : '') + (!pf.sistema ? '<button type="button" class="cl-btn red" data-delpf' + (n ? ' disabled title="Tiene usuarios asignados"' : '') + '>Borrar perfil</button>' : '') + '</div>';
+        }).join('') + '</div>';
+        h += '<div class="cl-sect">Nuevo perfil</div><form id="accNuevo" class="cl-grid2" style="grid-template-columns:2fr 2fr 2fr auto;align-items:end">' +
+          '<div><label for="accNom">Nombre</label><input id="accNom" required maxlength="60" placeholder="Ej. Residente, Almacenista"></div>' +
+          '<div><label for="accBase">Nivel de permisos</label><select id="accBase">' + Object.keys(BASES).map(function (k) { return '<option value="' + k + '">' + BASES[k] + '</option>'; }).join('') + '</select></div>' +
+          '<div><label for="accCopia">Copiar pestañas de</label><select id="accCopia">' + PA.map(function (pf) { return '<option value="' + esc(pf.clave) + '"' + (pf.clave === 'supervisor' ? ' selected' : '') + '>' + esc(pf.nombre) + '</option>'; }).join('') + '</select></div>' +
+          '<button class="cl-btn" type="submit">Crear</button></form>' +
+          '<p class="cl-note"><b>Nivel de permisos</b>: lo que el perfil puede hacer con los datos (editar o solo consultar); las pestañas definen qué ve. Un perfil sin pestañas de trabajo (1 a 8 y 10) entra directo al visor de montaje, como el contratista.</p>';
+      } else if (S.accVista === 'usuarios') {
+        h += '<p class="cl-note">Arrastra a cada usuario al perfil que le corresponde, o elígelo en su lista. Al cambiar de perfil también cambia su nivel de permisos.</p><div class="acc-cols">' + PA.map(function (pf) {
+          var us = US.filter(function (u) { return perfilDe(u) === pf.clave; });
+          return '<div class="acc-col acc-drop" data-pf="' + esc(pf.clave) + '"><div class="acc-h"><b>' + esc(pf.nombre) + '</b><small>' + us.length + ' usuario(s)</small></div>' +
+            us.map(function (u) { return '<div class="acc-u" draggable="true" data-u="' + esc(u.user_id) + '"><span><b>' + esc(nomU(u)) + '</b><small>' + esc(u.email) + (u.activo ? '' : ' · suspendido') + '</small></span>' +
+              '<select data-asig aria-label="Perfil de ' + esc(nomU(u)) + '">' + PA.map(function (x) { return '<option value="' + esc(x.clave) + '"' + (x.clave === pf.clave ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></div>'; }).join('') +
+            (us.length ? '' : '<p class="cl-note">Arrastra usuarios aquí.</p>') + '</div>';
+        }).join('') + '</div><p class="cl-note">Para crear la cuenta de un usuario nuevo usa <b>🔑 Administración</b>; después asígnale su perfil aquí.</p>';
+      } else {
+        var lvl = function (u) { return u.rol === 'gerente' || u.rol === 'contratista'; };
+        var ROLO = { lector: 'Consulta', editor: 'Edita', admin: 'Responsable' };
+        h += '<p class="cl-note">Arrastra un usuario de la lista a una obra para darle acceso, o usa «＋ Agregar» en la obra. Gerentes y contratistas solo pueden tener permiso de consulta. El administrador ve todas las obras.</p>' +
+          '<div class="acc-wrap"><div class="acc-pal acc-users" aria-label="Usuarios">' + US.filter(function (u) { return u.rol !== 'admin'; }).map(function (u) {
+            return '<span class="acc-chip" draggable="true" data-u="' + esc(u.user_id) + '">' + esc(nomU(u)) + ' <small>' + esc((PA.filter(function (x) { return x.clave === perfilDe(u); })[0] || {}).nombre || u.rol) + '</small></span>'; }).join('') + '</div>' +
+          '<div class="acc-cols">' + S.obras.map(function (o) {
+            var ms = OM.filter(function (m) { return m.obra_id === o.id; }).map(function (m) { return { m: m, u: US.filter(function (u) { return u.user_id === m.user_id; })[0] }; }).filter(function (x) { return x.u && x.u.rol !== 'admin'; });
+            var fuera = US.filter(function (u) { return u.rol !== 'admin' && !ms.some(function (x) { return x.u.user_id === u.user_id; }); });
+            return '<div class="acc-col acc-drop" data-ob="' + esc(o.id) + '"><div class="acc-h"><b>' + esc(o.nombre) + '</b><small>' + esc(o.ubicacion || '') + ' · ' + ms.length + ' usuario(s)</small></div>' +
+              ms.map(function (x) { return '<div class="acc-u" data-u="' + esc(x.u.user_id) + '"><span><b>' + esc(nomU(x.u)) + '</b></span><select data-rolo aria-label="Permiso de ' + esc(nomU(x.u)) + ' en ' + esc(o.nombre) + '">' +
+                (lvl(x.u) ? ['lector'] : ['lector', 'editor', 'admin']).map(function (r) { return '<option value="' + r + '"' + (x.m.rol === r ? ' selected' : '') + '>' + ROLO[r] + '</option>'; }).join('') + '</select><button type="button" class="cl-x" data-quita aria-label="Quitar a ' + esc(nomU(x.u)) + ' de ' + esc(o.nombre) + '">×</button></div>'; }).join('') +
+              (fuera.length ? '<select data-agrega aria-label="Agregar usuario a ' + esc(o.nombre) + '"><option value="">＋ Agregar…</option>' + fuera.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc(nomU(u)) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+          }).join('') + '</div></div>';
+      }
+      B.innerHTML = h;
+      var otra = function () { render(); };
+      B.querySelectorAll('.acc-seg [data-v]').forEach(function (b) { b.addEventListener('click', function () { S.accVista = b.dataset.v; render(); }); });
+      // arrastrar y soltar
+      var arr = null;
+      B.querySelectorAll('[draggable=true]').forEach(function (el) { el.addEventListener('dragstart', function (e) { arr = { tk: el.dataset.tk, u: el.dataset.u }; e.dataTransfer.setData('text/plain', el.dataset.tk || el.dataset.u); e.dataTransfer.effectAllowed = 'copyMove'; }); });
+      B.querySelectorAll('.acc-col').forEach(function (col) {
+        col.addEventListener('dragover', function (e) { if (arr) { e.preventDefault(); col.classList.add('over'); } });
+        col.addEventListener('dragleave', function () { col.classList.remove('over'); });
+        col.addEventListener('drop', async function (e) {
+          e.preventDefault(); col.classList.remove('over'); var a = arr; arr = null; if (!a) return;
+          if (a.tk && col.dataset.pf) return ponerPestana(col.dataset.pf, a.tk, true);
+          if (a.u && col.dataset.pf) return asignarPerfil(a.u, col.dataset.pf);
+          if (a.u && col.dataset.ob) return darObra(a.u, col.dataset.ob);
+        });
+      });
+      async function ponerPestana(pf, tk, on) {
+        var x = PA.filter(function (y) { return y.clave === pf; })[0]; if (!x || pf === 'admin') return;
+        var L = new Set(x.pestanas), t = PESTANAS.filter(function (y) { return y.k === tk; })[0];
+        if (on) { L.add(tk); if (t.padre) L.add(t.padre); } else { L.delete(tk); PESTANAS.forEach(function (y) { if (y.padre === tk) L.delete(y.k); }); }
+        var r = await S.sb.from('perfiles_acceso').update({ pestanas: PESTANAS.map(function (y) { return y.k; }).filter(function (k) { return L.has(k); }) }).eq('clave', pf);
+        if (r.error) return toast(errTxt(r.error), true); otra();
+      }
+      async function asignarPerfil(uid, pf) {
+        var u = US.filter(function (x) { return x.user_id === uid; })[0]; if (!u || perfilDe(u) === pf) return;
+        var r = await S.sb.rpc('asignar_perfil', { p_user: uid, p_perfil: pf });
+        if (r.error) { toast(errTxt(r.error), true); return otra(); }
+        toast(nomU(u) + ' ahora tiene el perfil «' + PA.filter(function (x) { return x.clave === pf; })[0].nombre + '».'); otra();
+      }
+      async function darObra(uid, ob, rol) {
+        var u = US.filter(function (x) { return x.user_id === uid; })[0]; if (!u) return;
+        if (u.rol === 'admin') { toast('El administrador ya ve todas las obras.'); return; }
+        var r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: ob, p_rol: rol === undefined ? (u.rol === 'gerente' || u.rol === 'contratista' ? 'lector' : 'editor') : rol });
+        if (r.error) return toast(errTxt(r.error), true); otra();
+      }
+      B.querySelectorAll('.acc-t').forEach(function (b) { b.addEventListener('click', function () { ponerPestana(b.closest('[data-pf]').dataset.pf, b.dataset.tk, !b.classList.contains('on')); }); });
+      B.querySelectorAll('[data-nom]').forEach(function (inp) { inp.addEventListener('change', async function () { var v = inp.value.trim(); if (!v) return otra(); var r = await S.sb.from('perfiles_acceso').update({ nombre: v }).eq('clave', inp.closest('[data-pf]').dataset.pf); if (r.error) toast(errTxt(r.error), true); else toast('Perfil renombrado.'); }); });
+      B.querySelectorAll('[data-delpf]').forEach(function (b) { b.addEventListener('click', async function () {
+        var pf = b.closest('[data-pf]').dataset.pf; if (!confirm('¿Borrar este perfil?')) return;
+        var r = await S.sb.from('perfiles_acceso').delete().eq('clave', pf); if (r.error) return toast(errTxt(r.error), true); otra();
+      }); });
+      B.querySelectorAll('[data-asig]').forEach(function (sel) { sel.addEventListener('change', function () { asignarPerfil(sel.closest('[data-u]').dataset.u, sel.value); }); });
+      B.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { darObra(sel.closest('[data-u]').dataset.u, sel.closest('[data-ob]').dataset.ob, sel.value); }); });
+      B.querySelectorAll('[data-quita]').forEach(function (b) { b.addEventListener('click', function () { darObra(b.closest('[data-u]').dataset.u, b.closest('[data-ob]').dataset.ob, null); }); });
+      B.querySelectorAll('[data-agrega]').forEach(function (sel) { sel.addEventListener('change', function () { if (sel.value) darObra(sel.value, sel.closest('[data-ob]').dataset.ob); }); });
+      if ($('accNuevo')) $('accNuevo').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var nom = $('accNom').value.trim(); if (!nom) return;
+        var base = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'perfil', clave = base, n = 2;
+        while (PA.some(function (x) { return x.clave === clave; })) clave = base + '_' + (n++);
+        var src = PA.filter(function (x) { return x.clave === $('accCopia').value; })[0];
+        var r = await S.sb.from('perfiles_acceso').insert({ clave: clave, nombre: nom, base: $('accBase').value, pestanas: src ? src.pestanas : [], orden: PA.length + 1 });
+        if (r.error) return toast(errTxt(r.error), true);
+        toast('Perfil «' + nom + '» creado. Ajusta sus pestañas y asígnalo en «Usuarios y perfiles».'); otra();
       });
     }
     window.__obraFicha = function (id) { S.fichaObra = id; open('ficha'); };
