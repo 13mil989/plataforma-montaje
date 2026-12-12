@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212174143" />
+  <meta name="plataforma-build" content="20261212175048" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14359,12 +14359,27 @@ if (window.__mwSrc) {
     .pt-un, .pt-head .pt-b span { display: none; } .pt-head { padding: 0 12px; gap: 8px; }
   }
   @media (prefers-reduced-motion: reduce) { #portal * { transition: none !important; } }
+  /* modo lista: sin vista 3D, tarjetas grandes y botones para entrar (cómodo en celular) */
+  .pt-acts, .pt-ini { display: none; }
+  #portal.modo-lista .pt-body { grid-template-columns: 1fr; grid-template-rows: none; }
+  #portal.modo-lista .pt-stage { display: none; }
+  #portal.modo-lista .pt-side { border-right: 0; }
+  #portal.modo-lista .pt-intro, #portal.modo-lista .pt-tools, #portal.modo-lista .pt-inact { max-width: 1200px; width: 100%; margin-left: auto; margin-right: auto; }
+  #portal.modo-lista .pt-list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); max-width: 1200px; width: 100%; margin: 0 auto; gap: 12px; }
+  #portal.modo-lista .pt-card { padding: 14px 16px; }
+  #portal.modo-lista .pt-ct b { font-size: 16px; }
+  #portal.modo-lista .pt-ini { display: block; font-size: 12px; color: var(--mut); margin-top: 6px; }
+  #portal.modo-lista .pt-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .pt-acts .pt-b { flex: 1; justify-content: center; height: 42px; }
+  .pt-ini b { color: var(--ink); font-weight: 600; }
+  #portal:not(.modo-lista) .pt-card .pt-ini.siempre { display: block; font-size: 11px; color: var(--mut); margin-top: 4px; }
 </style>
 
 <div id="portal" role="dialog" aria-label="Mis obras">
   <header class="pt-head">
     <div class="pt-brand"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 21V10l9-6 9 6v11"/><path d="M7 21v-7h10v7M7 14l10 7M17 14 7 21"/></svg></i>Plataforma de Montaje</div>
     <div class="pt-sp"></div>
+    <button type="button" class="pt-b ghost" id="pModo" title="Ver las obras en lista o en 3D">☰ <span>Lista</span></button>
     <button type="button" class="pt-b ghost" id="pBack" hidden>↩ <span>Volver a la obra</span></button>
     <button type="button" class="pt-b ghost" id="pAdmin" hidden>🔑 <span>Administración</span></button>
     <button type="button" class="pt-b ghost" id="pCuenta">🔒 <span>Mi cuenta</span></button>
@@ -14386,7 +14401,7 @@ if (window.__mwSrc) {
         <input class="pt-in" id="pQ" type="search" placeholder="Buscar obra" aria-label="Buscar obra">
         <select class="pt-in" id="pSort" aria-label="Ordenar obras">
           <option value="reciente">Más recientes</option><option value="nombre">Nombre</option>
-          <option value="avance">Avance</option><option value="peso">Toneladas</option><option value="rol">Mi permiso</option>
+          <option value="inicio">Inicio de montaje</option><option value="avance">Avance</option><option value="peso">Toneladas</option><option value="rol">Mi permiso</option>
         </select>
       </div>
       <div class="pt-tools" style="padding-top:0"><button type="button" class="pt-b pri" id="pNew" hidden style="flex:1;justify-content:center">＋ Nueva obra</button>
@@ -14417,6 +14432,9 @@ if (window.__mwSrc) {
 <script type="module">
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+  import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+  import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
   if (!window.__MW) {
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14425,6 +14443,13 @@ if (window.__mwSrc) {
     const COL = { mont: 0x16a34a, sum: 0xf59e0b, plan: 0x5b8def, none: 0xb6c2d1 };
     const P = { hideDet: matchMedia('(max-width: 900px)').matches, data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', inact: false, built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
     let scene, camera, renderer, controls, root, selBox;
+    const matBorde = new LineMaterial({ color: 0x3a4658, linewidth: 1.4, worldUnits: false, alphaToCoverage: true }); matBorde.userData.shared = true;
+    const matSel = new LineMaterial({ color: 0xe0673f, linewidth: 2.6, worldUnits: false, alphaToCoverage: true }); matSel.userData.shared = true;
+    function perimetro(L, mat, y) {                     // cuadro del lote en el plano del suelo
+      const h = L / 2, g = new LineSegmentsGeometry();
+      g.setPositions([-h, y, -h, h, y, -h, h, y, -h, h, y, h, h, y, h, -h, y, h, -h, y, h, -h, y, -h]);
+      const l = new LineSegments2(g, mat); l.computeLineDistances(); return l;
+    }
     const TEMAS = {
       oscuro: { fondo: 0x0f141b, suelo: 0x121821, losa: 0x1c2430, borde: 0x3a4658, cielo: 0xdbe4f0, tierra: 0x1b2230, luz: 0.9 },
       claro: { fondo: 0xe9eef4, suelo: 0xdfe5ec, losa: 0xf8fafc, borde: 0x94a3b8, cielo: 0xffffff, tierra: 0xb8c2cf, luz: 1.15 },
@@ -14433,6 +14458,7 @@ if (window.__mwSrc) {
     const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     P.tema = leer('plat_portal_tema', 'oscuro') === 'claro' ? 'claro' : 'oscuro';
     P.letreros = leer('plat_portal_letreros', '1') !== '0';
+    P.modo = leer('plat_portal_modo', matchMedia('(max-width: 900px)').matches ? 'lista' : '3d') === 'lista' ? 'lista' : '3d';
     const T = () => TEMAS[P.tema];
 
     /* ---------- datos ---------- */
@@ -14448,7 +14474,7 @@ if (window.__mwSrc) {
     const fmtD = (d) => d ? new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : 'sin guardar';
     function visible() {
       const rk = { global: 0, admin: 1, editor: 2, lector: 3 }, q = P.q.trim().toLowerCase();
-      const key = { nombre: (o) => o.nombre.toLowerCase(), avance: (o) => -stats(o).fm, peso: (o) => -stats(o).kp, rol: (o) => rk[o.rol] ?? 9,
+      const key = { inicio: (o) => o.inicio ? o.inicio.f : '9999', nombre: (o) => o.nombre.toLowerCase(), avance: (o) => -stats(o).fm, peso: (o) => -stats(o).kp, rol: (o) => rk[o.rol] ?? 9,
         reciente: (o) => -(o.guardado ? +new Date(o.guardado) : 0) }[P.sort];
       return P.data.obras.filter((o) => (P.inact || o.activa !== false) && (!q || (o.nombre + ' ' + (o.ubicacion || '')).toLowerCase().includes(q)))
         .sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : a.nombre.localeCompare(b.nombre); });
@@ -14500,7 +14526,8 @@ if (window.__mwSrc) {
     }
     function resize() {
       if (!renderer) return; const v = $('pView'), w = Math.max(1, v.clientWidth), h = Math.max(1, v.clientHeight);
-      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); P.vw = w; P.vh = h; redraw();
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); P.vw = w; P.vh = h;
+      matBorde.resolution.set(w, h); matSel.resolution.set(w, h); redraw();
     }
     const tv = new THREE.Vector3();
     function tags() {
@@ -14525,6 +14552,12 @@ if (window.__mwSrc) {
       const moving = controls.update();                    // con inercia: devuelve true mientras la cámara sigue moviéndose
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
       if (Math.abs(near - camera.near) > camera.near * 0.15 || far !== camera.far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
+      const now = performance.now(), full = Math.min(devicePixelRatio || 1, 2);
+      if (moving) {
+        if (P.tPrev && now - P.tPrev > 24 && now - P.tPrev < 200) P.lentos = (P.lentos || 0) + 1;
+        if (!P.low && P.lentos > 4 && full > 1) { P.low = true; renderer.setPixelRatio(Math.max(1, full * 0.6)); renderer.setSize(P.vw, P.vh, false); }
+        P.tPrev = now;
+      } else { P.tPrev = 0; P.lentos = 0; if (P.low) { P.low = false; renderer.setPixelRatio(full); renderer.setSize(P.vw, P.vh, false); } }
       renderer.render(scene, camera); tags();
       if (moving) redraw();
     }
@@ -14532,7 +14565,7 @@ if (window.__mwSrc) {
     function dispose(o) {
       if (o.userData.keep) return;                       // modelo en caché: se conserva para la próxima vez
       o.children.slice().forEach((c) => { if (c.userData.keep) o.remove(c); });
-      o.traverse((c) => { c.geometry && c.geometry.dispose(); if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); });
+      o.traverse((c) => { c.geometry && c.geometry.dispose(); if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { if (m.userData.shared) return; m.map && m.map.dispose(); m.dispose(); }); });
     }
 
     function lotSize(o) { const p = P.pv.get(o.id); if (!p) return 100; const m = Math.max(p.size.x, p.size.z) + 24; return Math.max(100, Math.ceil(m / 25) * 25); }
@@ -14575,15 +14608,15 @@ if (window.__mwSrc) {
       return M.group;
     }
     function build() {
-      if (!P.built || !P.data) return; const gen = ++P.gen;
+      if (P.modo === 'lista') { P.pendiente = true; return; }      // en lista no se arma la escena 3D (ahorra batería y memoria en el celular)
+      if (!P.built || !P.data) return; const gen = ++P.gen; P.pendiente = false;
       root.children.slice().forEach((c) => { root.remove(c); dispose(c); }); P.lots.clear(); $('pTags').innerHTML = '';
       const list = visible(), cs = coords(list);
       list.forEach((o, i) => {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: T().losa, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
         slab.position.y = -0.3; slab.visible = false; g.add(slab);      // el lote se marca solo con su perímetro (la losa queda como referencia de tamaño, sin dibujarse)
-        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: T().borde }));
-        edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
+        g.add(perimetro(L, matBorde, 0.03));
         const pv = P.pv.get(o.id);
         if (pv) g.add(modelMesh(o, pv.data, pv));
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
@@ -14672,11 +14705,11 @@ if (window.__mwSrc) {
       P.busy = false; run();
     }
     function mark() {
+      if (!selBox) return;
       selBox.children.slice().forEach((c) => { selBox.remove(c); dispose(c); });
       document.querySelectorAll('#pTags .pt-tag').forEach((t) => t.classList.toggle('on', t.dataset.id === P.sel));
       const g = P.lots.get(P.sel); if (!g) return; const slab = g.children[0], L = slab.geometry.parameters.width + 4;
-      const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: 0xe0673f }));
-      ring.rotation.x = -Math.PI / 2; ring.position.set(g.position.x, 0.08, g.position.z); ring.rotation.z = g.rotation.y; selBox.add(ring);
+      const ring = perimetro(L, matSel, 0.08); ring.position.set(g.position.x, 0, g.position.z); ring.rotation.y = g.rotation.y; selBox.add(ring);
       redraw();
     }
     function fit() {
@@ -14754,10 +14787,17 @@ if (window.__mwSrc) {
       const L = visible();
       $('pList').innerHTML = L.length ? L.map((o) => { const s = stats(o);
         return '<button type="button" class="pt-card' + (o.id === P.sel ? ' on' : '') + (o.activa === false ? ' inact' : '') + '" data-id="' + esc(o.id) + '"><div class="pt-ct"><b>' + esc(o.nombre) + '</b><span class="pt-pc">' + Math.round(s.fm * 100) + '%</span></div>' +
-          '<div class="pt-meta">' + estChip(o) + (o.activa === false ? '<span class="pt-off">Desactivada</span>' : '') + '<span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) + '</button>';
+          '<div class="pt-meta">' + estChip(o) + (o.activa === false ? '<span class="pt-off">Desactivada</span>' : '') + '<span class="pt-role ' + o.rol + '">' + ROLE[o.rol] + '</span>' + (o.ubicacion ? '<span>' + esc(o.ubicacion) + '</span>' : '') + '<span>· ' + esc(fmtD(o.guardado)) + '</span></div>' + bar(s.fm, s.fs) +
+          (o.inicio ? '<div class="pt-ini' + (P.sort === 'inicio' ? ' siempre' : '') + '">' + (o.inicio.real ? 'Inicio de montaje: ' : 'Inicio planeado: ') + '<b>' + esc(fmtD(o.inicio.f + 'T12:00:00')) + '</b></div>' : '<div class="pt-ini">Sin fecha de inicio de montaje</div>') +
+          '<div class="pt-acts">' + (contra() ? '<span class="pt-b pri" role="button" data-visor>👁 Ver modelo de montaje</span>'
+            : '<span class="pt-b pri" role="button" data-abrir>' + (P.data.actual === o.id ? 'Volver a la obra' : o.rol === 'lector' ? 'Consultar obra' : 'Abrir obra') + ' →</span><span class="pt-b" role="button" data-visor title="Visor de montaje (pestaña 9)">👁 Visor</span>') + '</div></button>';
       }).join('') : '<div class="pt-empty">' + (P.q ? 'Ninguna obra coincide con «' + esc(P.q) + '».' : 'Todavía no participas en ninguna obra.') + '</div>';
       $('pList').querySelectorAll('[data-id]').forEach((b) => {
-        b.addEventListener('click', () => { if (contra()) { const o = P.data.obras.find((x) => x.id === b.dataset.id); P.sel = o.id; if (P.h.onView) P.h.onView(o); return; } select(b.dataset.id, true); });
+        b.addEventListener('click', (ev) => {
+          const o = P.data.obras.find((x) => x.id === b.dataset.id);
+          if (ev.target.closest('[data-visor]')) { P.sel = o.id; if (P.h.onView) P.h.onView(o); return; }
+          if (ev.target.closest('[data-abrir]') || (P.modo === 'lista' && !contra())) { if (P.data.actual === o.id) api.hide(); else open(o.id); return; }
+          if (contra()) { const o = P.data.obras.find((x) => x.id === b.dataset.id); P.sel = o.id; if (P.h.onView) P.h.onView(o); return; } select(b.dataset.id, true); });
         b.addEventListener('dblclick', () => open(b.dataset.id));
       });
     }
@@ -14781,6 +14821,19 @@ if (window.__mwSrc) {
     $('pPap').addEventListener('click', () => P.h.onTab && P.h.onTab('papelera'));
     $('pInact').addEventListener('change', (e) => { P.inact = e.target.checked; build(); list(); fit(); });
     $('pFit').addEventListener('click', fit);
+    function aplicarModo() {
+      const lista = P.modo === 'lista';
+      $('portal').classList.toggle('modo-lista', lista);
+      $('pModo').innerHTML = lista ? '🧊 <span>Vista 3D</span>' : '☰ <span>Lista</span>';
+      if (lista) { P.running = false; if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; } }
+      else if ($('portal').classList.contains('on')) {
+        const ok = initScene(); aplicarVista(); resize();
+        if (P.data && (P.pendiente || !P.lots.size)) { build(); if (!P.moved) fit(); }
+        if (ok && !P.running) { P.running = true; loop(); }
+      }
+      if (P.data) list();
+    }
+    $('pModo').addEventListener('click', () => { P.modo = P.modo === 'lista' ? '3d' : 'lista'; guardar('plat_portal_modo', P.modo); aplicarModo(); });
     function aplicarVista() {
       const v = $('pView'), t = T();
       v.classList.toggle('claro', P.tema === 'claro'); v.classList.toggle('sin-letreros', !P.letreros);
@@ -14790,7 +14843,7 @@ if (window.__mwSrc) {
       scene.background.setHex(t.fondo); if (scene.fog) scene.fog.color.setHex(t.fondo);
       P.hemi.color.setHex(t.cielo); P.hemi.groundColor.setHex(t.tierra); P.hemi.intensity = t.luz;
       P.ground.material.color.setHex(t.suelo);
-      P.lots.forEach((g) => { g.children[0].material.color.setHex(t.losa); if (g.children[1] && g.children[1].isLineSegments) g.children[1].material.color.setHex(t.borde); });
+      P.lots.forEach((g) => { g.children[0].material.color.setHex(t.losa); }); matBorde.color.setHex(t.borde);
       redraw();
     }
     $('pLetr').addEventListener('change', (e) => { P.letreros = e.target.checked; guardar('plat_portal_letreros', P.letreros ? '1' : '0'); aplicarVista(); });
@@ -14810,7 +14863,9 @@ if (window.__mwSrc) {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
       show(data, handlers) {
         if (handlers) P.h = handlers; if (data) P.data = data;
-        $('portal').classList.add('on'); const ok = initScene(); aplicarVista(); resize();
+        $('portal').classList.add('on');
+        $('portal').classList.toggle('modo-lista', P.modo === 'lista'); $('pModo').innerHTML = P.modo === 'lista' ? '🧊 <span>Vista 3D</span>' : '☰ <span>Lista</span>';
+        const ok = P.modo === 'lista' ? false : initScene(); if (ok) { aplicarVista(); resize(); }
         if (P.data) draw();
         if (ok && !P.running) { P.running = true; loop(); }
       },
@@ -16025,11 +16080,16 @@ self.onmessage = async (ev) => {
         ids.length ? S.sb.from('estado_obra').select('obra_id,guardado_en,ifc,mt:datos->mt') : Promise.resolve({ data: [] }),
         ids.length ? S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,info_path,storage_path,version').order('subido_en', { ascending: false }) : Promise.resolve({ data: [] })
       ]);
-      var rol = {}, gu = {}, ifc = {}, st = {}, ifcEst = {};
+      var rol = {}, gu = {}, ifc = {}, st = {}, ifcEst = {}, ini = {};
       var idsOf = function (arr) { var out = []; (arr || []).forEach(function (u) { (u.ids || []).forEach(function (i) { out.push(Number(i)); }); }); return out; };
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
         gu[e.obra_id] = e.guardado_en; ifcEst[e.obra_id] = e.ifc || null; var mt = e.mt || {};
+        // inicio de montaje: primera pieza montada; si aún no hay, primer paso de la planeación
+        var fx = function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null; }, m0 = null, p0 = null;
+        (mt.mounted || []).forEach(function (u) { var f = fx(u.date); if (f && (!m0 || f < m0)) m0 = f; });
+        (mt.seq || []).forEach(function (x) { var f = fx(x.date); if (f && (!p0 || f < p0)) p0 = f; });
+        ini[e.obra_id] = m0 ? { f: m0, real: true } : p0 ? { f: p0, real: false } : null;
         st[e.obra_id] = Object.assign(estadoDeMt(mt), {
           mont: idsOf(mt.mounted), sum: idsOf(mt.supply && mt.supply.blocks), plan: idsOf((mt.seq || []).reduce(function (a, x) { return a.concat(x.items || []); }, [])) });
       });
@@ -16046,7 +16106,7 @@ self.onmessage = async (ev) => {
           var r = S.perfil.rol === 'admin' ? 'global' : (S.perfil.rol === 'gerente' || S.perfil.rol === 'contratista') ? 'lector' : (rol[o.id] || 'lector');
           var f = ifc[o.id];
           return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, estatus: o.estatus || 'montaje', activa: o.activa !== false, puedeAdmin: r === 'global' || r === 'admin', ficha: window.__fichaTexto ? window.__fichaTexto(o) : [],
-            ifc: f ? f.nombre : null, ifcLocal: !f ? ifcEst[o.id] || null : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
+            inicio: ini[o.id] || null, ifc: f ? f.nombre : null, ifcLocal: !f ? ifcEst[o.id] || null : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
             estado: st[o.id] || { mont: [], sum: [], plan: [] } };
         })
       };
