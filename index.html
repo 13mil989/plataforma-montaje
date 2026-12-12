@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212180125" />
+  <meta name="plataforma-build" content="20261212180619" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -16155,6 +16155,9 @@ self.onmessage = async (ev) => {
           var m = /<meta name="plataforma-build" content="([^"]*)"/.exec(await r.text()); if (!m || m[1] === mia) return;
           avisado = true;
           if (document.body.classList.contains('solo-visor')) { location.reload(); return; }   // contratista: no hay nada que perder
+          // en «Mis obras» (lista o 3D) sin obra con cambios pendientes: se actualiza sola, sin preguntar
+          var vz = document.getElementById('visor'), enPortal = window.__portal && window.__portal.isOpen() && !(vz && vz.classList.contains('on'));
+          if (enPortal && !(S.obra && dirty())) { location.reload(); return; }
           var b = document.createElement('div');
           b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483600;background:#0f172a;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;font:14px system-ui,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)';
           b.innerHTML = '<span>Hay una versión nueva de la plataforma.</span>';
@@ -16164,7 +16167,7 @@ self.onmessage = async (ev) => {
           b.appendChild(btn); document.body.appendChild(b);
         } catch (e) {}
       }
-      setInterval(revisar, 5 * 60000);
+      setInterval(revisar, 5 * 60000); setTimeout(revisar, 8000);   // también al poco de abrir: el celular pudo mostrar una copia guardada
       document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
       window.addEventListener('focus', revisar);
     })();
