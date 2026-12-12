@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212053742" />
+  <meta name="plataforma-build" content="20261212054602" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -17976,6 +17976,10 @@ self.onmessage = async (ev) => {
   #djSide .dj-sum { margin-top: 6px; font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   #djSide .dj-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
   #djSide .dj-tag.pre { background: #ede9fe; color: #5b21b6; } #djSide .dj-tag.paso { background: #e0f2fe; color: #075985; }
+  #djSide .dj-monto { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } #djSide .dj-monto span { font-size: 12px; color: var(--t-muted, #4b5563); }
+  #djSide .dj-monto b { font-size: 18px; color: #15803d; } #djSide .dj-monto small { flex-basis: 100%; font-size: 11px; color: var(--t-muted, #4b5563); }
+  #djSide .dj-pp { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 11px; } #djSide .dj-pp i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #djSide .dj-sinp { margin-top: 4px; font-size: 11px; color: #b45309; font-weight: 600; }
   #djSide .dj-acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
   #djSide details { margin-top: 6px; font-size: 12px; } #djSide summary { cursor: pointer; font-weight: 700; }
   #djSide table { width: 100%; border-collapse: collapse; margin-top: 4px; } #djSide td, #djSide th { padding: 3px 4px; border-bottom: 1px solid var(--t-line, #e5e7eb); text-align: left; }
@@ -18017,12 +18021,23 @@ self.onmessage = async (ev) => {
   var DE = new Map();      // uid -> destajo
   function indexar() { DE = new Map(); DJ.list.forEach(function (d) { d.items.forEach(function (it) { DE.set(it.uid, d); }); }); var c = $('djCount'); if (c) c.textContent = DJ.list.length ? '(' + DJ.list.length + ')' : ''; }
   function buscar(id) { return DJ.list.find(function (d) { return d.id === id; }); }
+  // importe de cada pieza: el que le toca en su partida (pestaña Partidas); sin partida, el precio por kg del destajo si lo tiene
+  function importePz(d, it) {
+    var p = window.__partidaDe ? window.__partidaDe(it.uid) : null;
+    if (p) return { imp: p.importe, p: p };
+    return { imp: (Number(d.precioKg) || 0) * (Number(it.weightKg) || 0), p: null };
+  }
   function totales(d) {
-    var t = { n: 0, kg: 0, nm: 0, kgm: 0, np: 0, kgp: 0 };
-    d.items.forEach(function (it) { var w = Number(it.weightKg) || 0; t.n++; t.kg += w; if (montada(it.uid)) { t.nm++; t.kgm += w; } else { t.np++; t.kgp += w; } });
-    t.importe = (Number(d.precioKg) || 0) * t.kg; t.importeM = (Number(d.precioKg) || 0) * t.kgm;
+    var t = { n: 0, kg: 0, nm: 0, kgm: 0, np: 0, kgp: 0, importe: 0, importeM: 0, sinP: 0, porP: {} };
+    d.items.forEach(function (it) {
+      var w = Number(it.weightKg) || 0, x = importePz(d, it), mo = montada(it.uid);
+      t.n++; t.kg += w; t.importe += x.imp; if (mo) { t.nm++; t.kgm += w; t.importeM += x.imp; } else { t.np++; t.kgp += w; }
+      if (!x.p) t.sinP++; else { var e = t.porP[x.p.id] || (t.porP[x.p.id] = { nombre: x.p.nombre, color: x.p.color, n: 0, imp: 0 }); e.n++; e.imp += x.imp; }
+    });
     return t;
   }
+  window.__destajoImportePz = function (uid) { var d = DE.get(uid); if (!d) return null; var it = d.items.filter(function (x) { return x.uid === uid; })[0]; return it ? { destajo: d, importe: importePz(d, it).imp } : null; };
+  window.__djRender = function () { if (pane.classList.contains('dj-on')) render(); };
 
   /* ---------- colores en el modelo: parte de la captura de montaje ---------- */
   var ACTIVO = false, MAPA = new Map(), cache = {};
@@ -18120,11 +18135,12 @@ self.onmessage = async (ev) => {
   });
   $('djCsv').addEventListener('click', function () {
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var rows = [['Destajo', 'Contratista', 'Fecha de corte', 'Precio kg', 'Marca', 'Peso kg', 'Estado', 'Fecha de montaje', 'Importe']];
+    var rows = [['Destajo', 'Contratista', 'Fecha de corte', 'Partida', 'Marca', 'Peso kg', 'Estado', 'Fecha de montaje', 'Importe']];
     var m = MTs();
     DJ.list.forEach(function (d) { d.items.forEach(function (it) {
       var mo = m && m.mounted.get(it.uid), w = Number(it.weightKg) || 0;
-      rows.push([d.nombre, d.contratista, d.corte, d.precioKg, it.mark, w.toFixed(2), mo ? (it.pre ? 'Montada (fue preestimado)' : 'Montada') : 'Preestimado', mo ? mo.date || '' : '', ((Number(d.precioKg) || 0) * w).toFixed(2)]);
+      var x = importePz(d, it);
+      rows.push([d.nombre, d.contratista, d.corte, x.p ? x.p.nombre : 'Sin partida', it.mark, w.toFixed(2), mo ? (it.pre ? 'Montada (fue preestimado)' : 'Montada') : 'Preestimado', mo ? mo.date || '' : '', x.imp.toFixed(2)]);
     }); });
     var u = URL.createObjectURL(new Blob(['﻿' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
     var o = obraAct(); a.href = u; a.download = 'Destajos_' + ((o && o.nombre) || 'obra').replace(/[^\w\- ]+/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 3000);
@@ -18143,7 +18159,8 @@ self.onmessage = async (ev) => {
       '<div class="dj-k ok"><b>' + nf(nMont) + '</b><span>Montadas · ' + nf(kgMont / 1000, 2) + ' t</span></div>' +
       '<div class="dj-k"><b>' + nf(nMont - nSin) + '</b><span>Montadas en destajo · ' + nf((kgMont - kgSin) / 1000, 2) + ' t</span></div>' +
       '<div class="dj-k ' + (nSin ? 'warn' : '') + '"><b>' + nf(nSin) + '</b><span>Montadas sin destajo · ' + nf(kgSin / 1000, 2) + ' t</span></div>' +
-      '<div class="dj-k pre"><b>' + nf(nPre) + '</b><span>Preestimadas (no montadas) · ' + nf(kgPre / 1000, 2) + ' t</span></div></div>' +
+      '<div class="dj-k pre"><b>' + nf(nPre) + '</b><span>Preestimadas (no montadas) · ' + nf(kgPre / 1000, 2) + ' t</span></div>' +
+      (function () { var T = 0, M = 0; DJ.list.forEach(function (d) { var t = totales(d); T += t.importe; M += t.importeM; }); return '<div class="dj-k ok" style="grid-column:1/-1"><b>$' + nf(T, 2) + '</b><span>Monto total de destajos (según Partidas) · montado $' + nf(M, 2) + '</span></div>'; })() + '</div>' +
       '<p class="dj-empty" style="padding:2px">En el modelo: <b style="color:#16A34A">verde claro</b> = montada sin destajo · color sólido = destajo · color translúcido = preestimado.</p>';
     if (!DJ.list.length) h += '<p class="dj-empty">Aún no hay destajos. Selecciona en el modelo las piezas montadas del corte y pulsa «➕ Nuevo destajo con la selección».</p>';
     DJ.list.slice().reverse().forEach(function (d) {
@@ -18152,14 +18169,16 @@ self.onmessage = async (ev) => {
         '<div class="dj-head"><input type="color" data-f="color" value="' + esc(d.color) + '" aria-label="Color de ' + esc(d.nombre) + '"' + dis + '><input type="text" data-f="nombre" value="' + esc(d.nombre) + '" aria-label="Nombre del destajo"' + dis + '></div>' +
         '<div class="dj-meta"><label>Contratista<input type="text" data-f="contratista" value="' + esc(d.contratista) + '"' + dis + '></label>' +
           '<label>Fecha de corte<input type="date" data-f="corte" value="' + esc(d.corte) + '"' + dis + '></label>' +
-          '<label>Precio por kg<input type="number" step="0.01" min="0" data-f="precioKg" value="' + esc(d.precioKg) + '"' + dis + '></label>' +
+          '<label title="Solo para piezas que no están en ninguna partida">Precio por kg (sin partida)<input type="number" step="0.01" min="0" data-f="precioKg" value="' + esc(d.precioKg) + '"' + dis + '></label>' +
           '<label>Notas<input type="text" data-f="notas" value="' + esc(d.notas) + '"' + dis + '></label></div>' +
         '<div class="dj-sum"><span class="dj-tag">' + t.nm + ' montadas · ' + nf(t.kgm / 1000, 2) + ' t</span>' + (t.np ? '<span class="dj-tag pre">' + t.np + ' preestimadas · ' + nf(t.kgp / 1000, 2) + ' t</span>' : '') +
-          (Number(d.precioKg) ? '<span>Importe <b>$' + nf(t.importe, 2) + '</b>' + (t.np ? ' (montado $' + nf(t.importeM, 2) + ')' : '') + '</span>' : '') + '</div>' +
+          '</div><div class="dj-monto"><span>Monto del destajo</span><b>$' + nf(t.importe, 2) + '</b>' + (t.np ? '<small>montado $' + nf(t.importeM, 2) + ' · preestimado $' + nf(t.importe - t.importeM, 2) + '</small>' : '') + '</div>' +
+          (Object.keys(t.porP).length ? '<div class="dj-pp">' + Object.keys(t.porP).map(function (k) { var e = t.porP[k]; return '<span><i style="background:' + esc(e.color) + '"></i>' + esc(e.nombre) + ' · ' + e.n + ' pz · <b>$' + nf(e.imp, 2) + '</b></span>'; }).join('') + '</div>' : '') +
+          (t.sinP ? '<div class="dj-sinp">⚠ ' + t.sinP + ' pieza(s) sin partida' + (Number(d.precioKg) ? ' (se cobran a $' + nf(d.precioKg, 2) + '/kg)' : ': no suman al monto. Agrégalas a una partida.') + '</div>' : '') +
         '<div class="dj-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === DJ.activo ? ' disabled' : '') + '>✔ Activo</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button>' +
           '<button type="button" class="btn-xs btn-danger dj-edit" data-a="borrar">🗑 Borrar</button></div>' +
-        '<details><summary>' + t.n + ' piezas</summary><table><thead><tr><th>Marca</th><th class="r">kg</th><th>Estado</th><th class="dj-edit"></th></tr></thead><tbody>' +
-          d.items.map(function (it) { var mo = montada(it.uid); return '<tr><td>' + esc(it.mark) + '</td><td class="r">' + nf(it.weightKg, 1) + '</td><td>' + (mo ? (it.pre ? '<span class="dj-tag">Montada</span> <small>(fue preestimado)</small>' : '<span class="dj-tag">Montada</span>') : '<span class="dj-tag pre">Preestimado</span>') + '</td><td class="dj-edit"><button type="button" class="btn-xs" data-q="' + esc(it.uid) + '" aria-label="Quitar ' + esc(it.mark) + '">✕</button></td></tr>'; }).join('') +
+        '<details><summary>' + t.n + ' piezas</summary><table><thead><tr><th>Marca</th><th class="r">kg</th><th class="r">Importe</th><th>Estado</th><th class="dj-edit"></th></tr></thead><tbody>' +
+          d.items.map(function (it) { var mo = montada(it.uid), x = importePz(d, it); return '<tr><td>' + esc(it.mark) + (x.p ? '<br><small>' + esc(x.p.nombre) + '</small>' : '') + '</td><td class="r">' + nf(it.weightKg, 1) + '</td><td class="r">$' + nf(x.imp, 2) + '</td><td>' + (mo ? (it.pre ? '<span class="dj-tag">Montada</span> <small>(fue preestimado)</small>' : '<span class="dj-tag">Montada</span>') : '<span class="dj-tag pre">Preestimado</span>') + '</td><td class="dj-edit"><button type="button" class="btn-xs" data-q="' + esc(it.uid) + '" aria-label="Quitar ' + esc(it.mark) + '">✕</button></td></tr>'; }).join('') +
         '</tbody></table></details></div>';
     });
     side.innerHTML = h;
@@ -18219,6 +18238,9 @@ self.onmessage = async (ev) => {
   #ptSide .pt-meta input, #ptSide .pt-meta select { width: 100%; box-sizing: border-box; }
   #ptSide .pt-bolsa { margin-top: 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; }
   #ptSide .pt-bolsa b { font-size: 16px; color: #15803d; }
+  #ptSide .pt-dj { position: relative; margin-top: 4px; padding-bottom: 6px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--t-muted, #4b5563); }
+  #ptSide .pt-dj b { color: var(--t-text, #0f172a); }
+  #ptSide .pt-dj i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 9px; background: linear-gradient(90deg, #f59e0b var(--p), rgba(148,163,184,.3) var(--p)); }
   #ptSide .pt-mod { font-size: 11px; color: var(--t-muted, #64748b); margin-top: 4px; } #ptSide .pt-mod.otro { color: #b45309; font-weight: 600; }
   #ptSide .pt-acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
   #ptSide details { margin-top: 6px; font-size: 12px; } #ptSide summary { cursor: pointer; font-weight: 700; }
@@ -18254,7 +18276,7 @@ self.onmessage = async (ev) => {
     var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); PT = limpiar(d && d.partidas); if (PT.list.length) PT.activo = PT.list[PT.list.length - 1].id; indexar(); render(); };
   })();
   window.__partidas = function () { return PT; };
-  function cambio() { indexar(); render(); repintar(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
+  function cambio() { indexar(); render(); repintar(); if (window.__djRender) window.__djRender(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
   function puedeEditar() {
     var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('partidas') : true;
     return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true);
@@ -18273,6 +18295,20 @@ self.onmessage = async (ev) => {
     t.bolsa = d.tipo === 'lote' ? pu : d.tipo === 'pieza' ? pu * t.n : pu * t.kg;
     t.montado = d.tipo === 'lote' ? (t.kg ? pu * t.kgm / t.kg : (t.n ? pu * t.nm / t.n : 0)) : d.tipo === 'pieza' ? pu * t.nm : pu * t.kgm;
     return t;
+  }
+
+  function importeEnPartida(d, it, t) {
+    var pu = Number(d.precio) || 0, w = Number(it.weightKg) || 0;
+    return d.tipo === 'kg' ? pu * w : d.tipo === 'pieza' ? pu : (t.kg ? t.bolsa * w / t.kg : t.bolsa / (t.n || 1));
+  }
+  window.__partidaDe = function (uid) {
+    alDia(); var d = DE.get(uid); if (!d) return null;
+    var it = d.items.filter(function (x) { return x.uid === uid; })[0]; if (!it) return null;
+    return { id: d.id, nombre: d.nombre, color: d.color, importe: importeEnPartida(d, it, calcular(d)) };
+  };
+  function destajado(d) {
+    var f = window.__destajoImportePz; if (!f) return 0;
+    return d.items.reduce(function (a, it) { var x = f(it.uid); return a + (x ? x.importe : 0); }, 0);
   }
 
   /* ---------- colores en el modelo ---------- */
@@ -18374,7 +18410,7 @@ self.onmessage = async (ev) => {
     var tot = { bolsa: 0, montado: 0, n: 0, kg: 0 }, mAct = modeloActual();
     PT.list.forEach(function (d) { var t = calcular(d); tot.bolsa += t.bolsa; tot.montado += t.montado; tot.n += t.n; tot.kg += t.kg; });
     var h = '<div class="pt-tot"><div class="big"><b>' + money(tot.bolsa) + '</b><span>Bolsa total de ' + PT.list.length + ' partida(s)</span></div>' +
-      '<div><b>' + money(tot.montado) + '</b><span>Valor ya montado</span></div><div><b>' + nf(tot.n) + ' · ' + nf(tot.kg / 1000, 2) + ' t</b><span>Piezas en partidas</span></div></div>';
+      '<div><b>' + money(PT.list.reduce(function (a, d) { return a + destajado(d); }, 0)) + '</b><span>Ya destajado</span></div><div><b>' + money(tot.montado) + '</b><span>Valor ya montado</span></div><div><b>' + nf(tot.n) + ' · ' + nf(tot.kg / 1000, 2) + ' t</b><span>Piezas en partidas</span></div></div>';
     if (!PT.list.length) h += '<p class="pt-empty">Aún no hay partidas. Selecciona en el modelo las piezas de un concepto (por ejemplo, columnas o armaduras) y pulsa «➕ Nueva partida con la selección». Después ponle su precio unitario o por lote.</p>';
     PT.list.slice().reverse().forEach(function (d) {
       var t = calcular(d), otro = d.modeloId && mAct.id && d.modeloId !== mAct.id;
@@ -18385,6 +18421,7 @@ self.onmessage = async (ev) => {
           '<label>' + (d.tipo === 'lote' ? 'Monto del lote' : d.tipo === 'pieza' ? 'Precio por pieza' : 'Precio por kg') + '<input type="number" step="0.01" min="0" data-f="precio" value="' + esc(d.precio) + '"' + dis + '></label>' +
           '<label>Notas<input type="text" data-f="notas" value="' + esc(d.notas) + '"' + dis + '></label></div>' +
         '<div class="pt-bolsa"><span>' + t.n + ' pz · ' + nf(t.kg / 1000, 3) + ' t · montado ' + (t.kg ? nf(t.kgm / t.kg * 100, 0) : 0) + '%</span><span>Bolsa <b>' + money(t.bolsa) + '</b></span></div>' +
+        (function () { var dz = destajado(d); return '<div class="pt-dj"><span>Destajado <b>' + money(dz) + '</b>' + (t.bolsa ? ' (' + nf(dz / t.bolsa * 100, 1) + '%)' : '') + '</span><span>Disponible <b>' + money(t.bolsa - dz) + '</b></span><i style="--p:' + (t.bolsa ? Math.min(100, dz / t.bolsa * 100) : 0) + '%"></i></div>'; })() +
         '<div class="pt-mod' + (otro ? ' otro' : '') + '">Modelo de creación: ' + esc(d.modeloNombre || '—') + (d.creada ? ' · ' + esc(d.creada) : '') + (otro ? ' · el modelo actual es otro' : '') + '</div>' +
         '<div class="pt-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === PT.activo ? ' disabled' : '') + '>✔ Activa</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button>' +
           '<button type="button" class="btn-xs btn-danger pt-edit" data-a="borrar">🗑 Borrar</button></div>' +
