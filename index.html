@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212193502" />
+  <meta name="plataforma-build" content="20261212194628" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14319,7 +14319,7 @@ if (window.__mwSrc) {
   .pt-empty { padding: 28px 20px; text-align: center; color: var(--mut); font-size: 13px; }
   .pt-stage { position: relative; min-height: 0; background: #0f141b; }
   .pt-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .pt-float { position: absolute; display: flex; gap: 8px; align-items: center; }
+  .pt-float { position: absolute; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 290px); z-index: 4; }
   .pt-seg { display: inline-flex; background: rgba(15,20,27,.72); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 3px; }
   .pt-seg button { all: unset; cursor: pointer; color: #cbd5e1; font: 600 12px Inter, system-ui, sans-serif; padding: 7px 12px; border-radius: 7px; }
   .pt-seg button:hover { color: #fff; } .pt-seg button.on { background: rgba(255,255,255,.14); color: #fff; }
@@ -14363,6 +14363,9 @@ if (window.__mwSrc) {
   .pt-tag { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.96); color: var(--ink); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; pointer-events: auto; cursor: pointer; font-size: 12px; line-height: 1.25; }
   .pt-tag b { display: block; font-size: 13px; } .pt-tag span { color: var(--mut); }
   .pt-tag.on { background: var(--brand); color: #fff; } .pt-tag.on span { color: #fde7df; }
+  .pt-tag { transform-origin: 50% 100%; }
+  .pt-tag.mini { padding: 4px 8px; } .pt-tag.mini span { display: none; } .pt-tag.mini b { font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+  .pt-tag.mini.on span { display: block; }
   .pt-tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
   .pt-load { position: absolute; inset: 0; display: none; place-items: center; color: #cbd5e1; font-size: 13px; background: rgba(15,20,27,.55); }
   .pt-load.on { display: grid; }
@@ -14616,15 +14619,36 @@ if (window.__mwSrc) {
       matBorde.resolution.set(w, h); matSel.resolution.set(w, h); redraw();
     }
     const tv = new THREE.Vector3();
+    // Letreros flotantes: se achican según qué tan juntas se ven las obras y los que chocarían se ocultan
+    // (primero el de la obra seleccionada, luego los más cercanos a la cámara); nunca bajan de un tamaño legible.
     function tags() {
       if (!P.letreros) return;
-      const w = P.vw || 1, h = P.vh || 1;
+      const w = P.vw || 1, h = P.vh || 1, L = [];
       P.lots.forEach((g, id) => {
         const el = g.userData.tag; if (!el) return;
         tv.set(0, g.userData.top, 0).applyMatrix4(g.matrixWorld).project(camera);
-        const vis = tv.z < 1 && Math.abs(tv.x) < 1.2 && Math.abs(tv.y) < 1.2;
-        if (el._vis !== vis) { el.style.display = vis ? '' : 'none'; el._vis = vis; }
-        if (vis) el.style.transform = 'translate(' + ((tv.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - tv.y) / 2 * h).toFixed(1) + 'px) translate(-50%,-100%) translateY(-8px)';
+        const vis = g.visible && tv.z < 1 && Math.abs(tv.x) < 1.2 && Math.abs(tv.y) < 1.2;
+        if (!vis) { if (el._vis !== false) { el.style.display = 'none'; el._vis = false; } return; }
+        L.push({ el, id, x: (tv.x + 1) / 2 * w, y: (1 - tv.y) / 2 * h, z: tv.z });
+      });
+      // separación típica en pantalla entre obras vecinas → tamaño de los letreros
+      let sep = 9999;
+      if (L.length > 1) { const d = L.map((a) => { let m = 1e9; L.forEach((b) => { if (a !== b) m = Math.min(m, Math.hypot(a.x - b.x, a.y - b.y)); }); return m; }).sort((a, b) => a - b); sep = d[Math.floor(d.length / 2)]; }
+      const esc2 = Math.max(0.72, Math.min(1, sep / 190)), mini = sep < 150;
+      L.sort((a, b) => (b.id === P.sel) - (a.id === P.sel) || a.z - b.z);
+      const puestos = [];
+      L.forEach((t) => {
+        const el = t.el;
+        if (el._mini !== mini) { el.classList.toggle('mini', mini); el._mini = mini; el._w = 0; }
+        if (!el._w) { const d0 = el.style.display; el.style.display = ''; el._w = el.offsetWidth; el._h = el.offsetHeight; el.style.display = d0; }
+        const k = t.id === P.sel ? Math.max(esc2, 0.9) : esc2, ww = el._w * k, hh = el._h * k;
+        const r = { l: t.x - ww / 2, r: t.x + ww / 2, t: t.y - 8 - hh, b: t.y - 6 };
+        const choca = puestos.some((q) => r.l < q.r + 4 && r.r > q.l - 4 && r.t < q.b + 3 && r.b > q.t - 3);
+        const ver = !choca || t.id === P.sel;
+        if (el._vis !== ver) { el.style.display = ver ? '' : 'none'; el._vis = ver; }
+        if (!ver) return; puestos.push(r);
+        el.style.transform = 'translate(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px) translate(-50%,-100%) translateY(-8px) scale(' + k.toFixed(3) + ')';
+        el.style.zIndex = t.id === P.sel ? 3 : 1;
       });
     }
     // Dibujo bajo demanda: quieto no se dibuja nada (la tarjeta gráfica descansa y la lista responde al instante);
@@ -14870,6 +14894,40 @@ if (window.__mwSrc) {
       if (Math.abs(dlt) >= 0.002) { CF.cur += dlt * (1 - Math.exp(-dt / 55)); if (Math.abs(CF.tgt - CF.cur) < 0.015) CF.cur = CF.tgt; }
       cfApply(); return true;
     }
+    /* ---------- letrero de obra a escala real (5 × 2 m) frente al modelo ---------- */
+    const LT = { mat: new Map() };
+    function letreroMat(o) {
+      const k = o.id + '|' + o.nombre + '|' + (o.ubicacion || ''); let m = LT.mat.get(k); if (m) return m;
+      const c = document.createElement('canvas'); c.width = 1000; c.height = 400; const x = c.getContext('2d');
+      x.fillStyle = '#f8fafc'; x.fillRect(0, 0, 1000, 400);
+      x.fillStyle = '#9a3b1f'; x.fillRect(0, 0, 1000, 78);
+      x.fillStyle = '#fff'; x.font = '700 44px Inter, system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText('OBRA', 34, 41);
+      x.font = '600 34px Inter, system-ui, sans-serif'; x.textAlign = 'right'; x.fillText('Plataforma de Montaje', 966, 41); x.textAlign = 'left';
+      // nombre: lo más grande que quepa, hasta en dos renglones
+      const nom = String(o.nombre || ''); let fs = 132, lin = [nom];
+      const parte = (t) => { const w = t.split(' '); let a = '', b = ''; for (const p of w) { if (!b && x.measureText((a ? a + ' ' : '') + p).width <= 930) a = (a ? a + ' ' : '') + p; else b = (b ? b + ' ' : '') + p; } return b ? [a, b] : [a]; };
+      for (; fs >= 46; fs -= 6) { x.font = '800 ' + fs + 'px Inter, system-ui, sans-serif'; lin = x.measureText(nom).width <= 930 ? [nom] : parte(nom); if (lin.length <= 2 && lin.every((t) => x.measureText(t).width <= 930) && lin.length * fs * 1.08 <= 240) break; }
+      x.fillStyle = '#0f172a'; const y0 = 78 + (260 - lin.length * fs * 1.08) / 2 + fs * 0.54;
+      lin.forEach((t, i) => x.fillText(t, 34, y0 + i * fs * 1.08));
+      x.fillStyle = '#475569'; x.font = '600 38px Inter, system-ui, sans-serif'; x.fillText((o.ubicacion || '').toUpperCase().slice(0, 48), 34, 362);
+      x.strokeStyle = '#cbd5e1'; x.lineWidth = 10; x.strokeRect(5, 5, 990, 390);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 4;
+      m = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); m.userData.shared = true; LT.mat.set(k, m); return m;
+    }
+    function letrero(o, pv) {
+      if (!LT.geo) {
+        LT.geo = new THREE.PlaneGeometry(5, 2); LT.post = new THREE.BoxGeometry(0.12, 3.2, 0.12);
+        LT.dorso = new THREE.MeshLambertMaterial({ color: 0x64748b }); LT.dorso.userData.shared = true;
+        LT.acero = new THREE.MeshLambertMaterial({ color: 0x334155 }); LT.acero.userData.shared = true;
+        [LT.geo, LT.post].forEach((gq) => { gq.userData = { shared: true }; gq.dispose = () => {}; });   // geometría compartida: no se libera al reconstruir
+      }
+      const s = new THREE.Group(), f = new THREE.Mesh(LT.geo, letreroMat(o)), b = new THREE.Mesh(LT.geo, LT.dorso);
+      f.position.set(0, 3.2, 0.07); b.position.set(0, 3.2, -0.01); b.rotation.y = Math.PI; s.add(f, b);
+      [-2.2, 2.2].forEach((px) => { const p = new THREE.Mesh(LT.post, LT.acero); p.position.set(px, 1.6, 0); p.castShadow = true; s.add(p); });
+      const ex = pv ? pv.size.x : 20, ez = pv ? pv.size.z : 20;
+      s.position.set(-ex / 2 + 2.6, 0, ez / 2 + 3);             // frente a la esquina del modelo, mirando hacia la vista inicial
+      s.userData.letrero = true; return s;
+    }
     P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
     function firma(o, pv) {
       const st = o.estado || {}, f = (a) => (a || []).map((u) => u.color + ':' + (u.ids ? u.ids.length + ':' + u.ids.reduce((x, y) => (x * 31 + (+y || 0)) % 2147483647, 7) : '')).join(',');
@@ -14902,7 +14960,7 @@ if (window.__mwSrc) {
         slab.position.y = -0.3; slab.visible = false; g.add(slab);      // el lote se marca solo con su perímetro (la losa queda como referencia de tamaño, sin dibujarse)
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) g.add(modelMesh(o, pv.data, pv));
+        if (pv) { g.add(modelMesh(o, pv.data, pv)); g.add(letrero(o, pv)); }
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
