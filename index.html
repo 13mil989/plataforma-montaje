@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212172046" />
+  <meta name="plataforma-build" content="20261212172204" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -2257,7 +2257,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                     <div id="ifcFileSummary" style="font-size:0.6562rem;color:#4B4B4B;">Arrastra aquí tu modelo .IFC o selecciónalo desde disco.</div>
                   </div>
                   <div style="display:flex;gap:0.3125rem;">
-                    <input type="file" id="ifcFileInput" accept=".ifc,.ifczip" style="display:none;" />
+                    <input type="file" id="ifcFileInput" accept=".ifc,.ifczip,.IFC,.IFCZIP" style="display:none;" />
                     <button type="button" id="btnPickIfc" class="btn-primary btn-xs">📐 Cargar .IFC</button>
                   </div>
                 </div>
@@ -4479,15 +4479,53 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       return out;
     };
 
+
+    // .ifczip = un .zip con el modelo .ifc dentro. Se descomprime en el navegador (sin librerías) y se entrega como un .ifc normal.
+    window.__unzipIfc = async function (file) {
+      const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+      let e = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      if (e < 0) throw new Error('El archivo .ifczip no es un ZIP válido.');
+      let n = dv.getUint16(e + 10, true), cd = dv.getUint32(e + 16, true), cdSize = dv.getUint32(e + 12, true);
+      if (cd === 0xffffffff || cdSize === 0xffffffff) {        // ZIP64 (modelos de más de 4 GB comprimidos o muchos archivos)
+        const l = e - 20; if (l >= 0 && dv.getUint32(l, true) === 0x07064b50) { const z = Number(dv.getBigUint64(l + 8, true)); n = Number(dv.getBigUint64(z + 32, true)); cd = Number(dv.getBigUint64(z + 48, true)); }
+      }
+      const dec = new TextDecoder(), entradas = [];
+      for (let k = 0, p = cd; k < n; k++) {
+        if (dv.getUint32(p, true) !== 0x02014b50) break;
+        const met = dv.getUint16(p + 10, true), fl = dv.getUint16(p + 8, true); let comp = dv.getUint32(p + 20, true), tam = dv.getUint32(p + 24, true);
+        const ln = dv.getUint16(p + 28, true), lx = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true); let off = dv.getUint32(p + 42, true);
+        const nombre = dec.decode(buf.subarray(p + 46, p + 46 + ln));
+        for (let x = p + 46 + ln, fin = x + lx; x + 4 <= fin;) {             // campo extra ZIP64
+          const id = dv.getUint16(x, true), sz = dv.getUint16(x + 2, true);
+          if (id === 1) { let q = x + 4; if (tam === 0xffffffff) { tam = Number(dv.getBigUint64(q, true)); q += 8; } if (comp === 0xffffffff) { comp = Number(dv.getBigUint64(q, true)); q += 8; } if (off === 0xffffffff) off = Number(dv.getBigUint64(q, true)); }
+          x += 4 + sz;
+        }
+        entradas.push({ nombre, met, fl, comp, tam, off });
+        p += 46 + ln + lx + lc;
+      }
+      const ifc = entradas.filter((x) => /\.ifc$/i.test(x.nombre) && !/(^|\/)__MACOSX\//.test(x.nombre)).sort((a, b) => b.tam - a.tam)[0];
+      if (!ifc) throw new Error('El .ifczip no contiene ningún archivo .ifc.');
+      if (ifc.fl & 1) throw new Error('El .ifczip está protegido con contraseña.');
+      const h = ifc.off, datos = buf.subarray(h + 30 + dv.getUint16(h + 26, true) + dv.getUint16(h + 28, true)).subarray(0, ifc.comp);
+      let blob;
+      if (ifc.met === 0) blob = new Blob([datos]);
+      else if (ifc.met === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador no puede descomprimir .ifczip; actualízalo o descomprime el archivo a .ifc.');
+        blob = await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      } else throw new Error('El .ifczip usa una compresión no compatible (método ' + ifc.met + '). Guárdalo como ZIP normal o como .ifc.');
+      const base = ifc.nombre.split('/').pop();
+      return new File([blob], base || file.name.replace(/zip$/i, ''), { type: 'application/octet-stream', lastModified: file.lastModified });
+    };
     window.handleIfcFile = function(file) {
       // Devuelve una promesa que se cumple al terminar de leer, indexar y armar el modelo (antes regresaba de inmediato)
       return new Promise(function (doneLoad) { window.__ifcLoadOk = false; ifcLoadBody(file, doneLoad); });
     };
     function ifcLoadBody(file, doneLoad) {
       if (!file) return doneLoad();
-      if (/\.ifczip$/i.test(file.name)) { doneLoad();
-        setProgressBar(0, '', false);
-        logMsg(`"${file.name}" está comprimido (.ifczip). Descomprímelo a .ifc de texto plano para procesarlo.`, true);
+      if (/\.ifczip$/i.test(file.name)) {
+        setProgressBar(2, 'Descomprimiendo ' + file.name + '…', true);
+        window.__unzipIfc(file).then((f) => { logMsg(`"${file.name}" descomprimido: ${f.name} (${(f.size / 1048576).toFixed(1)} MB).`); ifcLoadBody(f, doneLoad); })
+          .catch((e) => { setProgressBar(0, '', false); logMsg(String(e && e.message || e), true); alert(String(e && e.message || e)); doneLoad(); });
         return;
       }
 
@@ -14233,6 +14271,17 @@ if (window.__mwSrc) {
   .pt-seg button { all: unset; cursor: pointer; color: #cbd5e1; font: 600 12px Inter, system-ui, sans-serif; padding: 7px 12px; border-radius: 7px; }
   .pt-seg button:hover { color: #fff; } .pt-seg button.on { background: rgba(255,255,255,.14); color: #fff; }
   .pt-seg button:focus-visible { outline: 2px solid #fff; }
+  .pt-chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: #cbd5e1; font: 600 12px Inter, system-ui, sans-serif; padding: 7px 12px; border-radius: 7px; user-select: none; }
+  .pt-chk input { margin: 0; accent-color: #e0673f; cursor: pointer; } .pt-chk:hover { color: #fff; }
+  #pView.sin-letreros .pt-tags { display: none; }
+  /* tema claro de la vista 3D */
+  #pView.claro { background: #eef2f6; }
+  #pView.claro .pt-seg, #pView.claro .pt-chip { background: rgba(255,255,255,.85); border-color: #d6dde6; color: #334155; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+  #pView.claro .pt-seg button, #pView.claro .pt-chk { color: #475569; }
+  #pView.claro .pt-seg button:hover, #pView.claro .pt-chk:hover { color: #0f172a; }
+  #pView.claro .pt-seg button.on { background: #0f172a; color: #fff; }
+  #pView.claro .pt-seg button:focus-visible { outline-color: #0f172a; }
+  #pView.claro .pt-tag { box-shadow: 0 3px 10px rgba(15,23,42,.18); border: 1px solid #e2e8f0; }
   .pt-chip { background: rgba(15,20,27,.72); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; border-radius: 10px; padding: 7px 12px; font-size: 12px; }
   .pt-leg { display: flex; gap: 12px; flex-wrap: wrap; } .pt-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
   .pt-detail { position: absolute; right: 16px; bottom: 16px; width: 340px; max-width: calc(100% - 32px); background: rgba(255,255,255,.97); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.35); padding: 16px; }
@@ -14305,6 +14354,7 @@ if (window.__mwSrc) {
           <button type="button" data-lay="grid" class="on">Cuadrícula</button><button type="button" data-lay="circle">Círculo</button><button type="button" data-lay="line">En línea</button>
         </div>
         <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button></div>
+        <div class="pt-seg"><label class="pt-chk" title="Mostrar u ocultar los nombres flotantes de las obras"><input type="checkbox" id="pLetr" checked /> Letreros</label><button type="button" id="pTema" title="Cambiar el fondo de la vista 3D">☀ Tema claro</button></div>
       </div>
       <div class="pt-float" style="top:16px;right:16px"><div class="pt-chip" id="pHud">—</div></div>
       <div class="pt-float" style="left:16px;bottom:16px;max-width:calc(100% - 32px)"><div class="pt-chip pt-leg" id="pLeg"></div></div>
@@ -14326,6 +14376,15 @@ if (window.__mwSrc) {
     const COL = { mont: 0x16a34a, sum: 0xf59e0b, plan: 0x5b8def, none: 0xb6c2d1 };
     const P = { hideDet: matchMedia('(max-width: 900px)').matches, data: null, h: {}, sel: null, lay: 'grid', sort: 'reciente', q: '', inact: false, built: false, running: false, lots: new Map(), pv: new Map(), gen: 0 };
     let scene, camera, renderer, controls, root, selBox;
+    const TEMAS = {
+      oscuro: { fondo: 0x0f141b, suelo: 0x121821, losa: 0x1c2430, borde: 0x3a4658, cielo: 0xdbe4f0, tierra: 0x1b2230, luz: 0.9 },
+      claro: { fondo: 0xe9eef4, suelo: 0xdfe5ec, losa: 0xf8fafc, borde: 0x94a3b8, cielo: 0xffffff, tierra: 0xb8c2cf, luz: 1.15 },
+    };
+    const leer = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+    const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    P.tema = leer('plat_portal_tema', 'oscuro') === 'claro' ? 'claro' : 'oscuro';
+    P.letreros = leer('plat_portal_letreros', '1') !== '0';
+    const T = () => TEMAS[P.tema];
 
     /* ---------- datos ---------- */
     function stats(o) {
@@ -14355,15 +14414,15 @@ if (window.__mwSrc) {
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.shadowMap.autoUpdate = false;              // el sol no se mueve: la sombra se calcula solo cuando cambian las obras
-        scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f141b); scene.fog = new THREE.Fog(0x0f141b, 900, 3200);
+        scene = new THREE.Scene(); scene.background = new THREE.Color(T().fondo); scene.fog = new THREE.Fog(T().fondo, 900, 3200);
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
         controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; });
         controls.addEventListener('change', redraw);
-        scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x1b2230, 0.9));
+        P.hemi = new THREE.HemisphereLight(T().cielo, T().tierra, T().luz); scene.add(P.hemi);
         const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { near: 10, far: 2000, left: -700, right: 700, top: 700, bottom: -700 }); sun.shadow.bias = -0.0004;
         scene.add(sun, sun.target);
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: 0x121821, roughness: 1 }));
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: T().suelo, roughness: 1 })); P.ground = ground;
         ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true; ground.matrixAutoUpdate = false; ground.updateMatrix(); scene.add(ground);
         root = new THREE.Group(); selBox = new THREE.Group(); scene.add(root, selBox);
         new ResizeObserver(resize).observe($('pView'));
@@ -14396,6 +14455,7 @@ if (window.__mwSrc) {
     }
     const tv = new THREE.Vector3();
     function tags() {
+      if (!P.letreros) return;
       const w = P.vw || 1, h = P.vh || 1;
       P.lots.forEach((g, id) => {
         const el = g.userData.tag; if (!el) return;
@@ -14469,9 +14529,9 @@ if (window.__mwSrc) {
       const list = visible(), cs = coords(list);
       list.forEach((o, i) => {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: T().losa, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
         slab.position.y = -0.3; slab.receiveShadow = true; g.add(slab);
-        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: 0x3a4658 }));
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L, L)), new THREE.LineBasicMaterial({ color: T().borde }));
         edge.rotation.x = -Math.PI / 2; edge.position.y = 0.02; g.add(edge);
         const pv = P.pv.get(o.id);
         if (pv) g.add(modelMesh(o, pv.data));
@@ -14639,6 +14699,21 @@ if (window.__mwSrc) {
     $('pPap').addEventListener('click', () => P.h.onTab && P.h.onTab('papelera'));
     $('pInact').addEventListener('change', (e) => { P.inact = e.target.checked; build(); list(); fit(); });
     $('pFit').addEventListener('click', fit);
+    function aplicarVista() {
+      const v = $('pView'), t = T();
+      v.classList.toggle('claro', P.tema === 'claro'); v.classList.toggle('sin-letreros', !P.letreros);
+      $('pLetr').checked = P.letreros;
+      $('pTema').textContent = P.tema === 'claro' ? '🌙 Tema oscuro' : '☀ Tema claro';
+      if (!scene) return;
+      scene.background.setHex(t.fondo); scene.fog.color.setHex(t.fondo);
+      P.hemi.color.setHex(t.cielo); P.hemi.groundColor.setHex(t.tierra); P.hemi.intensity = t.luz;
+      P.ground.material.color.setHex(t.suelo);
+      P.lots.forEach((g) => { g.children[0].material.color.setHex(t.losa); if (g.children[1] && g.children[1].isLineSegments) g.children[1].material.color.setHex(t.borde); });
+      redraw();
+    }
+    $('pLetr').addEventListener('change', (e) => { P.letreros = e.target.checked; guardar('plat_portal_letreros', P.letreros ? '1' : '0'); aplicarVista(); });
+    $('pTema').addEventListener('click', () => { P.tema = P.tema === 'claro' ? 'oscuro' : 'claro'; guardar('plat_portal_tema', P.tema); aplicarVista(); });
+    aplicarVista();
     $('pBack').addEventListener('click', () => api.hide());
     $('pAdmin').addEventListener('click', () => P.h.onTab && P.h.onTab('usuarios'));
     $('pCuenta').addEventListener('click', () => P.h.onTab && P.h.onTab('cuenta'));
@@ -14653,7 +14728,7 @@ if (window.__mwSrc) {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
       show(data, handlers) {
         if (handlers) P.h = handlers; if (data) P.data = data;
-        $('portal').classList.add('on'); const ok = initScene(); resize();
+        $('portal').classList.add('on'); const ok = initScene(); aplicarVista(); resize();
         if (P.data) draw();
         if (ok && !P.running) { P.running = true; loop(); }
       },
@@ -16915,7 +16990,7 @@ self.onmessage = async (ev) => {
       activa: function () { return S.ifc ? S.ifc.id : null; },
       elegir: function (row) { if (!confirm('¿Trabajar con «' + row.nombre + '»?\nLa plataforma se recarga con esa versión del modelo y los registros de montaje se trasladan a ella.')) return; elegirVersion(row, true); },
       subir: function () {                                        // cargar una nueva versión: se abre en el visor, se sube y queda como la versión de trabajo
-        var i = document.createElement('input'); i.type = 'file'; i.accept = '.ifc,.IFC';
+        var i = document.createElement('input'); i.type = 'file'; i.accept = '.ifc,.IFC,.ifczip,.IFCZIP';
         i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; S.nuevaVersion = true; if (window.switchMainTab) window.switchMainTab('visor'); var b = document.querySelector('#ifcSubBar [data-sub=mod]'); if (b) b.click(); window.handleIfcFile(f); };
         i.click();
       },
@@ -17337,7 +17412,13 @@ self.onmessage = async (ev) => {
     window.__cloudOpen = open;
     window.__cloudSave = function () { save(); };
     // recuerda el último IFC cargado a mano para «Subir IFC cargado»
-    var h2 = window.handleIfcFile; window.handleIfcFile = function (f) { if (!S.fromCloud && f) window.__clLastIfc = f; return h2.apply(this, arguments); };
+    var h2 = window.handleIfcFile; window.handleIfcFile = async function (f) {
+      if (f && /\.ifczip$/i.test(f.name) && window.__unzipIfc) {
+        try { prog(2, 'Descomprimiendo ' + f.name + '…'); f = await window.__unzipIfc(f); toast('«' + f.name + '» descomprimido (' + (f.size / 1048576).toFixed(1) + ' MB).'); }
+        catch (e) { prog(100, ''); toast(String(e && e.message || e), true); return; }
+      }
+      if (!S.fromCloud && f) window.__clLastIfc = f; return h2.call(this, f);
+    };
 
     /* =====================================================================
        ÁLBUM FOTOGRÁFICO (pestaña 5 · sub-pestaña «Álbum», y botón 📷 Fotos del visor en celular)
@@ -18032,7 +18113,7 @@ self.onmessage = async (ev) => {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var top = document.querySelector('#tabPaneVisor .ifc-top'); if (!top) return;
   var box = document.createElement('div'); box.id = 'ifcCarga';
-  box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC de tu equipo">📐 Cargar IFC</button>' +
+  box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC o .IFCZIP de tu equipo">📐 Cargar IFC</button>' +
     '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
   top.insertBefore(box, top.firstChild);
   $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
