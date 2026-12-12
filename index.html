@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212175530" />
+  <meta name="plataforma-build" content="20261212180125" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -13935,7 +13935,7 @@ if (window.__mwSrc) {
   #visor canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .vz-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: linear-gradient(rgba(255,255,255,.96), rgba(255,255,255,0)); pointer-events: none; }
   .vz-top > * { pointer-events: auto; }
-  .vz-back { all: unset; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 20px; flex: none; }
+  .vz-back { all: unset; pointer-events: auto; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 20px; flex: none; }
   .vz-back:focus-visible, .vz-fab:focus-visible, .vz-x:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .vz-tt { flex: 1; line-height: 1.2; } .vz-tt b { display: block; font-size: 16px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vz-tt span { font-size: 12px; color: #475569; }
@@ -14025,7 +14025,10 @@ if (window.__mwSrc) {
         pick(e.clientX, e.clientY);
       });
       $('vzFit').addEventListener('click', () => fit());
-      $('vzBack').addEventListener('click', () => { api.close(); if (V.onBack) V.onBack(); });
+      // volver: con la flecha o con el botón «atrás» del celular/navegador (sin salir de la plataforma)
+      const volver = () => { if (!V.on) return; api.close(); if (V.onBack) V.onBack(); };
+      $('vzBack').addEventListener('click', () => { if (history.state && history.state.vz) history.back(); else volver(); });
+      window.addEventListener('popstate', () => { if (V.on) volver(); });
       document.addEventListener('keydown', (e) => { if (V.on && e.key === 'Escape') { if (V.sel) select(null); else { api.close(); if (V.onBack) V.onBack(); } } });
       V.built = true;
     }
@@ -14230,6 +14233,7 @@ if (window.__mwSrc) {
     const api = {
       async open(o) {
         init(); V.on = true; V.onBack = o.onBack || null; $('visor').classList.add('on'); resize(); loop();
+        try { if (!(history.state && history.state.vz)) history.pushState({ vz: 1 }, ''); } catch (e) {}
         $('vzTitle').textContent = o.nombre || 'Visor de montaje'; $('vzSub').textContent = o.sub || 'Modelo de montaje';
         $('vzBack').setAttribute('aria-label', o.backLabel || 'Volver');
         clear(); V.sel = null; $('vzSheet').innerHTML = '<span class="vz-hint">Cargando modelo…</span>'; $('vzMsg').hidden = true;
