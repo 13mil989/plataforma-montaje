@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212200325" />
+  <meta name="plataforma-build" content="20261212201137" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14683,12 +14683,14 @@ if (window.__mwSrc) {
     function frame() {
       P.raf = 0; if (!P.running) return;
       const sucio = P.dirty; P.dirty = false;
-      const camMov = (CF.on ? false : controls.update()) | cfPaso() | giroPaso();   // con inercia: true mientras la cámara, el carrusel o una obra se mueven
+      const usuario = CF.on ? false : controls.update(), cf = cfPaso(), gira = giroPaso();
+      const camMov = usuario | cf | gira;                       // algo se mueve: hay que volver a dibujar
+      const mueveUsuario = usuario || (cf && !CF.girando);      // solo lo que hace el usuario puede bajar la resolución (los giros automáticos no)
       const fwMov = fwPaso(), moving = camMov | fwMov;
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
       if (Math.abs(near - camera.near) > camera.near * 0.15 || far !== camera.far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
       const now = performance.now(), full = Math.min(devicePixelRatio || 1, 2);
-      if (camMov) {                                            // la resolución solo baja al mover la cámara, no por los fuegos
+      if (mueveUsuario) {                                      // la resolución solo baja mientras el usuario mueve la vista; nunca por giros automáticos ni fuegos
         if (P.tPrev && now - P.tPrev > 24 && now - P.tPrev < 200) P.lentos = (P.lentos || 0) + 1;
         if (!P.low && P.lentos > 4 && full > 1) { P.low = true; renderer.setPixelRatio(Math.max(1, full * 0.6)); renderer.setSize(P.vw, P.vh, false); }
         P.tPrev = now;
@@ -14862,6 +14864,7 @@ if (window.__mwSrc) {
         const x = ad < 1 ? d * 1.15 * S : sg * (1.15 * S + (ad - 1) * 0.42 * S);
         const giro = i === CF.spinI ? CF.spin : 0;                         // la del centro gira sobre su propio eje
         g.position.set(x, 0, -k * 0.55 * S); g.rotation.set(0, -sg * k * 1.15 + giro, 0); g.scale.setScalar(sc);
+        const mc = P.mc.get(id); if (mc && mc.group.isLOD) mc.group.levels[1].distance = mc.group.userData.base * sc;   // el detalle sigue al tamaño ampliado
         g.updateMatrix(); g.updateMatrixWorld(true);
         g.userData.box = new THREE.Box3().setFromCenterAndSize(tv2.set(g.position.x, Math.max(h, 1) * sc / 2, g.position.z), new THREE.Vector3(L * sc, Math.max(h, 1) * sc + 1, L * sc));
       });
@@ -14891,11 +14894,11 @@ if (window.__mwSrc) {
         // después de 4 s quieto, la obra del centro gira lentamente sobre su eje (una vuelta cada ~20 s)
         if (!CF.quieto) { CF.quieto = ahora; clearTimeout(CF.tm); CF.tm = setTimeout(redraw, 4050); return false; }
         if (ahora - CF.quieto < 4000) return false;
-        const dts = Math.min(100, ahora - (CF.ts || ahora)); CF.ts = ahora;
+        const dts = Math.min(100, ahora - (CF.ts || ahora)); CF.ts = ahora; CF.girando = true;
         if (CF.spinI !== CF.tgt) { CF.spinI = CF.tgt; CF.spin = 0; }
         CF.spin = (CF.spin + dts * 0.00031) % (Math.PI * 2); cfApply(); return true;
       }
-      CF.ts = 0; CF.quieto = 0;
+      CF.ts = 0; CF.quieto = 0; CF.girando = false;
       if (CF.spin) { CF.spin = CF.spin > Math.PI ? CF.spin + (Math.PI * 2 - CF.spin) * 0.35 : CF.spin * 0.65; if (CF.spin < 0.01 || CF.spin > Math.PI * 2 - 0.01) CF.spin = 0; }
       const now = performance.now(), dt = Math.min(200, now - (CF.t || now - 16)); CF.t = now;
       if (Math.abs(dlt) >= 0.002) { CF.cur += dlt * (1 - Math.exp(-dt / 55)); if (Math.abs(CF.tgt - CF.cur) < 0.015) CF.cur = CF.tgt; }
@@ -14983,18 +14986,32 @@ if (window.__mwSrc) {
     function modelMesh(o, pv, ent) {
       if (!window.__visor || !window.__visor.buildModel) return new THREE.Group();
       const sig = firma(o, pv), c = P.mc.get(o.id);
-      if (c && c.sig === sig) return c.group;
+      if (c && c.sig === sig) { if (c.group.isLOD) c.group.levels[1].distance = c.group.userData.base; return c.group; }
       if (c) { if (c.group.parent) c.group.parent.remove(c.group); c.group.userData.dispose && c.group.userData.dispose(); }
       // misma geometría real que el visor del contratista, fusionada en muy pocas llamadas de dibujo:
       // todas las piezas se hornean en una malla (si el modelo es enorme, las formas más repetidas siguen instanciadas)
       let vt = 0; const pr = pv.pr, prot = pv.protos; for (let j = 0; j < pv.n; j++) { const q = pr[j]; vt += q ? prot[q - 1].pos.length / 3 : 24; }
       const opt = vt < 3e6 ? { maxInst: 0 } : { maxInst: 48, minInst: 40 }, mk = ent && ent.mask; if (mk) opt.only = (j) => mk[j] === 1;
-      const M = window.__visor.buildModel(pv, colorFn(o), opt);
-      M.group.traverse((x) => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; x.matrixAutoUpdate = false; x.updateMatrix(); } });
-      M.group.userData.keep = true; M.group.matrixAutoUpdate = false;
-      if (ent && ent.off) { M.group.position.fromArray(ent.off); M.group.updateMatrix(); }   // a nivel cero y centrado en su lote
-      P.mc.set(o.id, { sig, group: M.group });
-      return M.group;
+      const colOf = colorFn(o), M = window.__visor.buildModel(pv, colOf, opt);
+      const prep = (G) => G.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = false; x.matrixAutoUpdate = false; x.updateMatrix(); } });   // proyectan sombra al suelo; recibirla en miles de piezas costaba mucho por pixel
+      prep(M.group);
+      // Nivel de detalle: de lejos (cuando el modelo ocupa poco en pantalla) se omiten las piezas chicas (placas, tornillos, conexiones),
+      // que a ese tamaño no alcanzan a verse; al acercarse aparece el modelo completo. Sin pérdida visible y con mucho menos trabajo.
+      let G = M.group;
+      if (ent && ent.diag && pv.n > 1500) {
+        const dg = ent.diag, orden = Array.from(dg).sort((a, b) => a - b), thr = orden[Math.floor(orden.length * 0.5)];
+        const o2 = Object.assign({}, opt, { only: (j) => (!mk || mk[j] === 1) && dg[j] >= thr });
+        const Lj = window.__visor.buildModel(pv, colOf, o2); prep(Lj.group);
+        const lod = new THREE.LOD(), R = 0.5 * Math.hypot(ent.size.x, ent.size.y, ent.size.z);
+        const kpx = (P.vh || 700) / (2 * Math.tan(THREE.MathUtils.degToRad(42 / 2)));
+        lod.userData.base = (2 * R) * kpx / 260; lod.addLevel(M.group, 0); lod.addLevel(Lj.group, lod.userData.base);   // completo mientras mida más de ~260 px en pantalla
+        lod.userData.dispose = () => { M.group.userData.dispose && M.group.userData.dispose(); Lj.group.userData.dispose && Lj.group.userData.dispose(); };
+        G = lod;
+      }
+      G.userData.keep = true; G.matrixAutoUpdate = false;
+      if (ent && ent.off) { G.position.fromArray(ent.off); G.updateMatrix(); }   // a nivel cero y centrado en su lote
+      P.mc.set(o.id, { sig, group: G });
+      return G;
     }
     function build() {
       if (P.modo === 'lista') { P.pendiente = true; return; }      // en lista no se arma la escena 3D (ahorra batería y memoria en el celular)
@@ -15047,7 +15064,7 @@ if (window.__mwSrc) {
       const pb = protos.map((P) => { const a = P.pos, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
         for (let i = 0; i < a.length; i += 3) for (let t = 0; t < 3; t++) { const v = a[i + t]; if (v < lo[t]) lo[t] = v; if (v > hi[t]) hi[t] = v; }
         return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2]; });
-      const UNO = [0, 0, 0, 1, 1, 1], bx = new Float32Array(n * 6), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements;
+      const UNO = [0, 0, 0, 1, 1, 1], bx = new Float32Array(n * 6), diag = new Float32Array(n), q = new THREE.Quaternion(), R = new THREE.Matrix4(), e = R.elements;
       for (let j = 0; j < n; j++) {
         const k = j * 10, L = (!d.legacyBoxes && pr && pr[j] && pb[pr[j] - 1]) || UNO, sx = f[k + 7], sy = f[k + 8], sz = f[k + 9];
         R.makeRotationFromQuaternion(q.set(f[k + 3], f[k + 4], f[k + 5], f[k + 6]));
@@ -15055,6 +15072,7 @@ if (window.__mwSrc) {
         const cx = f[k] + e[0] * lx + e[4] * ly + e[8] * lz, cy = f[k + 1] + e[1] * lx + e[5] * ly + e[9] * lz, cz = f[k + 2] + e[2] * lx + e[6] * ly + e[10] * lz;
         const ex = Math.abs(e[0]) * hx + Math.abs(e[4]) * hy + Math.abs(e[8]) * hz, ey = Math.abs(e[1]) * hx + Math.abs(e[5]) * hy + Math.abs(e[9]) * hz, ez = Math.abs(e[2]) * hx + Math.abs(e[6]) * hy + Math.abs(e[10]) * hz;
         const o = j * 6; bx[o] = cx - ex; bx[o + 1] = cy - ey; bx[o + 2] = cz - ez; bx[o + 3] = cx + ex; bx[o + 4] = cy + ey; bx[o + 5] = cz + ez;
+        diag[j] = 2 * Math.hypot(ex, ey, ez);
       }
       // piezas «dentro»: centro entre los percentiles 1 y 99 de cada eje, con medio rango de holgura
       let mask = null;
@@ -15068,7 +15086,7 @@ if (window.__mwSrc) {
       const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       for (let j = 0; j < n; j++) { if (mask && !mask[j]) continue; for (let t = 0; t < 3; t++) { if (bx[j * 6 + t] < lo[t]) lo[t] = bx[j * 6 + t]; if (bx[j * 6 + t + 3] > hi[t]) hi[t] = bx[j * 6 + t + 3]; } }
       if (!(lo[0] <= hi[0])) { const s0 = boxOf(d); return { data: d, size: s0, off: [0, 0, 0], mask: null }; }
-      return { data: d, size: new THREE.Vector3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), off: [-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2], mask };
+      return { data: d, size: new THREE.Vector3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), off: [-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2], mask, diag };
     }
     function boxOf(d) {
       if (!d.legacyBoxes) return new THREE.Vector3(d.max[0] - d.min[0], d.max[1] - d.min[1], d.max[2] - d.min[2]);
