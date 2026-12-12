@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212190538" />
+  <meta name="plataforma-build" content="20261212190844" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14390,9 +14390,11 @@ if (window.__mwSrc) {
   .cmp-ck input { accent-color: #e0673f; }
   .cmp-b { all: unset; cursor: pointer; height: 34px; padding: 0 12px; border-radius: 8px; background: #e0673f; color: #fff; display: inline-flex; align-items: center; }
   .cmp-b:hover { filter: brightness(1.1); } .cmp-x { margin-left: auto; background: #334155; width: 34px; padding: 0; justify-content: center; }
-  .cmp-lab { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); text-align: center; color: #f8fafc; pointer-events: none; white-space: nowrap; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .cmp-lab { position: absolute; bottom: 64px; width: 50%; text-align: center; color: #f8fafc; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); padding: 0 12px; }
+  #cmpLA { left: 0; } #cmpLB { left: 50%; }
+  .cmp-m::after { content: ""; position: absolute; left: 50%; top: 64px; bottom: 0; width: 1px; background: rgba(255,255,255,.14); pointer-events: none; }
   .cmp-lab b { display: block; font-size: 16px; } .cmp-lab span { font-size: 12px; color: #cbd5e1; }
-  .cmp-tip { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); color: #94a3b8; font-size: 12px; text-align: center; max-width: 92%; pointer-events: none; }
+  .cmp-tip { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); color: #94a3b8; font-size: 11px; background: rgba(11,15,21,.8); padding: 4px 10px; border-radius: 8px; text-align: center; max-width: 92%; pointer-events: none; }
   .cmp-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #cbd5e1; font-size: 15px; }
   /* ficha de la obra seleccionada integrada en el panel lateral, debajo de su tarjeta */
   #pFichaLat { flex: none; padding: 0 12px; }
@@ -14478,7 +14480,7 @@ if (window.__mwSrc) {
           <button type="button" class="cmp-b cmp-x" id="cmpX" aria-label="Cerrar comparación">✕</button>
         </div>
         <div class="cmp-lab" id="cmpLA"></div><div class="cmp-lab" id="cmpLB"></div>
-        <div class="cmp-tip" id="cmpTip">Arrastra sobre un modelo para girarlo en cualquier eje (gira sobre su centro, no se desplaza) · Rueda o dos dedos: zoom · Mayús + arrastrar: gira los dos</div>
+        <div class="cmp-tip" id="cmpTip">Cada mitad es independiente: arrastra para girar el modelo en cualquier eje sobre su centro · Rueda o dos dedos: zoom de ese modelo · Doble clic: restablece ese lado · Mayús + arrastrar: gira los dos</div>
         <div class="cmp-msg" id="cmpMsg" hidden></div>
       </div>
     </section>
@@ -15158,7 +15160,7 @@ if (window.__mwSrc) {
     $('pQ').addEventListener('input', (e) => { P.q = e.target.value; clearTimeout(P.qt); P.qt = setTimeout(() => { build(); list(); fit(); }, 200); });
 
 
-    /* ---------- Comparar modelos: dos obras lado a lado, a escala real entre ellas, sin fuegos artificiales ---------- */
+    /* ---------- Comparar modelos: pantalla dividida, cada modelo con su propia vista (zoom y giro independientes), sin fuegos ---------- */
     const CM = { on: false };
     const conModelo = () => (P.data ? P.data.obras : []).filter((o) => P.pv.has(o.id) || o.preview);
     async function cmPv(o) {
@@ -15166,107 +15168,98 @@ if (window.__mwSrc) {
       if (!o.preview || !P.h.loadPreview) return null;
       const d = await P.h.loadPreview(o.preview); const a = analizar(d); P.pv.set(o.id, a); return a;
     }
+    function cmLado() {                                     // escena propia de cada mitad
+      const s = new THREE.Scene(); s.background = new THREE.Color(0x0b0f15);
+      s.add(new THREE.HemisphereLight(0xe2e8f0, 0x1b2230, 1.0));
+      const a = new THREE.DirectionalLight(0xfff6e5, 1.5); a.position.set(0.6, 1, 0.8); s.add(a);
+      const b = new THREE.DirectionalLight(0xbcd3ff, 0.5); b.position.set(-0.7, 0.4, -0.6); s.add(b);
+      const piv = new THREE.Group(); s.add(piv);
+      return { s, piv, cam: new THREE.PerspectiveCamera(40, 1, 0.05, 50000), dist: 100, mod: null, dat: null, rej: null };
+    }
     function cmInit() {
       if (CM.r) return true;
       try {
         const cv = $('cmpCv');
         CM.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
-        CM.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-        CM.s = new THREE.Scene(); CM.s.background = new THREE.Color(0x0b0f15);
-        CM.cam = new THREE.PerspectiveCamera(40, 1, 0.05, 50000);
-        CM.s.add(new THREE.HemisphereLight(0xe2e8f0, 0x1b2230, 1.0));
-        const sol = new THREE.DirectionalLight(0xfff6e5, 1.5); sol.position.set(0.6, 1, 0.8); CM.s.add(sol);
-        const sol2 = new THREE.DirectionalLight(0xbcd3ff, 0.5); sol2.position.set(-0.7, 0.4, -0.6); CM.s.add(sol2);
-        CM.ctl = new OrbitControls(CM.cam, cv);                // solo zoom (hacia donde apunta el mouse); el giro es de cada modelo
-        CM.ctl.enableRotate = false; CM.ctl.enablePan = false; CM.ctl.zoomToCursor = true; CM.ctl.zoomSpeed = 1.4; CM.ctl.enableDamping = true;
-        CM.ctl.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
-        CM.ctl.addEventListener('change', cmDibujar);
-        CM.piv = [new THREE.Group(), new THREE.Group()]; CM.piv.forEach((p) => CM.s.add(p));
-        CM.mod = [null, null]; CM.dat = [null, null];
-        const ptrs = new Map(); let drag = null;
+        CM.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); CM.r.setScissorTest(true);
+        CM.L = [cmLado(), cmLado()];
+        const ptrs = new Map(); let drag = null, pinch = null;
+        const ladoDe = (cx) => { const r = cv.getBoundingClientRect(); return cx - r.left < r.width / 2 ? 0 : 1; };
         cv.addEventListener('pointerdown', (e) => {
-          ptrs.set(e.pointerId, e); if (ptrs.size > 1) { drag = null; return; }
-          const r = cv.getBoundingClientRect(), x = e.clientX - r.left, v = new THREE.Vector3();
-          const px = CM.piv.map((p) => { v.setFromMatrixPosition(p.matrixWorld).project(CM.cam); return (v.x + 1) / 2 * r.width; });
-          drag = { x: e.clientX, y: e.clientY, cual: e.shiftKey ? -1 : (Math.abs(x - px[0]) <= Math.abs(x - px[1]) ? 0 : 1) };
-          CM.quieto = performance.now() + 2500; try { cv.setPointerCapture(e.pointerId); } catch (x2) {}
+          ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (x2) {}
+          CM.quieto = performance.now() + 2500;
+          if (ptrs.size === 2) { const [p1, p2] = [...ptrs.values()]; pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), lado: ladoDe((p1.x + p2.x) / 2) }; drag = null; return; }
+          drag = { x: e.clientX, y: e.clientY, cual: e.shiftKey ? -1 : ladoDe(e.clientX) };
         });
         cv.addEventListener('pointermove', (e) => {
-          if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, e);
-          if (!drag || ptrs.size > 1) return;
+          if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pinch && ptrs.size === 2) {                      // dos dedos: zoom del modelo de esa mitad
+            const [p1, p2] = [...ptrs.values()], d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+            if (d > 0 && pinch.d > 0) cmZoom(pinch.lado, pinch.d / d); pinch.d = d; return;
+          }
+          if (!drag) return;
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
-          const der = new THREE.Vector3().setFromMatrixColumn(CM.cam.matrixWorld, 0).normalize(), arr = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
-          (drag.cual < 0 ? CM.piv : [CM.piv[drag.cual]]).forEach((p) => {        // gira sobre su propio centro en cualquier eje
-            q.setFromAxisAngle(arr, dx * 0.009); p.quaternion.premultiply(q);
-            q.setFromAxisAngle(der, dy * 0.009); p.quaternion.premultiply(q);
+          const q = new THREE.Quaternion(), arr = new THREE.Vector3(0, 1, 0), der = new THREE.Vector3(1, 0, 0);
+          (drag.cual < 0 ? CM.L : [CM.L[drag.cual]]).forEach((l) => {      // gira sobre su propio centro en cualquier eje
+            q.setFromAxisAngle(arr, dx * 0.009); l.piv.quaternion.premultiply(q);
+            q.setFromAxisAngle(der, dy * 0.009); l.piv.quaternion.premultiply(q);
           });
           CM.quieto = performance.now() + 2500; cmDibujar();
         });
-        const fin = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) drag = null; };
+        const fin = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null; };
         cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+        cv.addEventListener('wheel', (e) => { e.preventDefault(); cmZoom(ladoDe(e.clientX), Math.exp(e.deltaY * 0.0012)); CM.quieto = performance.now() + 1500; }, { passive: false });
+        cv.addEventListener('dblclick', (e) => cmResetLado(ladoDe(e.clientX)));
         new ResizeObserver(() => { cmTam(); cmDibujar(); }).observe($('cmpM'));
         return true;
       } catch (e) { $('cmpMsg').textContent = 'Este navegador no pudo iniciar la vista 3D.'; $('cmpMsg').hidden = false; return false; }
     }
-    function cmTam() { const m = $('cmpM'), w = Math.max(1, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.cam.aspect = w / h; CM.cam.updateProjectionMatrix(); CM.w = w; CM.h = h; }
-    function cmRadio(i) { const a = CM.dat[i]; return a ? 0.5 * Math.hypot(a.size.x, a.size.y, a.size.z) : 0; }
-    function cmAcomodar() {                                // separación suficiente para que giren sin tocarse
-      const rA = cmRadio(0) || cmRadio(1) || 10, rB = cmRadio(1) || cmRadio(0) || 10, sep = rA + rB + 0.2 * (rA + rB);
-      CM.piv[0].position.set(-sep / 2, CM.dat[0] ? CM.dat[0].size.y / 2 : 0, 0); CM.piv[1].position.set(sep / 2, CM.dat[1] ? CM.dat[1].size.y / 2 : 0, 0);
-      if (CM.rejilla) { CM.s.remove(CM.rejilla); CM.rejilla.geometry.dispose(); CM.rejilla.material.dispose(); }
-      const tot = 2 * (sep + rA + rB), paso = [1, 2, 5, 10, 20, 50, 100, 200].find((x) => tot / x <= 40) || 500;
-      CM.rejilla = new THREE.GridHelper(Math.ceil(tot / paso) * paso, Math.ceil(tot / paso), 0x334155, 0x1e293b); CM.s.add(CM.rejilla);
-      CM.paso = paso; CM.sep = sep; CM.rMax = Math.max(rA, rB);
+    const cmRadio = (l) => l.dat ? 0.5 * Math.hypot(l.dat.size.x, l.dat.size.y, l.dat.size.z) : 10;
+    function cmZoom(i, f) { const l = CM.L[i], r = cmRadio(l); l.dist = Math.min(r * 25, Math.max(r * 0.01, l.dist * f)); cmCam(l); cmDibujar(); }
+    function cmCam(l) { const d = l.dist; l.cam.position.set(0, d * 0.28, d); l.cam.lookAt(0, 0, 0); l.cam.near = Math.max(0.005, d / 3000); l.cam.far = d * 60 + cmRadio(l) * 4; l.cam.updateProjectionMatrix(); }
+    function cmTam() {
+      const m = $('cmpM'), w = Math.max(2, m.clientWidth), h = Math.max(1, m.clientHeight); CM.r.setSize(w, h, false); CM.w = w; CM.h = h;
+      CM.L.forEach((l) => { l.cam.aspect = (w / 2) / h; l.cam.updateProjectionMatrix(); });
     }
-    function cmGeneral() {                                 // vista general de los dos modelos
-      CM.piv.forEach((p) => p.quaternion.identity());
-      const anchoTot = CM.sep + cmRadio(0) + cmRadio(1), hMax = Math.max(CM.dat[0] ? CM.dat[0].size.y : 0, CM.dat[1] ? CM.dat[1].size.y : 0);
-      const f = Math.tan(THREE.MathUtils.degToRad(CM.cam.fov / 2)), d = Math.max((anchoTot / 2) / (f * CM.cam.aspect), (Math.max(hMax, CM.rMax * 1.2)) / f) * 1.15;
-      CM.ctl.target.set(0, hMax * 0.45, 0); CM.cam.position.set(0, hMax * 0.45 + d * 0.32, d); CM.cam.near = Math.max(0.01, d / 4000); CM.cam.far = d * 40; CM.cam.updateProjectionMatrix();
-      CM.ctl.minDistance = Math.max(0.05, CM.rMax * 0.004); CM.ctl.maxDistance = d * 6; CM.ctl.update();
-      CM.quieto = performance.now() + 1200; cmDibujar();
+    function cmDistGeneral() {                              // misma distancia para los dos: así se comparan a la misma escala
+      const f = Math.tan(THREE.MathUtils.degToRad(20)), asp = (CM.w / 2) / CM.h, rMax = Math.max(cmRadio(CM.L[0]), cmRadio(CM.L[1]));
+      return Math.max(rMax / (f * asp), rMax / f) * 1.15;
+    }
+    function cmResetLado(i) { const l = CM.L[i]; l.piv.quaternion.identity(); l.dist = cmDistGeneral(); cmCam(l); CM.quieto = performance.now() + 1200; cmDibujar(); }
+    function cmGeneral() { const d = cmDistGeneral(); CM.L.forEach((l) => { l.piv.quaternion.identity(); l.dist = d; cmCam(l); }); CM.quieto = performance.now() + 1200; cmDibujar(); }
+    function cmRejilla(l) {                                 // cuadrícula bajo el modelo, en metros
+      if (l.rej) { l.s.remove(l.rej); l.rej.geometry.dispose(); l.rej.material.dispose(); l.rej = null; }
+      if (!l.dat) return;
+      const t = 3 * Math.max(l.dat.size.x, l.dat.size.z, 10), paso = [1, 2, 5, 10, 20, 50, 100].find((x) => t / x <= 30) || 200, n = Math.ceil(t / paso);
+      l.rej = new THREE.GridHelper(n * paso, n, 0x334155, 0x1e293b); l.rej.position.y = -l.dat.size.y / 2; l.s.add(l.rej); l.paso = paso;
     }
     async function cmCargar(i, id) {
-      const o = P.data.obras.find((x) => x.id === id), lab = $(i ? 'cmpLB' : 'cmpLA');
-      if (CM.mod[i]) { CM.piv[i].remove(CM.mod[i]); CM.mod[i].userData.dispose && CM.mod[i].userData.dispose(); CM.mod[i] = null; }
-      CM.dat[i] = null; lab.innerHTML = o ? '<b>' + esc(o.nombre) + '</b><span>Cargando modelo…</span>' : '';
-      if (!o) { cmAcomodar(); cmGeneral(); return; }
+      const l = CM.L[i], o = P.data.obras.find((x) => x.id === id), lab = $(i ? 'cmpLB' : 'cmpLA');
+      if (l.mod) { l.piv.remove(l.mod); l.mod.userData.dispose && l.mod.userData.dispose(); l.mod = null; }
+      l.dat = null; cmRejilla(l); lab.innerHTML = o ? '<b>' + esc(o.nombre) + '</b><span>Cargando modelo…</span>' : '';
+      if (!o) { cmGeneral(); return; }
       let a = null; try { a = await cmPv(o); } catch (e) { a = null; }
       if ((i ? $('cmpB') : $('cmpA')).value !== id) return;            // se eligió otra mientras cargaba
-      if (!a || !window.__visor || !window.__visor.buildModel) { lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>Sin vista 3D disponible</span>'; cmAcomodar(); cmGeneral(); return; }
+      if (!a || !window.__visor || !window.__visor.buildModel) { lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>Sin vista 3D disponible</span>'; cmGeneral(); return; }
       const opt = { maxInst: 0 }; if (a.mask) opt.only = (j) => a.mask[j] === 1;
       const M = window.__visor.buildModel(a.data, colorFn(o), opt);
-      M.group.position.set(a.off[0], a.off[1] - a.size.y / 2, a.off[2]);          // el centro del modelo es el punto fijo de giro
-      CM.piv[i].add(M.group); CM.mod[i] = M.group; CM.dat[i] = a;
-      const p = a.data.n ? a.data.n.toLocaleString('es-MX') + ' piezas' : '';
-      lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + a.size.x.toFixed(1) + ' × ' + a.size.z.toFixed(1) + ' m · altura ' + a.size.y.toFixed(1) + ' m' + (p ? ' · ' + p : '') + '</span>';
-      cmAcomodar(); cmGeneral();
-    }
-    function cmEtiquetas() {
-      const v = new THREE.Vector3();
-      [0, 1].forEach((i) => {
-        const el = $(i ? 'cmpLB' : 'cmpLA'), p = CM.piv[i], r = cmRadio(i) || 5;
-        v.set(p.position.x, p.position.y - r * 1.05, 0).project(CM.cam);
-        const vis = v.z < 1 && Math.abs(v.x) < 1.3 && v.y > -1.1;
-        el.style.display = vis ? '' : 'none';
-        if (vis) el.style.transform = 'translate(' + ((v.x + 1) / 2 * CM.w).toFixed(0) + 'px,' + Math.min(CM.h - 60, (1 - v.y) / 2 * CM.h + 6).toFixed(0) + 'px) translate(-50%,0)';
-      });
-      $('cmpTip').textContent = 'Arrastra sobre un modelo para girarlo en cualquier eje (gira sobre su centro, no se desplaza) · Rueda o dos dedos: zoom · Mayús + arrastrar: gira los dos · Cuadrícula: ' + (CM.paso || 10) + ' m';
+      M.group.position.set(a.off[0], a.off[1] - a.size.y / 2, a.off[2]);          // el centro del modelo es el punto fijo de giro y de zoom
+      l.piv.add(M.group); l.mod = M.group; l.dat = a; cmRejilla(l);
+      lab.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + a.size.x.toFixed(1) + ' × ' + a.size.z.toFixed(1) + ' m · altura ' + a.size.y.toFixed(1) + ' m' + (a.data.n ? ' · ' + a.data.n.toLocaleString('es-MX') + ' piezas' : '') + (l.paso ? ' · cuadrícula ' + l.paso + ' m' : '') + '</span>';
+      cmGeneral();
     }
     function cmDibujar() { if (CM.on && !CM.raf) CM.raf = requestAnimationFrame(cmCuadro); }
     function cmCuadro(t) {
       CM.raf = 0; if (!CM.on) return;
-      const mov = CM.ctl.update(), dt = Math.min(0.05, CM.t ? (t - CM.t) / 1000 : 0.016); CM.t = t;
+      const dt = Math.min(0.05, CM.t ? (t - CM.t) / 1000 : 0.016); CM.t = t;
       let gira = false;
-      if ($('cmpGiro').checked && performance.now() > (CM.quieto || 0)) {            // giro automático sobre su propio eje
-        CM.piv.forEach((p, i) => { if (CM.mod[i]) { p.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 0.35); gira = true; } });
-      }
-      CM.r.render(CM.s, CM.cam); cmEtiquetas();
-      if (mov || gira || performance.now() < (CM.quieto || 0)) cmDibujar(); else CM.t = 0;
+      if ($('cmpGiro').checked && performance.now() > (CM.quieto || 0)) CM.L.forEach((l) => { if (l.mod) { l.piv.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dt * 0.35); gira = true; } });
+      const w2 = Math.floor(CM.w / 2);
+      CM.L.forEach((l, i) => { const x = i ? w2 : 0, w = i ? CM.w - w2 : w2; CM.r.setViewport(x, 0, w, CM.h); CM.r.setScissor(x, 0, w, CM.h); CM.r.render(l.s, l.cam); });
+      if (gira || performance.now() < (CM.quieto || 0)) cmDibujar(); else CM.t = 0;
     }
     function cmLlenar(sel, val) {
-      const L = conModelo();
-      sel.innerHTML = L.map((o) => '<option value="' + esc(o.id) + '"' + (o.id === val ? ' selected' : '') + '>' + esc(o.nombre) + '</option>').join('');
+      sel.innerHTML = conModelo().map((o) => '<option value="' + esc(o.id) + '"' + (o.id === val ? ' selected' : '') + '>' + esc(o.nombre) + '</option>').join('');
     }
     function cmAbrir() {
       const L = conModelo(); if (L.length < 1) { alert('Todavía no hay obras con vista 3D para comparar.'); return; }
@@ -15278,7 +15271,7 @@ if (window.__mwSrc) {
     }
     function cmCerrar() {
       if (!CM.on) return; CM.on = false; $('cmpM').hidden = true;
-      [0, 1].forEach((i) => { if (CM.mod[i]) { CM.piv[i].remove(CM.mod[i]); CM.mod[i].userData.dispose && CM.mod[i].userData.dispose(); CM.mod[i] = null; } CM.dat[i] = null; });
+      CM.L.forEach((l) => { if (l.mod) { l.piv.remove(l.mod); l.mod.userData.dispose && l.mod.userData.dispose(); l.mod = null; } l.dat = null; });
       if ($('portal').classList.contains('on') && P.modo !== 'lista' && P.built) { P.running = true; resize(); redraw(); }
     }
     $('pCmp').addEventListener('click', cmAbrir);
