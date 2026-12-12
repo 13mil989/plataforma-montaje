@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212181324" />
+  <meta name="plataforma-build" content="20261212181846" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14621,10 +14621,10 @@ if (window.__mwSrc) {
       return (id) => map.get(id) || GRAY;
     }
     /* ---------- «En línea»: carrusel tipo portadas de discos (Cover Flow) ---------- */
-    const CF = { on: false, cur: 0, tgt: 0, S: 100, shown: -1 };
+    const CF = { on: false, cur: 0, tgt: 0, S: 100, shown: -1, spin: 0, quieto: 0, ts: 0 };
     const cfIdx = (id) => (P.order || []).indexOf(id);
-    function cfTo(i) { const n = (P.order || []).length; if (!n) return; CF.tgt = Math.max(0, Math.min(n - 1, Math.round(i))); redraw(); }
-    function cfCam() { const S = CF.S; controls.target.set(0, S * 0.1, 0); camera.position.set(0, S * 0.42, S * 1.55); camera.lookAt(controls.target); }
+    function cfTo(i) { const n = (P.order || []).length; if (!n) return; CF.tgt = Math.max(0, Math.min(n - 1, Math.round(i))); CF.quieto = 0; redraw(); }
+    function cfCam() { const S = CF.S; controls.target.set(0, S * 0.14, 0); camera.position.set(0, S * 0.5, S * 1.75); camera.lookAt(controls.target); }
     function cfApply() {
       const S = CF.S, tv2 = new THREE.Vector3();
       (P.order || []).forEach((id, i) => {
@@ -14632,9 +14632,11 @@ if (window.__mwSrc) {
         const d = i - CF.cur, ad = Math.abs(d), sg = Math.sign(d), k = Math.min(ad, 1);
         g.visible = ad < 9;
         const pv = P.pv.get(id), L = g.userData.L || 100, h = pv ? pv.size.y : 0, ext = pv ? Math.max(pv.size.x, pv.size.z) : L * 0.6;
-        const sc = (0.56 * S) / Math.max(ext, h * 1.25, 1);                       // cada obra del mismo tamaño en pantalla, como portadas
-        const x = ad < 1 ? d * 0.66 * S : sg * (0.66 * S + (ad - 1) * 0.2 * S);
-        g.position.set(x, 0, -k * 0.5 * S); g.rotation.set(0, -sg * k * 1.22, 0); g.scale.setScalar(sc);
+        // la del centro más grande; las laterales más chicas y separadas para que no se amontonen
+        const sc = ((0.86 - 0.36 * k) * S) / Math.max(ext, h * 1.25, 1);
+        const x = ad < 1 ? d * 1.0 * S : sg * (1.0 * S + (ad - 1) * 0.42 * S);
+        const giro = i === CF.spinI ? CF.spin : 0;                         // la del centro gira sobre su propio eje
+        g.position.set(x, 0, -k * 0.55 * S); g.rotation.set(0, -sg * k * 1.15 + giro, 0); g.scale.setScalar(sc);
         g.updateMatrix(); g.updateMatrixWorld(true);
         g.userData.box = new THREE.Box3().setFromCenterAndSize(tv2.set(g.position.x, Math.max(h, 1) * sc / 2, g.position.z), new THREE.Vector3(L * sc, Math.max(h, 1) * sc + 1, L * sc));
       });
@@ -14652,15 +14654,27 @@ if (window.__mwSrc) {
       cfSombras(false); cfCam(); cfApply(); reshadow();
     }
     function cfExit() {
-      if (!CF.on) return; CF.on = false; controls.enabled = true; $('pView').classList.remove('cf'); if (selBox) selBox.visible = true;
+      if (!CF.on) return; CF.on = false; CF.spin = 0; controls.enabled = true; $('pView').classList.remove('cf'); if (selBox) selBox.visible = true;
       cfSombras(true); reshadow();
     }
     function cfPaso() {                                     // animación suave hacia la obra elegida
       if (!CF.on) return false;
       const dlt = CF.tgt - CF.cur;
-      if (Math.abs(dlt) < 0.002) { CF.t = 0; if (CF.cur !== CF.tgt) { CF.cur = CF.tgt; cfApply(); } const id = (P.order || [])[CF.tgt]; if (id && id !== P.sel) select(id, false, true); return false; }
+      const ahora = performance.now();
+      if (Math.abs(dlt) < 0.002 && !CF.drag) {
+        CF.t = 0; if (CF.cur !== CF.tgt) { CF.cur = CF.tgt; cfApply(); } const id = (P.order || [])[CF.tgt]; if (id && id !== P.sel) select(id, false, true);
+        // después de 4 s quieto, la obra del centro gira lentamente sobre su eje (una vuelta cada ~20 s)
+        if (!CF.quieto) { CF.quieto = ahora; clearTimeout(CF.tm); CF.tm = setTimeout(redraw, 4050); return false; }
+        if (ahora - CF.quieto < 4000) return false;
+        const dts = Math.min(100, ahora - (CF.ts || ahora)); CF.ts = ahora;
+        if (CF.spinI !== CF.tgt) { CF.spinI = CF.tgt; CF.spin = 0; }
+        CF.spin = (CF.spin + dts * 0.00031) % (Math.PI * 2); cfApply(); return true;
+      }
+      CF.ts = 0; CF.quieto = 0;
+      if (CF.spin) { CF.spin = CF.spin > Math.PI ? CF.spin + (Math.PI * 2 - CF.spin) * 0.2 : CF.spin * 0.8; if (CF.spin < 0.01 || CF.spin > Math.PI * 2 - 0.01) CF.spin = 0; }
       const now = performance.now(), dt = Math.min(200, now - (CF.t || now - 16)); CF.t = now;
-      CF.cur += dlt * (1 - Math.exp(-dt / 110)); if (Math.abs(CF.tgt - CF.cur) < 0.002) CF.cur = CF.tgt; cfApply(); return true;
+      if (Math.abs(dlt) >= 0.002) { CF.cur += dlt * (1 - Math.exp(-dt / 110)); if (Math.abs(CF.tgt - CF.cur) < 0.002) CF.cur = CF.tgt; }
+      cfApply(); return true;
     }
     P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
     function firma(o, pv) {
