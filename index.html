@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212043631" />
+  <meta name="plataforma-build" content="20261212044643" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15127,6 +15127,14 @@ self.onmessage = async (ev) => {
   .cl-btn:hover { background: #1747b5; } .cl-btn:disabled { opacity: .5; cursor: not-allowed; }
   .cl-btn.sec { background: #fff; color: #1e3a8a; border-color: #94a3b8; } .cl-btn.sec:hover { background: #eef2ff; }
   .cl-btn.red { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+  .cl-item.ob-item { grid-template-columns: 1fr auto; }
+  .ob-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+  .ob-usr { grid-column: 1 / -1; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 4px; }
+  .ob-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ob-tab th, .ob-tab td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+  .ob-tab th { background: #f8fafc; font-size: 12px; color: #334155; } .ob-tab small { display: block; color: #64748b; font-size: 11px; }
+  .ob-tab select { width: auto; font-size: 13px; padding: 3px 6px; }
+  @media (max-width: 700px) { .ob-tab thead { display: none; } .ob-tab tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #e2e8f0; } .ob-tab td { border: 0; } }
   #cloudModal.cl-full { padding: 0; }
   #cloudModal.cl-full .cl-card.cl-wide { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; }
   #cloudModal.cl-full .cl-body { flex: 1; max-height: none; overflow: auto; }
@@ -16873,14 +16881,21 @@ self.onmessage = async (ev) => {
       if (!S.obras.length) h += '<p class="cl-note">' + (crea ? 'Crea tu primera obra abajo.' : 'Todavía no tienes obras asignadas. Pide al administrador que te asigne una.') + '</p>';
       h += '<div class="cl-list">' + S.obras.map(function (o) {
         var r = o.res || {};
-        return '<div class="cl-item' + (S.obra && S.obra.id === o.id ? ' cur' : '') + '"><div><b>' + esc(o.nombre) + '</b>' + (o.ubicacion ? '<small>' + esc(o.ubicacion) + '</small>' : '') +
+        return '<div class="cl-item ob-item' + (S.obra && S.obra.id === o.id ? ' cur' : '') + '" data-obi="' + esc(o.id) + '"><div><b>' + esc(o.nombre) + '</b>' + (o.ubicacion ? '<small>' + esc(o.ubicacion) + '</small>' : '') +
           '<div class="cl-nums">Planeado ' + (r.ens_planeados || 0) + ' ens. · Suministrado ' + (r.ens_suministrados || 0) + ' ens. · Montado ' + (r.ens_montados || 0) + ' ens. (' + kg(r.kg_montados) + ')</div></div>' +
-          (S.obra && S.obra.id === o.id ? '<span class="cl-pill">Abierta</span>' : '<button class="cl-btn sec" type="button" data-open="' + esc(o.id) + '">Abrir</button>') + '</div>';
+          '<div class="ob-acts"><button class="cl-btn sec" type="button" data-fic="' + esc(o.id) + '">📋 Ficha</button><button class="cl-btn sec" type="button" data-usr="' + esc(o.id) + '" aria-expanded="false">👥 Usuarios con acceso</button>' +
+          (S.obra && S.obra.id === o.id ? '<span class="cl-pill">Abierta</span>' : '<button class="cl-btn sec" type="button" data-open="' + esc(o.id) + '">Abrir</button>') + '</div>' +
+          '<div class="ob-usr" hidden></div></div>';
       }).join('') + '</div>';
       if (crea) h += '<div class="cl-sect">Nueva obra</div><form id="clNewObra" class="cl-grid2"><div><label for="clONom">Nombre</label><input id="clONom" required maxlength="120"></div>' +
         '<div><label for="clOUbi">Ubicación</label><input id="clOUbi" maxlength="120"></div><button class="cl-btn" type="submit">Crear</button></form>';
       B.innerHTML = h;
       B.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { openObra(b.dataset.open); }); });
+      B.querySelectorAll('[data-fic]').forEach(function (b) { b.addEventListener('click', function () { S.fichaObra = b.dataset.fic; S.tab = 'ficha'; render(); }); });
+      B.querySelectorAll('[data-usr]').forEach(function (b) { b.addEventListener('click', function () {
+        var box = b.closest('.ob-item').querySelector('.ob-usr'), ab = box.hidden;
+        box.hidden = !ab; b.setAttribute('aria-expanded', String(ab)); if (ab) usuariosObra(b.dataset.usr, box);
+      }); });
       if ($('clSave')) $('clSave').addEventListener('click', function () { save(); });
       if ($('clHist')) $('clHist').addEventListener('click', function () { S.tab = 'historial'; render(); });
       if ($('clFichaO')) $('clFichaO').addEventListener('click', function () { S.fichaObra = S.obra.id; S.tab = 'ficha'; render(); });
@@ -16893,6 +16908,51 @@ self.onmessage = async (ev) => {
         toast('Obra «' + r.data.nombre + '» creada.'); await loadObras(); if (window.__portal && window.__portal.isOpen() && S.obra) { close(); showPortal(); return; }
         if (!S.obra) openObra(r.data.id); else render();
       });
+    }
+    /* ---------- quién tiene acceso a una obra y con qué condiciones (puesto + permiso en la obra) ---------- */
+    async function usuariosObra(obraId, box) {
+      box.innerHTML = '<p class="cl-note">Cargando…</p>';
+      var adm = S.perfil.rol === 'admin', ROLO = { lector: 'Consulta', editor: 'Edita', admin: 'Responsable' };
+      var r = await S.sb.rpc('miembros_obra', { p_obra: obraId });
+      if (r.error) { box.innerHTML = '<p class="cl-msg err">' + esc(errTxt(r.error)) + '</p>'; return; }
+      var M = r.data || [], P = {}, PA = {}, todos = [];
+      if (adm) {
+        var q = await Promise.all([S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso'), S.sb.from('perfiles_acceso').select('clave,nombre,pestanas,edita,base')]);
+        (q[0].data || []).forEach(function (u) { P[u.user_id] = u; }); (q[1].data || []).forEach(function (x) { PA[x.clave] = x; }); todos = q[0].data || [];
+      }
+      var puesto = function (u) { var x = u && PA[u.perfil_acceso || u.rol]; return x ? x.nombre : (u ? TIPO[u.rol] : ''); };
+      var cond = function (u, m) {
+        if (!u) return ROLO[m.rol];
+        if (u.rol === 'admin') return 'Administrador: ve y edita todas las obras';
+        var x = PA[u.perfil_acceso || u.rol], efectivo = (u.rol === 'gerente' || u.rol === 'contratista') ? 'lector' : m.rol;
+        var t = ROLO[efectivo] + (efectivo !== m.rol ? ' (su puesto solo consulta)' : '');
+        if (x) { var nv = (x.pestanas || []).length, ne = (x.edita || []).filter(function (k) { return x.pestanas.indexOf(k) >= 0; }).length; t += ' · ve ' + nv + ' pestañas' + (efectivo !== 'lector' ? ', edita ' + ne : ''); }
+        return t;
+      };
+      var h = '<table class="ob-tab"><thead><tr><th>Usuario</th><th>Puesto</th><th>Permiso en la obra</th><th>Condiciones</th>' + (adm ? '<th></th>' : '') + '</tr></thead><tbody>';
+      var admins = adm ? todos.filter(function (u) { return u.rol === 'admin'; }) : [];
+      admins.forEach(function (u) { h += '<tr><td><b>' + esc(u.nombre || u.email) + '</b><small>' + esc(u.email) + '</small></td><td>' + esc(puesto(u)) + '</td><td>Todas las obras</td><td>' + esc(cond(u)) + '</td><td></td></tr>'; });
+      M.forEach(function (m) {
+        var u = P[m.user_id]; if (u && u.rol === 'admin') return;
+        var soloC = u && (u.rol === 'gerente' || u.rol === 'contratista');
+        h += '<tr data-u="' + esc(m.user_id) + '"><td><b>' + esc(u ? (u.nombre || u.email) : m.email) + '</b><small>' + esc(m.email) + (u && !u.activo ? ' · suspendido' : '') + '</small></td><td>' + esc(puesto(u) || '—') + '</td><td>' +
+          (adm ? '<select data-rolo aria-label="Permiso de ' + esc(m.email) + '">' + (soloC ? ['lector'] : ['lector', 'editor', 'admin']).map(function (k) { return '<option value="' + k + '"' + (m.rol === k ? ' selected' : '') + '>' + ROLO[k] + '</option>'; }).join('') + '</select>' : esc(ROLO[m.rol])) +
+          '</td><td>' + esc(cond(u, m)) + '</td>' + (adm ? '<td><button type="button" class="cl-btn red" data-quita style="min-height:28px;padding:2px 10px">Quitar</button></td>' : '') + '</tr>';
+      });
+      h += '</tbody></table>';
+      if (!M.length && !admins.length) h = '<p class="cl-note">Nadie más tiene acceso a esta obra.</p>';
+      if (adm) {
+        var fuera = todos.filter(function (u) { return u.rol !== 'admin' && !M.some(function (m) { return m.user_id === u.user_id; }); });
+        if (fuera.length) h += '<div class="cl-row" style="margin-top:6px"><select data-agrega aria-label="Agregar usuario a la obra"><option value="">＋ Dar acceso a…</option>' + fuera.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc((u.nombre || u.email) + ' · ' + puesto(u)) + '</option>'; }).join('') + '</select></div>';
+        h += '<p class="cl-note">Las pestañas que ve y edita cada puesto se configuran en <b>🧩 Accesos</b>.</p>';
+      } else h += '<p class="cl-note">Solo el administrador cambia estos accesos.</p>';
+      box.innerHTML = h;
+      var asignar = async function (uid, rol) { var x = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: obraId, p_rol: rol }); if (x.error) toast(errTxt(x.error), true); else toast('Acceso actualizado.'); usuariosObra(obraId, box); };
+      box.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { asignar(sel.closest('[data-u]').dataset.u, sel.value); }); });
+      box.querySelectorAll('[data-quita]').forEach(function (b) { b.addEventListener('click', function () { if (confirm('¿Quitar el acceso a esta obra?')) asignar(b.closest('[data-u]').dataset.u, null); }); });
+      box.querySelectorAll('[data-agrega]').forEach(function (sel) { sel.addEventListener('change', function () {
+        var u = P[sel.value]; if (!u) return; asignar(u.user_id, (u.rol === 'gerente' || u.rol === 'contratista') ? 'lector' : 'editor');
+      }); });
     }
     async function renderMiembros(B) {
       if (!S.obra) { B.innerHTML = '<p class="cl-note">Abre una obra para ver sus miembros.</p>'; return; }
