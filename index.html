@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212180619" />
+  <meta name="plataforma-build" content="20261212181324" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14347,6 +14347,18 @@ if (window.__mwSrc) {
   .pt-facts { font-size: 12px; color: var(--mut); display: grid; gap: 2px; margin-bottom: 14px; }
   .pt-detail .pt-b { width: 100%; justify-content: center; height: 40px; }
   .pt-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  /* modo «En línea»: carrusel de obras tipo portadas de discos */
+  #pView.cf .pt-tags { display: none; }
+  #pView.cf { user-select: none; -webkit-user-select: none; } #pView.cf canvas { cursor: grab; } #pView.cf canvas:active { cursor: grabbing; }
+  .pt-cf { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); text-align: center; pointer-events: none; display: none; max-width: 80%; }
+  #pView.cf .pt-cf { display: block; } #pView.cf .pt-detail { display: none; }
+  .pt-cf-acts { display: flex; gap: 8px; justify-content: center; margin-top: 10px; pointer-events: auto; } .pt-cf-acts .pt-b { height: 38px; }
+  .pt-cf b { display: block; font-size: 20px; color: #f8fafc; letter-spacing: -.01em; text-shadow: 0 2px 8px rgba(0,0,0,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pt-cf span { display: block; font-size: 13px; color: #cbd5e1; margin-top: 2px; }
+  #pView.claro .pt-cf b { color: #0f172a; text-shadow: none; } #pView.claro .pt-cf span { color: #475569; }
+  .pt-cf-nav { position: absolute; top: 50%; transform: translateY(-50%); display: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(15,20,27,.6); color: #fff; font-size: 20px; cursor: pointer; }
+  #pView.cf .pt-cf-nav { display: grid; place-items: center; } .pt-cf-nav.izq { left: 14px; } .pt-cf-nav.der { right: 14px; }
+  #pView.claro .pt-cf-nav { background: rgba(255,255,255,.85); color: #0f172a; border-color: #d6dde6; }
   .pt-tag { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.96); color: var(--ink); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; pointer-events: auto; cursor: pointer; font-size: 12px; line-height: 1.25; }
   .pt-tag b { display: block; font-size: 13px; } .pt-tag span { color: var(--mut); }
   .pt-tag.on { background: var(--brand); color: #fff; } .pt-tag.on span { color: #fde7df; }
@@ -14417,9 +14429,11 @@ if (window.__mwSrc) {
     <section class="pt-stage" id="pView">
       <canvas id="pCanvas" aria-label="Vista 3D de tus obras: cada modelo IFC a escala sobre su lote"></canvas>
       <div class="pt-tags" id="pTags"></div>
+      <div class="pt-cf" id="pCf"><b id="pCfN"></b><span id="pCfS"></span><div class="pt-cf-acts"><button type="button" class="pt-b pri" id="pCfAbrir">Abrir obra →</button><button type="button" class="pt-b" id="pCfVer">👁 Visor</button></div></div>
+      <button type="button" class="pt-cf-nav izq" id="pCfL" aria-label="Obra anterior">‹</button><button type="button" class="pt-cf-nav der" id="pCfR" aria-label="Obra siguiente">›</button>
       <div class="pt-float" style="top:16px;left:16px">
         <div class="pt-seg" role="group" aria-label="Disposición de los lotes">
-          <button type="button" data-lay="grid" class="on">Cuadrícula</button><button type="button" data-lay="circle">Círculo</button><button type="button" data-lay="line">En línea</button>
+          <button type="button" data-lay="grid" class="on">Cuadrícula</button><button type="button" data-lay="circle">Círculo</button><button type="button" data-lay="line" title="Desliza entre las obras, como las portadas de discos">En línea</button>
         </div>
         <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button></div>
         <div class="pt-seg"><label class="pt-chk" title="Mostrar u ocultar los nombres flotantes de las obras"><input type="checkbox" id="pLetr" checked /> Letreros</label><button type="button" id="pTema" title="Cambiar el fondo de la vista 3D">☀ Tema claro</button></div>
@@ -14511,7 +14525,7 @@ if (window.__mwSrc) {
           ray.setFromCamera(nd, camera);
           // 1) obras cuya caja cruza el rayo (barato, sirve para el cursor); 2) al hacer clic, la pieza real más cercana
           const cand = [], hp = new THREE.Vector3();
-          P.lots.forEach((g, id) => { const bx = g.userData.box; if (bx && ray.ray.intersectBox(bx, hp)) cand.push([hp.distanceToSquared(ray.ray.origin), id, g]); });
+          P.lots.forEach((g, id) => { const bx = g.userData.box; if (bx && g.visible && ray.ray.intersectBox(bx, hp)) cand.push([hp.distanceToSquared(ray.ray.origin), id, g]); });
           if (!cand.length) return null;
           cand.sort((a, b) => a[0] - b[0]);
           if (!exacto || cand.length === 1) return cand[0][1];
@@ -14520,8 +14534,24 @@ if (window.__mwSrc) {
           return best || cand[0][1];
         };
         let down = null;
-        cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-        cv.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const id = pick(e, true); if (id) select(id, true); } down = null; });
+        cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; if (CF.on) { e.preventDefault(); CF.drag = { x: e.clientX, c: CF.cur }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} } });
+        cv.addEventListener('pointermove', (e) => {
+          if (!CF.on || !CF.drag || !e.buttons) return;
+          const n = (P.order || []).length, paso = Math.max(60, (P.vw || 800) * 0.11);
+          CF.cur = CF.tgt = Math.max(-0.4, Math.min(n - 0.6, CF.drag.c - (e.clientX - CF.drag.x) / paso)); cfApply(); redraw();
+        });
+        cv.addEventListener('pointercancel', () => { if (CF.drag) { CF.drag = null; cfTo(CF.cur); } });
+        cv.addEventListener('wheel', (e) => {
+          if (!CF.on) return; e.preventDefault();
+          CF.rueda = (CF.rueda || 0) + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+          if (Math.abs(CF.rueda) > 60) { cfTo(CF.tgt + Math.sign(CF.rueda)); CF.rueda = 0; }
+        }, { passive: false });
+        cv.addEventListener('pointerup', (e) => {
+          const tap = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5;
+          if (CF.on && CF.drag) { CF.drag = null; if (!tap) { cfTo(CF.cur); down = null; return; } }
+          if (tap) { const id = pick(e, true); if (id) { if (CF.on) { cfTo(cfIdx(id)); select(id, false); } else select(id, true); } }
+          down = null;
+        });
         cv.addEventListener('dblclick', (e) => { const id = pick(e, true); if (id) open(id); });
         let hv = 0; cv.addEventListener('pointermove', (e) => { if (e.buttons) return; const t = performance.now(); if (t - hv < 60) return; hv = t; cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw(); });
@@ -14553,7 +14583,7 @@ if (window.__mwSrc) {
     function frame() {
       P.raf = 0; if (!P.running) return;
       P.dirty = false;
-      const moving = controls.update();                    // con inercia: devuelve true mientras la cámara sigue moviéndose
+      const moving = (CF.on ? false : controls.update()) | cfPaso();   // con inercia: true mientras la cámara (o el carrusel) se mueve
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
       if (Math.abs(near - camera.near) > camera.near * 0.15 || far !== camera.far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
       const now = performance.now(), full = Math.min(devicePixelRatio || 1, 2);
@@ -14590,6 +14620,48 @@ if (window.__mwSrc) {
       (st.montCol || []).forEach((u) => { const c = col(u.color); u.ids.forEach((id) => map.set(id, c)); });
       return (id) => map.get(id) || GRAY;
     }
+    /* ---------- «En línea»: carrusel tipo portadas de discos (Cover Flow) ---------- */
+    const CF = { on: false, cur: 0, tgt: 0, S: 100, shown: -1 };
+    const cfIdx = (id) => (P.order || []).indexOf(id);
+    function cfTo(i) { const n = (P.order || []).length; if (!n) return; CF.tgt = Math.max(0, Math.min(n - 1, Math.round(i))); redraw(); }
+    function cfCam() { const S = CF.S; controls.target.set(0, S * 0.1, 0); camera.position.set(0, S * 0.42, S * 1.55); camera.lookAt(controls.target); }
+    function cfApply() {
+      const S = CF.S, tv2 = new THREE.Vector3();
+      (P.order || []).forEach((id, i) => {
+        const g = P.lots.get(id); if (!g) return;
+        const d = i - CF.cur, ad = Math.abs(d), sg = Math.sign(d), k = Math.min(ad, 1);
+        g.visible = ad < 9;
+        const pv = P.pv.get(id), L = g.userData.L || 100, h = pv ? pv.size.y : 0, ext = pv ? Math.max(pv.size.x, pv.size.z) : L * 0.6;
+        const sc = (0.56 * S) / Math.max(ext, h * 1.25, 1);                       // cada obra del mismo tamaño en pantalla, como portadas
+        const x = ad < 1 ? d * 0.66 * S : sg * (0.66 * S + (ad - 1) * 0.2 * S);
+        g.position.set(x, 0, -k * 0.5 * S); g.rotation.set(0, -sg * k * 1.22, 0); g.scale.setScalar(sc);
+        g.updateMatrix(); g.updateMatrixWorld(true);
+        g.userData.box = new THREE.Box3().setFromCenterAndSize(tv2.set(g.position.x, Math.max(h, 1) * sc / 2, g.position.z), new THREE.Vector3(L * sc, Math.max(h, 1) * sc + 1, L * sc));
+      });
+      const c = Math.round(CF.cur);
+      if (c !== CF.shown) {
+        CF.shown = c; const o = P.data && P.data.obras.find((x) => x.id === (P.order || [])[c]);
+        $('pCfN').textContent = o ? o.nombre : ''; $('pCfS').textContent = o ? Math.round(stats(o).fm * 100) + '% montado' + (o.ubicacion ? ' · ' + o.ubicacion : '') : '';
+      }
+    }
+    function cfSombras(on) { P.mc.forEach((c) => c.group.traverse((x) => { if (x.isMesh) x.castShadow = on; })); }
+    function cfEnter() {
+      const vino = !CF.on; CF.on = true; controls.enabled = false; $('pView').classList.add('cf'); if (selBox) selBox.visible = false;
+      const i = cfIdx(P.sel); if (vino) CF.cur = CF.tgt = i >= 0 ? i : 0; else CF.tgt = Math.min(CF.tgt, Math.max(0, (P.order || []).length - 1));
+      CF.cur = Math.min(CF.cur, Math.max(0, (P.order || []).length - 1)); CF.shown = -1;
+      cfSombras(false); cfCam(); cfApply(); reshadow();
+    }
+    function cfExit() {
+      if (!CF.on) return; CF.on = false; controls.enabled = true; $('pView').classList.remove('cf'); if (selBox) selBox.visible = true;
+      cfSombras(true); reshadow();
+    }
+    function cfPaso() {                                     // animación suave hacia la obra elegida
+      if (!CF.on) return false;
+      const dlt = CF.tgt - CF.cur;
+      if (Math.abs(dlt) < 0.002) { CF.t = 0; if (CF.cur !== CF.tgt) { CF.cur = CF.tgt; cfApply(); } const id = (P.order || [])[CF.tgt]; if (id && id !== P.sel) select(id, false, true); return false; }
+      const now = performance.now(), dt = Math.min(200, now - (CF.t || now - 16)); CF.t = now;
+      CF.cur += dlt * (1 - Math.exp(-dt / 110)); if (Math.abs(CF.tgt - CF.cur) < 0.002) CF.cur = CF.tgt; cfApply(); return true;
+    }
     P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
     function firma(o, pv) {
       const st = o.estado || {}, f = (a) => (a || []).map((u) => u.color + ':' + (u.ids ? u.ids.length + ':' + u.ids.reduce((x, y) => (x * 31 + (+y || 0)) % 2147483647, 7) : '')).join(',');
@@ -14617,7 +14689,7 @@ if (window.__mwSrc) {
       root.children.slice().forEach((c) => { root.remove(c); dispose(c); }); P.lots.clear(); $('pTags').innerHTML = '';
       const list = visible(), cs = coords(list);
       list.forEach((o, i) => {
-        const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
+        const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         const slab = new THREE.Mesh(new THREE.BoxGeometry(L, 0.5, L), new THREE.MeshStandardMaterial({ color: T().losa, roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
         slab.position.y = -0.3; slab.visible = false; g.add(slab);      // el lote se marca solo con su perímetro (la losa queda como referencia de tamaño, sin dibujarse)
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
@@ -14650,7 +14722,9 @@ if (window.__mwSrc) {
       $('pHud').textContent = list.length + (list.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
       $('pNote').classList.toggle('on', !P.data.obras.length);
       if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
+      P.order = list.map((o) => o.id);
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
+      if (P.lay === 'line') cfEnter(); else cfExit();
       reshadow();
     }
     /* Caja real del modelo, sin piezas sueltas lejanas (puntos de replanteo, piezas mal colocadas):
@@ -14717,12 +14791,14 @@ if (window.__mwSrc) {
       redraw();
     }
     function fit() {
+      if (CF.on) { cfCam(); redraw(); return; }
       if (!P.built || !P.lots.size) { if (camera) { camera.position.set(0, 220, 320); controls.target.set(0, 0, 0); } return; }
       root.updateMatrixWorld(true); const b = new THREE.Box3(); P.lots.forEach((g) => b.expandByObject(g.children[0]));
       const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.max(s.x, s.z, 160);
       controls.target.copy(c); camera.position.set(c.x + r * .25, r * .62, c.z + r * .85); controls.update(); redraw();
     }
     function focus(id) {
+      if (CF.on) { cfTo(cfIdx(id)); return; }
       const g = P.lots.get(id); if (!g) return; const p = g.position, L = g.children[0].geometry.parameters.width;
       controls.target.set(p.x, 8, p.z); camera.position.set(p.x + L * .55, L * .55, p.z + L * .95); controls.update(); redraw();
     }
@@ -14805,7 +14881,7 @@ if (window.__mwSrc) {
         b.addEventListener('dblclick', () => open(b.dataset.id));
       });
     }
-    function select(id, fly, quiet) { P.sel = id; if (!quiet) P.hideDet = false; mark(); detail(); list(); if (fly) focus(id); const it = $('pList').querySelector('.pt-card.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
+    function select(id, fly, quiet) { if (CF.on && fly) cfTo(cfIdx(id)); P.sel = id; if (!quiet) P.hideDet = false; mark(); detail(); list(); if (fly) focus(id); const it = $('pList').querySelector('.pt-card.on'); if (it) it.scrollIntoView({ block: 'nearest' }); }
     function open(id) { if (P.h.onOpen) P.h.onOpen(id); }
     function draw() {
       const d = P.data, nm = d.perfil.nombre || d.perfil.email;
@@ -14825,6 +14901,15 @@ if (window.__mwSrc) {
     $('pPap').addEventListener('click', () => P.h.onTab && P.h.onTab('papelera'));
     $('pInact').addEventListener('change', (e) => { P.inact = e.target.checked; build(); list(); fit(); });
     $('pFit').addEventListener('click', fit);
+    const cfObra = () => P.data && P.data.obras.find((x) => x.id === (P.order || [])[CF.tgt]);
+    $('pCfAbrir').addEventListener('click', () => { const o = cfObra(); if (!o) return; if (contra()) { if (P.h.onView) P.h.onView(o); } else if (P.data.actual === o.id) api.hide(); else open(o.id); });
+    $('pCfVer').addEventListener('click', () => { const o = cfObra(); if (o && P.h.onView) P.h.onView(o); });
+    $('pCfL').addEventListener('click', () => cfTo(CF.tgt - 1)); $('pCfR').addEventListener('click', () => cfTo(CF.tgt + 1));
+    document.addEventListener('keydown', (e) => {
+      if (!CF.on || !$('portal').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+      if (e.key === 'ArrowLeft') { cfTo(CF.tgt - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { cfTo(CF.tgt + 1); e.preventDefault(); }
+      else if (e.key === 'Enter') { const id = (P.order || [])[CF.tgt]; if (id) open(id); }
+    });
     function aplicarModo() {
       const lista = P.modo === 'lista';
       $('portal').classList.toggle('modo-lista', lista);
