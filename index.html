@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212231111" />
+  <meta name="plataforma-build" content="20261212233419" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.37</title>
+  <title>PLATAFORMA DE MONTAJE V04.38</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2648,7 +2648,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.37 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.38 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3449,7 +3449,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.37]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.38]', msg);
     }
     window.logMsg = logMsg;
 
@@ -14545,6 +14545,32 @@ if (window.__mwSrc) {
   .pt-acts, .pt-ini { display: none; }
   /* comparar modelos: dos obras lado a lado, a la misma escala */
   .cmp-m { position: absolute; inset: 0; z-index: 30; background: #0b0f15; }
+  /* ===== juego oculto: carrera de camionetas ===== */
+  #jgHud { display: none; position: absolute; inset: 0; z-index: 25; pointer-events: none; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #portal.jg-on #jgHud { display: block; }
+  #portal.jg-on .pt-float, #portal.jg-on .pt-detail, #portal.jg-on .pt-cf { display: none !important; }
+  #jgHud .jg-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  #jgHud .jg-est { background: rgba(15,23,42,.85); color: #fff; border-radius: 12px; padding: 8px 14px; display: flex; flex-direction: column; min-width: 150px; }
+  #jgHud .jg-est span { font-size: 12px; color: #cbd5e1; } #jgHud .jg-est b { font-size: 28px; line-height: 1.1; }
+  #jgHud .jg-lista { background: rgba(255,255,255,.92); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 210px; max-height: 40vh; overflow: auto; }
+  #jgHud .jg-lista div { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; font-size: 13px; color: #0f172a; }
+  #jgHud .jg-lista span { grid-column: 1; font-size: 11px; color: #64748b; } #jgHud .jg-lista i { grid-row: 1 / span 2; grid-column: 2; font-style: normal; font-weight: 700; color: #9a3b1f; align-self: center; }
+  #jgHud .jg-salir { pointer-events: auto; margin-left: auto; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; background: #b91c1c; color: #fff; cursor: pointer; }
+  #jgHud .jg-msg { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: rgba(15,23,42,.88); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 17px; font-weight: 700; max-width: min(640px, 90%); text-align: center; }
+  #jgHud .jg-meta { position: absolute; left: 0; top: 0; background: #16a34a; color: #fff; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  #jgTags { position: absolute; inset: 0; } #jgHud .jg-tag { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.92); color: #0f172a; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  #jgHud .jg-pad { position: absolute; bottom: 18px; display: none; gap: 10px; pointer-events: auto; }
+  #jgHud .jg-pad.izq { left: 16px; } #jgHud .jg-pad.der { right: 16px; }
+  #jgHud .jg-pad button { width: 68px; height: 68px; border-radius: 50%; border: 0; background: rgba(15,23,42,.7); color: #fff; font-size: 26px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  @media (pointer: coarse) { #jgHud .jg-pad { display: flex; } }
+  .jg-sel { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: 14px; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .jg-sel-in { background: #fff; color: #0f172a; border-radius: 16px; padding: 18px; width: min(1000px, 100%); max-height: 92vh; overflow: auto; }
+  .jg-sel h2 { margin: 0 0 6px; } .jg-sel p { margin: 0 0 12px; color: #475569; } .jg-sel .jg-ayuda { margin-top: 12px; font-size: 12.5px; }
+  .jg-cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .jg-cars button { all: unset; cursor: pointer; border: 2px solid #e2e8f0; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 3px; background: #f8fafc; }
+  .jg-cars button:hover, .jg-cars button:focus-visible { border-color: #9a3b1f; background: #fff7f2; }
+  .jg-cars img { width: 100%; height: auto; } .jg-cars b { font-size: 14px; } .jg-cars span { font-size: 12px; color: #475569; } .jg-cars small { font-size: 11px; color: #64748b; }
+  .jg-sel .jg-x { border: 1px solid #cbd5e1; background: #fff; border-radius: 9px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
   .cmp-m[hidden] { display: none; }
   .cmp-m canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   .cmp-m canvas:active { cursor: grabbing; }
@@ -14885,9 +14911,10 @@ if (window.__mwSrc) {
     function frame() {
       P.raf = 0; if (!P.running) return;
       const sucio = P.dirty; P.dirty = false;
-      const vuela = vueloPaso(), usuario = CF.on || vuela ? false : controls.update(), cf = cfPaso(), gira = giroPaso();
+      const jg = JG.on ? juegoPaso() : false;
+      const vuela = vueloPaso(), usuario = CF.on || vuela || JG.on ? false : controls.update(), cf = cfPaso(), gira = giroPaso();
       if (!CF.on && camera.position.y < 0.4) { camera.position.y = 0.4; if (controls.target.y < 0.5) controls.target.y = 0.5; }   // nunca debajo del terreno
-      const camMov = usuario | cf | gira | vuela;                       // algo se mueve: hay que volver a dibujar
+      const camMov = usuario | cf | gira | vuela | jg;                       // algo se mueve: hay que volver a dibujar
       const mueveUsuario = usuario || (cf && !CF.girando);      // solo lo que hace el usuario puede bajar la resolución (los giros automáticos no)
       const fwMov = fwPaso(), moving = camMov | fwMov;
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
@@ -14899,7 +14926,7 @@ if (window.__mwSrc) {
         P.tPrev = now;
       } else { P.tPrev = 0; P.lentos = 0; if (P.low) { P.low = false; renderer.setPixelRatio(full); renderer.setSize(P.vw, P.vh, false); } }
       letrerosLOD();
-      if (!usuario && !cf && !vuela && !CF.on) ajustarSombra();
+      if (!usuario && !cf && !vuela && !CF.on && !JG.on) ajustarSombra();
       if (FW.pts && FW.vivos && !FX.falla && fxListo()) {
         if (camMov || sucio || !FX.valido) { renderer.setRenderTarget(FX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); FX.valido = true; }
         FW.mat.uniforms.depthTex.value = FX.rt.depthTexture; FW.mat.uniforms.useDepth.value = 1; FW.mat.uniforms.res.value.set(FX.w, FX.h);
@@ -15762,6 +15789,302 @@ if (window.__mwSrc) {
     $('cmpA').addEventListener('change', (e) => cmCargar(0, e.target.value));
     $('cmpB').addEventListener('change', (e) => cmCargar(1, e.target.value));
     document.addEventListener('keydown', (e) => { if (CM.on && e.key === 'Escape') cmCerrar(); });
+    /* ===================== JUEGO OCULTO: carrera de camionetas entre obras ===================== */
+    // Se activa en «Mis obras» con Ctrl (o Alt) + 8 y luego 9, o tocando 5 veces el nombre de la plataforma; código 2023.
+    const JG = { on: false, ch: null, uid: null, nombre: '', coche: null, jugadores: {}, ronda: null, cars: new Map(), mundo: null, yo: null, teclas: {}, msg: '', msgT: 0, puntos: {}, ultimaObra: null };
+    const COCHES = [
+      { k: 'saveiro-roja', n: 'Saveiro roja', d: 'Cabina extendida · perfiles en el techo', color: 0xd3121f, cab: 'ext', L: 4.5, W: 1.75, H: 1.5, carga: 'perfiles', vmax: 19.5, acc: 5.2, giro: 1.9, tope: 22, charco: 20 },
+      { k: 'saveiro-solana', n: 'Saveiro Estructuras Solana', d: 'Cabina sencilla · franjas azul y naranja', color: 0xf3f4f6, franja: true, cab: 'sen', L: 4.5, W: 1.75, H: 1.5, carga: 'lamina', vmax: 19.5, acc: 5.2, giro: 1.9, tope: 22, charco: 20 },
+      { k: 'saveiro-plata', n: 'Saveiro plata', d: 'Cabina sencilla · ligera y rápida', color: 0xb9bec6, cab: 'sen', L: 4.5, W: 1.75, H: 1.5, carga: null, vmax: 20.5, acc: 5.6, giro: 2.0, tope: 20, charco: 19 },
+      { k: 'amarok', n: 'Amarok blanca', d: 'Doble cabina · robusta en topes', color: 0xf1f2f4, cab: 'doble', L: 5.25, W: 1.95, H: 1.85, carga: null, vmax: 18, acc: 4.6, giro: 1.7, tope: 30, charco: 26 },
+      { k: 'amarok-rack', n: 'Amarok Solana con rack', d: 'Doble cabina · rack azul de carga', color: 0xf1f2f4, franja: true, rack: 0x2a5bd7, cab: 'doble', L: 5.25, W: 1.95, H: 1.85, carga: null, vmax: 17.5, acc: 4.4, giro: 1.65, tope: 31, charco: 27 },
+      { k: 'tacoma', n: 'Tacoma con camper', d: 'Cabina sencilla · camper negro', color: 0xeceef0, cab: 'sen', camper: true, L: 5.3, W: 1.85, H: 1.7, carga: null, vmax: 18.5, acc: 4.8, giro: 1.75, tope: 26, charco: 24 },
+      { k: 'colorado', n: 'Colorado con rack', d: 'Cabina extendida · lona y rack', color: 0xe9ebee, cab: 'ext', rack: 0x222831, lona: true, L: 5.2, W: 1.85, H: 1.75, carga: null, vmax: 18, acc: 4.7, giro: 1.75, tope: 26, charco: 24 },
+      { k: 'np300', n: 'NP300 con andamios', d: 'Cabina sencilla · andamios: cuidado en topes', color: 0xf3f4f6, cab: 'sen', rack: 0x1f2937, carga: 'andamios', L: 5.2, W: 1.8, H: 1.75, vmax: 16, acc: 4.2, giro: 1.6, tope: 17, charco: 28 }
+    ];
+    const cocheDe = (k) => COCHES.find((c) => c.k === k) || COCHES[0];
+    function caja(w, h, l, color, x, y, z, op) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshLambertMaterial(Object.assign({ color }, op || {}))); m.position.set(x, y, z); return m; }
+    // camioneta en bajo poligonaje, hecha a partir de las fotos del catálogo (frente hacia +Z)
+    function cocheModelo(c) {
+      const g = new THREE.Group(), L = c.L, W = c.W, H = c.H, rueda = 0.36, piso = 0.45, vidrio = 0x1b2430;
+      const largoCab = c.cab === 'doble' ? 2.25 : c.cab === 'ext' ? 1.85 : 1.45, frente = L / 2, cofre = 1.15;
+      g.add(caja(W, 0.55, L, c.color, 0, piso + 0.27, 0));                                          // cuerpo bajo
+      g.add(caja(W * 0.98, 0.32, cofre, c.color, 0, piso + 0.68, frente - cofre / 2));              // cofre
+      const zc = frente - cofre - largoCab / 2;
+      g.add(caja(W * 0.94, H - piso - 0.55, largoCab, c.color, 0, piso + 0.55 + (H - piso - 0.55) / 2, zc));   // cabina
+      g.add(caja(W * 0.95, (H - piso - 0.55) * 0.55, largoCab * 0.92, vidrio, 0, piso + 0.55 + (H - piso - 0.55) * 0.62, zc));   // ventanas
+      g.add(caja(W * 0.9, 0.08, 0.12, vidrio, 0, H - 0.25, frente - cofre + 0.02));                  // parabrisas
+      const zb0 = -L / 2, zb1 = zc - largoCab / 2, lb = zb1 - zb0, zbm = (zb0 + zb1) / 2;          // caja de carga
+      g.add(caja(0.08, 0.45, lb, c.color, W / 2 - 0.04, piso + 0.78, zbm)); g.add(caja(0.08, 0.45, lb, c.color, -W / 2 + 0.04, piso + 0.78, zbm)); g.add(caja(W, 0.45, 0.08, c.color, 0, piso + 0.78, zb0 + 0.04));
+      g.add(caja(W * 0.96, 0.06, 0.06, 0xffffff, 0, piso + 0.5, frente + 0.01, { emissive: 0x666655 }));   // faros
+      g.add(caja(0.25, 0.18, 0.05, 0xb91c1c, W / 2 - 0.2, piso + 0.75, zb0 - 0.01, { emissive: 0x550000 })); g.add(caja(0.25, 0.18, 0.05, 0xb91c1c, -W / 2 + 0.2, piso + 0.75, zb0 - 0.01, { emissive: 0x550000 }));
+      g.add(caja(W * 1.01, 0.22, L * 1.005, 0x23272e, 0, piso + 0.05, 0));                           // defensa y salpicaderas
+      if (c.franja) { g.add(caja(W * 1.02, 0.08, L * 0.85, 0x1d4ed8, 0, piso + 0.62, 0)); g.add(caja(W * 1.02, 0.08, L * 0.6, 0xea580c, 0, piso + 0.48, -L * 0.1)); }
+      if (c.camper) g.add(caja(W * 0.94, 0.75, lb, 0x1f2328, 0, piso + 1.35, zbm));
+      if (c.lona) g.add(caja(W * 0.9, 0.5, lb * 0.55, 0x1b6f7a, 0, piso + 1.3, zb0 + lb * 0.3));
+      if (c.rack) { const r = c.rack, hr = H + 0.55; [[W / 2, zb0 + 0.1], [-W / 2, zb0 + 0.1], [W / 2, zb1], [-W / 2, zb1]].forEach((p) => g.add(caja(0.06, hr - piso - 0.8, 0.06, r, p[0], (hr + piso + 0.8) / 2, p[1]))); g.add(caja(W, 0.06, 0.06, r, 0, hr, zb0 + 0.1)); g.add(caja(W, 0.06, 0.06, r, 0, hr, zb1)); g.add(caja(0.06, 0.06, lb + L * 0.25, r, W / 2, hr, zbm + L * 0.12)); g.add(caja(0.06, 0.06, lb + L * 0.25, r, -W / 2, hr, zbm + L * 0.12)); }
+      if (c.carga === 'perfiles') { g.add(caja(0.5, 0.12, L * 1.35, 0xe5e7eb, 0, H + 0.12, 0)); }
+      if (c.carga === 'lamina') { const m = caja(0.9, 0.04, L * 1.5, 0x1f2937, 0, H + 0.2, -L * 0.15); m.rotation.x = -0.18; g.add(m); }
+      if (c.carga === 'andamios') { for (let i = 0; i < 9; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 5), new THREE.MeshLambertMaterial({ color: i % 3 ? 0x2563eb : 0xb7c0cc })); t.position.set(-W / 2 + 0.2 + (i % 5) * 0.32, piso + 2.0, zbm + (i > 4 ? 0.25 : -0.25)); t.rotation.x = 0.12; g.add(t); } }
+      const rm = new THREE.MeshLambertMaterial({ color: 0x15181c }), rg = new THREE.CylinderGeometry(rueda, rueda, 0.25, 12);
+      [[W / 2 - 0.08, frente - 0.95], [-W / 2 + 0.08, frente - 0.95], [W / 2 - 0.08, -L / 2 + 0.95], [-W / 2 + 0.08, -L / 2 + 0.95]].forEach((p) => { const w = new THREE.Mesh(rg, rm); w.rotation.z = Math.PI / 2; w.position.set(p[0], rueda, p[1]); g.add(w); });
+      const sombra = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.3, L * 1.15), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }));
+      sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.04; g.add(sombra);
+      g.scale.setScalar(1.6);                                        // un poco más grandes que la escala real para verlas entre las naves
+      return g;
+    }
+    function azar(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    // huella de cada obra como caja orientada (no se puede atravesar)
+    function huellas() {
+      const out = []; P.lots.forEach((g, id) => { if (!g.visible) return; const pv = P.pv.get(id), sc = g.scale.x || 1, sx = pv ? pv.size.x * sc : (g.userData.L || 40) * 0.5, sz = pv ? pv.size.z * sc : (g.userData.L || 40) * 0.5, a = g.rotation.y;
+        out.push({ id, x: g.position.x, z: g.position.z, c: Math.cos(a), s: Math.sin(a), hx: sx / 2 + 1, hz: sz / 2 + 1 }); });
+      return out;
+    }
+    const enHuella = (o, x, z, m) => { const dx = x - o.x, dz = z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c; return Math.abs(lx) < o.hx + (m || 0) && Math.abs(lz) < o.hz + (m || 0); };
+    const distHuella = (o, x, z) => { const dx = x - o.x, dz = z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, ex = Math.max(0, Math.abs(lx) - o.hx), ez = Math.max(0, Math.abs(lz) - o.hz); return Math.hypot(ex, ez); };
+    function texRaya() { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#3a3f46'; x.fillRect(0, 0, 4, 64); x.fillStyle = '#facc15'; x.fillRect(0, 0, 4, 34); const t = new THREE.CanvasTexture(cv); t.wrapT = THREE.RepeatWrapping; return t; }
+    function texTope() { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 8; const x = cv.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#111827' : '#facc15'; x.fillRect(i * 8, 0, 8, 8); } return new THREE.CanvasTexture(cv); }
+    // carreteras entre obras (cada obra con sus vecinas más cercanas, sin atravesar otras obras) y obstáculos en ellas
+    function hacerMundo(seed) {
+      if (JG.mundo) { scene.remove(JG.mundo); dispose(JG.mundo); }
+      const rnd = azar(seed), H = huellas(), M = new THREE.Group(), RW = 9, aristas = new Map(), segs = [], obs = [];
+      H.forEach((a, i) => { H.map((b, j) => [j, Math.hypot(a.x - b.x, a.z - b.z)]).filter((x) => x[0] !== i).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(([j]) => { aristas.set(Math.min(i, j) + '-' + Math.max(i, j), [Math.min(i, j), Math.max(i, j)]); }); });
+      const mAsf = new THREE.MeshLambertMaterial({ color: 0x3a3f46 }), raya = texRaya(), mTope = new THREE.MeshLambertMaterial({ map: texTope() });
+      aristas.forEach(([i, j]) => {
+        const a = H[i], b = H[j], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz); if (len < 5) return;
+        const ux = dx / len, uz = dz / len;
+        let t0 = 0; while (t0 < len && enHuella(a, a.x + ux * t0, a.z + uz * t0, 3)) t0 += 1;
+        let t1 = len; while (t1 > t0 && enHuella(b, a.x + ux * t1, a.z + uz * t1, 3)) t1 -= 1;
+        if (t1 - t0 < 8) return;
+        for (let t = t0; t <= t1; t += 3) if (H.some((o, k) => k !== i && k !== j && enHuella(o, a.x + ux * t, a.z + uz * t, RW / 2))) return;   // no pasa por otras obras
+        const x0 = a.x + ux * t0, z0 = a.z + uz * t0, l = t1 - t0, ang = Math.atan2(ux, uz);
+        const s = { x0, z0, ux, uz, l }; segs.push(s);
+        const tramo = new THREE.Group(); tramo.position.set(x0 + ux * l / 2, 0, z0 + uz * l / 2); tramo.rotation.y = ang; M.add(tramo);
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(RW, l), mAsf); road.rotation.x = -Math.PI / 2; road.position.y = 0.03; road.receiveShadow = true; tramo.add(road);
+        const rt = raya.clone(); rt.needsUpdate = true; rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(1, l / 6);
+        const linea = new THREE.Mesh(new THREE.PlaneGeometry(0.28, l), new THREE.MeshBasicMaterial({ map: rt })); linea.rotation.x = -Math.PI / 2; linea.position.y = 0.05; tramo.add(linea);
+        for (let t = 18 + rnd() * 10; t < l - 14; t += 34 + rnd() * 26) {
+          const r = rnd(), px = x0 + ux * t, pz = z0 + uz * t, lat = (rnd() - 0.5) * RW * 0.55;
+          if (r < 0.5) { const m = new THREE.Mesh(new THREE.BoxGeometry(RW, 0.14, 0.7), mTope); m.rotation.y = ang; m.position.set(px, 0.07, pz); M.add(m); obs.push({ t: 'tope', x: px, z: pz, ux, uz }); }
+          else if (r < 0.72) { const cx = px + uz * lat, cz = pz - ux * lat; const m = new THREE.Mesh(new THREE.CircleGeometry(1.5, 18), new THREE.MeshBasicMaterial({ color: 0x120d08 })); m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.06, cz); M.add(m);
+            const borde = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 18), new THREE.MeshLambertMaterial({ color: 0x5b4636 })); borde.rotation.x = -Math.PI / 2; borde.position.set(cx, 0.055, cz); M.add(borde); obs.push({ t: 'bache', x: cx, z: cz, r: 1.45 }); }
+          else { const cx = px + uz * lat * 0.4, cz = pz - ux * lat * 0.4; const m = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24), new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.55, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.065, cz); M.add(m); obs.push({ t: 'charco', x: cx, z: cz, r: 3.0 }); }
+        }
+      });
+      M.name = 'juego'; scene.add(M); JG.mundo = M; JG.segs = segs; JG.obs = obs; JG.H = H; JG.RW = RW;
+    }
+    const enCarretera = (x, z) => (JG.segs || []).some((s) => { const dx = x - s.x0, dz = z - s.z0, t = dx * s.ux + dz * s.uz; if (t < -2 || t > s.l + 2) return false; return Math.abs(dx * s.uz - dz * s.ux) < JG.RW / 2 + 0.5; });
+
+    /* ---------- tiempo real (Supabase Realtime): presencia, posiciones y rondas ---------- */
+    function entrarCanal() {
+      const N = window.__nube, sb = N && N.sb(), u = N && N.usuario(); if (!sb || !u) { aviso('Necesitas iniciar sesión.'); return false; }
+      JG.uid = u.id; JG.nombre = (N.perfil() && (N.perfil().nombre || N.perfil().email || '').split('@')[0]) || 'Jugador';
+      JG.ch = sb.channel('juego-montaje-v1', { config: { presence: { key: JG.uid }, broadcast: { self: false } } });
+      JG.ch.on('presence', { event: 'sync' }, () => { JG.jugadores = {}; const st = JG.ch.presenceState(); Object.keys(st).forEach((k) => { JG.jugadores[k] = st[k][0] || {}; }); leerPuntos(); revisarHost(); hud(); });
+      JG.ch.on('presence', { event: 'join' }, ({ key }) => { if (esHost() && JG.ronda && key !== JG.uid) JG.ch.send({ type: 'broadcast', event: 'ronda', payload: JG.ronda }); });
+      JG.ch.on('broadcast', { event: 'ronda' }, ({ payload }) => recibirRonda(payload));
+      JG.ch.on('broadcast', { event: 'pos' }, ({ payload }) => moverRemoto(payload));
+      JG.ch.on('broadcast', { event: 'gano' }, ({ payload }) => recibirGano(payload));
+      JG.ch.subscribe((st) => { if (st === 'SUBSCRIBED') JG.ch.track({ nombre: JG.nombre, coche: JG.coche.k }); });
+      return true;
+    }
+    const esHost = () => { const ks = Object.keys(JG.jugadores).sort(); return ks.length ? ks[0] === JG.uid : true; };
+    function revisarHost() {
+      if (!JG.on || !esHost()) return;
+      const r = JG.ronda, ahora = Date.now();
+      if (!r || (r.fin && ahora - r.fin > 6500) || ahora - r.t0 > 240000) { clearTimeout(JG.tNueva); JG.tNueva = setTimeout(nuevaRonda, r ? 300 : 1200); }
+    }
+    function nuevaRonda() {
+      if (!JG.on || !esHost()) return;
+      const H = huellas().filter((o) => P.pv.has(o.id)); if (!H.length) { aviso('No hay obras con modelo para correr.'); return; }
+      let cand = H.filter((o) => o.id !== JG.ultimaObra); if (!cand.length) cand = H;
+      const obj = cand[Math.floor(Math.random() * cand.length)], todos = huellas();
+      const vec = todos.filter((o) => o.id !== obj.id).map((o) => Math.hypot(o.x - obj.x, o.z - obj.z)).sort((a, b) => a - b);
+      const R = Math.max(120, Math.min(420, (vec[0] || 160) * 1.5 + Math.max(obj.hx, obj.hz)));
+      const ids = Object.keys(JG.jugadores).length ? Object.keys(JG.jugadores).sort() : [JG.uid], a0 = Math.random() * Math.PI * 2, sal = {};
+      ids.forEach((id, i) => {
+        let a = a0 + i * Math.PI * 2 / ids.length, x = 0, z = 0;
+        for (let k = 0; k < 60; k++) { x = obj.x + Math.sin(a) * R; z = obj.z + Math.cos(a) * R; if (!todos.some((o) => enHuella(o, x, z, 8))) break; a += 0.11; }
+        sal[id] = [Math.round(x * 10) / 10, Math.round(z * 10) / 10, Math.atan2(obj.x - x, obj.z - z)];
+      });
+      const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), objetivo: obj.id, seed: Math.floor(Math.random() * 1e9), sal, cuenta: 4000, R: Math.round(R) };
+      if (JG.ch) JG.ch.send({ type: 'broadcast', event: 'ronda', payload: r });
+      recibirRonda(r);
+    }
+    function recibirRonda(r) {
+      if (!JG.on || (JG.ronda && JG.ronda.id === r.id)) return;
+      JG.ronda = Object.assign({}, r, { t0: Date.now(), inicio: Date.now() + (r.cuenta || 4000), fin: null, ganador: null });
+      JG.ultimaObra = r.objetivo; hacerMundo(r.seed);
+      const s = r.sal[JG.uid], yo = JG.yo;
+      if (s) { yo.x = s[0]; yo.z = s[1]; yo.h = s[2]; yo.v = 0; yo.est = 'espera'; yo.g.visible = true; yo.g.rotation.set(0, yo.h, 0); yo.g.position.set(yo.x, 0, yo.z); yo.hitT = new Set(); yo.enCharco = new Set(); }
+      else { yo.est = 'espectador'; }
+      JG.cars.forEach((c, id) => { const t = r.sal[id]; if (t) { c.x = c.tx = t[0]; c.z = c.tz = t[1]; c.h = c.th = t[2]; c.est = 'espera'; c.g.rotation.set(0, c.h, 0); } });
+      const o = P.data && P.data.obras.find((x) => x.id === r.objetivo); JG.objNombre = o ? o.nombre : 'la obra';
+      aviso('Nueva ronda: ¡llega primero a ' + JG.objNombre + '! Todos salen a ' + r.R + ' m.', 4000); hud(); redraw();
+    }
+    async function llegue() {
+      const r = JG.ronda; if (!r || r.fin) return; JG.yo.est = 'llego'; JG.yo.v = 0;
+      let gano = false; try { const q = await window.__nube.sb().rpc('juego_ganar', { p_ronda: r.id, p_nombre: JG.nombre }); gano = q.data === true; } catch (e) {}
+      if (gano) { const p = { ronda: r.id, id: JG.uid, nombre: JG.nombre }; if (JG.ch) JG.ch.send({ type: 'broadcast', event: 'gano', payload: p }); recibirGano(p); }
+      else aviso('Llegaste, pero alguien llegó antes.', 3500);
+    }
+    function recibirGano(p) {
+      const r = JG.ronda; if (!r || r.id !== p.ronda || r.fin) return;
+      r.fin = Date.now(); r.ganador = p;
+      aviso(p.id === JG.uid ? '🏆 ¡Ganaste la ronda! +10 puntos' : '🏁 ' + p.nombre + ' llegó primero a ' + JG.objNombre, 6000);
+      if (JG.yo.est === 'corre' || JG.yo.est === 'recarga') JG.yo.est = 'termino';
+      setTimeout(leerPuntos, 800); clearTimeout(JG.tNueva); JG.tNueva = setTimeout(revisarHost, 7000);
+    }
+    function moverRemoto(p) {
+      if (!JG.on || p.id === JG.uid) return; let c = JG.cars.get(p.id);
+      if (!c) { const def = cocheDe(p.coche); c = { g: cocheModelo(def), x: p.x, z: p.z, h: p.h, tx: p.x, tz: p.z, th: p.h, def, tag: document.createElement('div') }; c.tag.className = 'jg-tag'; $('jgTags').appendChild(c.tag); scene.add(c.g); JG.cars.set(p.id, c); }
+      c.tx = p.x; c.tz = p.z; c.th = p.h; c.est = p.est; c.v = p.v; c.vis = Date.now();
+      c.tag.textContent = ((JG.jugadores[p.id] && JG.jugadores[p.id].nombre) || 'Jugador') + (p.est === 'fuera' ? ' · fuera' : p.est === 'recarga' ? ' · recargando' : '');
+    }
+    async function leerPuntos() {
+      const ids = Object.keys(JG.jugadores); if (!ids.length) ids.push(JG.uid);
+      try { const q = await window.__nube.sb().from('juego_puntos').select('user_id,puntos,victorias').in('user_id', ids); (q.data || []).forEach((r) => { JG.puntos[r.user_id] = r; }); } catch (e) {} hud();
+    }
+
+    /* ---------- física y cámara ---------- */
+    function juegoPaso() {
+      const yo = JG.yo, r = JG.ronda, now = performance.now(), dt = Math.min(0.1, JG.tPrev ? (now - JG.tPrev) / 1000 : 0.016); JG.tPrev = now;
+      if (r && yo.est === 'espera' && Date.now() >= r.inicio) { yo.est = 'corre'; aviso('¡Arranca!', 1200); }
+      if (yo.est === 'recarga' && now >= yo.hasta) { yo.est = 'corre'; aviso('Carga asegurada, ¡sigue!', 1500); }
+      const D = yo.def, T = JG.teclas, puede = yo.est === 'corre';
+      const camino = enCarretera(yo.x, yo.z), vmax = D.vmax * (camino ? 1 : 0.55);
+      const ac = puede && (T.up || T.w), re = puede && (T.down || T.s), fr = T.freno || !puede;
+      if (ac) yo.v = Math.min(vmax, yo.v + D.acc * dt * (yo.v > vmax ? -1 : 1));
+      if (re) yo.v = yo.v > 0.5 ? yo.v - 11 * dt : Math.max(-5, yo.v - 4 * dt);
+      if (fr) yo.v -= Math.sign(yo.v) * Math.min(Math.abs(yo.v), 15 * dt);
+      if (yo.v > vmax) yo.v -= (yo.v - vmax) * 2 * dt;
+      yo.v -= yo.v * (camino ? 0.12 : 0.45) * dt; if (!ac && !re && Math.abs(yo.v) < 0.15) yo.v = 0;
+      const giro = ((T.left || T.a) ? 1 : 0) - ((T.right || T.d) ? 1 : 0);
+      if (puede) yo.h += giro * D.giro * dt * Math.max(-1, Math.min(1, yo.v / 5));
+      const nx = yo.x + Math.sin(yo.h) * yo.v * dt, nz = yo.z + Math.cos(yo.h) * yo.v * dt;
+      const choca = (JG.H || []).find((o) => enHuella(o, nx, nz, 2.6));
+      if (choca) { if (Math.abs(yo.v) > 6) aviso('¡Las obras no se atraviesan!', 1200); yo.v = -yo.v * 0.25; }
+      else { yo.x = nx; yo.z = nz; }
+      if (puede) obstaculos(yo, D);
+      if (r && puede && !r.fin) { const o = (JG.H || []).find((x) => x.id === r.objetivo); if (o && distHuella(o, yo.x, yo.z) < 6) llegue(); }
+      // la camioneta: posición, rebote en topes y hundida en el bache
+      yo.g.position.set(yo.x, yo.est === 'fuera' && yo.motivo === 'bache' ? -0.9 : 0, yo.z); yo.g.rotation.set(yo.est === 'fuera' && yo.motivo === 'bache' ? 0.35 : (yo.brinco > 0 ? Math.sin(yo.brinco * 20) * 0.08 : 0), yo.h, 0);
+      if (yo.brinco > 0) yo.brinco -= dt;
+      JG.cars.forEach((c, id) => {
+        const k = 1 - Math.exp(-dt * 8); c.x += (c.tx - c.x) * k; c.z += (c.tz - c.z) * k; let dh = c.th - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * k;
+        c.g.position.set(c.x, c.est === 'fuera' ? -0.4 : 0, c.z); c.g.rotation.y = c.h;
+        if (Date.now() - (c.vis || 0) > 15000) { scene.remove(c.g); dispose(c.g); c.tag.remove(); JG.cars.delete(id); }
+      });
+      // cámara de persecución
+      const back = 18, alto = 8.5, fx = Math.sin(yo.h), fz = Math.cos(yo.h), cx = yo.x - fx * back, cz = yo.z - fz * back;
+      const k = 1 - Math.exp(-dt * 4); camera.position.x += (cx - camera.position.x) * k; camera.position.z += (cz - camera.position.z) * k; camera.position.y += (alto - camera.position.y) * k;
+      controls.target.set(yo.x + fx * 10, 1.5, yo.z + fz * 10); camera.lookAt(controls.target);
+      // posición a los demás, unas 10 veces por segundo
+      if (JG.ch && now - (JG.tPos || 0) > 100) { JG.tPos = now; JG.ch.send({ type: 'broadcast', event: 'pos', payload: { id: JG.uid, x: +yo.x.toFixed(2), z: +yo.z.toFixed(2), h: +yo.h.toFixed(3), v: +yo.v.toFixed(1), est: yo.est, coche: JG.coche.k } }); }
+      etiquetas(); hudVel();
+      if (now > JG.msgT && JG.msg) { JG.msg = ''; hud(); }
+      return true;
+    }
+    function obstaculos(yo, D) {
+      const kmh = Math.abs(yo.v) * 3.6;
+      (JG.obs || []).forEach((o, i) => {
+        if (o.t === 'tope') {
+          const dx = yo.x - o.x, dz = yo.z - o.z, along = dx * o.ux + dz * o.uz, lat = Math.abs(dx * o.uz - dz * o.ux);
+          if (Math.abs(along) < 1.0 && lat < JG.RW / 2) { if (!yo.hitT.has(i)) { yo.hitT.add(i); yo.brinco = 0.4;
+            if (kmh > D.tope) { yo.est = 'recarga'; yo.hasta = performance.now() + 4500; yo.v = 0; aviso('Pasaste el tope a ' + Math.round(kmh) + ' km/h: ¡se cayó la carga! Recargando…', 4000); }
+            else aviso('Tope a ' + Math.round(kmh) + ' km/h ✓', 900); } }
+          else if (Math.abs(along) > 3) yo.hitT.delete(i);
+        } else if (o.t === 'bache') {
+          if (Math.hypot(yo.x - o.x, yo.z - o.z) < o.r) { yo.est = 'fuera'; yo.motivo = 'bache'; yo.v = 0; aviso('¡Super bache! La camioneta quedó clavada. Fuera de esta ronda.', 6000); }
+        } else if (o.t === 'charco') {
+          const den = Math.hypot(yo.x - o.x, yo.z - o.z) < o.r;
+          if (den && !yo.enCharco.has(i)) { yo.enCharco.add(i); if (kmh > D.charco) { yo.est = 'fuera'; yo.motivo = 'charco'; yo.v = 0; aviso('Cruzaste el charco a ' + Math.round(kmh) + ' km/h: la troca se mojó y ya no camina. Fuera de esta ronda.', 6000); } else aviso('Charco despacio ✓', 900); }
+          if (!den) yo.enCharco.delete(i);
+        }
+      });
+    }
+    function etiquetas() {
+      const v = new THREE.Vector3(), w = P.vw || 800, h = P.vh || 600;
+      JG.cars.forEach((c) => { v.set(c.x, 5, c.z).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; c.tag.style.display = on ? '' : 'none'; if (on) c.tag.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(0) + 'px,' + ((1 - v.y) / 2 * h).toFixed(0) + 'px) translate(-50%,-100%)'; });
+      const r = JG.ronda, o = r && (JG.H || []).find((x) => x.id === r.objetivo), m = $('jgMeta');
+      if (o && m) { v.set(o.x, 30, o.z).project(camera); const on = v.z < 1; m.style.display = on ? '' : 'none'; if (on) m.style.transform = 'translate(' + Math.max(20, Math.min(w - 20, (v.x + 1) / 2 * w)).toFixed(0) + 'px,' + Math.max(150, Math.min(h - 20, (1 - v.y) / 2 * h)).toFixed(0) + 'px) translate(-50%,-100%)'; m.textContent = '🏁 ' + JG.objNombre + ' · ' + Math.round(distHuella(o, JG.yo.x, JG.yo.z)) + ' m'; }
+    }
+
+    /* ---------- pantalla del juego ---------- */
+    function aviso(t, ms) { JG.msg = t; JG.msgT = performance.now() + (ms || 2500); hud(); }
+    const EST = { espera: 'Prepárate…', corre: 'En carrera', recarga: 'Recargando la carga', fuera: 'Fuera de esta ronda', llego: 'Llegaste', termino: 'Ronda terminada', espectador: 'Esperando la siguiente ronda' };
+    function hudVel() { const e = $('jgVel'); if (e) { const r = JG.ronda, cd = r && JG.yo.est === 'espera' ? Math.ceil((r.inicio - Date.now()) / 1000) : 0; e.textContent = cd > 0 ? cd : Math.round(Math.abs(JG.yo.v) * 3.6) + ' km/h'; } }
+    function hud() {
+      if (!JG.on) return;
+      const ids = Object.keys(JG.jugadores).length ? Object.keys(JG.jugadores) : [JG.uid];
+      $('jgLista').innerHTML = ids.map((id) => ({ id, n: id === JG.uid ? JG.nombre + ' (tú)' : (JG.jugadores[id] && JG.jugadores[id].nombre) || 'Jugador', p: (JG.puntos[id] && JG.puntos[id].puntos) || 0, c: cocheDe(JG.jugadores[id] ? JG.jugadores[id].coche : JG.coche.k).n }))
+        .sort((a, b) => b.p - a.p).map((x) => '<div><b>' + esc(x.n) + '</b><span>' + esc(x.c) + '</span><i>' + x.p + ' pts</i></div>').join('');
+      $('jgEst').textContent = EST[JG.yo.est] || ''; $('jgMsg').textContent = JG.msg || ''; $('jgMsg').hidden = !JG.msg;
+    }
+    function teclas(e, on) {
+      if (!JG.on) return; const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'w', s: 's', a: 'a', d: 'd', W: 'w', S: 's', A: 'a', D: 'd', ' ': 'freno' }[e.key];
+      if (!k || document.querySelector('.dlg-fondo') || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; e.preventDefault(); e.stopPropagation(); JG.teclas[k] = on;
+    }
+    document.addEventListener('keydown', (e) => teclas(e, true), true);
+    document.addEventListener('keyup', (e) => teclas(e, false), true);
+    function iniciar(def) {
+      JG.coche = def; JG.on = true; JG.teclas = {};
+      if (CF.on) { const b = document.querySelector('#portal [data-lay=grid]'); if (b) b.click(); }
+      controls.enabled = false; P.vuelo = null; $('portal').classList.add('jg-on');
+      JG.yo = { g: cocheModelo(def), def, x: 0, z: 0, h: 0, v: 0, est: 'espectador', hitT: new Set(), enCharco: new Set(), brinco: 0 }; scene.add(JG.yo.g);
+      const o = P.lots.values().next().value; if (o) { JG.yo.x = o.position.x + 60; JG.yo.z = o.position.z + 60; JG.yo.g.position.set(JG.yo.x, 0, JG.yo.z); }
+      if (!entrarCanal()) { salir(); return; }
+      setTimeout(revisarHost, 1800); hud(); redraw();
+    }
+    async function salir(preguntar) {
+      if (preguntar && !(await window.__dlg.confirmar('¿Salir del modo juego? Tus puntos se conservan.'))) return;
+      JG.on = false; try { if (JG.ch) { JG.ch.untrack(); window.__nube.sb().removeChannel(JG.ch); } } catch (e) {} JG.ch = null; clearTimeout(JG.tNueva);
+      if (JG.mundo) { scene.remove(JG.mundo); dispose(JG.mundo); JG.mundo = null; }
+      if (JG.yo) { scene.remove(JG.yo.g); dispose(JG.yo.g); } JG.cars.forEach((c) => { scene.remove(c.g); dispose(c.g); c.tag.remove(); }); JG.cars.clear(); JG.ronda = null; JG.jugadores = {};
+      $('portal').classList.remove('jg-on'); controls.enabled = true; fit(); redraw();
+    }
+    // activación oculta: Ctrl (o Alt) + 8 y 9 · 5 toques al nombre de la plataforma
+    let combo = '', comboT = 0, toques = [];
+    document.addEventListener('keydown', (e) => {
+      if (!$('portal').classList.contains('on') || JG.on) return;
+      if ((e.ctrlKey || e.altKey) && /^[0-9]$/.test(e.key)) { const t = Date.now(); if (t - comboT > 1500) combo = ''; comboT = t; combo += e.key; e.preventDefault(); if (combo.endsWith('89')) { combo = ''; pedirCodigo(); } }
+    }, true);
+    document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('#portal .pt-brand') || JG.on) return; const t = Date.now(); toques = toques.filter((x) => t - x < 3000); toques.push(t); if (toques.length >= 5) { toques = []; pedirCodigo(); } });
+    window.__juego = JG;   // diagnóstico (pruebas)
+    async function pedirCodigo() {
+      const c = await window.__dlg.pedir('Código de acceso', ''); if (c == null) return;
+      if (String(c).trim() !== '2023') { window.__dlg.aviso('Código incorrecto.'); return; }
+      elegirCoche();
+    }
+    function vistaPrevia(defs) {                                 // foto 3D de cada camioneta para el catálogo
+      const out = {}; let r; try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return out; }
+      r.setSize(260, 150); const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 260 / 150, 0.1, 100);
+      sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4)); const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(5, 8, 6); sc.add(l);
+      defs.forEach((d) => { const g = cocheModelo(d); g.scale.setScalar(1); g.rotation.y = -0.75; sc.add(g); cam.position.set(7.5, 3.6, 7.5); cam.lookAt(0, 0.9, 0); r.render(sc, cam); out[d.k] = r.domElement.toDataURL('image/png'); sc.remove(g); dispose(g); });
+      r.dispose(); try { r.forceContextLoss(); } catch (e) {} return out;
+    }
+    function elegirCoche() {
+      const fotos = vistaPrevia(COCHES), box = document.createElement('div'); box.className = 'jg-sel'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Elige tu camioneta');
+      box.innerHTML = '<div class="jg-sel-in"><h2>🏁 Carrera a la obra</h2><p>El primero que llega a la obra marcada gana 10 puntos. Frena en los <b>topes</b> o se cae la carga; esquiva los <b>super baches</b>; cruza los <b>charcos</b> despacio.</p>' +
+        '<div class="jg-cars">' + COCHES.map((c) => '<button type="button" data-k="' + c.k + '">' + (fotos[c.k] ? '<img src="' + fotos[c.k] + '" alt="">' : '') + '<b>' + esc(c.n) + '</b><span>' + esc(c.d) + '</span><small>Vel. ' + Math.round(c.vmax * 3.6) + ' km/h · tope hasta ' + c.tope + ' km/h · charco hasta ' + c.charco + ' km/h</small></button>').join('') + '</div>' +
+        '<p class="jg-ayuda">Flechas o W A S D para manejar · Espacio frena · Esc para salir. En celular, usa los botones de la pantalla.</p><button type="button" class="jg-x">Cancelar</button></div>';
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { box.remove(); try { localStorage.setItem('plat_jg_coche', b.dataset.k); } catch (x) {} iniciar(cocheDe(b.dataset.k)); } else if (e.target.closest('.jg-x')) box.remove(); });
+      const prev = (() => { try { return localStorage.getItem('plat_jg_coche'); } catch (e) { return null; } })(); const pb = prev && box.querySelector('[data-k="' + prev + '"]'); (pb || box.querySelector('[data-k]')).focus();
+    }
+    // controles en pantalla (celular) y salida
+    (function () {
+      const v = $('pView'), d = document.createElement('div'); d.id = 'jgHud';
+      d.innerHTML = '<div class="jg-top"><div class="jg-est"><span id="jgEst"></span><b id="jgVel">0 km/h</b></div><div class="jg-lista" id="jgLista"></div><button type="button" class="jg-salir" id="jgSalir">Salir del juego</button></div>' +
+        '<div class="jg-msg" id="jgMsg" hidden></div><div class="jg-meta" id="jgMeta"></div><div id="jgTags"></div>' +
+        '<div class="jg-pad izq"><button type="button" data-t="left" aria-label="Izquierda">◀</button><button type="button" data-t="right" aria-label="Derecha">▶</button></div>' +
+        '<div class="jg-pad der"><button type="button" data-t="down" aria-label="Reversa">⏷</button><button type="button" data-t="freno" aria-label="Frenar">■</button><button type="button" data-t="up" aria-label="Acelerar">⏶</button></div>';
+      v.appendChild(d);
+      d.querySelectorAll('[data-t]').forEach((b) => { const k = b.dataset.t, on = (x) => (e) => { e.preventDefault(); JG.teclas[k] = x; };
+        b.addEventListener('pointerdown', on(true)); b.addEventListener('pointerup', on(false)); b.addEventListener('pointerleave', on(false)); b.addEventListener('pointercancel', on(false)); });
+      $('jgSalir').addEventListener('click', () => salir(true));
+      document.addEventListener('keydown', (e) => { if (JG.on && e.key === 'Escape' && !document.querySelector('.dlg-fondo')) { e.preventDefault(); salir(true); } }, true);
+    })();
     const api = {
       loading(on) { $('pLoad').classList.toggle('on', !!on); },
       show(data, handlers) {
