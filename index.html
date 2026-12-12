@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212041156" />
+  <meta name="plataforma-build" content="20261212041620" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -15130,6 +15130,8 @@ self.onmessage = async (ev) => {
   #cloudModal.cl-full { padding: 0; }
   #cloudModal.cl-full .cl-card.cl-wide { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; }
   #cloudModal.cl-full .cl-body { flex: 1; max-height: none; overflow: auto; }
+  #cloudModal.cl-full .cl-body > * { max-width: 1400px; margin-left: auto; margin-right: auto; }
+  #cloudModal.cl-full .cl-tabs { flex-wrap: wrap; }
   .acc-mx-w { overflow: auto; border: 1px solid #cbd5e1; border-radius: 10px; }
   .acc-mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
   .acc-mx th, .acc-mx td { border-bottom: 1px solid #eef2f6; padding: 4px 6px; text-align: center; background: #fff; }
@@ -15268,7 +15270,7 @@ self.onmessage = async (ev) => {
   </div>
 </div>
 
-<div id="cloudModal" role="dialog" aria-modal="true" aria-labelledby="clModalTitle">
+<div id="cloudModal" class="cl-full" role="dialog" aria-modal="true" aria-labelledby="clModalTitle">
   <div class="cl-card cl-wide">
     <div class="cl-head"><b id="clModalTitle">☁ Nube</b><span class="cl-who" id="clWho"></span>
       <button type="button" class="cl-btn sec" id="clLogout" style="min-height:30px;padding:4px 10px">Cerrar sesión</button>
@@ -16025,7 +16027,7 @@ self.onmessage = async (ev) => {
     function kg(x) { return (Number(x) || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 }) + ' kg'; }
     async function render() {
       document.querySelectorAll('#cloudModal .cl-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
-      $('cloudModal').classList.toggle('cl-full', ['accesos', 'campos', 'usuarios', 'espacio', 'papelera', 'historial'].indexOf(S.tab) >= 0);
+      $('cloudModal').classList.add('cl-full');
       var B = $('clBody'); B.innerHTML = '<p class="cl-note">Cargando…</p>';
       if (S.tab === 'obra') return renderObras(B);
       if (S.tab === 'miembros') return renderMiembros(B);
