@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212202711" />
+  <meta name="plataforma-build" content="20261212203607" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14564,7 +14564,14 @@ if (window.__mwSrc) {
         renderer.shadowMap.autoUpdate = false;              // el sol no se mueve: la sombra se calcula solo cuando cambian las obras
         scene = new THREE.Scene(); scene.background = new THREE.Color(T().fondo);   // sin niebla: los modelos lejanos no se desvanecen
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
-        controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; });
+        controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; P.vuelo = null; });
+        controls.zoomToCursor = true; controls.zoomSpeed = 1.6; controls.minDistance = 0.5; controls.maxDistance = 9000; controls.dampingFactor = 0.1;
+        // el zoom no se frena al acercarse: si la cámara ya está muy cerca del centro de giro, ese centro se adelanta y se sigue avanzando
+        cv.addEventListener('wheel', (e) => {
+          if (CF.on || e.deltaY >= 0) return;
+          const dist = camera.position.distanceTo(controls.target), lim = Math.max(6, (P.Lref || 60) * 0.12);
+          if (dist < lim) { const dir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize(); controls.target.addScaledVector(dir, lim * 0.9); if (controls.target.y < 0.5) controls.target.y = 0.5; }
+        }, { passive: true });
         controls.addEventListener('change', redraw);
         P.hemi = new THREE.HemisphereLight(T().cielo, T().tierra, T().luz); scene.add(P.hemi);
         const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
@@ -14605,6 +14612,7 @@ if (window.__mwSrc) {
         cv.addEventListener('pointerup', (e) => {
           const tap = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5;
           if (CF.on && CF.drag) { CF.drag = null; if (!tap) { cfTo(CF.cur); down = null; return; } }
+          if (tap && e.button === 2 && !CF.on) { const id = pick(e, true); if (id) { select(id, false); volar(id); } down = null; return; }   // clic derecho: viaja a ese modelo
           if (tap) { const id = pick(e, true); if (id) { if (CF.on) { cfTo(cfIdx(id)); select(id, false); } else select(id, true); } }
           down = null;
         });
@@ -14684,8 +14692,9 @@ if (window.__mwSrc) {
     function frame() {
       P.raf = 0; if (!P.running) return;
       const sucio = P.dirty; P.dirty = false;
-      const usuario = CF.on ? false : controls.update(), cf = cfPaso(), gira = giroPaso();
-      const camMov = usuario | cf | gira;                       // algo se mueve: hay que volver a dibujar
+      const vuela = vueloPaso(), usuario = CF.on || vuela ? false : controls.update(), cf = cfPaso(), gira = giroPaso();
+      if (!CF.on && camera.position.y < 0.4) { camera.position.y = 0.4; if (controls.target.y < 0.5) controls.target.y = 0.5; }   // nunca debajo del terreno
+      const camMov = usuario | cf | gira | vuela;                       // algo se mueve: hay que volver a dibujar
       const mueveUsuario = usuario || (cf && !CF.girando);      // solo lo que hace el usuario puede bajar la resolución (los giros automáticos no)
       const fwMov = fwPaso(), moving = camMov | fwMov;
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
@@ -14697,7 +14706,7 @@ if (window.__mwSrc) {
         P.tPrev = now;
       } else { P.tPrev = 0; P.lentos = 0; if (P.low) { P.low = false; renderer.setPixelRatio(full); renderer.setSize(P.vw, P.vh, false); } }
       letrerosLOD();
-      if (!usuario && !cf && !CF.on) ajustarSombra();
+      if (!usuario && !cf && !vuela && !CF.on) ajustarSombra();
       if (FW.pts && FW.vivos && !FX.falla && fxListo()) {
         if (camMov || sucio || !FX.valido) { renderer.setRenderTarget(FX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); FX.valido = true; }
         FW.mat.uniforms.depthTex.value = FX.rt.depthTexture; FW.mat.uniforms.useDepth.value = 1; FW.mat.uniforms.res.value.set(FX.w, FX.h);
@@ -15164,8 +15173,28 @@ if (window.__mwSrc) {
     }
     function focus(id) {
       if (CF.on) { cfTo(cfIdx(id)); return; }
-      const g = P.lots.get(id); if (!g) return; const p = g.position, L = g.children[0].geometry.parameters.width;
-      controls.target.set(p.x, 8, p.z); camera.position.set(p.x + L * .55, L * .55, p.z + L * .95); controls.update(); redraw();
+      volar(id);
+    }
+    /* ---------- vuelo animado hacia una obra (clic derecho, clic en la lista) ---------- */
+    function volar(id) {
+      const g = P.lots.get(id); if (!g) return;
+      const pv = P.pv.get(id), s = g.scale.x || 1, L = (g.userData.L || 60) * s;
+      const ex = pv ? Math.max(pv.size.x, pv.size.z) * s : L * 0.7, h = pv ? pv.size.y * s : 10;
+      const c = new THREE.Vector3(g.position.x, h * 0.4, g.position.z);
+      const R = 0.5 * Math.hypot(ex, h), d = Math.max(12, R / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.15);
+      const dir = new THREE.Vector3().subVectors(camera.position, controls.target); dir.y = Math.max(dir.y, 0);
+      if (dir.lengthSq() < 1e-6) dir.set(0.5, 0.5, 0.9); dir.normalize();
+      if (dir.y < 0.35) { dir.y = 0.35; dir.normalize(); }                    // siempre un poco desde arriba
+      P.Lref = Math.max(ex, h);
+      P.vuelo = { t0: performance.now(), dur: 750, p0: camera.position.clone(), t1: controls.target.clone(), p1: c.clone().addScaledVector(dir, d), c };
+      redraw();
+    }
+    function vueloPaso() {
+      const v = P.vuelo; if (!v || CF.on) { P.vuelo = null; return false; }
+      const k = Math.min(1, (performance.now() - v.t0) / v.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      camera.position.lerpVectors(v.p0, v.p1, e); controls.target.lerpVectors(v.t1, v.c, e); camera.lookAt(controls.target);
+      if (k >= 1) { P.vuelo = null; controls.update(); }
+      return true;
     }
 
     /* ---------- panel ---------- */
@@ -15541,6 +15570,7 @@ if (window.__mwSrc) {
       data() { return P.data; },
       // diagnóstico (pruebas de rendimiento): vista 3D ya decodificada y contadores del dibujo
       _pv(id, d) { P.pv.set(id, analizar(d)); build(); },
+      _cam() { return { p: camera.position.toArray().map(Math.round), t: controls.target.toArray().map(Math.round), lots: [...P.lots].map(([id, g]) => [id, g.position.toArray().map(Math.round), g.scale.x, P.pv.get(id) && P.pv.get(id).size]) }; },
       _info() { return renderer ? { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, frames: renderer.info.render.frame } : null; },
     };
     window.__portal = api;
