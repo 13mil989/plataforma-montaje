@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212185457" />
+  <meta name="plataforma-build" content="20261212190122" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14588,20 +14588,48 @@ if (window.__mwSrc) {
     function redraw() { P.dirty = true; if (P.running && !P.raf) P.raf = requestAnimationFrame(frame); }
     function reshadow() { if (renderer) renderer.shadowMap.needsUpdate = true; redraw(); }
     const tgt = new THREE.Vector3();
+    const FX = { rt: null, valido: false, w: 0, h: 0 }, tam = new THREE.Vector2();
+    function fxListo() {                                 // imagen guardada de la escena (color + profundidad), al tamaño real de la pantalla
+      renderer.getDrawingBufferSize(tam); const w = tam.x | 0, h = tam.y | 0;
+      if (FX.rt && FX.w === w && FX.h === h) return true;
+      try {
+        if (FX.rt) { FX.rt.depthTexture && FX.rt.depthTexture.dispose(); FX.rt.dispose(); }
+        const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
+        FX.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0, depthTexture: dt, depthBuffer: true });
+        FX.w = w; FX.h = h; FX.valido = false;
+        if (!FX.quad) {
+          FX.qMat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, toneMapped: false });
+          FX.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), FX.qMat); FX.quad.frustumCulled = false;
+          FX.qEsc = new THREE.Scene(); FX.qEsc.add(FX.quad); FX.qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        }
+        FX.qMat.map = FX.rt.texture; FX.qMat.needsUpdate = true;
+        return true;
+      } catch (e) { FX.falla = true; return false; }
+    }
     function frame() {
       P.raf = 0; if (!P.running) return;
-      P.dirty = false;
-      const moving = (CF.on ? false : controls.update()) | cfPaso() | fwPaso();   // con inercia: true mientras la cámara (o el carrusel) se mueve
+      const sucio = P.dirty; P.dirty = false;
+      const camMov = (CF.on ? false : controls.update()) | cfPaso();   // con inercia: true mientras la cámara (o el carrusel) se mueve
+      const fwMov = fwPaso(), moving = camMov | fwMov;
       const d = camera.position.distanceTo(tgt.copy(controls.target)), near = Math.min(8, Math.max(0.3, d / 500)), far = Math.max(6000, d * 12);
       if (Math.abs(near - camera.near) > camera.near * 0.15 || far !== camera.far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
       const now = performance.now(), full = Math.min(devicePixelRatio || 1, 2);
-      if (moving) {
+      if (camMov) {                                            // la resolución solo baja al mover la cámara, no por los fuegos
         if (P.tPrev && now - P.tPrev > 24 && now - P.tPrev < 200) P.lentos = (P.lentos || 0) + 1;
         if (!P.low && P.lentos > 4 && full > 1) { P.low = true; renderer.setPixelRatio(Math.max(1, full * 0.6)); renderer.setSize(P.vw, P.vh, false); }
         P.tPrev = now;
       } else { P.tPrev = 0; P.lentos = 0; if (P.low) { P.low = false; renderer.setPixelRatio(full); renderer.setSize(P.vw, P.vh, false); } }
-      renderer.render(scene, camera); tags();
-      if (moving) redraw();
+      if (FW.pts && FW.vivos && !FX.falla && fxListo()) {
+        if (camMov || sucio || !FX.valido) { renderer.setRenderTarget(FX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); FX.valido = true; }
+        FW.mat.uniforms.depthTex.value = FX.rt.depthTexture; FW.mat.uniforms.useDepth.value = 1; FW.mat.uniforms.res.value.set(FX.w, FX.h);
+        renderer.render(FX.qEsc, FX.qCam);                        // la escena guardada (sin volver a dibujar miles de piezas)
+        const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(FW.escena, camera); renderer.autoClear = ac;
+      } else {
+        FX.valido = false; renderer.render(scene, camera);
+        if (FW.pts && FW.vivos) { FW.mat.uniforms.useDepth.value = 0; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(FW.escena, camera); renderer.autoClear = ac; }
+      }
+      tags();
+      if (moving && P.running && !P.raf) P.raf = requestAnimationFrame(frame);   // seguir animando sin marcar la escena como cambiada
     }
     function loop() { redraw(); }
     function dispose(o) {
@@ -14630,7 +14658,7 @@ if (window.__mwSrc) {
     }
 
     /* ---------- Fuegos artificiales sobre una obra (los activa el administrador; duran 2 días; solo en «Mis obras» 3D) ---------- */
-    const FW = { n: 14000, i: 0, cohetes: [], pts: null, t: 0, acum: {}, ids: [] };
+    const FW = { n: 9000, vivas: 0, cohetes: [], pts: null, t: 0, acum: {}, ids: [] };
     const festejoActivo = (o) => !!(o && o.festejo && new Date(o.festejo).getTime() > Date.now());
     function fwInit() {
       if (FW.pts) return;
@@ -14643,20 +14671,27 @@ if (window.__mwSrc) {
       const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.85)'); gr.addColorStop(0.6, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-      FW.mat = new THREE.PointsMaterial({ size: 2.2, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
+      // chispas con su propio sombreador: se comparan con la profundidad de la escena ya dibujada (no hay que volver a dibujar los modelos)
+      FW.mat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: new THREE.CanvasTexture(c) }, size: { value: 2.2 }, scale: { value: 400 }, depthTex: { value: null }, useDepth: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } },
+        vertexShader: 'uniform float size; uniform float scale; varying vec3 vC; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * (scale / -mv.z); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform sampler2D map; uniform sampler2D depthTex; uniform float useDepth; uniform vec2 res; varying vec3 vC;\n' +
+          'void main(){ if (useDepth > 0.5) { float d = texture2D(depthTex, gl_FragCoord.xy / res).x; if (gl_FragCoord.z > d + 0.00002) discard; }\n' +
+          '  vec4 t = texture2D(map, gl_PointCoord); if (t.a < 0.01) discard; gl_FragColor = vec4(vC, t.a);\n#include <colorspace_fragment>\n}',
+        vertexColors: true, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending });
       FW.mat.userData.shared = true;
-      FW.pts = new THREE.Points(g, FW.mat); FW.pts.frustumCulled = false; FW.pts.renderOrder = 10; scene.add(FW.pts);
+      FW.pts = new THREE.Points(g, FW.mat); FW.pts.frustumCulled = false; FW.pts.renderOrder = 10; g.setDrawRange(0, 0);
+      FW.escena = new THREE.Scene(); FW.escena.add(FW.pts);
     }
     function fwLimpiar() {                                  // al reacomodar la escena: nada queda flotando sobre otra obra
-      FW.cohetes.length = 0; FW.acum = {}; FW.vivos = 0;
-      if (!FW.pts) return; FW.vida.fill(0); FW.pos.fill(-1e6); FW.col.fill(0);
-      FW.pts.geometry.attributes.position.needsUpdate = true; FW.pts.geometry.attributes.color.needsUpdate = true;
+      FW.cohetes.length = 0; FW.acum = {}; FW.vivos = 0; FW.vivas = 0;
+      if (FW.pts) FW.pts.geometry.setDrawRange(0, 0);
     }
     const PALETA = [[1, .25, .2], [1, .75, .15], [.3, .85, 1], [.55, 1, .35], [1, .35, .9], [1, 1, 1], [.75, .45, 1], [1, .55, .2]];
     const lidDe = (id) => { let k = FW.ids.indexOf(id); if (k < 0) { k = FW.ids.length; FW.ids.push(id); } return k; };
     // todas las posiciones son relativas al centro del lote de su obra (en unidades del modelo): siguen a la obra si se mueve o cambia de escala
     function chispa(lid, x, y, z, vx, vy, vz, r, g, b, vida, grav) {
-      const k = FW.i; FW.i = (FW.i + 1) % FW.n; const j = k * 3;
+      if (FW.vivas >= FW.n) return; const k = FW.vivas++, j = k * 3;
       FW.lid[k] = lid; FW.loc[j] = x; FW.loc[j + 1] = y; FW.loc[j + 2] = z; FW.vel[j] = vx; FW.vel[j + 1] = vy; FW.vel[j + 2] = vz;
       FW.base[j] = r; FW.base[j + 1] = g; FW.base[j + 2] = b; FW.vida[k] = vida; FW.vmax[k] = vida; FW.grav[k] = grav;
     }
@@ -14670,7 +14705,7 @@ if (window.__mwSrc) {
       FW.cohetes.push({ lid: lidDe(o.id), x: x0, y: h * 0.2, z: z0, vx: (Math.random() - .5) * R * 0.04, vy: Math.sqrt(2 * gr * alto), vz: (Math.random() - .5) * R * 0.04, gr, R: Rx, c: PALETA[(Math.random() * PALETA.length) | 0], c2: Math.random() < .35 ? PALETA[(Math.random() * PALETA.length) | 0] : null, tipo: Math.random() });
     }
     function fwExplotar(k) {
-      const n = 220 + ((Math.random() * 140) | 0), v0 = k.R * (0.3 + Math.random() * 0.14), anillo = k.tipo > 0.82;
+      const carga = FW.vivas / FW.n, n = ((200 + Math.random() * 120) * (carga > 0.6 ? 0.5 : carga > 0.35 ? 0.75 : 1)) | 0, v0 = k.R * (0.3 + Math.random() * 0.14), anillo = k.tipo > 0.82;
       for (let i = 0; i < n; i++) {
         let dx, dy, dz;
         if (anillo) { const a = (i / n) * Math.PI * 2; dx = Math.cos(a); dy = (Math.random() - .5) * 0.15; dz = Math.sin(a); }
@@ -14699,7 +14734,8 @@ if (window.__mwSrc) {
       }
       fwInit();
       const now = performance.now(), dt = Math.min(0.05, FW.t ? (now - FW.t) / 1000 : 0.016); FW.t = now;
-      activos.forEach(([g, o]) => { FW.acum[o.id] = (FW.acum[o.id] || 0) + dt * (3 + Math.random() * 3.5); while (FW.acum[o.id] >= 1) { FW.acum[o.id] -= 1; fwLanzar(g, o); } });
+      const ritmo = Math.max(1.4, Math.min(4.5, 16 / activos.length));                      // ~16 cohetes/s en total como máximo
+      activos.forEach(([g, o]) => { FW.acum[o.id] = (FW.acum[o.id] || 0) + dt * ritmo * (0.6 + Math.random() * 0.8); while (FW.acum[o.id] >= 1) { FW.acum[o.id] -= 1; fwLanzar(g, o); } });
       const lotes = FW.ids.map((id) => { const g = P.lots.get(id), o = P.data && P.data.obras.find((x) => x.id === id); return g && g.visible && o && (festejoActivo(o) || FW.vivos) ? { g, c: Math.cos(g.rotation.y), s: Math.sin(g.rotation.y) } : null; });
       for (let i = FW.cohetes.length - 1; i >= 0; i--) {
         const k = FW.cohetes[i]; if (!lotes[k.lid]) { FW.cohetes.splice(i, 1); continue; }
@@ -14707,13 +14743,18 @@ if (window.__mwSrc) {
         chispa(k.lid, k.x, k.y, k.z, (Math.random() - .5) * k.R * .01, -k.R * 0.02, (Math.random() - .5) * k.R * .01, 1, .8, .45, 0.35, 0);
         if (k.vy <= 0) { fwExplotar(k); FW.cohetes.splice(i, 1); }
       }
-      let vivos = 0; const fr = Math.exp(-dt * 1.3);
-      for (let k = 0; k < FW.n; k++) {
-        if (FW.vida[k] <= 0) continue;
+      const fr = Math.exp(-dt * 1.3);
+      for (let k = 0; k < FW.vivas; k++) {
         const j = k * 3, lt = lotes[FW.lid[k]], g = lt && lt.g;
         FW.vida[k] -= dt;
-        if (FW.vida[k] <= 0 || !g) { FW.vida[k] = 0; FW.pos[j] = FW.pos[j + 1] = FW.pos[j + 2] = -1e6; FW.col[j] = FW.col[j + 1] = FW.col[j + 2] = 0; continue; }
-        vivos++;
+        if (FW.vida[k] <= 0 || !g) {
+          const u = --FW.vivas, m = u * 3;                    // mover la última viva a este hueco
+          if (u !== k) {
+            FW.lid[k] = FW.lid[u]; FW.vida[k] = FW.vida[u]; FW.vmax[k] = FW.vmax[u]; FW.grav[k] = FW.grav[u];
+            for (let q = 0; q < 3; q++) { FW.loc[j + q] = FW.loc[m + q]; FW.vel[j + q] = FW.vel[m + q]; FW.base[j + q] = FW.base[m + q]; }
+          }
+          k--; continue;
+        }
         FW.vel[j] *= fr; FW.vel[j + 1] = FW.vel[j + 1] * fr - FW.grav[k] * dt; FW.vel[j + 2] *= fr;
         FW.loc[j] += FW.vel[j] * dt; FW.loc[j + 1] += FW.vel[j + 1] * dt; FW.loc[j + 2] += FW.vel[j + 2] * dt;
         const s = g.scale.x || 1, lx = FW.loc[j], lz = FW.loc[j + 2];                       // gira con el lote (círculo y carrusel)
@@ -14721,10 +14762,12 @@ if (window.__mwSrc) {
         const t = FW.vida[k] / FW.vmax[k], b = Math.sqrt(t) * t * (t < 0.35 && Math.random() < 0.3 ? 0.2 : 1) * 2.4;
         FW.col[j] = FW.base[j] * b; FW.col[j + 1] = FW.base[j + 1] * b; FW.col[j + 2] = FW.base[j + 2] * b;
       }
-      FW.vivos = vivos + FW.cohetes.length;
+      FW.vivos = FW.vivas + FW.cohetes.length;
       let Lm = 100; activos.forEach(([g]) => { Lm = Math.max(Lm, (g.userData.L || 100) * (g.scale.x || 1)); }); if (!activos.length) Lm = FW.Lm || 100; FW.Lm = Lm;
-      FW.mat.size = CF.on ? 1.7 : Math.max(2, Lm / 32);
-      FW.pts.geometry.attributes.position.needsUpdate = true; FW.pts.geometry.attributes.color.needsUpdate = true;
+      const pr = renderer.getPixelRatio();
+      FW.mat.uniforms.size.value = (CF.on ? 1.7 : Math.max(2, Lm / 32)) * pr; FW.mat.uniforms.scale.value = (P.vh || 600) * 0.5;
+      const ga = FW.pts.geometry; ga.setDrawRange(0, FW.vivas);
+      ['position', 'color'].forEach((nm) => { const at = ga.attributes[nm]; at.clearUpdateRanges(); at.addUpdateRange(0, FW.vivas * 3); at.needsUpdate = true; });   // solo se sube lo vivo
       return true;
     }
     /* ---------- «En línea»: carrusel tipo portadas de discos (Cover Flow) ---------- */
