@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212023202" />
+  <meta name="plataforma-build" content="20261212024749" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -2712,6 +2712,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         <div id="tabPaneMontadas" class="xp-tab-pane" role="tabpanel">
           <div id="mtSubBar" role="tablist" aria-label="Secciones de montaje">
             <button type="button" role="tab" data-sub="mont" class="on" aria-selected="true">🏗 Montaje</button>
+            <button type="button" role="tab" data-sub="destajos" aria-selected="false">🧾 Destajos <span id="djCount"></span></button>
             <button type="button" role="tab" data-sub="album" aria-selected="false">📷 Álbum fotográfico <span id="albCount"></span></button>
           </div>
           <div id="albumHost"></div>
@@ -6584,6 +6585,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       cmpApply();
     };
     window.mtSerialize = serialize;
+    window.mtUnitsFromSelection = unitsFromSelection;
     // Cambio hecho en otra ventana: se aplica sin perder el paso, la fecha ni la vista de esta ventana
     window.mtApplySync = function (d) {
       var a = MT.animStep, k = MT.activeStep, n = MT.seq.length;
@@ -16102,6 +16104,7 @@ self.onmessage = async (ev) => {
       (mt.seq || []).forEach(function (st) { (st.items || []).forEach(grupo); });
       (mt.mounted || []).forEach(grupo);
       ((mt.supply && mt.supply.blocks) || []).forEach(grupo);
+      ((d.destajos && d.destajos.list) || []).forEach(function (dj) { (dj.items || []).forEach(grupo); });
       return { datos: d, tot: tot, ok: ok, perdidas: perdidas };
     }
     function avisoTraslado(T, de, a) {
@@ -17059,6 +17062,252 @@ self.onmessage = async (ev) => {
 </script>
 <!-- =================== FIN NUBE (Supabase) =================== -->
 
+
+<!-- ===================== PESTAÑA 5 · SUB-PESTAÑA DESTAJOS ===================== -->
+<style>
+  #tabPaneMontadas:not(.dj-on) #djBar, #tabPaneMontadas:not(.dj-on) #djSide { display: none !important; }
+  #tabPaneMontadas.dj-on > .xp-group > .mt-bar:not(#djBar), #tabPaneMontadas.dj-on > .xp-group > .mt-hint, #tabPaneMontadas.dj-on .mt-workspace > .mt-side:not(#djSide) { display: none !important; }
+  #djBar .dj-pre { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 600; }
+  #djBar select { max-width: 220px; }
+  #djSide { overflow: auto !important; }
+  #djSide .dj-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #djSide .dj-k { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 6px; padding: 6px 8px; }
+  #djSide .dj-k b { display: block; font-size: 17px; line-height: 1.2; } #djSide .dj-k span { font-size: 11px; color: var(--t-muted, #4b5563); }
+  #djSide .dj-k.warn b { color: #b45309; } #djSide .dj-k.pre b { color: #7c3aed; } #djSide .dj-k.ok b { color: #15803d; }
+  #djSide .dj-card { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-left: 6px solid var(--c, #2563eb); border-radius: 6px; padding: 8px; }
+  #djSide .dj-card.on { box-shadow: 0 0 0 2px var(--c, #2563eb); }
+  #djSide .dj-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #djSide .dj-head input[type=text] { flex: 1 1 120px; min-width: 0; font-weight: 700; }
+  #djSide .dj-head input[type=color] { width: 30px; height: 26px; padding: 0; border: 0; background: none; }
+  #djSide .dj-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 6px; font-size: 12px; }
+  #djSide .dj-meta label { display: flex; flex-direction: column; gap: 2px; color: var(--t-muted, #4b5563); }
+  #djSide .dj-meta input { width: 100%; box-sizing: border-box; }
+  #djSide .dj-sum { margin-top: 6px; font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #djSide .dj-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+  #djSide .dj-tag.pre { background: #ede9fe; color: #5b21b6; } #djSide .dj-tag.paso { background: #e0f2fe; color: #075985; }
+  #djSide .dj-acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  #djSide details { margin-top: 6px; font-size: 12px; } #djSide summary { cursor: pointer; font-weight: 700; }
+  #djSide table { width: 100%; border-collapse: collapse; margin-top: 4px; } #djSide td, #djSide th { padding: 3px 4px; border-bottom: 1px solid var(--t-line, #e5e7eb); text-align: left; }
+  #djSide td.r, #djSide th.r { text-align: right; }
+  #djSide .dj-empty { font-size: 12px; color: var(--t-muted, #4b5563); padding: 8px 2px; }
+  #tabPaneMontadas.dj-ro .dj-edit { display: none !important; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('tabPaneMontadas'); if (!pane) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); };
+  var hoy = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var COLORES = ['#2563EB', '#EA580C', '#7C3AED', '#DB2777', '#0891B2', '#CA8A04', '#4F46E5', '#BE123C', '#0D9488', '#9333EA'];
+  var MTs = function () { return window.montajeState; };
+  var API = function () { return window.__mtViewerApi; };
+  function aviso(m, err) {
+    var t = $('cloudToast'); if (t) { t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(aviso.h); aviso.h = setTimeout(function () { t.className = ''; }, err ? 7000 : 3500); }
+    if (window.logMsg) window.logMsg('[Destajos] ' + m, !!err);
+  }
+
+  /* ---------- datos (se guardan con la obra) ---------- */
+  var DJ = { list: [], activo: null, _obra: '' };
+  var obraAct = function () { return window.__cloudObra ? window.__cloudObra() : null; };
+  function limpiar(d) { var o = obraAct(); return { list: Array.isArray(d && d.list) ? d.list : [], activo: null, _obra: o ? o.id : '' }; }
+  function alDia() { var o = obraAct(); if (o && DJ._obra !== o.id) DJ = limpiar(null); }
+  (function () {
+    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); b.destajos = { list: JSON.parse(JSON.stringify(DJ.list)) }; return b; };
+    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); DJ = limpiar(d && d.destajos); if (DJ.list.length) DJ.activo = DJ.list[DJ.list.length - 1].id; indexar(); render(); };
+  })();
+  window.__destajos = function () { return DJ; };
+  function cambio() { indexar(); render(); repintar(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
+  function puedeEditar() { var v = window.__versionIfc; return obraAct() && v && v.puedeEditar ? !!v.puedeEditar() : true; }
+  var montada = function (uid) { var m = MTs(); return !!(m && m.mounted && m.mounted.has(uid)); };
+
+  // pieza → destajo
+  var DE = new Map();      // uid -> destajo
+  function indexar() { DE = new Map(); DJ.list.forEach(function (d) { d.items.forEach(function (it) { DE.set(it.uid, d); }); }); var c = $('djCount'); if (c) c.textContent = DJ.list.length ? '(' + DJ.list.length + ')' : ''; }
+  function buscar(id) { return DJ.list.find(function (d) { return d.id === id; }); }
+  function totales(d) {
+    var t = { n: 0, kg: 0, nm: 0, kgm: 0, np: 0, kgp: 0 };
+    d.items.forEach(function (it) { var w = Number(it.weightKg) || 0; t.n++; t.kg += w; if (montada(it.uid)) { t.nm++; t.kgm += w; } else { t.np++; t.kgp += w; } });
+    t.importe = (Number(d.precioKg) || 0) * t.kg; t.importeM = (Number(d.precioKg) || 0) * t.kgm;
+    return t;
+  }
+
+  /* ---------- colores en el modelo: parte de la captura de montaje ---------- */
+  var ACTIVO = false, MAPA = new Map(), cache = {};
+  function ov(hex, a) { var k = hex + a; if (cache[k]) return cache[k]; var api = API(); return (cache[k] = { rgb: api.hexToRgb(hex), alpha: a < 1 ? a : 1, ghost: a < 1 }); }
+  function construirMapa() {
+    MAPA = new Map(); var api = API(), m = MTs(); if (!api || !m) return;
+    var dk = document.documentElement.hasAttribute('data-dark');
+    var mont = ov(m.mountColor || '#16A34A', 1);
+    // montadas sin destajo: color de montaje, apagado para que resalten los destajos
+    m.mounted.forEach(function (u) { if (!DE.has(u.uid)) { var o = { rgb: api.hexToRgb('#86EFAC'), alpha: 1 }; u.ids.forEach(function (i) { MAPA.set(Number(i), o); }); } });
+    DJ.list.forEach(function (d) {
+      var sol = ov(d.color, 1), pre = ov(d.color, dk ? 0.62 : 0.58);
+      d.items.forEach(function (it) { var o = montada(it.uid) ? sol : pre; it.ids.forEach(function (i) { MAPA.set(Number(i), o); }); });
+    });
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true };
+    void mont;
+  }
+  (function () {
+    var hook = function () {
+      var base = window.__mtOverride; if (!base) return false; if (base.__dj) return true;
+      var w = function (id) { if (ACTIVO) return MAPA.get(id) || MAPA.resto || null; return base(id); };
+      w.__dj = true; window.__mtOverride = w; return true;
+    };
+    if (!hook()) { var n = 0, t = setInterval(function () { if (hook() || ++n > 120) clearInterval(t); }, 500); }
+    // otras capas que se instalan después (Gestión BIM) envuelven a esta; si alguien reemplaza la función, volver a engancharse
+    setInterval(function () { var f = window.__mtOverride; if (f && !f.__dj && !f.__bim) hook(); }, 3000);
+  })();
+  function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
+  function evaluar() {
+    var on = pane.classList.contains('dj-on') && pane.offsetParent !== null;
+    if (on === ACTIVO) return; ACTIVO = on;
+    if (on) construirMapa();
+    try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {}
+  }
+
+  /* ---------- interfaz ---------- */
+  var grp = pane.querySelector(':scope > .xp-group'), ws = grp && grp.querySelector('.mt-workspace');
+  if (!grp || !ws) return;
+  var bar = document.createElement('div'); bar.id = 'djBar'; bar.className = 'mt-bar';
+  bar.innerHTML =
+    '<div class="mt-sec"><span class="mt-sec-t">Destajos</span>' +
+      '<button type="button" class="btn-success btn-xs dj-edit" id="djNuevo" title="Crea un destajo nuevo con las piezas seleccionadas en el modelo">➕ Nuevo destajo con la selección</button>' +
+      '<label class="mt-chk">Destajo activo <select id="djSel" aria-label="Destajo activo"></select></label>' +
+      '<button type="button" class="btn-xs dj-edit" id="djAgregar" title="Agrega la selección al destajo activo">➕ Agregar selección</button>' +
+      '<button type="button" class="btn-xs dj-edit" id="djQuitar" title="Quita las piezas seleccionadas de su destajo">➖ Quitar selección</button></div>' +
+    '<div class="mt-sec dj-edit"><label class="dj-pre" title="Permite incluir piezas que todavía no están montadas; quedan marcadas como «preestimado»"><input type="checkbox" id="djPre"> Permitir preestimar (piezas no montadas)</label></div>' +
+    '<div class="mt-sec"><button type="button" class="btn-xs" id="djSinDes" title="Selecciona en el modelo las piezas montadas que aún no tienen destajo">🔎 Montadas sin destajo</button>' +
+      '<button type="button" class="btn-xs" id="djCsv" title="Descarga los destajos con sus piezas">📄 CSV</button></div>';
+  grp.insertBefore(bar, grp.firstChild);
+  var side = document.createElement('div'); side.id = 'djSide'; side.className = 'mt-side';
+  ws.appendChild(side);
+
+  function selUnidades() { return window.mtUnitsFromSelection ? window.mtUnitsFromSelection() : []; }
+  function limpiarUnidad(u, pre) { return { uid: u.uid, kind: u.kind, key: u.key, ids: u.ids.slice(), mark: u.mark, weightKg: Number(u.weightKg) || 0, pre: !!pre, alta: hoy() }; }
+  function asignar(d, us) {
+    var permitir = $('djPre').checked, ok = [], noMont = [], otro = [];
+    us.forEach(function (u) {
+      var en = DE.get(u.uid);
+      if (en && en !== d) { otro.push(u.mark + ' (' + en.nombre + ')'); return; }
+      if (en === d) return;
+      var m = montada(u.uid);
+      if (!m && !permitir) { noMont.push(u.mark); return; }
+      d.items.push(limpiarUnidad(u, !m)); ok.push(u); DE.set(u.uid, d);
+    });
+    var lista = function (a) { return a.slice(0, 6).join(', ') + (a.length > 6 ? '…' : ''); };
+    var msg = ok.length ? ok.length + ' pieza(s) agregadas a «' + d.nombre + '»' + (ok.some(function (u) { return !montada(u.uid); }) ? ', ' + ok.filter(function (u) { return !montada(u.uid); }).length + ' como preestimado' : '') + '.' : '';
+    if (noMont.length) msg += ' ' + noMont.length + ' no están montadas (' + lista(noMont) + '): regístralas en Montaje o activa «Permitir preestimar».';
+    if (otro.length) msg += ' ' + otro.length + ' ya están en otro destajo: ' + lista(otro) + '.';
+    aviso(msg.trim() || 'Esas piezas ya estaban en este destajo.', !ok.length);
+    return ok.length;
+  }
+  $('djNuevo').addEventListener('click', function () {
+    var us = selUnidades(); if (!us.length) { aviso('Selecciona primero en el modelo las piezas del destajo (clic, Ctrl + clic o ventana).', true); return; }
+    var n = DJ.list.length + 1, d = { id: 'dj' + Date.now().toString(36), nombre: 'Destajo ' + n, color: COLORES[(n - 1) % COLORES.length], contratista: '', corte: hoy(), precioKg: '', notas: '', items: [] };
+    DJ.list.push(d);
+    if (!asignar(d, us)) { DJ.list.pop(); indexar(); render(); return; }
+    DJ.activo = d.id; cambio();
+  });
+  $('djAgregar').addEventListener('click', function () {
+    var d = buscar(DJ.activo); if (!d) { aviso('Primero crea un destajo.', true); return; }
+    var us = selUnidades(); if (!us.length) { aviso('Selecciona piezas en el modelo.', true); return; }
+    if (asignar(d, us)) cambio();
+  });
+  $('djQuitar').addEventListener('click', function () {
+    var us = selUnidades(), n = 0; if (!us.length) { aviso('Selecciona piezas en el modelo.', true); return; }
+    us.forEach(function (u) { var d = DE.get(u.uid); if (d) { d.items = d.items.filter(function (it) { return it.uid !== u.uid; }); n++; } });
+    aviso(n ? n + ' pieza(s) quitadas de su destajo.' : 'Ninguna de esas piezas estaba en un destajo.', !n); if (n) cambio();
+  });
+  $('djSel').addEventListener('change', function () { DJ.activo = this.value; render(); });
+  $('djSinDes').addEventListener('click', function () {
+    var m = MTs(), api = API(), ids = []; if (!m || !api) return;
+    var n = 0; m.mounted.forEach(function (u) { if (!DE.has(u.uid)) { ids = ids.concat(u.ids); n++; } });
+    if (!n) { aviso('Todas las piezas montadas ya tienen destajo.'); return; }
+    api.select(ids); try { api.focus(); } catch (e) {} aviso(n + ' piezas montadas sin destajo seleccionadas.');
+  });
+  $('djCsv').addEventListener('click', function () {
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var rows = [['Destajo', 'Contratista', 'Fecha de corte', 'Precio kg', 'Marca', 'Peso kg', 'Estado', 'Fecha de montaje', 'Importe']];
+    var m = MTs();
+    DJ.list.forEach(function (d) { d.items.forEach(function (it) {
+      var mo = m && m.mounted.get(it.uid), w = Number(it.weightKg) || 0;
+      rows.push([d.nombre, d.contratista, d.corte, d.precioKg, it.mark, w.toFixed(2), mo ? (it.pre ? 'Montada (fue preestimado)' : 'Montada') : 'Preestimado', mo ? mo.date || '' : '', ((Number(d.precioKg) || 0) * w).toFixed(2)]);
+    }); });
+    var u = URL.createObjectURL(new Blob(['﻿' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+    var o = obraAct(); a.href = u; a.download = 'Destajos_' + ((o && o.nombre) || 'obra').replace(/[^\w\- ]+/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 3000);
+  });
+
+  function render() {
+    alDia();
+    pane.classList.toggle('dj-ro', !puedeEditar());
+    var sel = $('djSel'); sel.innerHTML = DJ.list.length ? DJ.list.map(function (d) { return '<option value="' + esc(d.id) + '"' + (d.id === DJ.activo ? ' selected' : '') + '>' + esc(d.nombre) + '</option>'; }).join('') : '<option value="">— sin destajos —</option>';
+    if (!DJ.activo && DJ.list.length) DJ.activo = DJ.list[DJ.list.length - 1].id;
+    var m = MTs(), nMont = 0, kgMont = 0, nSin = 0, kgSin = 0, nPre = 0, kgPre = 0;
+    if (m) m.mounted.forEach(function (u) { var w = Number(u.weightKg) || 0; nMont++; kgMont += w; if (!DE.has(u.uid)) { nSin++; kgSin += w; } });
+    DJ.list.forEach(function (d) { d.items.forEach(function (it) { if (!montada(it.uid)) { nPre++; kgPre += Number(it.weightKg) || 0; } }); });
+    var ed = puedeEditar(), dis = ed ? '' : ' disabled';
+    var h = '<div class="dj-kpis">' +
+      '<div class="dj-k ok"><b>' + nf(nMont) + '</b><span>Montadas · ' + nf(kgMont / 1000, 2) + ' t</span></div>' +
+      '<div class="dj-k"><b>' + nf(nMont - nSin) + '</b><span>Montadas en destajo · ' + nf((kgMont - kgSin) / 1000, 2) + ' t</span></div>' +
+      '<div class="dj-k ' + (nSin ? 'warn' : '') + '"><b>' + nf(nSin) + '</b><span>Montadas sin destajo · ' + nf(kgSin / 1000, 2) + ' t</span></div>' +
+      '<div class="dj-k pre"><b>' + nf(nPre) + '</b><span>Preestimadas (no montadas) · ' + nf(kgPre / 1000, 2) + ' t</span></div></div>' +
+      '<p class="dj-empty" style="padding:2px">En el modelo: <b style="color:#16A34A">verde claro</b> = montada sin destajo · color sólido = destajo · color translúcido = preestimado.</p>';
+    if (!DJ.list.length) h += '<p class="dj-empty">Aún no hay destajos. Selecciona en el modelo las piezas montadas del corte y pulsa «➕ Nuevo destajo con la selección».</p>';
+    DJ.list.slice().reverse().forEach(function (d) {
+      var t = totales(d);
+      h += '<div class="dj-card' + (d.id === DJ.activo ? ' on' : '') + '" style="--c:' + esc(d.color) + '" data-dj="' + esc(d.id) + '">' +
+        '<div class="dj-head"><input type="color" data-f="color" value="' + esc(d.color) + '" aria-label="Color de ' + esc(d.nombre) + '"' + dis + '><input type="text" data-f="nombre" value="' + esc(d.nombre) + '" aria-label="Nombre del destajo"' + dis + '></div>' +
+        '<div class="dj-meta"><label>Contratista<input type="text" data-f="contratista" value="' + esc(d.contratista) + '"' + dis + '></label>' +
+          '<label>Fecha de corte<input type="date" data-f="corte" value="' + esc(d.corte) + '"' + dis + '></label>' +
+          '<label>Precio por kg<input type="number" step="0.01" min="0" data-f="precioKg" value="' + esc(d.precioKg) + '"' + dis + '></label>' +
+          '<label>Notas<input type="text" data-f="notas" value="' + esc(d.notas) + '"' + dis + '></label></div>' +
+        '<div class="dj-sum"><span class="dj-tag">' + t.nm + ' montadas · ' + nf(t.kgm / 1000, 2) + ' t</span>' + (t.np ? '<span class="dj-tag pre">' + t.np + ' preestimadas · ' + nf(t.kgp / 1000, 2) + ' t</span>' : '') +
+          (Number(d.precioKg) ? '<span>Importe <b>$' + nf(t.importe, 2) + '</b>' + (t.np ? ' (montado $' + nf(t.importeM, 2) + ')' : '') + '</span>' : '') + '</div>' +
+        '<div class="dj-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === DJ.activo ? ' disabled' : '') + '>✔ Activo</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button>' +
+          '<button type="button" class="btn-xs btn-danger dj-edit" data-a="borrar">🗑 Borrar</button></div>' +
+        '<details><summary>' + t.n + ' piezas</summary><table><thead><tr><th>Marca</th><th class="r">kg</th><th>Estado</th><th class="dj-edit"></th></tr></thead><tbody>' +
+          d.items.map(function (it) { var mo = montada(it.uid); return '<tr><td>' + esc(it.mark) + '</td><td class="r">' + nf(it.weightKg, 1) + '</td><td>' + (mo ? (it.pre ? '<span class="dj-tag">Montada</span> <small>(fue preestimado)</small>' : '<span class="dj-tag">Montada</span>') : '<span class="dj-tag pre">Preestimado</span>') + '</td><td class="dj-edit"><button type="button" class="btn-xs" data-q="' + esc(it.uid) + '" aria-label="Quitar ' + esc(it.mark) + '">✕</button></td></tr>'; }).join('') +
+        '</tbody></table></details></div>';
+    });
+    side.innerHTML = h;
+  }
+  side.addEventListener('change', function (e) {
+    var el = e.target, c = el.closest('[data-dj]'); if (!c || !el.dataset.f) return;
+    var d = buscar(c.dataset.dj); if (!d) return;
+    d[el.dataset.f] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
+    if (el.dataset.f === 'color' || el.dataset.f === 'nombre' || el.dataset.f === 'precioKg') cambio(); else if (window.__mwChanged) try { window.__mwChanged(); } catch (x) {}
+  });
+  side.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var c = b.closest('[data-dj]'), d = c && buscar(c.dataset.dj); if (!d) return;
+    if (b.dataset.a === 'activo') { DJ.activo = d.id; render(); }
+    else if (b.dataset.a === 'ver') { var api = API(); if (!api) return; var ids = []; d.items.forEach(function (it) { ids = ids.concat(it.ids); }); api.select(ids); try { api.focus(); } catch (x) {} }
+    else if (b.dataset.a === 'borrar') { if (confirm('¿Borrar «' + d.nombre + '»? Sus ' + d.items.length + ' piezas quedan libres para otro destajo.')) { DJ.list = DJ.list.filter(function (x) { return x !== d; }); if (DJ.activo === d.id) DJ.activo = DJ.list.length ? DJ.list[DJ.list.length - 1].id : null; cambio(); } }
+    else if (b.dataset.q) { d.items = d.items.filter(function (it) { return it.uid !== b.dataset.q; }); cambio(); }
+  });
+
+  // sub-pestaña: activar / desactivar
+  var sb = $('mtSubBar');
+  sb.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+    var on = b.dataset.sub === 'destajos';
+    pane.classList.toggle('dj-on', on);
+    if (on) { indexar(); render(); }
+    requestAnimationFrame(function () { evaluar(); if (window.resizeViewerCanvas) window.resizeViewerCanvas(); });
+  }); });
+  var sw = window.switchMainTab;
+  if (sw) window.switchMainTab = function (t) { var r = sw.apply(this, arguments); requestAnimationFrame(evaluar); return r; };
+  // el montaje capturado cambia: actualizar la lista y los colores
+  var firma = '';
+  setInterval(function () {
+    var m = MTs(); if (!m || !pane.classList.contains('dj-on')) return;
+    var f = m.mounted.size + ':' + Array.from(m.mounted.keys()).slice(-3).join(',');
+    if (f !== firma) { firma = f; render(); repintar(); }
+  }, 1500);
+  indexar();
+})();
+</script>
+<!-- ===================== FIN DESTAJOS ===================== -->
 
 <!-- ===================== PESTAÑA 10 · GESTIÓN BIM (4D · 5D · 6D · 7D) ===================== -->
 <style>
