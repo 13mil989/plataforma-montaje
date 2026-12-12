@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212215937" />
+  <meta name="plataforma-build" content="20261212223929" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.35</title>
+  <title>PLATAFORMA DE MONTAJE V04.36</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2648,7 +2648,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.35 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.36 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -2801,6 +2801,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                   <input type="checkbox" id="mtChkRestGray" onchange="mtSetRestGray(this.checked)" /> resto gris claro
                 </label>
                 <label class="mt-chk" title="El resto del modelo se ve como fantasma translúcido (rayos X); sin marcar, en gris sólido"><input type="checkbox" class="mt-xray-chk" checked onchange="mtSetXray(this.checked)" /> 👻 rayos X</label>
+                <button type="button" class="btn-xs" id="drBtn" onclick="window.__dronAbrir && window.__dronAbrir()" title="Cargar la nube de puntos de un vuelo de dron, alinearla al modelo y detectar qué piezas ya están montadas">🛸 Avance con dron</button>
                 <button type="button" class="btn-xs fm-toggle" aria-pressed="false" onclick="window.__fotosModelo && window.__fotosModelo()" title="Muestra en el modelo los puntos desde donde se tomaron las fotos del álbum; doble clic en un punto abre la foto">📷 Fotos en el modelo</button>
               </div>
               <div class="mt-sec">
@@ -3448,7 +3449,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.35]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.36]', msg);
     }
     window.logMsg = logMsg;
 
@@ -5774,6 +5775,20 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         weightKg: Number(rec.weightKg) || 0
       };
     }
+    window.__mtUnidadesTodas = function () {
+      var api = API(); if (!api || !api.allIds) return [];
+      var idx = window.ifcIndex || {}, m = new Map();
+      api.allIds().forEach(function (raw) {
+        var id = Number(raw), root = null;
+        if (idx.assemblies && idx.assemblies.has(id)) root = id;
+        else { var p = idx.parts && idx.parts.get(id) && idx.parts.get(id).parentAssemblyId; if (p && idx.assemblies && idx.assemblies.has(p)) root = p; }
+        var uid = (root !== null ? 'a' : 'p') + (root !== null ? root : id); if (m.has(uid)) return;
+        var key = root !== null ? root : id, rec = (idx.assemblies && idx.assemblies.get(key)) || (idx.parts && idx.parts.get(key)) || (idx.otherElements && idx.otherElements.get(key)) || {};
+        var ids = root !== null ? api.expandAsm(root) : [id]; if (!ids.length) ids = [id];
+        m.set(uid, { uid: uid, ids: ids, mark: String(rec.assemblyPos || rec.castUnitMark || rec.mark || ('#' + key)), weightKg: Number(rec.weightKg) || 0, montada: MT.mounted.has(uid), suministrada: !!(MT.supply && isSupplied({ uid: uid, ids: ids, key: key, kind: root !== null ? 'a' : 'p' })) });
+      });
+      return Array.from(m.values());
+    };
     function unitsFromSelection() {
       var api = API(); if (!api) return [];
       var m = new Map();
@@ -9207,6 +9222,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         },
         focus: () => window.centerOrbitPivotOnSelection(true),
         hexToRgb: (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; },
+        // módulo de dron: ids de todas las piezas, su caja en coordenadas del modelo y una capa para agregar la nube de puntos
+        allIds: () => Array.from(expressIdRanges.keys()),
+        boxLocal: (ids) => { const b = new THREE.Box3(); (ids || []).forEach((id) => { const x = expressIdBoxesMap.get(Number(id)); if (x && !x.isEmpty()) b.union(x); }); return b.isEmpty() ? null : [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]; },
+        addToModel: (obj) => { if (!modelGroup || !obj) return false; modelGroup.add(obj); needsRender = true; return true; },
+        removeFromModel: (obj) => { if (obj && obj.parent) obj.parent.remove(obj); needsRender = true; },
+        modelBox: () => { const b = new THREE.Box3(); expressIdBoxesMap.forEach((x) => { if (x && !x.isEmpty()) b.union(x); }); return b.isEmpty() ? null : [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]; },
+        localToClient: (p) => { if (!camera || !renderer || !modelGroup || !p) return null; modelGroup.updateMatrixWorld(true); const v = new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(modelGroup.matrixWorld).project(camera); if (v.z < -1 || v.z > 1) return null; const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height }; },
+        canvas: () => renderer ? renderer.domElement : null,
+        render: () => { needsRender = true; },
+        THREE: THREE,
         worldCenter: (ids) => {
           const box = getWorldBoxOfIds(new Set(ids));
           if (!box) return null;
@@ -14609,7 +14634,7 @@ if (window.__mwSrc) {
         <div class="pt-seg" role="group" aria-label="Disposición de los lotes">
           <button type="button" data-lay="grid" class="on">Cuadrícula</button><button type="button" data-lay="circle">Círculo</button><button type="button" data-lay="line" title="Desliza entre las obras, como las portadas de discos">En línea</button>
         </div>
-        <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button><button type="button" id="pCmp" title="Ver dos modelos lado a lado y comparar sus proporciones">⚖ Comparar</button></div>
+        <div class="pt-seg"><button type="button" id="pFit">Encuadrar</button><button type="button" id="pCmp" title="Ver dos modelos lado a lado y comparar sus proporciones">⚖ Comparar</button><button type="button" id="pEmp" title="Todas las obras comparadas: avance, pronóstico de término, contratistas y costo por tonelada">📊 Empresa</button></div>
         <div class="pt-seg"><label class="pt-chk" title="Mostrar u ocultar los nombres flotantes de las obras"><input type="checkbox" id="pLetr" checked /> Letreros</label><button type="button" id="pTema" title="Cambiar el fondo de la vista 3D">☀ Tema claro</button></div>
       </div>
       <div class="pt-float" style="top:16px;right:16px"><div class="pt-chip" id="pHud">—</div></div>
@@ -15746,6 +15771,7 @@ if (window.__mwSrc) {
         $('portal').classList.toggle('modo-lista', P.modo === 'lista'); $('pModo').innerHTML = P.modo === 'lista' ? '🧊 <span>Vista 3D</span>' : '☰ <span>Lista</span>';
         const ok = P.modo === 'lista' ? false : initScene(); if (ok) { aplicarVista(); resize(); }
         if (P.data) draw();
+        if (P.data && $('pEmp')) $('pEmp').hidden = !!(P.data.perfil && (P.data.perfil.soloVisor || P.data.perfil.rol === 'contratista'));
         if (ok && volvio && P.lots.size) fit();
         if (ok && !P.running) { P.running = true; loop(); }
       },
@@ -15755,6 +15781,7 @@ if (window.__mwSrc) {
       // diagnóstico (pruebas de rendimiento): vista 3D ya decodificada y contadores del dibujo
       _pv(id, d) { P.pv.set(id, analizar(d)); build(); },
       _cam() { return { p: camera.position.toArray().map(Math.round), t: controls.target.toArray().map(Math.round), lots: [...P.lots].map(([id, g]) => [id, g.position.toArray().map(Math.round), g.scale.x, P.pv.get(id) && P.pv.get(id).size]) }; },
+      abrirObra(id) { if (P.h && P.h.onOpen) P.h.onOpen(id); },
       _scr(id) { const g = P.lots.get(id); if (!g) return null; const v = g.position.clone(); v.y = (P.pv.get(id) ? P.pv.get(id).size.y / 2 : 2); v.project(camera); return [(v.x + 1) / 2 * P.vw, (1 - v.y) / 2 * P.vh]; },
       _dist(id) { const g = P.lots.get(id); return g ? Math.round(camera.position.distanceTo(g.position)) : null; },
       _info() { return renderer ? { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, frames: renderer.info.render.frame } : null; },
@@ -17039,14 +17066,15 @@ self.onmessage = async (ev) => {
       var ids = S.obras.map(function (o) { return o.id; });
       var res = await Promise.all([
         conCopia('misRoles', S.sb.from('obra_miembros').select('obra_id,rol').eq('user_id', S.user.id)),
-        ids.length ? conCopia('estados', S.sb.from('estado_obra').select('obra_id,guardado_en,ifc,mt:datos->mt')) : Promise.resolve({ data: [] }),
+        ids.length ? conCopia('estados', S.sb.from('estado_obra').select('obra_id,guardado_en,ifc,mt:datos->mt,resumen:datos->resumen,costo:datos->bim->costo')) : Promise.resolve({ data: [] }),
         ids.length ? conCopia('modelos', S.sb.from('modelos_ifc').select('id,obra_id,nombre,subido_en,preview_path,info_path,storage_path,version').order('subido_en', { ascending: false })) : Promise.resolve({ data: [] })
       ]);
-      var rol = {}, gu = {}, ifc = {}, st = {}, ifcEst = {}, ini = {};
+      var rol = {}, gu = {}, ifc = {}, st = {}, ifcEst = {}, ini = {}, emp = {};
       var idsOf = function (arr) { var out = []; (arr || []).forEach(function (u) { (u.ids || []).forEach(function (i) { out.push(Number(i)); }); }); return out; };
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
         gu[e.obra_id] = e.guardado_en; ifcEst[e.obra_id] = e.ifc || null; var mt = e.mt || {};
+        emp[e.obra_id] = { mt: { mounted: mt.mounted || [], seq: (mt.seq || []).map(function (x) { return { date: x.date, kg: (x.items || []).reduce(function (a, u) { return a + (Number(u.weightKg) || 0); }, 0) }; }) }, resumen: e.resumen || null, costo: e.costo || null };
         // inicio de montaje: primera pieza montada; si aún no hay, primer paso de la planeación
         var fx = function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null; }, m0 = null, p0 = null;
         (mt.mounted || []).forEach(function (u) { var f = fx(u.date); if (f && (!m0 || f < m0)) m0 = f; });
@@ -17069,7 +17097,7 @@ self.onmessage = async (ev) => {
           var f = ifc[o.id];
           return { id: o.id, nombre: o.nombre, ubicacion: o.ubicacion, res: o.res, rol: r, guardado: gu[o.id] || null, estatus: o.estatus || 'montaje', activa: o.activa !== false, puedeAdmin: r === 'global' || r === 'admin', ficha: window.__fichaTexto ? window.__fichaTexto(o) : [],
             inicio: ini[o.id] || null, festejo: o.festejo_hasta || null, ifc: f ? f.nombre : null, ifcLocal: !f ? ifcEst[o.id] || null : null, preview: f ? f.preview_path : null, ifcRow: f || null, guardaPv: r === 'global' || r === 'admin' || r === 'editor',
-            estado: st[o.id] || { mont: [], sum: [], plan: [] } };
+            estado: st[o.id] || { mont: [], sum: [], plan: [] }, emp: emp[o.id] || null };
         })
       };
     }
@@ -19532,6 +19560,14 @@ self.onmessage = async (ev) => {
     return t;
   }
   window.__destajoImportePz = function (uid) { var d = DE.get(uid), it = DEI.get(uid); return d && it ? { destajo: d, importe: importePz(d, it).imp } : null; };
+  window.__destajosDetalle = function () {
+    alDia(); var m = MTs();
+    return DJ.list.map(function (d) {
+      var t = totales(d), f = [];
+      d.items.forEach(function (it) { var u = m && m.mounted && m.mounted.get ? m.mounted.get(it.uid) : null; if (u && u.date) f.push(String(u.date).slice(0, 10)); });
+      f.sort(); return { nombre: d.nombre, contratista: String(d.contratista || '').trim(), kgm: Math.round(t.kgm), importeM: Math.round(t.importeM * 100) / 100, desde: f[0] || null, hasta: f[f.length - 1] || null, dias: new Set(f).size };
+    });
+  };
   window.__destajosResumen = function () { alDia(); var r = { n: DJ.list.length, total: 0, montado: 0 }; DJ.list.forEach(function (d) { var t = totales(d); r.total += t.importe; r.montado += t.importeM; }); return r; };
   window.__djRender = function () { if (pane.classList.contains('dj-on')) render(); };
 
@@ -20520,6 +20556,440 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN GESTIÓN BIM ===================== -->
+<!-- ===================== AVANCE CON DRON (nube de puntos → piezas montadas) ===================== -->
+<style>
+  #drP { position: fixed; right: 14px; top: 90px; z-index: 2147482500; width: 360px; max-width: calc(100vw - 20px); max-height: calc(100vh - 110px); overflow: auto; background: #fff; color: #0f172a;
+    border: 1px solid #cbd5e1; border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.25); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: none; }
+  #drP.on { display: block; }
+  #drP .dr-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; background: #fff; }
+  #drP .dr-h b { flex: 1; font-size: 14px; }
+  #drP .dr-s { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 7px; }
+  #drP .dr-s h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #9a3b1f; }
+  #drP button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 10px; font: 600 12.5px system-ui, sans-serif; cursor: pointer; color: #0f172a; min-height: 32px; }
+  #drP button.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; }
+  #drP button:disabled { opacity: .5; cursor: default; }
+  #drP .dr-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #drP label { display: flex; gap: 6px; align-items: center; }
+  #drP input[type=number] { width: 70px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+  #drP textarea { width: 100%; height: 64px; font: 11px ui-monospace, monospace; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; }
+  #drP .dr-m { color: #475569; font-size: 12px; } #drP .dr-err { color: #b91c1c; } #drP .dr-ok { color: #166534; }
+  #drP .dr-res { display: grid; grid-template-columns: 14px 1fr auto; gap: 4px 8px; align-items: center; font-size: 12.5px; }
+  #drP .dr-res i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  #drP .dr-pares { font: 11.5px ui-monospace, monospace; color: #334155; max-height: 90px; overflow: auto; }
+  .dr-pick canvas { cursor: crosshair !important; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var api = function () { return window.__mtViewerApi; };
+  var D = { nube: null, obj: null, M: null, pares: [], esperando: null, res: null, activo: false, tol: 0.05, min: 20 };
+  var $ = function (id) { return document.getElementById(id); };
+  var obraId = function () { try { var o = window.__cloudObra && window.__cloudObra(); return o ? o.id : 'local'; } catch (e) { return 'local'; } };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { maximumFractionDigits: d || 0 }); };
+
+  /* ---------- lectura de la nube: PLY (texto o binario), LAS sin comprimir, XYZ / TXT / CSV ---------- */
+  var MAXP = 3000000;
+  function salida(n) { var paso = Math.max(1, Math.ceil(n / MAXP)), m = Math.ceil(n / paso); return { paso: paso, pos: new Float32Array(m * 3), col: new Uint8Array(m * 3), n: 0, off: null }; }
+  function poner(o, x, y, z, r, g, b) { if (!o.off) o.off = [x, y, z]; var k = o.n * 3; o.pos[k] = x - o.off[0]; o.pos[k + 1] = y - o.off[1]; o.pos[k + 2] = z - o.off[2]; o.col[k] = r; o.col[k + 1] = g; o.col[k + 2] = b; o.n++; }
+  function leerLAS(buf) {
+    var dv = new DataView(buf), sig = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)); if (sig !== 'LASF') throw new Error('No es un archivo LAS.');
+    var off = dv.getUint32(96, true), fmt = dv.getUint8(104) & 0x3f, len = dv.getUint16(105, true), n = dv.getUint32(107, true);
+    if (dv.getUint8(104) & 0x80 || dv.getUint8(104) & 0x40) throw new Error('El LAS está comprimido (LAZ): expórtalo sin comprimir.');
+    if (!n && buf.byteLength > 255) n = Number(dv.getBigUint64(247, true));
+    var sx = dv.getFloat64(131, true), sy = dv.getFloat64(139, true), sz = dv.getFloat64(147, true), ox = dv.getFloat64(155, true), oy = dv.getFloat64(163, true), oz = dv.getFloat64(171, true);
+    var rgb = { 2: 20, 3: 28, 5: 28, 7: 30, 8: 30, 10: 30 }[fmt], o = salida(n), div = 1;
+    if (rgb != null) for (var t = 0; t < Math.min(n, 2000); t++) { if (dv.getUint16(off + t * len + rgb, true) > 255) { div = 256; break; } }
+    for (var i = 0; i < n; i += o.paso) {
+      var p = off + i * len; if (p + len > buf.byteLength) break;
+      var x = dv.getInt32(p, true) * sx + ox, y = dv.getInt32(p + 4, true) * sy + oy, z = dv.getInt32(p + 8, true) * sz + oz;
+      if (rgb != null) poner(o, x, y, z, dv.getUint16(p + rgb, true) / div, dv.getUint16(p + rgb + 2, true) / div, dv.getUint16(p + rgb + 4, true) / div); else poner(o, x, y, z, 230, 120, 60);
+    }
+    return o;
+  }
+  function leerPLY(buf) {
+    var u8 = new Uint8Array(buf), head = '', i = 0;
+    while (i < Math.min(u8.length, 65536)) { head += String.fromCharCode(u8[i++]); if (head.endsWith('end_header\n') || head.endsWith('end_header\r\n')) break; }
+    if (!/^ply/.test(head)) throw new Error('No es un archivo PLY.');
+    var fmt = (/format (\S+)/.exec(head) || [])[1], n = 0, props = [], enV = false;
+    head.split(/\r?\n/).forEach(function (l) { var w = l.trim().split(/\s+/); if (w[0] === 'element') { enV = w[1] === 'vertex'; if (enV) n = +w[2]; } else if (w[0] === 'property' && enV && w[1] !== 'list') props.push({ t: w[1], n: w[2] }); });
+    var T = { char: [1, 'Int8'], int8: [1, 'Int8'], uchar: [1, 'Uint8'], uint8: [1, 'Uint8'], short: [2, 'Int16'], int16: [2, 'Int16'], ushort: [2, 'Uint16'], uint16: [2, 'Uint16'], int: [4, 'Int32'], int32: [4, 'Int32'], uint: [4, 'Uint32'], uint32: [4, 'Uint32'], float: [4, 'Float32'], float32: [4, 'Float32'], double: [8, 'Float64'], float64: [8, 'Float64'] };
+    var ix = props.map(function (p) { return p.n; }), X = ix.indexOf('x'), Y = ix.indexOf('y'), Z = ix.indexOf('z'), R = ix.indexOf('red'), G = ix.indexOf('green'), B = ix.indexOf('blue');
+    if (X < 0 || Y < 0 || Z < 0) throw new Error('El PLY no trae coordenadas x, y, z.');
+    var o = salida(n);
+    if (fmt === 'ascii') {
+      var txt = new TextDecoder().decode(u8.subarray(i)), lines = txt.split('\n');
+      for (var k = 0; k < n && k < lines.length; k += o.paso) { var v = lines[k].trim().split(/\s+/); poner(o, +v[X], +v[Y], +v[Z], R >= 0 ? +v[R] : 230, G >= 0 ? +v[G] : 120, B >= 0 ? +v[B] : 60); }
+      return o;
+    }
+    if (fmt !== 'binary_little_endian') throw new Error('PLY ' + fmt + ': guárdalo como binario little endian o como texto.');
+    var dv = new DataView(buf), offs = [], st = 0; props.forEach(function (p) { offs.push(st); st += T[p.t][0]; });
+    var rd = function (base, j) { return dv['get' + T[props[j].t][1]](base + offs[j], true); };
+    for (var q = 0; q < n; q += o.paso) { var b = i + q * st; if (b + st > buf.byteLength) break; poner(o, rd(b, X), rd(b, Y), rd(b, Z), R >= 0 ? rd(b, R) : 230, G >= 0 ? rd(b, G) : 120, B >= 0 ? rd(b, B) : 60); }
+    return o;
+  }
+  function leerXYZ(buf) {
+    var lines = new TextDecoder().decode(new Uint8Array(buf)).split('\n'), o = salida(lines.length);
+    for (var k = 0; k < lines.length; k += o.paso) { var v = lines[k].trim().split(/[\s,;]+/); if (v.length < 3 || isNaN(+v[0]) || isNaN(+v[1]) || isNaN(+v[2])) continue; var c = v.length >= 6 && !isNaN(+v[3]); poner(o, +v[0], +v[1], +v[2], c ? +v[3] : 230, c ? +v[4] : 120, c ? +v[5] : 60); }
+    return o;
+  }
+
+  /* ---------- alineación: matriz 4×4 o pares de puntos (mínimos cuadrados, método de Horn) ---------- */
+  function jacobi(A) {                                   // vectores propios de una matriz simétrica 4×4
+    var n = 4, V = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], a = A.map(function (r) { return r.slice(); });
+    for (var it = 0; it < 60; it++) {
+      var p = 0, q = 1, mx = 0; for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) if (Math.abs(a[i][j]) > mx) { mx = Math.abs(a[i][j]); p = i; q = j; }
+      if (mx < 1e-12) break;
+      var th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (var k = 0; k < n; k++) { var akp = a[k][p], akq = a[k][q]; a[k][p] = c * akp - s * akq; a[k][q] = s * akp + c * akq; }
+      for (k = 0; k < n; k++) { var apk = a[p][k], aqk = a[q][k]; a[p][k] = c * apk - s * aqk; a[q][k] = s * apk + c * aqk; }
+      for (k = 0; k < n; k++) { var vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; }
+    }
+    return { val: [a[0][0], a[1][1], a[2][2], a[3][3]], vec: V };
+  }
+  function horn(P, Q) {                                   // P (nube) → Q (modelo): rotación + traslación
+    var n = P.length, cp = [0, 0, 0], cq = [0, 0, 0];
+    P.forEach(function (p, i) { for (var k = 0; k < 3; k++) { cp[k] += p[k] / n; cq[k] += Q[i][k] / n; } });
+    var S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    P.forEach(function (p, i) { for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) S[a][b] += (p[a] - cp[a]) * (Q[i][b] - cq[b]); });
+    var Sxx = S[0][0], Sxy = S[0][1], Sxz = S[0][2], Syx = S[1][0], Syy = S[1][1], Syz = S[1][2], Szx = S[2][0], Szy = S[2][1], Szz = S[2][2];
+    var N = [[Sxx + Syy + Szz, Syz - Szy, Szx - Sxz, Sxy - Syx], [Syz - Szy, Sxx - Syy - Szz, Sxy + Syx, Szx + Sxz], [Szx - Sxz, Sxy + Syx, -Sxx + Syy - Szz, Syz + Szy], [Sxy - Syx, Szx + Sxz, Syz + Szy, -Sxx - Syy + Szz]];
+    var e = jacobi(N), m = 0; for (var i = 1; i < 4; i++) if (e.val[i] > e.val[m]) m = i;
+    var w = e.vec[0][m], x = e.vec[1][m], y = e.vec[2][m], z = e.vec[3][m];
+    var R = [[w * w + x * x - y * y - z * z, 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), w * w - x * x + y * y - z * z, 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z]];
+    var t = [0, 1, 2].map(function (r) { return cq[r] - (R[r][0] * cp[0] + R[r][1] * cp[1] + R[r][2] * cp[2]); });
+    var M = [R[0][0], R[0][1], R[0][2], t[0], R[1][0], R[1][1], R[1][2], t[1], R[2][0], R[2][1], R[2][2], t[2], 0, 0, 0, 1];
+    var err = Math.sqrt(P.reduce(function (a, p, i) { var q = ap(M, p); return a + Math.pow(q[0] - Q[i][0], 2) + Math.pow(q[1] - Q[i][1], 2) + Math.pow(q[2] - Q[i][2], 2); }, 0) / n);
+    return { M: M, err: err };
+  }
+  function ap(M, p) { return [M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3], M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7], M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11]]; }
+  function mult(A, B) { var C = new Array(16); for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { var s = 0; for (var k = 0; k < 4; k++) s += A[r * 4 + k] * B[k * 4 + c]; C[r * 4 + c] = s; } return C; }
+  var I = function () { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+  // matriz total: nube original → modelo = M · T(desplazamiento de lectura)
+  function total() { var o = D.nube.off; return mult(D.M || I(), [1, 0, 0, o[0], 0, 1, 0, o[1], 0, 0, 1, o[2], 0, 0, 0, 1]); }
+  function aplicar() {
+    if (!D.obj) return; var T3 = api().THREE, m = new T3.Matrix4(); m.set.apply(m, total());
+    D.obj.matrixAutoUpdate = false; D.obj.matrix.copy(m); D.obj.matrixWorldNeedsUpdate = true; api().render();
+    try { localStorage.setItem('plat_dron_' + obraId(), JSON.stringify({ M: D.M, off: D.nube.off, nombre: D.nube.nombre })); } catch (e) {}
+  }
+
+  /* ---------- dibujar la nube dentro del modelo ---------- */
+  function dibujar() {
+    var A = api(), T3 = A.THREE; if (D.obj) A.removeFromModel(D.obj);
+    var g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(D.nube.pos.subarray(0, D.nube.n * 3), 3)); g.setAttribute('color', new T3.BufferAttribute(D.nube.col.subarray(0, D.nube.n * 3), 3, true));
+    var m = new T3.PointsMaterial({ size: D.tam || 2, sizeAttenuation: false, vertexColors: true });
+    D.obj = new T3.Points(g, m); D.obj.frustumCulled = false; D.obj.renderOrder = 5; D.obj.name = 'nube-dron'; A.addToModel(D.obj); aplicar();
+  }
+  // punto de la nube más cercano al clic (en pantalla), sobre una muestra
+  function puntoNube(cx, cy) {
+    var A = api(), Mt = total(), best = null, bd = 14 * 14, paso = Math.max(1, Math.floor(D.nube.n / 400000)), p = D.nube.pos;
+    for (var i = 0; i < D.nube.n; i += paso) { var q = ap(Mt, [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
+      var s = A.localToClient(q); if (!s) continue; var d = (s.x - cx) * (s.x - cx) + (s.y - cy) * (s.y - cy); if (d < bd) { bd = d; best = [p[i * 3] + D.nube.off[0], p[i * 3 + 1] + D.nube.off[1], p[i * 3 + 2] + D.nube.off[2]]; } }
+    return best;
+  }
+
+  /* ---------- detección: puntos de la nube dentro de cada pieza, repartidos a lo largo de ella ---------- */
+  function detectar() {
+    var A = api(), us = window.__mtUnidadesTodas ? window.__mtUnidadesTodas() : [];
+    if (!us.length) { msg('Primero carga el modelo IFC de la obra.', true); return; }
+    var Mt = total(), p = D.nube.pos, n = D.nube.n, C = 0.5, grid = new Map(), tq = new Float32Array(n * 3);
+    for (var i = 0; i < n; i++) {
+      var q = ap(Mt, [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
+      tq[i * 3] = q[0]; tq[i * 3 + 1] = q[1]; tq[i * 3 + 2] = q[2];
+      var k = Math.floor(q[0] / C) + ',' + Math.floor(q[1] / C) + ',' + Math.floor(q[2] / C), a = grid.get(k); if (a) a.push(i); else grid.set(k, [i]);
+    }
+    var tol = D.tol, res = new Map(), cnt = { det: 0, dud: 0, no: 0, prop: 0, falta: 0 };
+    us.forEach(function (u) {
+      var b = A.boxLocal(u.ids); if (!b) return;
+      var mn = [b[0] - tol, b[1] - tol, b[2] - tol], mx = [b[3] + tol, b[4] + tol, b[5] + tol], ext = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], eje = ext.indexOf(Math.max.apply(null, ext));
+      var seg = [0, 0, 0, 0, 0], tot = 0;
+      for (var gx = Math.floor(mn[0] / C); gx <= Math.floor(mx[0] / C); gx++) for (var gy = Math.floor(mn[1] / C); gy <= Math.floor(mx[1] / C); gy++) for (var gz = Math.floor(mn[2] / C); gz <= Math.floor(mx[2] / C); gz++) {
+        var a = grid.get(gx + ',' + gy + ',' + gz); if (!a) continue;
+        for (var j = 0; j < a.length; j++) { var t = a[j] * 3, X = tq[t], Y = tq[t + 1], Z = tq[t + 2];
+          if (X < mn[0] || X > mx[0] || Y < mn[1] || Y > mx[1] || Z < mn[2] || Z > mx[2]) continue;
+          var f = ([X, Y, Z][eje] - mn[eje]) / (ext[eje] || 1); if (ext[eje] > 1.2 && (f < 0.12 || f > 0.88)) continue;   // los extremos se comparten con las piezas vecinas (uniones): no cuentan
+          tot++; f = ext[eje] > 1.2 ? (f - 0.12) / 0.76 : f; seg[Math.min(4, Math.max(0, Math.floor(f * 5)))]++; }
+      }
+      var llenos = seg.filter(function (v) { return v >= Math.max(2, D.min / 5); }).length, est = tot >= D.min && llenos >= 3 ? 'det' : tot > 0 ? 'dud' : 'no';
+      cnt[est]++; if (est === 'det' && !u.montada) cnt.prop++; if (est === 'no' && u.montada) cnt.falta++;
+      res.set(u.uid, { u: u, est: est, n: tot });
+    });
+    D.res = res; D.cnt = cnt; D.activo = true; pintar(); pintarPanel();
+  }
+  var COL = { okm: '#16A34A', prop: '#2563EB', dud: '#F59E0B', falta: '#DC2626' };
+  var MAPA = new Map(), RESTO = null;
+  function pintar() {
+    var A = api(); MAPA = new Map(); if (!D.res || !A) return;
+    var c = {}; Object.keys(COL).forEach(function (k) { c[k] = { rgb: A.hexToRgb(COL[k]), alpha: 1 }; });
+    RESTO = { rgb: A.hexToRgb('#94A3B8'), alpha: 0.15, ghost: true, soft: true };
+    D.res.forEach(function (r) { var o = r.est === 'det' ? (r.u.montada ? c.okm : c.prop) : r.est === 'dud' ? c.dud : r.u.montada ? c.falta : null; if (o) r.u.ids.forEach(function (i) { MAPA.set(Number(i), o); }); });
+    try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {}
+  }
+  (window.__capasColor = window.__capasColor || []).unshift(function (id) { return D.activo && D.res ? (MAPA.get(id) || RESTO) : undefined; });   // capa del dron (la primera mientras está activa)
+
+  /* ---------- panel ---------- */
+  var P = null;
+  function msg(t, err) { var m = P && P.querySelector('.dr-msg'); if (m) { m.textContent = t || ''; m.className = 'dr-m dr-msg' + (err ? ' dr-err' : t ? ' dr-ok' : ''); } }
+  function pintarPanel() {
+    if (!P) return;
+    var hay = !!D.nube;
+    P.querySelectorAll('[data-req=nube]').forEach(function (b) { b.disabled = !hay; });
+    P.querySelector('.dr-info').textContent = hay ? (D.nube.nombre + ' · ' + nf(D.nube.n) + ' puntos' + (D.nube.paso > 1 ? ' (1 de cada ' + D.nube.paso + ')' : '')) : 'Sin nube cargada.';
+    P.querySelector('.dr-pares').innerHTML = D.pares.map(function (x, i) { return (i + 1) + '. nube (' + x[0].map(function (v) { return v.toFixed(2); }).join(', ') + ') → modelo (' + x[1].map(function (v) { return v.toFixed(2); }).join(', ') + ')'; }).join('<br>') + (D.esperando ? '<br><b>' + (D.esperando === 'nube' ? 'Clic en un punto de la NUBE…' : 'Ahora clic en el mismo punto del MODELO…') + '</b>' : '');
+    P.querySelector('[data-a=calc]').disabled = D.pares.length < 3;
+    var r = P.querySelector('.dr-resul');
+    if (!D.cnt) { r.innerHTML = ''; return; }
+    var c = D.cnt;
+    r.innerHTML = '<div class="dr-res"><i style="background:' + COL.okm + '"></i><span>Detectada y ya marcada como montada</span><b>' + (c.det - c.prop) + '</b>' +
+      '<i style="background:' + COL.prop + '"></i><span>Detectada, falta marcarla (propuesta)</span><b>' + c.prop + '</b>' +
+      '<i style="background:' + COL.dud + '"></i><span>Dudosa: pocos puntos</span><b>' + c.dud + '</b>' +
+      '<i style="background:' + COL.falta + '"></i><span>Marcada montada pero no se ve en la nube</span><b>' + c.falta + '</b>' +
+      '<i style="background:#cbd5e1"></i><span>No detectada</span><b>' + (c.no - c.falta) + '</b></div>' +
+      '<div class="dr-row"><button type="button" class="pri" data-a="sel" ' + (c.prop ? '' : 'disabled') + '>Seleccionar las ' + c.prop + ' propuestas</button><button type="button" data-a="apagar">Quitar colores</button></div>' +
+      '<p class="dr-m">Al seleccionarlas, revisa en el modelo y pulsa «Marcar selección como montada». Solo se registran las ya suministradas.</p>';
+    r.querySelector('[data-a=sel]').onclick = function () { var ids = []; D.res.forEach(function (x) { if (x.est === 'det' && !x.u.montada) ids = ids.concat(x.u.ids); }); api().select(ids); try { api().focus(); } catch (e) {} msg(c.prop + ' pieza(s) seleccionadas.'); };
+    r.querySelector('[data-a=apagar]').onclick = function () { D.activo = false; D.cnt = null; pintar(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} pintarPanel(); };
+  }
+  function crearPanel() {
+    P = document.createElement('div'); P.id = 'drP'; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'Avance con dron');
+    P.innerHTML = '<div class="dr-h"><b>🛸 Avance con dron</b><button type="button" data-a="x" aria-label="Cerrar">✕</button></div>' +
+      '<div class="dr-s"><h4>1 · Nube de puntos</h4><div class="dr-row"><button type="button" class="pri" data-a="abrir">Cargar nube…</button><input type="file" accept=".ply,.las,.xyz,.txt,.csv,.pts" hidden>' +
+      '<label title="Tamaño de los puntos">Tamaño <input type="number" min="1" max="8" value="2" data-f="tam"></label><button type="button" data-a="ver" data-req="nube">Ocultar</button></div><span class="dr-m dr-info"></span>' +
+      '<span class="dr-m">PLY, LAS sin comprimir o XYZ/TXT exportados de Metashape. Se usan hasta 3 millones de puntos.</span></div>' +
+      '<div class="dr-s"><h4>2 · Alinear al modelo</h4><span class="dr-m">La nube se mueve al modelo, nunca al revés.</span>' +
+      '<div class="dr-row"><button type="button" data-a="centro" data-req="nube" title="Coloca la nube sobre el centro del modelo, solo para empezar">Llevar al centro</button><button type="button" data-a="zup" data-req="nube" title="Si la nube trae Z hacia arriba (Metashape), la gira para que quede como el modelo">Z arriba → modelo</button></div>' +
+      '<div class="dr-row"><button type="button" data-a="par" data-req="nube">＋ Par de puntos</button><button type="button" data-a="calc" disabled>Calcular con pares</button><button type="button" data-a="limpiar" data-req="nube">Borrar pares</button></div><div class="dr-pares"></div>' +
+      '<details><summary class="dr-m">Pegar matriz 4×4 (nube → modelo)</summary><textarea data-f="mat" placeholder="16 números por renglones"></textarea><button type="button" data-a="mat" data-req="nube">Aplicar matriz</button></details></div>' +
+      '<div class="dr-s"><h4>3 · Detectar piezas</h4><div class="dr-row"><label>Tolerancia <input type="number" min="0" max="50" step="1" value="5" data-f="tol"> cm</label><label>Mínimo <input type="number" min="3" max="500" value="20" data-f="min"> pts</label></div>' +
+      '<button type="button" class="pri" data-a="det" data-req="nube">Detectar avance</button><div class="dr-resul"></div></div>' +
+      '<div class="dr-s"><span class="dr-m dr-msg"></span></div>';
+    document.body.appendChild(P);
+    var inp = P.querySelector('input[type=file]');
+    P.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-a]'); if (!b) return; var a = b.dataset.a;
+      if (a === 'x') cerrar();
+      else if (a === 'abrir') inp.click();
+      else if (a === 'ver') { D.obj.visible = !D.obj.visible; b.textContent = D.obj.visible ? 'Ocultar' : 'Mostrar'; api().render(); }
+      else if (a === 'centro') { var mb = api().modelBox(); if (!mb) return msg('Primero carga el modelo IFC.', true); var c0 = cent(); var M0 = D.M || I(), c1 = ap(M0, c0); var t = [(mb[0] + mb[3]) / 2 - c1[0], mb[1] - minY(M0), (mb[2] + mb[5]) / 2 - c1[2]]; D.M = mult([1, 0, 0, t[0], 0, 1, 0, t[1], 0, 0, 1, t[2], 0, 0, 0, 1], M0); aplicar(); msg('Nube colocada sobre el modelo. Afina con pares de puntos.'); }
+      else if (a === 'zup') { D.M = mult([1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1], D.M || I()); aplicar(); msg('Nube girada: Z arriba → Y arriba.'); }
+      else if (a === 'par') { D.esperando = 'nube'; document.body.classList.add('dr-pick'); pintarPanel(); }
+      else if (a === 'limpiar') { D.pares = []; D.esperando = null; document.body.classList.remove('dr-pick'); pintarPanel(); }
+      else if (a === 'calc') { var h = horn(D.pares.map(function (x) { return x[0]; }), D.pares.map(function (x) { return x[1]; })); D.M = h.M; aplicar(); msg('Alineada con ' + D.pares.length + ' pares · error promedio ' + (h.err * 100).toFixed(1) + ' cm.', h.err > 0.1); }
+      else if (a === 'mat') { var v = (P.querySelector('[data-f=mat]').value.match(/-?\d+(\.\d+)?(e-?\d+)?/gi) || []).map(Number); if (v.length !== 16) return msg('La matriz necesita 16 números.', true); D.M = v; aplicar(); msg('Matriz aplicada.'); }
+      else if (a === 'det') { msg('Detectando…'); setTimeout(function () { try { detectar(); msg(''); } catch (x) { msg('No se pudo detectar: ' + x.message, true); } }, 30); }
+    });
+    P.addEventListener('change', function (e) {
+      var f = e.target.dataset && e.target.dataset.f;
+      if (f === 'tam') { D.tam = +e.target.value || 2; if (D.obj) { D.obj.material.size = D.tam; api().render(); } }
+      if (f === 'tol') D.tol = (+e.target.value || 0) / 100;
+      if (f === 'min') D.min = Math.max(3, +e.target.value || 20);
+    });
+    inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) cargar(f); });
+    pintarPanel();
+  }
+  // D.M actúa sobre las coordenadas originales de la nube; total() le agrega el desplazamiento con que se guardaron los puntos
+  function cent() { var s = [0, 0, 0], n = 0, p = D.nube.pos, st = Math.max(1, Math.floor(D.nube.n / 50000)); for (var i = 0; i < D.nube.n; i += st) { s[0] += p[i * 3]; s[1] += p[i * 3 + 1]; s[2] += p[i * 3 + 2]; n++; } return [s[0] / n + D.nube.off[0], s[1] / n + D.nube.off[1], s[2] / n + D.nube.off[2]]; }
+  function minY(M) { var m = Infinity, p = D.nube.pos, st = Math.max(1, Math.floor(D.nube.n / 50000)); for (var i = 0; i < D.nube.n; i += st) { var q = ap(M, [p[i * 3] + D.nube.off[0], p[i * 3 + 1] + D.nube.off[1], p[i * 3 + 2] + D.nube.off[2]]); if (q[1] < m) m = q[1]; } return m; }
+  async function cargar(f) {
+    msg('Leyendo «' + f.name + '» (' + nf(f.size / 1048576, 1) + ' MB)…');
+    try {
+      var buf = await f.arrayBuffer(), ext = (f.name.split('.').pop() || '').toLowerCase();
+      var o = ext === 'las' ? leerLAS(buf) : ext === 'ply' ? leerPLY(buf) : leerXYZ(buf); buf = null;
+      if (!o.n) throw new Error('El archivo no trae puntos.');
+      o.nombre = f.name; D.nube = o; D.pares = []; D.res = null; D.cnt = null; D.activo = false; D.M = null;
+      try { var g = JSON.parse(localStorage.getItem('plat_dron_' + obraId()) || 'null'); if (g && g.M && g.nombre === f.name) D.M = g.M; } catch (e) {}
+      dibujar(); pintarPanel(); msg(nf(o.n) + ' puntos cargados' + (D.M ? '; se aplicó la alineación guardada de esta nube.' : '. Ahora alinéala al modelo.'));
+    } catch (e) { msg('No se pudo leer la nube: ' + e.message, true); }
+  }
+  // clics para los pares de puntos (antes que la selección del visor)
+  document.addEventListener('pointerdown', function (e) {
+    if (!D.esperando || !api() || e.button !== 0) return; var cv = api().canvas(); if (!cv || e.target !== cv) return;
+    e.preventDefault(); e.stopPropagation();
+    if (D.esperando === 'nube') { var pn = puntoNube(e.clientX, e.clientY); if (!pn) return msg('No hay un punto de la nube cerca del clic; acércate o haz clic sobre la nube.', true); D.tmp = pn; D.esperando = 'modelo'; }
+    else { var pm = api().pickLocal(e.clientX, e.clientY); if (!pm) return msg('Haz clic sobre una pieza del modelo.', true); D.pares.push([D.tmp, pm]); D.esperando = null; document.body.classList.remove('dr-pick'); msg('Par ' + D.pares.length + ' agregado.' + (D.pares.length < 3 ? ' Faltan ' + (3 - D.pares.length) + ' como mínimo.' : '')); }
+    pintarPanel();
+  }, true);
+  function cerrar() { if (P) P.classList.remove('on'); D.esperando = null; document.body.classList.remove('dr-pick'); }
+  window.__dronAbrir = function () { if (!api() || !api().hasModel || !api().hasModel()) { if (window.__dlg) window.__dlg.aviso('Primero abre una obra con su modelo IFC.'); return; } if (!P) crearPanel(); P.classList.add('on'); pintarPanel(); };
+  window.__dron = D;   // diagnóstico
+  window.__dronCargar = cargar;
+})();
+</script>
+<!-- ===================== FIN AVANCE CON DRON ===================== -->
+<style>
+  /* ===== Tablero de empresa: todas las obras comparadas, pronóstico de término, contratistas y costo por tonelada ===== */
+  #empM { position: fixed; inset: 0; z-index: 2147482600; background: #f4f5f7; color: #0f172a; display: none; flex-direction: column; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  #empM.on { display: flex; }
+  #empM * { box-sizing: border-box; }
+  #empM .em-top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  #empM .em-top h2 { margin: 0; font-size: 18px; } #empM .em-top small { color: #64748b; }
+  #empM .em-top .em-sp { flex: 1; }
+  #empM button.em-b { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 9px; padding: 7px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; min-height: 34px; }
+  #empM button.em-b:hover, #empM button.em-b:focus-visible { border-color: #9a3b1f; outline: none; }
+  #empM .em-x { font-size: 20px; padding: 4px 12px; }
+  #empM .em-body { flex: 1; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+  #empM .em-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  #empM .em-k { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  #empM .em-k b { display: block; font-size: 24px; color: #9a3b1f; } #empM .em-k span { color: #475569; font-size: 12.5px; }
+  #empM .em-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+  #empM .em-card h3 { margin: 0 0 4px; font-size: 15px; } #empM .em-card p.em-n { margin: 0 0 10px; color: #64748b; font-size: 12.5px; }
+  #empM .em-tw { overflow-x: auto; }
+  #empM table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  #empM th { text-align: left; font-size: 12px; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+  #empM td { padding: 7px 8px; border-bottom: 1px solid #eef2f6; vertical-align: top; }
+  #empM td.r, #empM th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  #empM tr.em-ob { cursor: pointer; } #empM tr.em-ob:hover td { background: #fff7f2; }
+  #empM .em-bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; min-width: 80px; } #empM .em-bar i { display: block; height: 100%; background: #16a34a; }
+  #empM .em-st { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  #empM .em-st.ok { background: #dcfce7; color: #166534; } #empM .em-st.mal { background: #fee2e2; color: #991b1b; } #empM .em-st.neu { background: #f1f5f9; color: #475569; } #empM .em-st.avi { background: #fef3c7; color: #92400e; }
+  #empM .em-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  #empM svg text { font: 11px system-ui, sans-serif; fill: #475569; }
+  #empM .em-vacio { color: #64748b; font-size: 13px; padding: 8px 0; }
+  @media (max-width: 900px) { #empM .em-2 { grid-template-columns: 1fr; } #empM .em-body { padding: 12px; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  var M = null, DIA = 86400000;
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var t1 = function (kg) { return nf(kg / 1000, kg >= 100000 ? 0 : 1); };
+  var dnum = function (s) { if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null; var p = String(s).slice(0, 10).split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / DIA); };
+  var hoyN = function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DIA); };
+  var lunes = function (n) { var w = (new Date(n * DIA).getUTCDay() + 6) % 7; return n - w; };
+  var fecha = function (n) { return n == null ? '—' : new Date(n * DIA).toLocaleDateString('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }); };
+  var mes = function (n) { var d = new Date(n * DIA); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+
+  // análisis de una obra: avance, ritmo de las últimas semanas y fecha probable de término
+  function analizar(o) {
+    var e = o.emp || {}, mt = e.mt || {}, rs = e.resumen || {}, hoy = hoyN(), L = lunes(hoy);
+    var mont = (mt.mounted || []).map(function (u) { return { n: dnum(u.date), kg: Number(u.weightKg) || 0 }; });
+    var kgMont = mont.reduce(function (a, x) { return a + x.kg; }, 0);
+    var planKg = (mt.seq || []).reduce(function (a, x) { return a + (x.kg || 0); }, 0);
+    var total = Number(rs.kgModelo) || Number(o.totKg) || (o.res && Number(o.res.kg_planeados)) || planKg || 0;
+    var sem = {}; mont.forEach(function (x) { if (x.n != null) { var k = lunes(x.n); sem[k] = (sem[k] || 0) + x.kg; } });
+    var ult4 = [0, 1, 2, 3].map(function (i) { return sem[L - 7 * i] || 0; }), ult8 = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return sem[L - 7 * i] || 0; });
+    var r4 = ult4.reduce(function (a, b) { return a + b; }, 0) / 4, r8 = ult8.reduce(function (a, b) { return a + b; }, 0) / 8;
+    var mejor = ult4.slice().sort(function (a, b) { return b - a; }).slice(0, 2).reduce(function (a, b) { return a + b; }, 0) / 2;
+    var resta = Math.max(0, total - kgMont), fechas = mont.map(function (x) { return x.n; }).filter(function (n) { return n != null; }).sort(function (a, b) { return a - b; });
+    var planFin = (mt.seq || []).map(function (x) { return dnum(x.date); }).filter(function (n) { return n != null; }).sort(function (a, b) { return b - a; })[0] || null;
+    var r = { o: o, total: total, kgMont: kgMont, av: total ? Math.min(1, kgMont / total) : 0, r4: r4, ini: fechas[0] || null, ultimo: fechas[fechas.length - 1] || null, planFin: planFin, resta: resta,
+      costo: Number(rs.costoReal) || 0, moneda: rs.moneda || 'MXN', contratistas: rs.contratistas || [], sem: sem };
+    if (!kgMont) r.estado = ['neu', 'Sin montaje registrado'];
+    else if (total && resta <= total * 0.002) r.estado = ['ok', 'Montaje completo'];
+    else if (r4 <= 0) r.estado = ['avi', 'Sin montaje en 4 semanas'];
+    else {
+      var lento = Math.min(r4, r8 > 0 ? r8 : r4 * 0.6), rapido = Math.max(r4, mejor);
+      r.fin = hoy + Math.ceil(resta / r4 * 7); r.finMin = hoy + Math.ceil(resta / rapido * 7); r.finMax = hoy + Math.ceil(resta / lento * 7);
+      r.dif = planFin != null ? r.fin - planFin : null;
+      r.estado = r.dif == null ? ['neu', 'Sin plan para comparar'] : r.dif > 7 ? ['mal', Math.round(r.dif / 7) + ' sem. de atraso'] : r.dif < -7 ? ['ok', Math.round(-r.dif / 7) + ' sem. adelantada'] : ['ok', 'En tiempo'];
+    }
+    return r;
+  }
+
+  function barras(meses, datos) {                      // toneladas montadas por mes (todas las obras)
+    var W = 560, H = 210, Lm = 44, B = 28, T = 12, max = Math.max(1, Math.max.apply(null, datos)), bw = (W - Lm - 8) / meses.length;
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Toneladas montadas por mes en todas las obras">';
+    for (var g = 0; g <= 4; g++) { var y = T + (H - T - B) * (1 - g / 4); h += '<line x1="' + Lm + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#e2e8f0"/><text x="' + (Lm - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + nf(max * g / 4 / 1000, max < 20000 ? 1 : 0) + '</text>'; }
+    meses.forEach(function (m, i) {
+      var v = datos[i], bh = (H - T - B) * v / max, x = Lm + bw * i + bw * 0.18;
+      h += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - bh).toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + Math.max(0, bh).toFixed(1) + '" rx="3" fill="#9a3b1f"><title>' + esc(m) + ': ' + t1(v) + ' t</title></rect>';
+      h += '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(new Date(m + '-15').toLocaleDateString('es-MX', { month: 'short' })) + '</text>';
+      if (v) h += '<text x="' + (x + bw * 0.32).toFixed(1) + '" y="' + (H - B - bh - 4).toFixed(1) + '" text-anchor="middle">' + t1(v) + '</text>';
+    });
+    return h + '</svg>';
+  }
+
+  function render() {
+    var D = window.__portal && window.__portal.data(); if (!D) return;
+    var lista = D.obras.filter(function (o) { return o.activa !== false; }).map(analizar), hoy = hoyN(), L = lunes(hoy);
+    var esteMes = mes(hoy), kgMes = 0, ritmo = 0, atrasadas = 0, activas = 0;
+    var meses = []; for (var i = 5; i >= 0; i--) { var d = new Date(hoy * DIA); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); meses.push(d.toISOString().slice(0, 7)); }
+    var porMes = meses.map(function () { return 0; });
+    lista.forEach(function (r) {
+      ritmo += r.r4; if (r.r4 > 0) activas++; if (r.dif != null && r.dif > 7) atrasadas++;
+      ((r.o.emp && r.o.emp.mt && r.o.emp.mt.mounted) || []).forEach(function (u) { var n = dnum(u.date); if (n == null) return; var k = mes(n), j = meses.indexOf(k); if (j >= 0) porMes[j] += Number(u.weightKg) || 0; if (k === esteMes) kgMes += Number(u.weightKg) || 0; });
+    });
+    // contratistas de todas las obras
+    var C = {};
+    lista.forEach(function (r) { r.contratistas.forEach(function (c) { var k = c.c || 'Sin contratista', x = C[k] || (C[k] = { c: k, kg: 0, imp: 0, dias: 0, obras: new Set() }); x.kg += c.kg || 0; x.imp += c.imp || 0; x.dias += c.dias || 0; x.obras.add(r.o.nombre); }); });
+    var cont = Object.keys(C).map(function (k) { return C[k]; }).sort(function (a, b) { return b.kg - a.kg; });
+    var conCosto = lista.filter(function (r) { return r.costo > 0 && r.kgMont > 0; }), costoT = conCosto.reduce(function (a, r) { return a + r.costo; }, 0), kgT = conCosto.reduce(function (a, r) { return a + r.kgMont; }, 0);
+    lista.sort(function (a, b) { return (b.dif || -1e9) - (a.dif || -1e9) || b.r4 - a.r4 || a.o.nombre.localeCompare(b.o.nombre); });
+    M.lista = lista; M.cont = cont;
+
+    var h = '<div class="em-kpis">' +
+      '<div class="em-k"><b>' + lista.length + '</b><span>obras activas · ' + activas + ' montando en las últimas 4 semanas</span></div>' +
+      '<div class="em-k"><b>' + t1(kgMes) + ' t</b><span>montadas este mes, todas las obras</span></div>' +
+      '<div class="em-k"><b>' + t1(ritmo) + ' t/sem</b><span>ritmo de la empresa (promedio de 4 semanas)</span></div>' +
+      '<div class="em-k"><b>' + atrasadas + '</b><span>obras con más de una semana de atraso contra su planeación</span></div>' +
+      '<div class="em-k"><b>' + (kgT ? '$' + nf(costoT / (kgT / 1000)) : '—') + '</b><span>costo real promedio por tonelada montada' + (kgT ? ' (' + conCosto.length + ' obra' + (conCosto.length > 1 ? 's' : '') + ')' : ': aún sin gastos capturados') + '</span></div></div>';
+    h += '<div class="em-card"><h3>Obras: avance y pronóstico de término</h3><p class="em-n">El término se calcula con el ritmo real de las últimas 4 semanas; el rango va del ritmo de las 2 mejores semanas al promedio de 8. Clic en una obra para abrirla.</p><div class="em-tw"><table><thead><tr>' +
+      '<th>Obra</th><th>Avance</th><th class="r">Montado (t)</th><th class="r">Total (t)</th><th class="r">Ritmo (t/sem)</th><th>Término estimado</th><th>Rango</th><th>Plan</th><th>Estado</th><th class="r">Costo real ($/t)</th></tr></thead><tbody>' +
+      lista.map(function (r, i) {
+        return '<tr class="em-ob" data-i="' + i + '"><td><b>' + esc(r.o.nombre) + '</b>' + (r.o.ubicacion ? '<br><small style="color:#64748b">' + esc(r.o.ubicacion) + '</small>' : '') + '</td>' +
+          '<td><div class="em-bar" title="' + nf(r.av * 100, 1) + ' %"><i style="width:' + (r.av * 100).toFixed(1) + '%"></i></div><small>' + nf(r.av * 100, 1) + ' %</small></td>' +
+          '<td class="r">' + t1(r.kgMont) + '</td><td class="r">' + (r.total ? t1(r.total) : '—') + '</td><td class="r">' + (r.r4 ? t1(r.r4) : '—') + '</td>' +
+          '<td>' + (r.fin ? fecha(r.fin) : '—') + '</td><td>' + (r.fin ? fecha(r.finMin) + ' – ' + fecha(r.finMax) : '—') + '</td><td>' + fecha(r.planFin) + '</td>' +
+          '<td><span class="em-st ' + r.estado[0] + '">' + esc(r.estado[1]) + '</span></td><td class="r">' + (r.costo && r.kgMont ? '$' + nf(r.costo / (r.kgMont / 1000)) : '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    h += '<div class="em-2"><div class="em-card"><h3>Toneladas montadas por mes</h3><p class="em-n">Todas las obras activas, últimos 6 meses.</p>' + barras(meses, porMes) + '</div>' +
+      '<div class="em-card"><h3>Productividad por contratista</h3><p class="em-n">Kilos montados de sus destajos, días con montaje y costo por tonelada. Se actualiza cada vez que se guarda la obra.</p>' +
+      (cont.length ? '<div class="em-tw"><table><thead><tr><th>Contratista</th><th class="r">Obras</th><th class="r">Montado (t)</th><th class="r">Días</th><th class="r">t/día</th><th class="r">$/t</th></tr></thead><tbody>' +
+        cont.map(function (c) { return '<tr><td><b>' + esc(c.c) + '</b></td><td class="r" title="' + esc(Array.from(c.obras).join(', ')) + '">' + c.obras.size + '</td><td class="r">' + t1(c.kg) + '</td><td class="r">' + nf(c.dias) + '</td><td class="r">' + (c.dias ? nf(c.kg / 1000 / c.dias, 2) : '—') + '</td><td class="r">' + (c.imp && c.kg ? '$' + nf(c.imp / (c.kg / 1000)) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+        : '<p class="em-vacio">Todavía no hay destajos con piezas montadas. Al capturar el contratista en cada destajo y marcar el montaje, aquí se compara su rendimiento.</p>') + '</div></div>';
+    h += '<div class="em-card"><h3>Costo real para cotizar</h3><p class="em-n">Gastos de 5D más destajos montados, entre las toneladas montadas de cada obra. Sirve de referencia para cotizar la siguiente.</p>' +
+      (conCosto.length ? '<div class="em-tw"><table><thead><tr><th>Obra</th><th class="r">Montado (t)</th><th class="r">Costo real</th><th class="r">$/t</th></tr></thead><tbody>' +
+        conCosto.map(function (r) { return '<tr><td>' + esc(r.o.nombre) + '</td><td class="r">' + t1(r.kgMont) + '</td><td class="r">$' + nf(r.costo) + ' ' + esc(r.moneda) + '</td><td class="r">$' + nf(r.costo / (r.kgMont / 1000)) + '</td></tr>'; }).join('') +
+        '<tr><td><b>Promedio ponderado</b></td><td class="r"><b>' + t1(kgT) + '</b></td><td class="r"><b>$' + nf(costoT) + '</b></td><td class="r"><b>$' + nf(costoT / (kgT / 1000)) + '</b></td></tr></tbody></table></div>'
+        : '<p class="em-vacio">Aún no hay obras con gastos capturados en Gestión BIM → 5D Costo y montaje registrado.</p>') + '</div>';
+    M.body.innerHTML = h;
+    M.body.querySelectorAll('tr.em-ob').forEach(function (tr) { tr.addEventListener('click', function () { var r = M.lista[+tr.dataset.i]; if (r) { cerrar(); window.__portal.abrirObra && window.__portal.abrirObra(r.o.id); } }); });
+  }
+  function csv() {
+    if (!M || !M.lista) return;
+    var f = [['Obra', 'Ubicación', 'Avance %', 'Montado t', 'Total t', 'Ritmo t/sem', 'Término estimado', 'Desde', 'Hasta', 'Plan', 'Estado', 'Costo real $/t']].concat(M.lista.map(function (r) {
+      var iso = function (n) { return n == null ? '' : new Date(n * DIA).toISOString().slice(0, 10); };
+      return [r.o.nombre, r.o.ubicacion || '', (r.av * 100).toFixed(1), (r.kgMont / 1000).toFixed(2), (r.total / 1000).toFixed(2), (r.r4 / 1000).toFixed(2), iso(r.fin), iso(r.finMin), iso(r.finMax), iso(r.planFin), r.estado[1], r.costo && r.kgMont ? (r.costo / (r.kgMont / 1000)).toFixed(0) : ''];
+    }));
+    var txt = '﻿' + f.map(function (x) { return x.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    var a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.href = u; a.download = 'tablero-empresa-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+  }
+  function abrir() {
+    if (!M) {
+      M = { el: document.createElement('div') }; M.el.id = 'empM'; M.el.setAttribute('role', 'dialog'); M.el.setAttribute('aria-label', 'Tablero de empresa');
+      M.el.innerHTML = '<div class="em-top"><h2>📊 Tablero de empresa</h2><small>Todas tus obras comparadas · se actualiza con cada guardado</small><span class="em-sp"></span>' +
+        '<button type="button" class="em-b" data-a="csv">⬇ CSV</button><button type="button" class="em-b em-x" data-a="x" aria-label="Cerrar tablero">✕</button></div><div class="em-body"></div>';
+      document.body.appendChild(M.el); M.body = M.el.querySelector('.em-body');
+      M.el.querySelector('[data-a=x]').addEventListener('click', cerrar); M.el.querySelector('[data-a=csv]').addEventListener('click', csv);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.el.classList.contains('on')) cerrar(); });
+    }
+    render(); M.el.classList.add('on');
+  }
+  function cerrar() { if (M) M.el.classList.remove('on'); }
+  window.__empresaAbrir = abrir;
+  window.__empresaDatos = function () { if (!M) { M = { body: document.createElement('div') }; } render(); return M.lista; };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#pEmp'); if (b) abrir(); });
+})();
+</script>
+<script>
+/* Resumen de la obra para el tablero de empresa: kilos montados, peso del modelo, costo real y avance por contratista.
+   Se calcula de lo que ya está capturado; no cambia nada de la obra. */
+(function () {
+  var cb = window.__cloudBody; if (!cb) return;
+  window.__cloudBody = function () {
+    var b = cb();
+    try {
+      var mt = b.mt || {}, kg = (mt.mounted || []).reduce(function (a, u) { return a + (Number(u.weightKg) || 0); }, 0);
+      var c = (b.bim && b.bim.costo) || {}, gastos = (c.gastos || []).reduce(function (a, g) { return a + (Number(g.monto) || 0); }, 0);
+      var det = window.__destajosDetalle ? window.__destajosDetalle() : [], djM = det.reduce(function (a, d) { return a + (d.importeM || 0); }, 0);
+      b.resumen = { v: 1, kgMont: Math.round(kg), kgModelo: Math.round(Number(window.__ifcTotalAsmKg) || 0) || null, gastos: Math.round(gastos * 100) / 100,
+        destajosMontado: Math.round(djM * 100) / 100, costoReal: Math.round((gastos + (c.sumarDestajos !== false ? djM : 0)) * 100) / 100, moneda: c.moneda || 'MXN',
+        contratistas: det.filter(function (d) { return d.kgm > 0; }).map(function (d) { return { c: d.contratista, kg: d.kgm, imp: d.importeM, dias: d.dias, desde: d.desde, hasta: d.hasta }; }) };
+    } catch (e) {}
+    return b;
+  };
+})();
+</script>
 
 <style id="oscuroModulos">
   /* Modo oscuro para los paneles con colores propios (nube/administración, Destajos, Partidas, Gestión BIM).

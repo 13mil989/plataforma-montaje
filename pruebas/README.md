@@ -25,6 +25,8 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t44 | Monto de destajos calculado con Partidas |
 | t51 | Sesión que termina mientras se trabaja: aviso y pantalla de entrada sin perder lo capturado |
 | t52 | Portal 3D: encuadre, clic derecho, «En línea» con giro, Comparar y menú de pestañas en celular |
+| t53 | Tablero de empresa: avance, pronóstico de término y resumen guardado con la obra |
+| t54 | Avance con dron: nube PLY, alineación por pares y detección de piezas |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
 Una prueba pasa si termina con `errors []` y los valores impresos son los esperados.
