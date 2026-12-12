@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261212201137" />
+  <meta name="plataforma-build" content="20261212201312" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PLATAFORMA DE MONTAJE V04.34</title>
 
@@ -14965,7 +14965,8 @@ if (window.__mwSrc) {
       f.position.set(0, 3.2, 0.045); b.position.set(0, 3.2, 0); s.add(f, b);
       [-2.2, 2.2].forEach((px) => { const p = new THREE.Mesh(LT.post, LT.acero); p.position.set(px, 1.6, 0); p.castShadow = true; s.add(p); });
       const ex = pv ? pv.size.x : 20, ez = pv ? pv.size.z : 20;
-      s.position.set(-ex / 2 + 2.6, 0, ez / 2 + 3);             // frente a la esquina del modelo, mirando hacia la vista inicial
+      s.position.set(-ex / 2 + 2.6, 0, ez / 2 + 3);
+      s.userData.r = 0.5 * Math.hypot(ex, ez) + 4;               // fuera del círculo que barre el modelo al girar: nunca choca con él
       s.userData.letrero = true; s.visible = false; return s;
     }
     // el letrero (5 × 2 m) solo se dibuja cuando se alcanza a leer: de lejos sería un punto y solo costaría llamadas de dibujo
@@ -14976,6 +14977,10 @@ if (window.__mwSrc) {
         const sg = g.userData.sign; if (!sg) return;
         sg.getWorldPosition(lv); const px = 5 * (g.scale.x || 1) * k / Math.max(0.01, lv.distanceTo(camera.position));
         const v = g.visible && px > 22; if (sg.visible !== v) sg.visible = v;
+        if (!v) return;
+        // fijo y de frente al usuario: no gira con el modelo; se coloca adelante-izquierda, del lado de la cámara
+        const cl = g.worldToLocal(lv.copy(camera.position)), a = Math.atan2(cl.x, cl.z), r = sg.userData.r || 10, b = a - 0.62;
+        sg.position.set(Math.sin(b) * r, 0, Math.cos(b) * r); sg.rotation.set(0, a, 0); sg.updateMatrix(); sg.updateMatrixWorld(true);
       });
     }
     P.mc = new Map();                                   // modelos ya armados: id de obra → { firma, grupo }
