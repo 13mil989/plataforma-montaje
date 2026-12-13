@@ -28,7 +28,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t53 | Tablero de empresa: avance, pronóstico de término y resumen guardado con la obra |
 | t54 | Avance con dron: nube PLY, alineación por pares y detección de piezas |
 | t55 | Recursos de la empresa: alta manual, machote Excel, recursos en partidas y validación de costos |
-| t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada y puntos |
+| t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
 Una prueba pasa si termina con `errors []` y los valores impresos son los esperados.

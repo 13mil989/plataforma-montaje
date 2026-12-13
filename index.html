@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261213000946" />
+  <meta name="plataforma-build" content="20261213002318" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.39</title>
+  <title>PLATAFORMA DE MONTAJE V04.40</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2648,7 +2648,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.39 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.40 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3449,7 +3449,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.39]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.40]', msg);
     }
     window.logMsg = logMsg;
 
@@ -14560,6 +14560,8 @@ if (window.__mwSrc) {
   #jgHud .jg-mapa { position: absolute; right: 12px; top: 64px; width: 190px; height: 190px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   @media (max-width: 700px) { #jgHud .jg-mapa { width: 120px; height: 120px; top: auto; bottom: 100px; } }
   #portal.jg-on .pt-tags, #portal.jg-on #pNote { display: none !important; }
+  #jgHud .jg-reini { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); pointer-events: auto; border: 0; border-radius: 12px; padding: 14px 22px; font-size: 17px; font-weight: 800; background: #16a34a; color: #fff; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+  #jgHud .jg-reini[hidden] { display: none; }
   #jgHud .jg-msg { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: rgba(15,23,42,.88); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 17px; font-weight: 700; max-width: min(640px, 90%); text-align: center; }
   #jgHud .jg-meta { position: absolute; left: 0; top: 0; background: #16a34a; color: #fff; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
   #jgTags { position: absolute; inset: 0; } #jgHud .jg-tag { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.92); color: #0f172a; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
@@ -15946,10 +15948,11 @@ if (window.__mwSrc) {
       JG.uid = u.id; JG.nombre = (N.perfil() && (N.perfil().nombre || N.perfil().email || '').split('@')[0]) || 'Jugador';
       JG.ch = sb.channel('juego-montaje-v1', { config: { presence: { key: JG.uid }, broadcast: { self: false } } });
       JG.ch.on('presence', { event: 'sync' }, () => { JG.jugadores = {}; const st = JG.ch.presenceState(); Object.keys(st).forEach((k) => { JG.jugadores[k] = st[k][0] || {}; }); leerPuntos(); revisarHost(); hud(); });
-      JG.ch.on('presence', { event: 'join' }, ({ key }) => { if (esHost() && JG.ronda && key !== JG.uid) JG.ch.send({ type: 'broadcast', event: 'ronda', payload: JG.ronda }); });
+      JG.ch.on('presence', { event: 'join' }, ({ key }) => { if (esHost() && JG.ronda && !JG.ronda.fin && key !== JG.uid) JG.ch.send({ type: 'broadcast', event: 'ronda', payload: JG.ronda }); });
       JG.ch.on('broadcast', { event: 'ronda' }, ({ payload }) => recibirRonda(payload));
       JG.ch.on('broadcast', { event: 'pos' }, ({ payload }) => moverRemoto(payload));
       JG.ch.on('broadcast', { event: 'gano' }, ({ payload }) => recibirGano(payload));
+      JG.ch.on('broadcast', { event: 'reiniciar' }, ({ payload }) => recibirReinicio(payload));
       JG.ch.subscribe((st) => { if (st === 'SUBSCRIBED') JG.ch.track({ nombre: JG.nombre, coche: JG.coche.k }); });
       return true;
     }
@@ -15979,19 +15982,28 @@ if (window.__mwSrc) {
         const lat = rep ? (rep % 2 ? 3.5 : -3.5) : 0;
         sal[id] = [Math.round((px + Math.cos(h) * lat) * 10) / 10, Math.round((pz - Math.sin(h) * lat) * 10) / 10, h];
       });
-      const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), objetivo: obj.id, seed: Math.floor(Math.random() * 1e9), sal, cuenta: 4000, R: k * JG.C };
+      // salidas de reserva (misma distancia) para quien entre ya empezada la ronda
+      const reserva = pool.map((x) => { const px = JG.lx(x.p), pz = JG.lz(x.q), dx = c.x - px, dz = c.z - pz; return [px, pz, Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI)]; });
+      const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), objetivo: obj.id, seed: Math.floor(Math.random() * 1e9), sal, reserva, cuenta: 4000, R: k * JG.C };
       if (JG.ch) JG.ch.send({ type: 'broadcast', event: 'ronda', payload: r });
       recibirRonda(r);
+    }
+    function salidaDe(r, id) {                                  // jugador en la lista de la ronda → su salida; recién llegado → una de reserva a la misma distancia
+      if (r.sal && r.sal[id]) return r.sal[id];
+      const rs = r.reserva || []; if (!rs.length) return null;
+      let hsh = 0; for (const ch of String(id)) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+      const b = rs[hsh % rs.length], lat = (hsh >> 4) % 2 ? 3.5 : -3.5;
+      return [b[0] + Math.cos(b[2]) * lat, b[1] - Math.sin(b[2]) * lat, b[2]];
     }
     function recibirRonda(r) {
       if (!JG.on || (JG.ronda && JG.ronda.id === r.id)) return;
       JG.ronda = Object.assign({}, r, { t0: Date.now(), inicio: Date.now() + (r.cuenta || 4000), fin: null, ganador: null });
       if (!JG.celdas) { JG.rondaPend = r; JG.ronda = null; return; }
       JG.ultimaObra = r.objetivo; hacerMundo(r.seed);
-      const s = r.sal[JG.uid], yo = JG.yo;
+      const s = salidaDe(r, JG.uid), yo = JG.yo;
       if (s) { yo.x = s[0]; yo.z = s[1]; yo.h = s[2]; yo.v = 0; yo.est = 'espera'; yo.g.visible = true; yo.g.rotation.set(0, yo.h, 0); yo.g.position.set(yo.x, 0, yo.z); yo.hitT = new Set(); yo.enCharco = new Set(); }
       else { yo.est = 'espectador'; }
-      JG.cars.forEach((c, id) => { const t = r.sal[id]; if (t) { c.x = c.tx = t[0]; c.z = c.tz = t[1]; c.h = c.th = t[2]; c.est = 'espera'; c.g.rotation.set(0, c.h, 0); } });
+      JG.cars.forEach((c, id) => { const t = salidaDe(r, id); if (t) { c.x = c.tx = t[0]; c.z = c.tz = t[1]; c.h = c.th = t[2]; c.est = 'espera'; c.g.rotation.set(0, c.h, 0); } });
       const o = JG.celdas.get(r.objetivo); JG.objNombre = o ? o.o.nombre : 'la obra';
       aviso('Nueva ronda: ¡llega primero a ' + JG.objNombre + '! Todos salen a ' + Math.round(r.R / JG.C) + ' cuadras.', 4000); hud(); redraw();
     }
@@ -16007,6 +16019,27 @@ if (window.__mwSrc) {
       aviso(p.id === JG.uid ? '🏆 ¡Ganaste la ronda! +10 puntos' : '🏁 ' + p.nombre + ' llegó primero a ' + JG.objNombre, 6000);
       if (JG.yo.est === 'corre' || JG.yo.est === 'recarga') JG.yo.est = 'termino';
       setTimeout(leerPuntos, 800); clearTimeout(JG.tNueva); JG.tNueva = setTimeout(revisarHost, 7000);
+    }
+    // ronda perdida por todos (baches y charcos): cualquiera puede reiniciarla y se reinicia en todas las pantallas
+    const FUERA = { fuera: 1, espectador: 1, llego: 1, termino: 1 };
+    function todosFuera() {
+      if (!JG.ronda || !JG.on) return false; if (JG.ronda.fin) return false;
+      if (!FUERA[JG.yo.est]) return false;
+      const otros = Object.keys(JG.jugadores).filter((id) => id !== JG.uid);
+      return otros.every((id) => { const c = JG.cars.get(id); return !c || FUERA[c.est] || Date.now() - (c.vis || 0) > 8000; });
+    }
+    function reiniciarRonda() {
+      if (!JG.ronda) return; const p = { ronda: JG.ronda.id, id: JG.uid, nombre: JG.nombre };
+      if (JG.ch) JG.ch.send({ type: 'broadcast', event: 'reiniciar', payload: p }); recibirReinicio(p);
+    }
+    function recibirReinicio(p) {
+      if (!JG.on || !JG.ronda || JG.ronda.id !== p.ronda || JG.ronda.reiniciada) return; JG.ronda.reiniciada = true;
+      aviso('🔄 ' + (p.id === JG.uid ? 'Reiniciaste' : p.nombre + ' reinició') + ' la ronda para todos', 2500);
+      if (esHost()) { clearTimeout(JG.tNueva); JG.tNueva = setTimeout(nuevaRonda, 600); }
+    }
+    function botonReinicio() {
+      const b = $('jgReini'); if (!b) return; const ver = todosFuera(); if (b.hidden === !ver) return;
+      b.hidden = !ver; b.textContent = Object.keys(JG.jugadores).length > 1 ? '🔄 Reiniciar ronda para todos' : '🔄 Reiniciar ronda';
     }
     function moverRemoto(p) {
       if (!JG.on || p.id === JG.uid) return; let c = JG.cars.get(p.id);
@@ -16059,7 +16092,7 @@ if (window.__mwSrc) {
       controls.target.set(yo.x + fx * 14, 1.5, yo.z + fz * 14); camera.lookAt(controls.target);
       // posición a los demás, unas 10 veces por segundo
       if (JG.ch && now - (JG.tPos || 0) > 100) { JG.tPos = now; JG.ch.send({ type: 'broadcast', event: 'pos', payload: { id: JG.uid, x: +yo.x.toFixed(2), z: +yo.z.toFixed(2), h: +yo.h.toFixed(3), v: +yo.v.toFixed(1), est: yo.est, coche: JG.coche.k } }); }
-      etiquetas(); hudVel(); if (now - (JG.tMapa || 0) > 120) { JG.tMapa = now; minimapa(); }
+      etiquetas(); hudVel(); if (now - (JG.tMapa || 0) > 120) { JG.tMapa = now; minimapa(); botonReinicio(); }
       if (now > JG.msgT && JG.msg) { JG.msg = ''; hud(); }
       return true;
     }
@@ -16152,6 +16185,7 @@ if (window.__mwSrc) {
     }, true);
     document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('#portal .pt-brand') || JG.on) return; const t = Date.now(); toques = toques.filter((x) => t - x < 3000); toques.push(t); if (toques.length >= 5) { toques = []; pedirCodigo(); } });
     window.__juego = JG;   // diagnóstico (pruebas)
+    JG._t = { recibirRonda: (r) => recibirRonda(r), moverRemoto: (p) => moverRemoto(p), reiniciar: () => reiniciarRonda() };
     async function pedirCodigo() {
       const c = await window.__dlg.pedir('Código de acceso', ''); if (c == null) return;
       if (String(c).trim() !== '2023') { window.__dlg.aviso('Código incorrecto.'); return; }
@@ -16177,13 +16211,14 @@ if (window.__mwSrc) {
     (function () {
       const v = $('pView'), d = document.createElement('div'); d.id = 'jgHud';
       d.innerHTML = '<div class="jg-top"><div class="jg-est"><span id="jgEst"></span><b id="jgVel">0 km/h</b><div class="jg-nitro" title="Turbo (Shift)"><i id="jgNitro"></i></div></div><div class="jg-lista" id="jgLista"></div><button type="button" class="jg-salir" id="jgSalir">Salir del juego</button></div><canvas id="jgMapa" class="jg-mapa" width="190" height="190" aria-label="Mapa de la ciudad"></canvas>' +
-        '<div class="jg-msg" id="jgMsg" hidden></div><div class="jg-meta" id="jgMeta"></div><div id="jgTags"></div>' +
+        '<div class="jg-msg" id="jgMsg" hidden></div><button type="button" class="jg-reini" id="jgReini" hidden>🔄 Reiniciar ronda</button><div class="jg-meta" id="jgMeta"></div><div id="jgTags"></div>' +
         '<div class="jg-pad izq"><button type="button" data-t="left" aria-label="Izquierda">◀</button><button type="button" data-t="right" aria-label="Derecha">▶</button></div>' +
         '<div class="jg-pad der"><button type="button" data-t="down" aria-label="Reversa">⏷</button><button type="button" data-t="freno" aria-label="Frenar">■</button><button type="button" data-t="turbo" aria-label="Turbo">⚡</button><button type="button" data-t="up" aria-label="Acelerar">⏶</button></div>';
       v.appendChild(d);
       d.querySelectorAll('[data-t]').forEach((b) => { const k = b.dataset.t, on = (x) => (e) => { e.preventDefault(); JG.teclas[k] = x; };
         b.addEventListener('pointerdown', on(true)); b.addEventListener('pointerup', on(false)); b.addEventListener('pointerleave', on(false)); b.addEventListener('pointercancel', on(false)); });
       $('jgSalir').addEventListener('click', () => salir(true));
+      $('jgReini').addEventListener('click', () => { $('jgReini').hidden = true; reiniciarRonda(); });
       document.addEventListener('keydown', (e) => { if (JG.on && e.key === 'Escape' && !document.querySelector('.dlg-fondo')) { e.preventDefault(); salir(true); } }, true);
     })();
     const api = {

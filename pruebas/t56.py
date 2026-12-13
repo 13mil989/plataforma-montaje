@@ -40,6 +40,17 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const J = __juego, c = J.celdas.get(J.ronda.objetivo), a = (J.C - J.RW) / 2; J.obs = []; J.yo.est = 'corre'; J.yo.x = c.x - a - 5; J.yo.z = c.z; J.yo.h = Math.PI / 2; J.yo.v = 6; }""")
     pg.wait_for_timeout(2500); print('llegada:', pg.evaluate(J+".yo.est"), '· reclamo a la base:', len(GANAR), '·', pg.evaluate("document.getElementById('jgMsg').textContent")[:60])
     pg.evaluate("(()=>{ const J=__juego; J.yo.est='corre'; J.yo.x=J.lx(0); J.yo.z=J.lz(1)-20; J.yo.h=Math.PI/2; J.yo.v=25; })()"); pg.wait_for_timeout(700)
+    # recién llegado a una ronda ya armada por otro (no está en la lista de salidas): debe poder manejar
+    pg.evaluate("""() => { const J = __juego, r0 = J.ronda; J.jugadores = { [J.uid]: { nombre: 'Josué' }, zz: { nombre: 'Pedro', coche: 'np300' } };
+      const r = { id: 'rB', objetivo: r0.objetivo, seed: 5, sal: { zz: [J.lx(0), J.lz(0), 0] }, reserva: r0.reserva, cuenta: 300, R: r0.R }; J._t.recibirRonda(r); }""")
+    pg.wait_for_timeout(1200); x0=pg.evaluate(J+".yo.x"); z0=pg.evaluate(J+".yo.z")
+    pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(1500); pg.keyboard.up('ArrowUp')
+    print('recién llegado:', pg.evaluate(J+".yo.est"), '· avanzó (m):', round(((pg.evaluate(J+".yo.x")-x0)**2+(pg.evaluate(J+".yo.z")-z0)**2)**.5))
+    # todos pierden → aparece el botón y reinicia para todos
+    pg.evaluate("(()=>{ const J=__juego; J._t.moverRemoto({id:'zz', x:J.lx(0), z:J.lz(0), h:0, v:0, est:'fuera', coche:'np300'}); J.yo.est='fuera'; J.yo.motivo='bache'; })()")
+    pg.wait_for_timeout(800); print('botón reiniciar visible:', pg.is_visible('#jgReini'), '·', pg.text_content('#jgReini'))
+    pg.click('#jgReini'); pg.wait_for_timeout(1500)
+    print('ronda nueva:', pg.evaluate(J+".ronda.id") != 'rB', '· estado:', pg.evaluate(J+".yo.est"), '· botón oculto:', not pg.is_visible('#jgReini'))
     pg.screenshot(path='/tmp/t56.png')
     pg.evaluate("(()=>{ const J=__juego; J.yo.est='corre'; J.yo.x=J.lx(1); J.yo.z=J.lz(0)-40; J.yo.h=0; J.yo.v=30; })()"); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t56b.png')
     pg.evaluate("window.__dlgAuto = true"); pg.click('#jgSalir'); pg.wait_for_timeout(800); print('salió del juego:', not pg.evaluate(J+".on"))
