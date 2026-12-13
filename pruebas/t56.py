@@ -3,8 +3,9 @@ import json
 src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
 exec(src)
 GEN=open('pruebas/t52.py').read().split('GEN=r"""')[1].split('"""')[0]
-GANAR=[]
+GANAR=[]; OBRAS=[]
 def handle4(route, req):
+    if 'rest/v1/rpc/juego_obras' in req.url: return route.fulfill(status=200, body=json.dumps(OBRAS), content_type='application/json')
     if 'rest/v1/rpc/juego_ganar' in req.url: GANAR.append(json.loads(req.post_data)); return route.fulfill(status=200, body='true', content_type='application/json')
     if 'rest/v1/juego_puntos' in req.url: return route.fulfill(status=200, body=json.dumps([{"user_id":ME,"puntos":10*len(GANAR),"victorias":len(GANAR)}]), content_type='application/json')
     if 'realtime' in req.url: return route.fulfill(status=200, body='{}', content_type='application/json')
@@ -14,6 +15,8 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1280,'height':800}); pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
     pg.context.route('**/*', handle4); login(pg); pg.wait_for_timeout(1500)
     pg.evaluate(GEN, 7); pg.wait_for_timeout(1500)
+    OBRAS.extend([{"id":"o%d"%i,"nombre":n,"ubicacion":u,"preview_path":None} for i,(n,u) in enumerate([("Palenque Tlaxcala","Tlaxcala"),("Bodega Puebla","Puebla"),("Nave Hidalgo","Hidalgo")],1)])
+    OBRAS.extend([{"id":"ffff0000-0000-4000-8000-00000000000%d"%i,"nombre":"Obra de otro equipo %d"%i,"ubicacion":"Hidalgo","preview_path":None} for i in (1,2)])
     pg.evaluate("window.__dlgAuto = false")
     pg.keyboard.down('Alt'); pg.keyboard.press('8'); pg.keyboard.press('9'); pg.keyboard.up('Alt'); pg.wait_for_timeout(400)
     print('caja de código:', pg.evaluate("!!document.querySelector('.dlg-fondo .dlg-in')"))
@@ -21,22 +24,23 @@ with sync_playwright() as p:
     print('catálogo de camionetas:', pg.evaluate("[...document.querySelectorAll('.jg-cars button b')].map(b=>b.textContent)"))
     pg.click('.jg-cars [data-k=amarok-rack]'); pg.wait_for_timeout(3500)
     J="window.__juego"
-    print('obras:', pg.evaluate("__juego.H && __juego.H.map(o=>[Math.round(o.x),Math.round(o.z),Math.round(o.hx),Math.round(o.hz)])"))
-    r=pg.evaluate(J+" && {on: __juego.on, ronda: !!__juego.ronda, obj: __juego.objNombre, segs: (__juego.segs||[]).length, obs: (__juego.obs||[]).map(o=>o.t), est: __juego.yo.est}")
-    print('ronda:', r['ronda'], 'meta:', r['obj'], 'carreteras:', r['segs'], 'obstáculos:', {t: r['obs'].count(t) for t in set(r['obs'])}, 'estado:', r['est'])
+    print('obras en la ciudad:', pg.evaluate("__juego.H.length"), 'de', len(OBRAS), '· calles:', pg.evaluate("__juego.segs.length"), '· mapa:', pg.evaluate("!!document.getElementById('jgMapa')"))
+    r=pg.evaluate("({ronda: !!__juego.ronda, obj: __juego.objNombre, obs: (__juego.obs||[]).map(o=>o.t), est: __juego.yo.est})")
+    print('ronda:', r['ronda'], 'meta:', r['obj'], 'obstáculos:', {t: r['obs'].count(t) for t in set(r['obs'])}, 'estado:', r['est'])
     pg.wait_for_timeout(3500); print('estado tras la cuenta:', pg.evaluate(J+".yo.est"))
-    x0=pg.evaluate(J+".yo.x"); z0=pg.evaluate(J+".yo.z")
-    pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(2500); v=pg.evaluate(J+".yo.v"); pg.keyboard.up('ArrowUp')
-    print('velocidad tras 2.5 s acelerando (km/h):', round(v*3.6), '· avanzó (m):', round(((pg.evaluate(J+".yo.x")-x0)**2+(pg.evaluate(J+".yo.z")-z0)**2)**.5))
-    # choque: apuntar contra una obra que no sea la meta
-    print('choque con obra:', pg.evaluate("""() => { const J = __juego, o = J.H.find(h => h.id !== J.ronda.objetivo) || J.H[0]; J.yo.x = o.x - (o.hx + 12); J.yo.z = o.z; J.yo.h = Math.PI / 2; J.yo.v = 15; J.yo.est = 'corre'; return o.id; }""") is not None)
-    pg.wait_for_timeout(1500); print('no la atravesó:', pg.evaluate("""() => { const J = __juego, o = J.H.find(h => h.id !== J.ronda.objetivo) || J.H[0]; const dx = J.yo.x - o.x, dz = J.yo.z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c; return !(Math.abs(lx) < o.hx && Math.abs(lz) < o.hz); }"""))
-    # tope rápido: la carga se cae
-    t=pg.evaluate("""() => { const J = __juego, o = J.obs.find(x => x.t === 'tope'); if (!o) return 'sin topes'; J.yo.est = 'corre'; J.yo.hitT = new Set(); J.yo.h = Math.atan2(o.ux, o.uz); J.yo.x = o.x - o.ux * 6; J.yo.z = o.z - o.uz * 6; J.yo.v = 14; return 'ok'; }""")
-    pg.wait_for_timeout(900); print('tope a 50 km/h:', t, '->', pg.evaluate(J+".yo.est"), '·', pg.evaluate("document.getElementById('jgMsg').textContent")[:60])
-    # llegar a la meta
-    pg.evaluate("""() => { const J = __juego, o = J.H.find(h => h.id === J.ronda.objetivo); J.yo.est = 'corre'; J.yo.x = o.x - (o.hx + 8); J.yo.z = o.z; J.yo.h = Math.PI / 2; J.yo.v = 4; }""")
-    pg.wait_for_timeout(2500); print('ronda fin:', pg.evaluate("({fin: !!__juego.ronda.fin, gan: __juego.ronda.ganador, H: __juego.H.length, msg: __juego.msg})")); print('llegada:', pg.evaluate(J+".yo.est"), '· reclamo a la base:', len(GANAR), '·', pg.evaluate("document.getElementById('jgMsg').textContent")[:60])
+    pg.evaluate("__juego.obs = []")   # pista libre para medir velocidad
+    pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(3000); v=pg.evaluate(J+".yo.v"); pg.keyboard.down('Shift'); pg.wait_for_timeout(1500); v2=pg.evaluate(J+".yo.v"); nit=pg.evaluate(J+".yo.nitro"); pg.keyboard.up('Shift'); pg.keyboard.up('ArrowUp')
+    print('km/h tras 3 s:', round(v*3.6), '· con turbo:', round(v2*3.6), '· turbo restante:', round(nit,2))
+    print('no atraviesa obras:', pg.evaluate("""() => new Promise(res => { const J = __juego, o = J.H.find(h => h.id !== J.ronda.objetivo); J.yo.x = o.x - (o.hx + 14); J.yo.z = o.z; J.yo.h = Math.PI / 2; J.yo.v = 30; J.yo.est = 'corre';
+      setTimeout(() => { const dx = J.yo.x - o.x, dz = J.yo.z - o.z; res(!(Math.abs(dx) < o.hx && Math.abs(dz) < o.hz)); }, 1500); })"""))
+    pg.evaluate("(()=>{ const J=__juego; J.obs=[{t:'tope', x: J.lx(0), z: J.lz(0)+60, ux:0, uz:1}]; J.yo.est='corre'; J.yo.hitT=new Set(); J.yo.h=0; J.yo.x=J.lx(0); J.yo.z=J.lz(0)+30; J.yo.v=36; })()")
+    pg.wait_for_timeout(1500); print('tope a 130 km/h (barrido):', pg.evaluate(J+".yo.est"), '·', pg.evaluate("document.getElementById('jgMsg').textContent")[:55])
+    pg.evaluate("(()=>{ const J=__juego; J.obs=[{t:'charco', x: J.lx(0), z: J.lz(0)+60, r:3.6}]; J.yo.est='corre'; J.yo.enCharco=new Set(); J.yo.h=0; J.yo.x=J.lx(0); J.yo.z=J.lz(0)+30; J.yo.v=36; })()")
+    pg.wait_for_timeout(1500); print('charco rápido:', pg.evaluate(J+".yo.est"), pg.evaluate(J+".yo.motivo"))
+    pg.evaluate("""() => { const J = __juego, c = J.celdas.get(J.ronda.objetivo), a = (J.C - J.RW) / 2; J.obs = []; J.yo.est = 'corre'; J.yo.x = c.x - a - 5; J.yo.z = c.z; J.yo.h = Math.PI / 2; J.yo.v = 6; }""")
+    pg.wait_for_timeout(2500); print('llegada:', pg.evaluate(J+".yo.est"), '· reclamo a la base:', len(GANAR), '·', pg.evaluate("document.getElementById('jgMsg').textContent")[:60])
+    pg.evaluate("(()=>{ const J=__juego; J.yo.est='corre'; J.yo.x=J.lx(0); J.yo.z=J.lz(1)-20; J.yo.h=Math.PI/2; J.yo.v=25; })()"); pg.wait_for_timeout(700)
     pg.screenshot(path='/tmp/t56.png')
+    pg.evaluate("(()=>{ const J=__juego; J.yo.est='corre'; J.yo.x=J.lx(1); J.yo.z=J.lz(0)-40; J.yo.h=0; J.yo.v=30; })()"); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t56b.png')
     pg.evaluate("window.__dlgAuto = true"); pg.click('#jgSalir'); pg.wait_for_timeout(800); print('salió del juego:', not pg.evaluate(J+".on"))
     print('errors', errs)
