@@ -26,14 +26,14 @@ with sync_playwright() as p:
     if st[:3]!=[f1,f1,f2]: errs.append('el paso activo no entró a la fase nueva o el rango «2» no se asignó')
     print('grupo:', pg.evaluate("document.getElementById('mtGroupBy').value"), '|', ' '.join(pg.inner_text('#mtGroupsBox').split())[:200])
     # arrastrar el paso 4 a la fase «Techumbre» y el paso 5 encima del paso 1
-    pg.drag_and_drop('#mtSeqList .mt-step[data-k="3"]', '#mtSeqList .mt-fase[data-fase="%s"]' % f2); pg.wait_for_timeout(400)
-    pg.drag_and_drop('#mtSeqList .mt-step[data-k="4"]', '#mtSeqList .mt-step[data-k="0"]'); pg.wait_for_timeout(400)
+    pg.drag_and_drop('#mtSeqList .mt-step[data-k="3"]', '#mtSeqList .mt-fase[data-fase="%s"]' % f2, source_position={'x':6,'y':6}); pg.wait_for_timeout(400)
+    pg.drag_and_drop('#mtSeqList .mt-step[data-k="4"]', '#mtSeqList .mt-step[data-k="0"]', source_position={'x':6,'y':6}); pg.wait_for_timeout(400)
     st=pg.evaluate("montajeState.seq.map(function(s){return [s.fase||'', s.date]})"); print('tras arrastrar:', st)
     if st[0][0]!=f1 or st[4][0]!=f2: errs.append('arrastrar no movió los pasos como se esperaba')
     # reasignar con el selector del paso
     pg.select_option('#mtSeqList .mt-step[data-k="4"] .mt-fase-sel', f3); pg.wait_for_timeout(300)
     # mover la fase «Entrega parcial» arriba de todo arrastrándola
-    pg.drag_and_drop('#mtSeqList .mt-fase[data-fase="%s"]' % f3, '#mtSeqList .mt-fase[data-fase="%s"]' % f1); pg.wait_for_timeout(400)
+    pg.drag_and_drop('#mtSeqList .mt-fase[data-fase="%s"]' % f3, '#mtSeqList .mt-fase[data-fase="%s"]' % f1, source_position={'x':6,'y':6}); pg.wait_for_timeout(400)
     print('orden de fases:', pg.evaluate("montajeState.fases.map(function(f){return f.nombre})"))
     if pg.evaluate("montajeState.fases[0].id")!=f3: errs.append('no se reordenó la fase al arrastrarla')
     pg.click('#mtSeqList .mt-fbar button:has-text("Ordenar pasos por fase")'); pg.wait_for_timeout(400)

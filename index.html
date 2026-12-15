@@ -2482,6 +2482,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <button type="button" id="btnGhostOthers" class="btn-xs" onclick="toggleGhostUnpainted()" title="Modo Rayos X: vuelve translúcido el resto de la nave mientras resalta las piezas pintadas">👻 Fantasma</button>
 <button type="button" id="btnOnlyPainted" class="btn-xs" onclick="toggleOnlyPainted()">🎯 Solo Pintadas</button>
 <button type="button" id="btnToggleEdges" class="btn-xs" onclick="toggleEdges()">📐 Aristas</button>
+<button type="button" id="btnVistas" class="btn-xs" onclick="window.__vistasAbrir && window.__vistasAbrir()" title="Guarda lo que ves (capas, colores, cámara) o carga una vista que otro usuario compartió">👁 Vistas</button>
 <span class="nvx-sep"></span>
 <button type="button" id="btnToggleOrthoPanel" class="btn-xs" onclick="toggleRightSubPanel('panelOrthoTif')">🗺️ Ortofoto TIF</button>
 <button type="button" id="btnToggleGpsPanel" class="btn-xs" onclick="toggleRightSubPanel('panelSatGps')">🛰️ Satélite GPS</button>
@@ -14071,6 +14072,167 @@ if (window.__mwSrc) {
   setInterval(function () { if (!document.hidden) guardar(); }, 2000);
   window.addEventListener('pagehide', function () { guardar(); if (subirT) { clearTimeout(subirT); subir(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) guardar(); });
+})();
+</script>
+<!-- ===================== (V04.46) VISTAS GUARDADAS Y COMPARTIDAS ENTRE USUARIOS ===================== -->
+<style>
+  #vsM { position: fixed; inset: 0; z-index: 9000; background: rgba(15,23,42,.45); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 12px; }
+  #vsM[hidden] { display: none; }
+  #vsM .vs-c { background: var(--t-card, #fff); color: var(--t-text, #0f172a); border-radius: 14px; width: min(720px, 100%); max-height: 88vh; overflow: auto; box-shadow: 0 20px 50px rgba(15,23,42,.3); font: 13px/1.45 Inter, system-ui, sans-serif; }
+  #vsM header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--t-gbd, #e2e8f0); position: sticky; top: 0; background: inherit; }
+  #vsM header b { font-size: 15px; } #vsM header small { display: block; color: var(--t-muted, #64748b); }
+  #vsM section { padding: 10px 16px; border-bottom: 1px solid var(--t-gbd, #f1f5f9); }
+  #vsM h4 { margin: 0 0 6px; font-size: 13px; }
+  #vsM .vs-new { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #vsM .vs-new input[type=text] { flex: 1 1 220px; min-height: 32px; border: 1px solid var(--t-btn-bd, #cbd5e1); border-radius: 8px; padding: 4px 8px; font: inherit; background: var(--t-card, #fff); color: inherit; }
+  #vsM .vs-new label { display: flex; gap: 4px; align-items: center; font-size: 12px; }
+  #vsM ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  #vsM li { border: 1px solid var(--t-gbd, #e2e8f0); border-radius: 10px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #vsM li.aqui { box-shadow: inset 3px 0 0 #2563eb; }
+  #vsM li .vs-n { flex: 1 1 200px; min-width: 0; } #vsM li .vs-n b { word-break: break-word; } #vsM li .vs-n small { display: block; color: var(--t-muted, #64748b); }
+  #vsM .vs-b { all: unset; box-sizing: border-box; cursor: pointer; min-height: 28px; padding: 3px 10px; border-radius: 8px; border: 1px solid var(--t-btn-bd, #cbd5e1); background: var(--t-btn-bg, #fff); color: var(--t-btn-text, #0f172a); font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  #vsM .vs-b.pri { background: #2563eb; border-color: #2563eb; color: #fff; } #vsM .vs-b.danger { color: #b91c1c; border-color: #fecaca; }
+  #vsM .vs-b:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  #vsM .vs-vacio { color: var(--t-muted, #64748b); font-size: 12px; }
+  #vsM .vs-nota { color: var(--t-muted, #64748b); font-size: 12px; margin: 6px 0 0; }
+</style>
+<div id="vsM" hidden role="dialog" aria-modal="true" aria-labelledby="vsTit">
+  <div class="vs-c">
+    <header><div><b id="vsTit">👁 Vistas del modelo</b><small id="vsSub"></small></div><button type="button" class="vs-b" id="vsCerrar">✕ Cerrar</button></header>
+    <section>
+      <h4>Guardar lo que veo ahora</h4>
+      <div class="vs-new"><input type="text" id="vsNombre" placeholder="Nombre de la vista (ej. Ejes 1-5 sin cubierta)" maxlength="80" />
+        <label><input type="checkbox" id="vsComp" checked /> Compartir con quienes ven esta obra</label>
+        <button type="button" class="vs-b pri" id="vsGuardar">💾 Guardar vista</button></div>
+      <p class="vs-nota">Guarda capas, piezas ocultas, colores puestos a mano, rayos X, rejilla y la posición de la cámara de esta pestaña.</p>
+    </section>
+    <section><h4>Mis vistas</h4><ul id="vsMias"></ul></section>
+    <section><h4>Compartidas por otros usuarios</h4><ul id="vsOtras"></ul>
+      <p class="vs-nota">Al cargar una vista de otro usuario partes de ella en tu propio espacio de trabajo; lo que cambies queda en lo tuyo y su vista no se modifica.</p></section>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var PEST = { visor: 'Visor IFC', montadas: 'Montaje', secuencia: 'Planeación', suministro: 'Suministro', comparativo: 'Simulador', patio: 'Patio' };
+  var V = { mias: [], otras: [] };
+  function N() { return window.__nube || {}; }
+  function sb() { try { var n = N(); return n.sb && n.usuario && n.usuario() ? n.sb() : null; } catch (e) { return null; } }
+  function uid() { try { return (window.__cloudUid && window.__cloudUid()) || 'local'; } catch (e) { return 'local'; } }
+  function obra() { try { return window.__cloudObra && window.__cloudObra(); } catch (e) { return null; } }
+  function modelo() { try { return (window.__versionIfc && window.__versionIfc.activa && window.__versionIfc.activa()) || window.ifcFileName || ''; } catch (e) { return window.ifcFileName || ''; } }
+  function tab() { return window.__curPaintTab ? window.__curPaintTab() : 'visor'; }
+  function autor() { var p = N().perfil && N().perfil(); return (p && (p.nombre || (p.email || '').split('@')[0])) || ''; }
+  function toast(m, mal) { if (N().toast) N().toast(m, mal); else if (window.logMsg) window.logMsg(m, mal ? 'error' : 'info'); }
+  function listo() { var a = window.__mtViewerApi; return !!(a && a.hasModel() && window.__wsGet && window.__wsSet); }
+  function fecha(d) { try { return new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } }
+  function foto() {
+    var w = window.__wsGet(), t = tab(), M = window.montajeState;
+    if (window.__mtStageInModelo && M) w.x = !!M.xray;
+    var p = window.__tabPaint && window.__tabPaint[t]; if (p && Object.keys(p).length) w.p = JSON.parse(JSON.stringify(p));
+    return w;
+  }
+  // aplica la vista en la pestaña actual; el espacio de trabajo propio la guarda como suya
+  function aplicar(w) {
+    var t = tab(); w = JSON.parse(JSON.stringify(w || {}));
+    if (window.__tabPaint) { if (w.p) window.__tabPaint[t] = w.p; else delete window.__tabPaint[t]; if (window.__tabPaintReset) window.__tabPaintReset(); }
+    var M = window.montajeState;
+    if (window.__mtStageInModelo && typeof w.x === 'boolean' && M && !!M.xray !== w.x && window.mtSetXray) window.mtSetXray(w.x);
+    window.__wsSet(w, true);
+    if (window.__wsGuardar) setTimeout(window.__wsGuardar, 50);
+  }
+  /* ---- sin sesión: solo vistas propias en este equipo ---- */
+  function claveLocal() { var o = obra(); return 'mtvistas:' + uid() + ':' + (o ? o.id : 'local') + ':' + modelo(); }
+  function leerLocal() { try { return JSON.parse(localStorage.getItem(claveLocal()) || '[]') || []; } catch (e) { return []; } }
+  function escribirLocal(a) { try { localStorage.setItem(claveLocal(), JSON.stringify(a)); } catch (e) { toast('No se pudo guardar la vista en este equipo.', true); } }
+
+  async function cargar() {
+    var c = sb(), o = obra(), m = modelo();
+    V.mias = []; V.otras = [];
+    if (!c || !o) { V.mias = leerLocal(); pintar(); return; }
+    var r = await c.from('vistas_compartidas').select('id,user_id,autor,pestana,nombre,datos,compartida,actualizado').eq('obra_id', o.id).eq('modelo', m).order('actualizado', { ascending: false });
+    if (r.error) { toast('No se pudieron leer las vistas: ' + (N().errTxt ? N().errTxt(r.error) : r.error.message), true); pintar(); return; }
+    var yo = uid();
+    (r.data || []).forEach(function (v) { (v.user_id === yo ? V.mias : V.otras).push(v); });
+    pintar();
+  }
+  function fila(v, mia) {
+    var t = tab(), aqui = (v.pestana || 'visor') === t;
+    var info = (mia ? '' : 'De ' + esc(v.autor || 'otro usuario') + ' · ') + esc(PEST[v.pestana] || v.pestana || 'Visor IFC') + (v.actualizado ? ' · ' + esc(fecha(v.actualizado)) : '') + (mia && sb() ? (v.compartida ? ' · compartida' : ' · solo tú') : '');
+    var b = '<button type="button" class="vs-b pri" data-a="cargar" data-id="' + esc(v.id) + '">Cargar</button>';
+    if (mia) {
+      b += '<button type="button" class="vs-b" data-a="actualizar" data-id="' + esc(v.id) + '" title="Reemplaza esta vista con lo que se ve ahora">Actualizar</button>';
+      if (sb()) b += '<button type="button" class="vs-b" data-a="compartir" data-id="' + esc(v.id) + '">' + (v.compartida ? 'Dejar de compartir' : 'Compartir') + '</button>';
+      b += '<button type="button" class="vs-b danger" data-a="borrar" data-id="' + esc(v.id) + '" title="Borrar esta vista">🗑</button>';
+    } else b += '<button type="button" class="vs-b" data-a="copiar" data-id="' + esc(v.id) + '" title="Guarda una copia en tus vistas para partir de ella">Copiar a mis vistas</button>';
+    return '<li class="' + (aqui ? 'aqui' : '') + '" data-v="' + esc(v.id) + '"><span class="vs-n"><b>' + esc(v.nombre) + '</b><small>' + info + '</small></span>' + b + '</li>';
+  }
+  function orden(a) { var t = tab(); return a.slice().sort(function (x, y) { return ((y.pestana || 'visor') === t) - ((x.pestana || 'visor') === t); }); }
+  function pintar() {
+    var o = obra();
+    $('vsSub').textContent = (o ? o.nombre + ' · ' : '') + (modelo() || 'sin modelo') + ' · pestaña ' + (PEST[tab()] || tab());
+    $('vsMias').innerHTML = V.mias.length ? orden(V.mias).map(function (v) { return fila(v, true); }).join('') : '<li class="vs-vacio">Aún no guardas vistas de este modelo.</li>';
+    $('vsOtras').innerHTML = !sb() ? '<li class="vs-vacio">Inicia sesión para ver las vistas que comparten otros usuarios.</li>'
+      : (V.otras.length ? orden(V.otras).map(function (v) { return fila(v, false); }).join('') : '<li class="vs-vacio">Nadie ha compartido vistas de este modelo.</li>');
+    $('vsComp').parentNode.hidden = !sb();
+  }
+  function buscar(id) { return V.mias.concat(V.otras).find(function (v) { return String(v.id) === String(id); }); }
+  async function guardar() {
+    if (!listo()) { toast('Abre un modelo para guardar una vista.', true); return; }
+    var nombre = $('vsNombre').value.trim() || ('Vista ' + (V.mias.length + 1));
+    var fila0 = { nombre: nombre, pestana: tab(), datos: foto(), compartida: !!$('vsComp').checked };
+    var c = sb(), o = obra();
+    if (!c || !o) { var a = leerLocal(); fila0.id = 'l' + Date.now().toString(36); fila0.actualizado = new Date().toISOString(); a.unshift(fila0); escribirLocal(a); }
+    else {
+      fila0.obra_id = o.id; fila0.modelo = modelo(); fila0.autor = autor();
+      var r = await c.from('vistas_compartidas').insert(fila0);
+      if (r.error) { toast('No se guardó la vista: ' + (N().errTxt ? N().errTxt(r.error) : r.error.message), true); return; }
+    }
+    $('vsNombre').value = ''; toast('Vista «' + nombre + '» guardada' + (c && o && fila0.compartida ? ' y compartida.' : '.')); await cargar();
+  }
+  async function accion(a, id) {
+    var v = buscar(id); if (!v) return;
+    var c = sb(), local = !c || !obra();
+    if (a === 'cargar') {
+      if (!listo()) { toast('Abre el modelo para cargar la vista.', true); return; }
+      aplicar(v.datos); cerrar();
+      toast('Vista «' + v.nombre + '» cargada' + (V.otras.indexOf(v) >= 0 ? '. Lo que cambies queda en tu espacio; la de ' + (v.autor || 'su autor') + ' no cambia.' : '.'));
+      return;
+    }
+    if (a === 'copiar') {
+      var copia = { nombre: v.nombre + ' (copia)', pestana: v.pestana, datos: v.datos, compartida: false, obra_id: obra().id, modelo: modelo(), autor: autor() };
+      var r0 = await c.from('vistas_compartidas').insert(copia);
+      if (r0.error) { toast('No se copió: ' + (N().errTxt ? N().errTxt(r0.error) : r0.error.message), true); return; }
+      toast('Copiada a tus vistas.'); return cargar();
+    }
+    var cambio = null;
+    if (a === 'actualizar') { if (!listo()) { toast('Abre el modelo para actualizar la vista.', true); return; } cambio = { datos: foto(), pestana: tab() }; }
+    else if (a === 'compartir') cambio = { compartida: !v.compartida };
+    if (local) {
+      var arr = leerLocal();
+      if (a === 'borrar') arr = arr.filter(function (x) { return x.id !== v.id; });
+      else arr.forEach(function (x) { if (x.id === v.id) { Object.assign(x, cambio); x.actualizado = new Date().toISOString(); } });
+      escribirLocal(arr);
+    } else {
+      var q = c.from('vistas_compartidas'), r;
+      if (a === 'borrar') r = await q.delete().eq('id', v.id).eq('user_id', uid());
+      else { cambio.actualizado = new Date().toISOString(); r = await q.update(cambio).eq('id', v.id).eq('user_id', uid()); }
+      if (r.error) { toast('No se pudo: ' + (N().errTxt ? N().errTxt(r.error) : r.error.message), true); return; }
+    }
+    toast(a === 'borrar' ? 'Vista «' + v.nombre + '» borrada.' : a === 'actualizar' ? 'Vista «' + v.nombre + '» actualizada con lo que se ve ahora.' : (cambio.compartida ? 'Ahora la ven quienes tienen acceso a la obra.' : 'Ya solo la ves tú.'));
+    return cargar();
+  }
+  function cerrar() { $('vsM').hidden = true; }
+  window.__vistasAbrir = function () { $('vsM').hidden = false; pintar(); cargar(); setTimeout(function () { $('vsNombre').focus(); }, 30); };
+  window.__vistasDatos = function () { return V; };
+  $('vsCerrar').addEventListener('click', cerrar);
+  $('vsM').addEventListener('click', function (e) { if (e.target === this) cerrar(); var b = e.target.closest && e.target.closest('[data-a]'); if (b) accion(b.dataset.a, b.dataset.id); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('vsM').hidden) cerrar(); });
+  $('vsGuardar').addEventListener('click', guardar);
+  $('vsNombre').addEventListener('keydown', function (e) { if (e.key === 'Enter') guardar(); });
 })();
 </script>
 <!-- ===================== PESTAÑA 1 · VERSIONES Y COMPARACIÓN DE MODELOS ===================== -->
