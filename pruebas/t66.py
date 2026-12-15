@@ -8,11 +8,12 @@ with sync_playwright() as p:
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('dialog', lambda d: d.accept())
     ctx.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1000)
     pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(800)
-    pg.evaluate("window.__nombres=['Cimentación y columnas','Techumbre','Entrega parcial']; window.__dlg.pedir = async function (m, d) { if (/Pasos que van/.test(m)) return window.__rango; return window.__nombres.shift(); }")
+    pg.evaluate("window.__nombres=['Cimentación y columnas','Techumbre','Entrega parcial']; window.__llam=[]; window.__dlg.pedir = async function (m, d) { window.__llam.push(m); if (/Pasos que van/.test(m)) return window.__rango; return window.__nombres.shift(); }")
     n=pg.evaluate("montajeState.seq.length"); print('pasos:', n)
     if n<5: errs.append('la obra de prueba debería traer 5 pasos')
     pg.evaluate("mtSelectStep(0)"); pg.wait_for_timeout(300)
     pg.click('#mtSeqList .mt-fbar button:has-text("＋ Fase")'); pg.wait_for_timeout(400)
+    print('tras la primera fase:', pg.evaluate("[window.__llam, montajeState.fases.map(function(f){return f.nombre})]"))
     pg.evaluate("window.__rango='2'"); 
     f1=pg.evaluate("montajeState.fases[0].id"); pg.click('#mtSeqList .mt-fase[data-fase="%s"] button:has-text("＋ Pasos")' % f1); pg.wait_for_timeout(400)
     pg.evaluate("mtSelectStep(2)"); pg.wait_for_timeout(200)
