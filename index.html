@@ -2792,6 +2792,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <button type="button" role="tab" data-sub="destajos" aria-selected="false">🧾 Destajos <span id="djCount"></span></button>
             <button type="button" role="tab" data-sub="partidas" aria-selected="false">💰 Partidas <span id="ptCount"></span></button>
             <button type="button" role="tab" data-sub="album" aria-selected="false">📷 Álbum fotográfico <span id="albCount"></span></button>
+            <button type="button" role="tab" data-sub="seguimiento" aria-selected="false" title="Reporte de seguimiento de obra: visitas, aciertos, errores, material y notas para la planeación">📋 Seguimiento de obra <span id="sgCount"></span></button>
           </div>
           <div id="albumHost"></div>
           <div class="xp-group">
@@ -17898,7 +17899,7 @@ self.onmessage = async (ev) => {
     /* ---------- guardar ---------- */
     /* ---------- secciones del guardado: cada una con la pestaña que la edita ---------- */
     var SECCIONES = [['remisiones', ['remisiones']], ['secuencia', ['mt', 'seq']], ['montadas', ['mt', 'mounted']], ['suministro', ['mt', 'supply']],
-      ['destajos', ['destajos']], ['partidas', ['partidas']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
+      ['destajos', ['destajos']], ['partidas', ['partidas']], ['seguimiento', ['seguimiento']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
     function leer(o, ruta) { for (var i = 0; i < ruta.length; i++) { if (o == null) return undefined; o = o[ruta[i]]; } return o; }
     function poner(o, ruta, v) { for (var i = 0; i < ruta.length - 1; i++) { if (o[ruta[i]] == null || typeof o[ruta[i]] !== 'object') o[ruta[i]] = {}; o = o[ruta[i]]; } if (v === undefined) delete o[ruta[ruta.length - 1]]; else o[ruta[ruta.length - 1]] = v; }
     var copia = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
@@ -18324,6 +18325,7 @@ self.onmessage = async (ev) => {
       { k: 'secuencia', n: '2. Planeación de montaje', sel: '#tabBtnSecuencia' }, { k: 'remisiones', n: '3. Remisiones', sel: '#tabBtnRemisiones' },
       { k: 'suministro', n: '4. Suministro', sel: '#tabBtnSuministro' }, { k: 'montadas', n: '5. Montaje', sel: '#tabBtnMontadas' },
       { k: 'destajos', n: '5 · Destajos', sel: '#mtSubBar [data-sub=destajos]', padre: 'montadas' }, { k: 'partidas', n: '5 · Partidas', sel: '#mtSubBar [data-sub=partidas]', padre: 'montadas' }, { k: 'album', n: '5 · Álbum fotográfico', sel: '#mtSubBar [data-sub=album]', padre: 'montadas', extra: '#vzFotos, #v9Fotos' },
+      { k: 'seguimiento', n: '5 · Reporte de seguimiento de obra', sel: '#mtSubBar [data-sub=seguimiento]', padre: 'montadas' },
       { k: 'resultados', n: '6. Tablas de resultados', sel: '#tabBtnResultados' }, { k: 'patio', n: '7. Estructura en piso', sel: '#tabBtnPatio' },
       { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' },
       { k: 'recursos', n: '🧰 Recursos de la empresa', sel: '#pRec' }
@@ -19001,7 +19003,7 @@ self.onmessage = async (ev) => {
     // Respaldo completo de los datos (solo administrador): un .sql que se puede volver a cargar
     async function respaldoDatos(btn) {
       if (!(await window.__dlg.confirmar('El respaldo incluye todos los datos de la nube, también nombres y correos de los usuarios. Guárdalo en un lugar seguro.\n\nLos archivos (IFC, fotos y PDF) no van dentro: solo sus rutas. ¿Descargar?'))) return;
-      var tablas = ['perfiles_acceso', 'campos_obra', 'perfiles', 'obras', 'obra_miembros', 'modelos_ifc', 'estado_obra', 'remisiones', 'remision_items', 'planeacion', 'montaje', 'fotos', 'documentos'];
+      var tablas = ['perfiles_acceso', 'campos_obra', 'perfiles', 'obras', 'obra_miembros', 'modelos_ifc', 'estado_obra', 'remisiones', 'remision_items', 'planeacion', 'montaje', 'fotos', 'documentos', 'seguimiento_fotos'];
       var txt = btn.textContent; btn.disabled = true;
       try {
         var out = ['-- Respaldo de datos · Plataforma de Montaje', '-- Generado: ' + new Date().toLocaleString('es-MX'),
@@ -19487,6 +19489,7 @@ self.onmessage = async (ev) => {
       if (img.close) img.close();
       return { full: full, th: th, fecha: ex.fecha, archivo: file.lastModified ? new Date(file.lastModified) : null, gps: ex.gps, es360: es360, f35: ex.f35 || null };
     }
+    window.__fotoPreparar = alPreparar;   // (V04.43) también lo usa la galería del reporte de seguimiento
     async function alUrls(paths) {
       var falta = paths.filter(function (p) { var u = AL.urls[p]; return !u || u.exp < Date.now(); });
       for (var i = 0; i < falta.length; i += 100) {
@@ -20040,7 +20043,7 @@ self.onmessage = async (ev) => {
     if (!window.supabase || !window.supabase.createClient) { gate('login', 'No se pudo cargar la conexión con la nube. Revisa tu internet y recarga la página.', true); return; }
     S.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     (function () {
-      var from0 = S.sb.from.bind(S.sb), GUARDA = { fotos: 'album', documentos: 'remisiones' };
+      var from0 = S.sb.from.bind(S.sb), GUARDA = { fotos: 'album', documentos: 'remisiones', seguimiento_fotos: 'seguimiento' };
       var negado = function (k) {
         var res = { data: null, error: { message: 'Tu puesto solo puede ver «' + (NOMBRE_P[k] || k) + '».' } };
         var px = new Proxy(function () {}, { get: function (_, p) { if (p === 'then') return function (ok, ko) { return Promise.resolve(res).then(ok, ko); }; return function () { return px; }; } });
@@ -20506,6 +20509,406 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN DESTAJOS ===================== -->
+
+<!-- ===================== PESTAÑA 5 · SUB-PESTAÑA REPORTE DE SEGUIMIENTO DE OBRA (visitas) ===================== -->
+<style>
+  #tabPaneMontadas:not(.sg-on) #sgBar, #tabPaneMontadas:not(.sg-on) #sgSide { display: none !important; }
+  #tabPaneMontadas.sg-on > .xp-group > .mt-bar:not(#sgBar), #tabPaneMontadas.sg-on > .xp-group > .mt-hint, #tabPaneMontadas.sg-on .mt-workspace > .mt-side:not(#sgSide) { display: none !important; }
+  #tabPaneMontadas.sg-ro .sg-edit { display: none !important; }
+  #sgBar select { max-width: 240px; }
+  #sgSide { overflow: auto !important; display: flex; flex-direction: column; gap: 8px; }
+  #sgSide .sg-box { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 8px; padding: 8px; }
+  #sgSide h4 { margin: 2px 0 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #sgSide .sg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #sgSide .sg-k { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 6px; padding: 5px 7px; }
+  #sgSide .sg-k b { display: block; font-size: 17px; line-height: 1.2; } #sgSide .sg-k span { font-size: 11px; color: var(--t-muted, #4b5563); }
+  #sgSide .sg-k.rojo b { color: #b91c1c; } #sgSide .sg-k.ok b { color: #15803d; } #sgSide .sg-k.warn b { color: #b45309; }
+  #sgSide .sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 12px; }
+  #sgSide .sg-grid label, #sgSide .sg-col { display: flex; flex-direction: column; gap: 2px; color: var(--t-muted, #4b5563); font-size: 12px; }
+  #sgSide .sg-grid .full { grid-column: 1 / -1; }
+  #sgSide input, #sgSide select, #sgSide textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; }
+  #sgSide textarea { min-height: 44px; resize: vertical; }
+  #sgSide .sg-ob { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-left: 6px solid var(--c, #64748b); border-radius: 6px; padding: 7px; margin-top: 6px; }
+  #sgSide .sg-ob.cerrada { opacity: .8; }
+  #sgSide .sg-oh { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  #sgSide .sg-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #334155; }
+  #sgSide .sg-tag.pend { background: #fee2e2; color: #991b1b; } #sgSide .sg-tag.aten { background: #dcfce7; color: #166534; } #sgSide .sg-tag.venc { background: #fef3c7; color: #92400e; }
+  #sgSide .sg-tag.alta { background: #fecaca; color: #7f1d1d; } #sgSide .sg-tag.media { background: #fde68a; color: #78350f; } #sgSide .sg-tag.baja { background: #e2e8f0; color: #334155; }
+  #sgSide .sg-txt { margin: 4px 0; font-size: 13px; white-space: pre-wrap; }
+  #sgSide .sg-zona { font-size: 11px; color: var(--t-muted, #4b5563); }
+  #sgSide .sg-acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+  #sgSide .sg-hist { font-size: 11px; color: var(--t-muted, #4b5563); margin-top: 4px; }
+  #sgSide .sg-fotos { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+  #sgSide .sg-fotos img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; cursor: zoom-in; border: 1px solid var(--t-line, #d6d3c4); }
+  #sgSide .sg-foto { position: relative; } #sgSide .sg-foto button { position: absolute; top: 1px; right: 1px; padding: 0 4px; font-size: 10px; line-height: 14px; }
+  #sgSide .sg-empty { font-size: 12px; color: var(--t-muted, #4b5563); padding: 6px 2px; }
+  #sgSide .sg-plan li { font-size: 12px; margin: 2px 0; }
+  #sgSide .sg-ley { display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; } #sgSide .sg-ley i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  html[data-dark] #sgSide, html[data-dark] #sgBar { filter: invert(.9) hue-rotate(180deg); }
+  html[data-dark] #sgSide img { filter: invert(1) hue-rotate(180deg); }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('tabPaneMontadas'); if (!pane) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var hoy = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var nid = function (p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  var fFecha = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var API = function () { return window.__mtViewerApi; };
+  var MTs = function () { return window.montajeState; };
+  function aviso(m, err) {
+    var t = $('cloudToast'); if (t) { t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(aviso.h); aviso.h = setTimeout(function () { t.className = ''; }, err ? 7000 : 3500); }
+    if (window.logMsg) window.logMsg('[Seguimiento] ' + m, !!err);
+  }
+  var TIPOS = {
+    error: { n: 'Error u observación', i: '⚠️', c: '#DC2626', seg: true },
+    acierto: { n: 'Acierto', i: '✅', c: '#2563EB', seg: false },
+    material: { n: 'Solicitud de material', i: '📦', c: '#D97706', seg: true },
+    plan: { n: 'Nota para la planeación', i: '🗓', c: '#7C3AED', seg: true },
+    nota: { n: 'Nota general', i: '📝', c: '#0891B2', seg: false }
+  };
+  var PRIO = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+
+  /* ---------- datos (se guardan con la obra) ---------- */
+  var SG = { visitas: [], obs: [], activa: null, _obra: '' };
+  var obraAct = function () { return window.__cloudObra ? window.__cloudObra() : null; };
+  function limpiar(d) { var o = obraAct(); return { visitas: Array.isArray(d && d.visitas) ? d.visitas : [], obs: Array.isArray(d && d.obs) ? d.obs : [], activa: null, _obra: o ? o.id : '' }; }
+  function ordenar() { SG.visitas.sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)) || String(a.id).localeCompare(String(b.id)); }); }
+  function alDia() { var o = obraAct(); if (o && SG._obra !== o.id) { SG = limpiar(null); FT = []; FT_OBRA = ''; } }
+  (function () {
+    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); if (SG.visitas.length || SG.obs.length) b.seguimiento = JSON.parse(JSON.stringify({ visitas: SG.visitas, obs: SG.obs })); return b; };
+    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); SG = limpiar(d && d.seguimiento); ordenar(); if (SG.visitas.length) SG.activa = SG.visitas[SG.visitas.length - 1].id; contar(); render(); fotosCargar(); };
+  })();
+  window.__seguimiento = function () { return SG; };
+  function cambio() { contar(); render(); repintar(); }
+  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('seguimiento') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
+  var visita = function (id) { return SG.visitas.find(function (v) { return v.id === id; }); };
+  var activa = function () { return visita(SG.activa) || null; };
+  var obs = function (id) { return SG.obs.find(function (o) { return o.id === id; }); };
+  var idxV = function (id) { for (var i = 0; i < SG.visitas.length; i++) if (SG.visitas[i].id === id) return i; return -1; };
+  var abierta = function (o) { return TIPOS[o.tipo] && TIPOS[o.tipo].seg && o.estado !== 'atendida'; };
+  var vencida = function (o) { return abierta(o) && o.compromiso && o.compromiso < hoy(); };
+  function contar() { var c = $('sgCount'); if (!c) return; var n = SG.obs.filter(abierta).length; c.textContent = n ? '(' + n + ')' : SG.visitas.length ? '(' + SG.visitas.length + ')' : ''; }
+  function autor() { var p = window.__nube && window.__nube.perfil && window.__nube.perfil(); return (p && (p.nombre || p.email)) || ''; }
+
+  /* ---------- fotos: galería propia en la nube (independiente del álbum) ---------- */
+  var BUCKET = 'seguimiento-obra', FT = [], FT_OBRA = '', URLS = {};
+  var sb = function () { var n = window.__nube; return n && n.sb && n.usuario && n.usuario() ? n.sb() : null; };
+  async function fotosCargar() {
+    var o = obraAct(), c = sb(); if (!o || !c) { FT = []; return; }
+    var r = await c.from('seguimiento_fotos').select('*').eq('obra_id', o.id).order('tomada_en', { ascending: true }).limit(5000);
+    if (r.error) { if (window.logMsg) window.logMsg('[Seguimiento] No se pudieron leer las fotos: ' + (r.error.message || r.error), true); return; }
+    FT = r.data || []; FT_OBRA = o.id; await urls(FT.map(function (f) { return f.thumb_path || f.path; })); render();
+  }
+  async function urls(paths) {
+    var c = sb(); if (!c) return; var falta = paths.filter(function (p) { return p && (!URLS[p] || URLS[p].exp < Date.now()); });
+    for (var i = 0; i < falta.length; i += 100) {
+      var r = await c.storage.from(BUCKET).createSignedUrls(falta.slice(i, i + 100), 3600);
+      (r.data || []).forEach(function (x) { if (x.signedUrl) URLS[x.path] = { u: x.signedUrl, exp: Date.now() + 3300000 }; });
+    }
+  }
+  var urlDe = function (p) { return URLS[p] ? URLS[p].u : ''; };
+  async function subir(files, vId, oId) {
+    var o = obraAct(), c = sb(), u = window.__nube && window.__nube.usuario && window.__nube.usuario();
+    if (!o || !c || !u) { aviso('Las fotos se guardan en la nube: abre la obra en la nube para agregarlas.', true); return; }
+    if (!puedeEditar()) { aviso('Tu puesto solo puede ver el reporte de seguimiento.', true); return; }
+    var n = 0;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      try {
+        aviso('Subiendo foto ' + (i + 1) + ' de ' + files.length + '…');
+        var p = window.__fotoPreparar ? await window.__fotoPreparar(f) : { full: { blob: f, w: null, h: null }, th: null, fecha: null };
+        var base = o.id + '/' + vId + '/' + nid('f');
+        var u1 = await c.storage.from(BUCKET).upload(base + '.jpg', p.full.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (u1.error) throw u1.error;
+        var th = null;
+        if (p.th) { var u2 = await c.storage.from(BUCKET).upload(base + '_t.jpg', p.th.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (!u2.error) th = base + '_t.jpg'; }
+        var fecha = p.fecha || p.archivo || new Date();
+        var ins = await c.from('seguimiento_fotos').insert({ obra_id: o.id, visita: vId, obs: oId || null, path: base + '.jpg', thumb_path: th, tomada_en: new Date(fecha).toISOString(), subido_por: u.id, autor: autor() || null, ancho: p.full.w, alto: p.full.h, bytes: p.full.blob ? p.full.blob.size : null }).select().single();
+        if (ins.error) { c.storage.from(BUCKET).remove([base + '.jpg'].concat(th ? [th] : [])); throw ins.error; }
+        FT.push(ins.data); n++;
+      } catch (e) { aviso('No se pudo subir «' + f.name + '»: ' + ((e && e.message) || e), true); }
+    }
+    await urls(FT.map(function (x) { return x.thumb_path || x.path; })); render();
+    if (n) aviso(n === 1 ? 'Foto guardada en el seguimiento.' : n + ' fotos guardadas en el seguimiento.');
+  }
+  async function borrarFoto(id) {
+    var c = sb(), f = FT.find(function (x) { return x.id === id; }); if (!c || !f) return;
+    var r = await c.from('seguimiento_fotos').delete().eq('id', id);
+    if (r.error) { aviso('No se pudo quitar la foto: ' + (r.error.message || r.error), true); return; }
+    c.storage.from(BUCKET).remove([f.path].concat(f.thumb_path ? [f.thumb_path] : []));
+    FT = FT.filter(function (x) { return x.id !== id; }); render();
+  }
+  async function verFoto(id) {
+    var f = FT.find(function (x) { return x.id === id; }); if (!f) return;
+    var w = window.open('', '_blank'); await urls([f.path]); var u = urlDe(f.path);
+    if (!u) { if (w) w.close(); aviso('No se pudo abrir la foto.', true); return; }
+    if (w) w.location = u; else location.href = u;
+  }
+  function fotosHtml(lista, edit) {
+    if (!lista.length) return '';
+    return '<div class="sg-fotos">' + lista.map(function (f) {
+      return '<span class="sg-foto"><img src="' + esc(urlDe(f.thumb_path || f.path)) + '" alt="Foto" data-foto="' + esc(f.id) + '" title="' + esc((f.autor ? f.autor + ' · ' : '') + fFecha(f.tomada_en)) + '">' +
+        (edit ? '<button type="button" class="btn-xs sg-edit" data-qf="' + esc(f.id) + '" title="Quitar foto">✕</button>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- colores en el modelo ---------- */
+  var ACTIVO = false, MAPA = new Map();
+  function construirMapa() {
+    MAPA = new Map(); var api = API(); if (!api) return;
+    var v = activa(), iv = v ? idxV(v.id) : -1, dk = document.documentElement.hasAttribute('data-dark');
+    var pesoDe = function (o) { return o.tipo === 'error' && abierta(o) ? 5 : abierta(o) ? 4 : o.tipo === 'acierto' ? 2 : 1; };
+    var orden = SG.obs.filter(function (o) { var i = idxV(o.visita); return o.ids && o.ids.length && (iv < 0 || i <= iv); }).sort(function (a, b) { return pesoDe(a) - pesoDe(b); });
+    orden.forEach(function (o) {
+      var col = o.tipo === 'error' && o.estado === 'atendida' ? '#16A34A' : (TIPOS[o.tipo] || TIPOS.nota).c;
+      var ov = { rgb: api.hexToRgb(col), alpha: 1 };
+      o.ids.forEach(function (i) { MAPA.set(Number(i), ov); });
+    });
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true };
+  }
+  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa del Seguimiento
+  function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
+  function evaluar() {
+    var on = pane.classList.contains('sg-on') && pane.offsetParent !== null;
+    if (on === ACTIVO) return; ACTIVO = on; if (on) construirMapa();
+    try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {}
+  }
+  window.__sgRepintar = repintar;
+
+  /* ---------- interfaz ---------- */
+  var grp = pane.querySelector(':scope > .xp-group'), ws = grp && grp.querySelector('.mt-workspace');
+  if (!grp || !ws) return;
+  var bar = document.createElement('div'); bar.id = 'sgBar'; bar.className = 'mt-bar';
+  bar.innerHTML =
+    '<div class="mt-sec"><span class="mt-sec-t">Reporte de seguimiento de obra</span>' +
+      '<label class="mt-chk">Visita <select id="sgSel" aria-label="Visita"></select></label>' +
+      '<button type="button" class="btn-success btn-xs sg-edit" id="sgNueva" title="Abre el reporte de una visita nueva con la fecha de hoy">➕ Nueva visita</button>' +
+      '<button type="button" class="btn-xs sg-edit" id="sgDeshacer" hidden title="Recupera la última anotación quitada">↶ Deshacer</button></div>' +
+    '<div class="mt-sec"><button type="button" class="btn-xs" id="sgPend" title="Selecciona en el modelo todo lo que sigue pendiente">🎯 Pendientes en el modelo</button>' +
+      '<button type="button" class="btn-xs" id="sgPdf" title="Abre el reporte de la visita listo para imprimir o guardar como PDF">🖨 Reporte PDF</button></div>';
+  grp.insertBefore(bar, grp.firstChild);
+  var side = document.createElement('div'); side.id = 'sgSide'; side.className = 'mt-side';
+  ws.appendChild(side);
+
+  var BORRADA = null;
+  function selIds() { var api = API(); if (!api || !api.getSelection) return []; var s = api.getSelection(); return (s.raw && s.raw.length ? s.raw : s.targets || []).map(Number); }
+  function zonaDe(ids) {
+    if (!ids.length) return 'General';
+    var us = window.mtUnitsFromSelection ? window.mtUnitsFromSelection() : [], m = [];
+    us.forEach(function (u) { if (u.mark && m.indexOf(u.mark) < 0) m.push(u.mark); });
+    return m.length ? m.slice(0, 8).join(', ') + (m.length > 8 ? ' y ' + (m.length - 8) + ' más' : '') : ids.length + ' elemento(s) del modelo';
+  }
+  function etiquetas(o) {
+    var t = TIPOS[o.tipo] || TIPOS.nota, h = '<span class="sg-tag" style="background:' + t.c + '22;color:' + t.c + '">' + t.i + ' ' + esc(t.n) + '</span>';
+    if (t.seg) h += o.estado === 'atendida' ? '<span class="sg-tag aten">Atendida</span>' : '<span class="sg-tag pend">Pendiente</span>';
+    if (vencida(o)) h += '<span class="sg-tag venc">Vencida ' + esc(fFecha(o.compromiso)) + '</span>';
+    if (t.seg && o.prioridad) h += '<span class="sg-tag ' + esc(o.prioridad) + '">Prioridad ' + esc(PRIO[o.prioridad] || o.prioridad) + '</span>';
+    return h;
+  }
+  function historial(o) {
+    var v0 = visita(o.visita), h = 'Reportado el ' + esc(fFecha(v0 && v0.fecha)) + (o.autor ? ' por ' + esc(o.autor) : '');
+    (o.rev || []).forEach(function (r) { var v = visita(r.visita); h += ' · ' + esc(fFecha(v && v.fecha)) + ': ' + (r.estado === 'atendida' ? 'atendida' : 'sigue pendiente') + (r.nota ? ' («' + esc(r.nota) + '»)' : ''); });
+    return h;
+  }
+  function tarjeta(o, modo, edit) {
+    var t = TIPOS[o.tipo] || TIPOS.nota, dis = edit ? '' : ' disabled', fs = FT.filter(function (f) { return f.obs === o.id; });
+    var h = '<div class="sg-ob' + (abierta(o) ? '' : ' cerrada') + '" data-o="' + esc(o.id) + '" style="--c:' + (o.tipo === 'error' && o.estado === 'atendida' ? '#16A34A' : t.c) + '">';
+    h += '<div class="sg-oh">' + etiquetas(o) + '</div>';
+    if (modo === 'nueva' && edit) {
+      h += '<div class="sg-grid" style="margin-top:5px"><label class="full">Descripción<textarea data-f="texto">' + esc(o.texto) + '</textarea></label>' +
+        '<label>Tipo<select data-f="tipo">' + Object.keys(TIPOS).map(function (k) { return '<option value="' + k + '"' + (k === o.tipo ? ' selected' : '') + '>' + TIPOS[k].i + ' ' + esc(TIPOS[k].n) + '</option>'; }).join('') + '</select></label>' +
+        (t.seg ? '<label>Prioridad<select data-f="prioridad">' + Object.keys(PRIO).map(function (k) { return '<option value="' + k + '"' + (k === o.prioridad ? ' selected' : '') + '>' + PRIO[k] + '</option>'; }).join('') + '</select></label>' +
+          '<label>Responsable<input type="text" data-f="responsable" list="sgResp" value="' + esc(o.responsable) + '" placeholder="Contratista o persona"></label>' +
+          '<label>Fecha compromiso<input type="date" data-f="compromiso" value="' + esc(o.compromiso) + '"></label>' : '') + '</div>';
+    } else {
+      h += '<div class="sg-txt">' + esc(o.texto || '(sin descripción)') + '</div>';
+      if (t.seg && (o.responsable || o.compromiso)) h += '<div class="sg-zona">' + (o.responsable ? 'Responsable: <b>' + esc(o.responsable) + '</b>' : '') + (o.compromiso ? (o.responsable ? ' · ' : '') + 'Compromiso: ' + esc(fFecha(o.compromiso)) : '') + '</div>';
+    }
+    h += '<div class="sg-zona">📍 ' + (o.ids && o.ids.length ? 'En el modelo: ' + esc(o.zona || (o.ids.length + ' elemento(s)')) : 'General') + '</div>';
+    if (modo === 'previa') h += '<div class="sg-hist">' + historial(o) + '</div>';
+    h += fotosHtml(fs, edit);
+    h += '<div class="sg-acts">' +
+      (o.ids && o.ids.length ? '<button type="button" class="btn-xs" data-a="ver" title="Selecciona y enfoca la zona en el modelo">🎯 Ver en el modelo</button>' : '') +
+      (modo === 'previa' && TIPOS[o.tipo].seg ? '<button type="button" class="btn-xs btn-success sg-edit" data-a="atendida" title="Se revisó en esta visita y ya quedó atendida">✓ Atendida</button><button type="button" class="btn-xs sg-edit" data-a="sigue" title="Se revisó en esta visita y sigue pendiente">⟳ Sigue pendiente</button>' : '') +
+      (modo === 'nueva' ? '<button type="button" class="btn-xs sg-edit" data-a="zona" title="Vincula la anotación con las piezas seleccionadas en el modelo">📍 Usar selección</button>' +
+        (o.ids && o.ids.length ? '<button type="button" class="btn-xs sg-edit" data-a="general" title="Quita la zona: queda como observación general">General</button>' : '') +
+        (TIPOS[o.tipo].seg ? '<button type="button" class="btn-xs sg-edit" data-a="estado">' + (o.estado === 'atendida' ? '↺ Reabrir' : '✓ Atendida') + '</button>' : '') : '') +
+      '<label class="btn-xs sg-edit" style="cursor:pointer" title="Agrega fotos a esta anotación">📷 Foto<input type="file" accept="image/*" multiple hidden data-fo="' + esc(o.id) + '"></label>' +
+      (modo === 'nueva' ? '<button type="button" class="btn-xs btn-danger sg-edit" data-a="quitar" title="Quita la anotación (se puede deshacer)">🗑</button>' : '') +
+      '</div></div>';
+    return h;
+  }
+  function render() {
+    alDia(); ordenar();
+    var edit = puedeEditar(); pane.classList.toggle('sg-ro', !edit);
+    if (!activa() && SG.visitas.length) SG.activa = SG.visitas[SG.visitas.length - 1].id;
+    var sel = $('sgSel');
+    sel.innerHTML = SG.visitas.length ? SG.visitas.slice().reverse().map(function (v) { return '<option value="' + esc(v.id) + '"' + (v.id === SG.activa ? ' selected' : '') + '>' + esc(fFecha(v.fecha)) + (v.autor ? ' · ' + esc(v.autor) : '') + '</option>'; }).join('') : '<option value="">— sin visitas —</option>';
+    $('sgDeshacer').hidden = !BORRADA;
+    if (!pane.classList.contains('sg-on')) return;
+    var v = activa();
+    if (!v) { side.innerHTML = '<div class="sg-box"><div class="sg-empty">Aún no hay reportes de visita en esta obra.' + (edit ? ' Usa «➕ Nueva visita» para empezar: anota aciertos, errores, solicitudes de material y notas para la planeación, con fotos y la zona del modelo.' : '') + '</div></div>'; return; }
+    var iv = idxV(v.id);
+    var nuevas = SG.obs.filter(function (o) { return o.visita === v.id; });
+    var previas = SG.obs.filter(function (o) { var i = idxV(o.visita); return i >= 0 && i < iv && TIPOS[o.tipo] && TIPOS[o.tipo].seg && ((o.rev || []).some(function (r) { return r.visita === v.id; }) || !cerradaAntes(o, iv)); });
+    var abiertos = SG.obs.filter(abierta).length, venc = SG.obs.filter(vencida).length;
+    var atendidasAqui = SG.obs.filter(function (o) { return (o.rev || []).some(function (r) { return r.visita === v.id && r.estado === 'atendida'; }); }).length;
+    var dis = edit ? '' : ' disabled';
+    var h = '<div class="sg-kpis"><div class="sg-k rojo"><b>' + abiertos + '</b><span>Pendientes en la obra</span></div><div class="sg-k"><b>' + nuevas.length + '</b><span>Anotaciones de esta visita</span></div>' +
+      '<div class="sg-k ok"><b>' + atendidasAqui + '</b><span>Atendidas en esta visita</span></div><div class="sg-k warn"><b>' + venc + '</b><span>Vencidas</span></div></div>';
+    h += '<div class="sg-box"><h4>Visita del ' + esc(fFecha(v.fecha)) + '</h4><div class="sg-grid">' +
+      '<label>Fecha<input type="date" data-v="fecha" value="' + esc(v.fecha) + '"' + dis + '></label>' +
+      '<label>Visitó<input type="text" data-v="autor" value="' + esc(v.autor) + '"' + dis + '></label>' +
+      '<label class="full">Resumen de la visita<textarea data-v="resumen" placeholder="Avance observado, clima, personal en obra, acuerdos…"' + dis + '>' + esc(v.resumen) + '</textarea></label></div></div>';
+    if (previas.length) h += '<div class="sg-box"><h4>Seguimiento de visitas anteriores <span class="sg-tag pend">' + previas.filter(abierta).length + ' pendientes</span></h4>' + previas.map(function (o) { return tarjeta(o, 'previa', edit); }).join('') + '</div>';
+    h += '<div class="sg-box sg-edit"><h4>Nueva anotación</h4><div class="sg-grid">' +
+      '<label>Tipo<select id="sgTipo">' + Object.keys(TIPOS).map(function (k) { return '<option value="' + k + '">' + TIPOS[k].i + ' ' + esc(TIPOS[k].n) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Prioridad<select id="sgPrio"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>' +
+      '<label class="full">Descripción<textarea id="sgTexto" placeholder="Ej.: casquillo de la columna C-12 mal soldado; pintura deficiente en la zona de la fachada norte…"></textarea></label>' +
+      '<label>Responsable<input type="text" id="sgResp1" list="sgResp" placeholder="Contratista o persona"></label>' +
+      '<label>Fecha compromiso<input type="date" id="sgComp"></label>' +
+      '<label class="full" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="sgUsaSel" style="width:auto"> Vincular con las piezas seleccionadas en el modelo (<span id="sgNSel">0</span>)</label></div>' +
+      '<div class="sg-acts"><button type="button" class="btn-success btn-xs" id="sgAgregar">➕ Agregar anotación</button></div></div>';
+    h += '<div class="sg-box"><h4>Anotaciones de esta visita (' + nuevas.length + ')</h4>' + (nuevas.length ? nuevas.map(function (o) { return tarjeta(o, 'nueva', edit); }).join('') : '<div class="sg-empty">Sin anotaciones todavía.</div>') + '</div>';
+    var plan = SG.obs.filter(function (o) { return (o.tipo === 'material' || o.tipo === 'plan') && abierta(o) && idxV(o.visita) <= iv; });
+    if (plan.length) h += '<div class="sg-box sg-plan"><h4>Para la planeación de la siguiente semana</h4><ul>' + plan.map(function (o) { return '<li>' + TIPOS[o.tipo].i + ' ' + esc(o.texto) + (o.responsable ? ' · <b>' + esc(o.responsable) + '</b>' : '') + (o.compromiso ? ' · ' + esc(fFecha(o.compromiso)) : '') + '</li>'; }).join('') + '</ul></div>';
+    var gen = FT.filter(function (f) { return f.visita === v.id && (!f.obs || !obs(f.obs)); });
+    h += '<div class="sg-box"><h4>Galería de la visita <label class="btn-xs sg-edit" style="cursor:pointer;font-weight:400">📷 Subir fotos<input type="file" accept="image/*" multiple hidden data-fo=""></label></h4>' +
+      (gen.length ? fotosHtml(gen, edit) : '<div class="sg-empty">Las fotos generales de la visita aparecen aquí; las de cada anotación se ven en su tarjeta. Esta galería es aparte del álbum fotográfico.</div>') + '</div>';
+    h += '<div class="sg-ley">' + Object.keys(TIPOS).map(function (k) { return '<span><i style="background:' + TIPOS[k].c + '"></i>' + esc(TIPOS[k].n) + '</span>'; }).join('') + '<span><i style="background:#16A34A"></i>Error ya atendido</span></div>';
+    h += '<datalist id="sgResp">' + responsables().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+    side.innerHTML = h;
+    var ns = $('sgNSel'); if (ns) ns.textContent = selIds().length;
+  }
+  // una observación de una visita anterior ya se dio por atendida antes de la visita iv
+  function cerradaAntes(o, iv) {
+    var revs = (o.rev || []).filter(function (r) { var i = idxV(r.visita); return i >= 0 && i < iv; }).sort(function (a, b) { return idxV(a.visita) - idxV(b.visita); });
+    if (revs.length) return revs[revs.length - 1].estado === 'atendida';
+    return !!o.cerradaEnAlta;   // se dio por atendida en la misma visita en que se reportó
+  }
+  // el estado vigente es el de la revisión más reciente (o el que se le dio al reportarla)
+  function estadoVigente(o) {
+    var revs = (o.rev || []).filter(function (r) { return idxV(r.visita) >= 0; }).sort(function (a, b) { return idxV(a.visita) - idxV(b.visita); });
+    o.estado = revs.length ? revs[revs.length - 1].estado : (o.cerradaEnAlta ? 'atendida' : 'pendiente');
+  }
+  var REC = { pedido: false };
+  function responsables() {
+    if (window.__recursosCatalogo && !REC.pedido) { REC.pedido = true; window.__recursosCatalogo().then(function () { if (pane.classList.contains('sg-on')) render(); }).catch(function () {}); }
+    var s = new Set(); (window.__recursosLista ? window.__recursosLista() : []).forEach(function (x) { if (x.tipo === 'contratista' && x.activo !== false && x.nombre) s.add(x.nombre); });
+    SG.obs.forEach(function (o) { if (o.responsable) s.add(o.responsable); });
+    return Array.from(s).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+  }
+
+  /* ---------- acciones ---------- */
+  function nuevaVisita() {
+    if (!puedeEditar()) return;
+    var v = { id: nid('v'), fecha: hoy(), autor: autor(), resumen: '' };
+    SG.visitas.push(v); SG.activa = v.id; cambio();
+  }
+  $('sgNueva').addEventListener('click', nuevaVisita);
+  $('sgSel').addEventListener('change', function () { SG.activa = this.value; render(); repintar(); });
+  $('sgDeshacer').addEventListener('click', function () { if (!BORRADA) return; SG.obs.splice(Math.min(BORRADA.i, SG.obs.length), 0, BORRADA.o); BORRADA = null; cambio(); });
+  $('sgPend').addEventListener('click', function () {
+    var api = API(); if (!api) return; var ids = []; SG.obs.forEach(function (o) { if (abierta(o) && o.ids) ids = ids.concat(o.ids); });
+    if (!ids.length) { aviso('No hay pendientes vinculados al modelo.'); return; }
+    api.select(ids); try { api.focus(); } catch (x) {}
+  });
+  $('sgPdf').addEventListener('click', imprimir);
+  side.addEventListener('click', function (e) {
+    var img = e.target.closest('img[data-foto]'); if (img) { verFoto(img.dataset.foto); return; }
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'sgAgregar') { agregar(); return; }
+    if (b.dataset.qf) { borrarFoto(b.dataset.qf); return; }
+    var c = b.closest('[data-o]'), o = c && obs(c.dataset.o); if (!o) return;
+    var v = activa(), api = API();
+    if (b.dataset.a === 'ver') { if (api && o.ids && o.ids.length) { api.select(o.ids); try { api.focus(); } catch (x) {} } }
+    else if (b.dataset.a === 'zona') { var ids = selIds(); if (!ids.length) { aviso('Primero selecciona las piezas en el modelo.', true); return; } o.ids = ids; o.zona = zonaDe(ids); cambio(); }
+    else if (b.dataset.a === 'general') { o.ids = []; o.zona = ''; cambio(); }
+    else if (b.dataset.a === 'estado') { o.cerradaEnAlta = o.estado !== 'atendida'; estadoVigente(o); if ((o.rev || []).length) { o.estado = o.cerradaEnAlta ? 'atendida' : 'pendiente'; } cambio(); }
+    else if ((b.dataset.a === 'atendida' || b.dataset.a === 'sigue') && v) {
+      var st = b.dataset.a === 'atendida' ? 'atendida' : 'pendiente';
+      var ya = (o.rev || []).filter(function (r) { return r.visita === v.id; })[0];
+      o.rev = (o.rev || []).filter(function (r) { return r.visita !== v.id; });
+      if (!(ya && ya.estado === st)) o.rev.push({ visita: v.id, estado: st, fecha: v.fecha });   // tocar de nuevo el mismo botón quita la revisión
+      estadoVigente(o); cambio();
+    }
+    else if (b.dataset.a === 'quitar') { var i = SG.obs.indexOf(o); SG.obs.splice(i, 1); BORRADA = { o: o, i: i }; aviso('Anotación quitada. Usa «↶ Deshacer» si fue un error.'); cambio(); }
+  });
+  side.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset.fo !== undefined && el.files) { var fs = Array.from(el.files), v = activa(); el.value = ''; if (fs.length && v) { var c0 = el.closest('[data-o]'), o0 = c0 && obs(c0.dataset.o); subir(fs, o0 ? o0.visita : v.id, el.dataset.fo || null); } return; }
+    if (el.dataset.v) { var va = activa(); if (!va) return; va[el.dataset.v] = el.value; if (el.dataset.v === 'fecha') { ordenar(); cambio(); } else contar(); return; }
+    var c = el.closest('[data-o]'), o = c && obs(c.dataset.o); if (!o || !el.dataset.f) return;
+    o[el.dataset.f] = el.value;
+    if (el.dataset.f === 'tipo') { if (TIPOS[o.tipo].seg) estadoVigente(o); else o.estado = 'na'; cambio(); }
+    else if (el.dataset.f === 'compromiso' || el.dataset.f === 'prioridad') render();
+  });
+  function agregar() {
+    var v = activa(); if (!v || !puedeEditar()) return;
+    var texto = $('sgTexto').value.trim(); if (!texto) { aviso('Escribe la descripción de la anotación.', true); $('sgTexto').focus(); return; }
+    var tipo = $('sgTipo').value, ids = $('sgUsaSel').checked ? selIds() : [];
+    if ($('sgUsaSel').checked && !ids.length) { aviso('No hay piezas seleccionadas: la anotación queda como general.'); }
+    SG.obs.push({ id: nid('o'), visita: v.id, tipo: tipo, texto: texto, ids: ids, zona: ids.length ? zonaDe(ids) : '', prioridad: $('sgPrio').value, responsable: $('sgResp1').value.trim(), compromiso: $('sgComp').value,
+      estado: TIPOS[tipo].seg ? 'pendiente' : 'na', rev: [], autor: autor(), creado: new Date().toISOString() });
+    cambio();
+  }
+
+  /* ---------- reporte para imprimir / PDF ---------- */
+  async function imprimir() {
+    var v = activa(); if (!v) { aviso('No hay visita que imprimir.', true); return; }
+    var w = window.open('', '_blank'); if (!w) { aviso('El navegador bloqueó la ventana del reporte; permite ventanas emergentes.', true); return; }
+    w.document.write('<p style="font-family:sans-serif">Preparando el reporte…</p>');
+    var iv = idxV(v.id), o = obraAct();
+    var nuevas = SG.obs.filter(function (x) { return x.visita === v.id; });
+    var previas = SG.obs.filter(function (x) { var i = idxV(x.visita); return i >= 0 && i < iv && TIPOS[x.tipo].seg && ((x.rev || []).some(function (r) { return r.visita === v.id; }) || !cerradaAntes(x, iv)); });
+    var fts = FT.filter(function (f) { return f.visita === v.id || previas.some(function (x) { return x.id === f.obs; }); });
+    await urls(fts.map(function (f) { return f.path; }));
+    var fila = function (x, prev) {
+      var t = TIPOS[x.tipo] || TIPOS.nota, r = (x.rev || []).filter(function (q) { return q.visita === v.id; })[0];
+      var est = t.seg ? (prev ? (r ? (r.estado === 'atendida' ? 'Atendida en esta visita' : 'Sigue pendiente') : 'Sin revisar') : (x.estado === 'atendida' ? 'Atendida' : 'Pendiente')) : '';
+      var fx = FT.filter(function (f) { return f.obs === x.id; });
+      return '<tr><td>' + t.i + ' ' + esc(t.n) + '</td><td>' + esc(x.texto) + (prev ? '<br><small>Reportado el ' + esc(fFecha((visita(x.visita) || {}).fecha)) + '</small>' : '') +
+        (fx.length ? '<div class="f">' + fx.map(function (f) { return '<img src="' + esc(urlDe(f.path)) + '">'; }).join('') + '</div>' : '') + '</td><td>' + esc(x.ids && x.ids.length ? x.zona : 'General') + '</td><td>' + esc(x.responsable || '') + (x.compromiso ? '<br>' + esc(fFecha(x.compromiso)) : '') + '</td><td>' + esc(est) + (t.seg && x.prioridad ? '<br><small>Prioridad ' + esc(PRIO[x.prioridad] || '') + '</small>' : '') + '</td></tr>';
+    };
+    var tabla = function (lista, prev) { return lista.length ? '<table><thead><tr><th>Tipo</th><th>Descripción</th><th>Zona</th><th>Responsable / compromiso</th><th>Estado</th></tr></thead><tbody>' + lista.map(function (x) { return fila(x, prev); }).join('') + '</tbody></table>' : '<p class="m">Sin registros.</p>'; };
+    var gen = FT.filter(function (f) { return f.visita === v.id && (!f.obs || !obs(f.obs)); });
+    var html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de seguimiento · ' + esc(o ? o.nombre : '') + ' · ' + esc(fFecha(v.fecha)) + '</title><style>' +
+      'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:12px}h1{font-size:18px;margin:0}h2{font-size:14px;margin:18px 0 6px;border-bottom:2px solid #111}' +
+      'table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:4px 6px;vertical-align:top;text-align:left}th{background:#f1f5f9}.m{color:#555}' +
+      '.f img{width:150px;height:110px;object-fit:cover;margin:4px 4px 0 0;border:1px solid #ccc}.g img{width:220px;height:160px;object-fit:cover;margin:4px;border:1px solid #ccc}' +
+      '.hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.firmas{display:flex;gap:40px;margin-top:40px}.firmas div{flex:1;border-top:1px solid #111;text-align:center;padding-top:4px}' +
+      '@media print{.np{display:none}}</style></head><body>' +
+      '<div class="hd"><div><h1>Reporte de seguimiento de obra</h1><div>' + esc(o ? o.nombre : '') + (o && o.ubicacion ? ' · ' + esc(o.ubicacion) : '') + '</div></div><div><b>Visita:</b> ' + esc(fFecha(v.fecha)) + '<br><b>Visitó:</b> ' + esc(v.autor || '') + '</div></div>' +
+      (v.resumen ? '<h2>Resumen</h2><p style="white-space:pre-wrap">' + esc(v.resumen) + '</p>' : '') +
+      '<h2>Seguimiento de visitas anteriores</h2>' + tabla(previas, true) +
+      '<h2>Anotaciones de esta visita</h2>' + tabla(nuevas, false) +
+      (gen.length ? '<h2>Fotos generales</h2><div class="g">' + gen.map(function (f) { return '<img src="' + esc(urlDe(f.path)) + '">'; }).join('') + '</div>' : '') +
+      '<div class="firmas"><div>Supervisión</div><div>Contratista</div></div>' +
+      '<p class="np" style="margin-top:20px"><button onclick="print()">🖨 Imprimir o guardar como PDF</button></p>' +
+      '<script>window.onload=function(){setTimeout(function(){print()},400)}<\/script></body></html>';
+    w.document.open(); w.document.write(html); w.document.close();
+  }
+  window.__sgImprimir = imprimir;
+
+  // sub-pestaña: activar / desactivar
+  var sbar = $('mtSubBar');
+  sbar.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+    var on = b.dataset.sub === 'seguimiento';
+    pane.classList.toggle('sg-on', on);
+    if (on) { render(); var o = obraAct(); if (o && FT_OBRA !== o.id) fotosCargar(); }
+    requestAnimationFrame(function () { evaluar(); if (window.resizeViewerCanvas) window.resizeViewerCanvas(); });
+  }); });
+  var sw = window.switchMainTab;
+  if (sw) window.switchMainTab = function (t) { var r = sw.apply(this, arguments); requestAnimationFrame(evaluar); return r; };
+  // cuántas piezas hay seleccionadas (para vincular la anotación)
+  setInterval(function () { if (document.hidden || !pane.classList.contains('sg-on')) return; var ns = $('sgNSel'); if (ns) { var n = selIds().length; if (ns.textContent !== String(n)) ns.textContent = n; } }, 700);
+  contar();
+})();
+</script>
+<!-- ===================== FIN SEGUIMIENTO DE OBRA ===================== -->
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA PARTIDAS (bolsas de dinero) ===================== -->
 <style>

@@ -31,6 +31,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t57 | Remisiones: papelera e historial (quitar marca, remisión o todo, y recuperar)|
 | t58 | Fantasma por pestaña, color a mano por pestaña, visor del contratista, contratistas en destajos, aislar destajo, ventana separada|
 | t59 | Espacio de trabajo: piezas apagadas, cámara y rejilla por pestaña y al volver a entrar|
+| t60 | Reporte de seguimiento de obra: anotaciones ligadas al modelo, fotos, seguimiento en la siguiente visita y reporte PDF|
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
