@@ -67,6 +67,7 @@ with sync_playwright() as p:
         np.on('pageerror', lambda e: print('  [ventana error]', str(e)[:300]))
     ctx.on('page', nueva)
     print('principal: rawIfcText', pg.evaluate("(window.rawIfcText||'').length"), '· __mwModel', pg.evaluate("!!(window.__mwModel && window.__mwModel())"), '· ifcVer', pg.evaluate("window.__ifcVer"))
+    ctx.unroute('**/*')      # Playwright deja colgados los pedidos de una ventana abierta en blanco cuando hay rutas; el servidor local sirve todo
     pg.evaluate("popOutTab('montadas')"); pg.wait_for_timeout(9000)
     print('ventanas nuevas:', len(popups))
     if popups:
