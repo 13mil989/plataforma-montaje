@@ -63,7 +63,7 @@ with sync_playwright() as p:
     popups=[]
     def nueva(np):
         popups.append(np)
-        np.on('console', lambda m: print('  [ventana consola]', m.type, m.text[:200]) if m.type in ('error','warning') else None)
+        np.on('console', lambda m: print('  [ventana consola]', m.type, m.text[:200]) if m.type in ('error','warning','log') else None)
         np.on('pageerror', lambda e: print('  [ventana error]', str(e)[:300]))
     ctx.on('page', nueva)
     print('principal: rawIfcText', pg.evaluate("(window.rawIfcText||'').length"), '· __mwModel', pg.evaluate("!!(window.__mwModel && window.__mwModel())"), '· ifcVer', pg.evaluate("window.__ifcVer"))
@@ -76,7 +76,7 @@ with sync_playwright() as p:
             print('ventana:', w.evaluate("({titulo: document.title, mw: window.__MW, modelo: !!(window.__mtViewerApi && __mtViewerApi.hasModel()), raw: (window.rawIfcText||'').length, idx: !!(window.ifcIndex), nube: !!window.__cloudVisor, destajos: !!document.getElementById('djNuevo'), rem: (window.remisionBlocks||[]).length, pestaña: (document.querySelector('.active-tab')||{}).id})"))
         except Exception as e: print('no se pudo leer la ventana:', str(e)[:200])
         try:
-            print('ventana, prueba manual:', w.evaluate("(async()=>{ const r={fn: typeof window.buildBatchedGpuModelFromString, three: typeof window.THREE, viewer: !!document.getElementById('ifcCanvasContainer'), opModel: !!(window.opener.__mwModel && window.opener.__mwModel())}; try { await window.buildBatchedGpuModelFromString('', '', false); r.ok = true; } catch(e) { r.err = String(e && e.stack || e).slice(0,400); } r.modelo = __mtViewerApi.hasModel(); return r; })()"))
+            print('ventana, prueba manual:', w.evaluate("(async()=>{ const r={mapas: [...document.querySelectorAll('script[type=importmap]')].map(x=>x.textContent.slice(0,160)), modulos: document.querySelectorAll('script[type=module]').length, base: document.baseURI, fn: typeof window.buildBatchedGpuModelFromString, three: typeof window.THREE, viewer: !!document.getElementById('ifcCanvasContainer'), opModel: !!(window.opener.__mwModel && window.opener.__mwModel())}; try { await window.buildBatchedGpuModelFromString('', '', false); r.ok = true; } catch(e) { r.err = String(e && e.stack || e).slice(0,400); } r.modelo = !!(window.__mtViewerApi && window.__mtViewerApi.hasModel()); return r; })()"))
         except Exception as e: print('falló la prueba manual:', str(e)[:300])
         w.screenshot(path='/tmp/t58_mw.png')
     print('errors', errs)
