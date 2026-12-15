@@ -2503,6 +2503,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <button type="button" id="btnOnlyPainted" class="btn-xs" onclick="toggleOnlyPainted()">🎯 Solo Pintadas</button>
 <button type="button" id="btnToggleEdges" class="btn-xs" onclick="toggleEdges()">📐 Aristas</button>
 <button type="button" id="btnVistas" class="btn-xs" onclick="window.__vistasAbrir && window.__vistasAbrir()" title="Guarda lo que ves (capas, colores, cámara) o carga una vista que otro usuario compartió">👁 Vistas</button>
+<button type="button" id="btnComentarios" class="btn-xs" onclick="window.__comentariosAbrir && window.__comentariosAbrir()" title="Comentarios de la obra para el equipo, ligados a piezas del modelo">💬 Comentarios<span class="cm-n"></span></button>
 <span class="nvx-sep"></span>
 <button type="button" id="btnToggleOrthoPanel" class="btn-xs" onclick="toggleRightSubPanel('panelOrthoTif')">🗺️ Ortofoto TIF</button>
 <button type="button" id="btnToggleGpsPanel" class="btn-xs" onclick="toggleRightSubPanel('panelSatGps')">🛰️ Satélite GPS</button>
@@ -9551,6 +9552,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         c: camera && controls ? [camera.position.toArray().map(v => +v.toFixed(3)), controls.target.toArray().map(v => +v.toFixed(3)), +(camera.zoom || 1).toFixed(4)] : null,
         g: gridHelper ? gridHelper.visible : null, gm: document.getElementById('layerGroupModeSelect')?.value || null, gh: ghostUnpaintedEnabled
       });
+      window.__wsCam = (c) => {
+        if (!c || !camera || !controls || !Array.isArray(c[0]) || !Array.isArray(c[1]) || !c[0].every(isFinite) || !c[1].every(isFinite)) return;
+        camera.position.fromArray(c[0]); controls.target.fromArray(c[1]);
+        if (c[2] && camera.zoom !== undefined) { camera.zoom = c[2]; camera.updateProjectionMatrix(); }
+        controls.update(); needsRender = true;
+      };
       window.__wsSet = (w, conCamara) => {
         w = w || {};
         manuallyHiddenExpressIds.clear(); __wsUnpack(w.h || []).forEach(id => { if (expressIdRanges.has(id)) manuallyHiddenExpressIds.add(id); });
@@ -14411,6 +14418,150 @@ if (window.__mwSrc) {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('vsM').hidden) cerrar(); });
   $('vsGuardar').addEventListener('click', guardar);
   $('vsNombre').addEventListener('keydown', function (e) { if (e.key === 'Enter') guardar(); });
+})();
+</script>
+<!-- ===================== (V04.46) COMENTARIOS DE LA OBRA, LIGADOS A PIEZAS DEL MODELO ===================== -->
+<style>
+  #cmtP { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 8900; background: var(--t-card, #fff); color: var(--t-text, #0f172a); box-shadow: -10px 0 30px rgba(15,23,42,.2); display: flex; flex-direction: column; font: 13px/1.45 Inter, system-ui, sans-serif; }
+  #cmtP[hidden] { display: none; }
+  #cmtP header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--t-gbd, #e2e8f0); }
+  #cmtP header b { flex: 1; font-size: 14px; }
+  #cmtP select, #cmtP textarea { font: inherit; border: 1px solid var(--t-btn-bd, #cbd5e1); border-radius: 8px; background: var(--t-card, #fff); color: inherit; }
+  #cmtP .cm-new { padding: 10px 12px; border-bottom: 1px solid var(--t-gbd, #e2e8f0); display: flex; flex-direction: column; gap: 6px; }
+  #cmtP textarea { width: 100%; min-height: 56px; padding: 6px 8px; resize: vertical; box-sizing: border-box; }
+  #cmtP .cm-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  #cmtP .cm-row label { flex: 1; display: flex; gap: 4px; align-items: center; }
+  #cmtP .cm-list { flex: 1; overflow: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+  #cmtP .cm-c { border: 1px solid var(--t-gbd, #e2e8f0); border-radius: 10px; padding: 8px 10px; }
+  #cmtP .cm-c.res { opacity: .7; } #cmtP .cm-c.res .cm-t { text-decoration: none; }
+  #cmtP .cm-h { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } #cmtP .cm-h b { font-size: 12px; } #cmtP .cm-h small { color: var(--t-muted, #64748b); font-size: 11px; }
+  #cmtP .cm-t { white-space: pre-wrap; word-break: break-word; margin: 4px 0; }
+  #cmtP .cm-pz { all: unset; cursor: pointer; font-size: 11px; font-weight: 600; color: #1d4ed8; background: #eff6ff; border-radius: 99px; padding: 1px 8px; }
+  #cmtP .cm-acc { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  #cmtP .cm-b { all: unset; box-sizing: border-box; cursor: pointer; min-height: 26px; padding: 2px 9px; border-radius: 7px; border: 1px solid var(--t-btn-bd, #cbd5e1); background: var(--t-btn-bg, #fff); color: var(--t-btn-text, #0f172a); font-weight: 600; font-size: 11px; }
+  #cmtP .cm-b.pri { background: #2563eb; border-color: #2563eb; color: #fff; } #cmtP .cm-b.danger { color: #b91c1c; border-color: #fecaca; }
+  #cmtP .cm-b:focus-visible, #cmtP .cm-pz:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  #cmtP .cm-rs { margin: 6px 0 0 10px; padding-left: 8px; border-left: 2px solid var(--t-gbd, #e2e8f0); display: flex; flex-direction: column; gap: 6px; }
+  #cmtP .cm-tag { font-size: 10px; font-weight: 700; border-radius: 99px; padding: 0 6px; background: #dcfce7; color: #166534; }
+  #cmtP .cm-vacio { color: var(--t-muted, #64748b); text-align: center; padding: 18px 6px; }
+  #btnComentarios .cm-n:not(:empty) { background: #dc2626; color: #fff; border-radius: 99px; padding: 0 5px; font-size: 10px; margin-left: 2px; }
+</style>
+<div id="cmtP" hidden role="dialog" aria-label="Comentarios de la obra">
+  <header><b>💬 Comentarios de la obra</b>
+    <select id="cmFiltro" aria-label="Mostrar"><option value="abiertos">Abiertos</option><option value="resueltos">Resueltos</option><option value="todos">Todos</option></select>
+    <button type="button" class="cm-b" id="cmCerrar">✕</button></header>
+  <div class="cm-new">
+    <textarea id="cmTexto" placeholder="Escribe un comentario para el equipo de la obra…" maxlength="4000"></textarea>
+    <div class="cm-row"><label><input type="checkbox" id="cmLigar" /> <span id="cmLigarT">Ligar a las piezas seleccionadas</span></label><button type="button" class="cm-b pri" id="cmPublicar">Publicar</button></div>
+  </div>
+  <div class="cm-list" id="cmLista"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var PEST = { visor: 'Visor IFC', montadas: 'Montaje', secuencia: 'Planeación', suministro: 'Suministro', comparativo: 'Simulador', patio: 'Patio' };
+  var C = { lista: [], obra: '', timer: 0, resp: null };
+  function N() { return window.__nube || {}; }
+  function sb() { try { var n = N(); return n.sb && n.usuario && n.usuario() ? n.sb() : null; } catch (e) { return null; } }
+  function obra() { try { return window.__cloudObra && window.__cloudObra(); } catch (e) { return null; } }
+  function uid() { try { return window.__cloudUid && window.__cloudUid(); } catch (e) { return null; } }
+  function autor() { var p = N().perfil && N().perfil(); return (p && (p.nombre || (p.email || '').split('@')[0])) || ''; }
+  function toast(m, mal) { if (N().toast) N().toast(m, mal); }
+  function errTxt(e) { return N().errTxt ? N().errTxt(e) : (e && e.message) || String(e); }
+  function editor() { try { return !!(window.__cloudCanEdit ? window.__cloudCanEdit() : false); } catch (e) { return false; } }
+  function tab() { return window.__curPaintTab ? window.__curPaintTab() : 'visor'; }
+  function seleccion() { var a = window.__mtViewerApi; try { return a && a.hasModel() ? (a.getSelection().raw || []).map(Number) : []; } catch (e) { return []; } }
+  function marcaDe(id) { var ix = window.ifcIndex, r = ix && (ix.assemblies.get(id) || ix.parts.get(id)); return r ? (r.mark || r.assemblyPos || r.castUnitMark || r.partPos || r.name || '') : ''; }
+  function fecha(d) { try { return new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } }
+  function marcas(ids) { var m = []; ids.forEach(function (id) { var k = marcaDe(id); if (k && m.indexOf(k) < 0) m.push(k); }); return m.slice(0, 30); }
+  async function cargar(silencio) {
+    var c = sb(), o = obra(); if (!c || !o) { C.lista = []; pintar(); return; }
+    var r = await c.from('comentarios').select('*').eq('obra_id', o.id).order('creado', { ascending: true });
+    if (r.error) { if (!silencio) toast('No se pudieron leer los comentarios: ' + errTxt(r.error), true); return; }
+    C.lista = r.data || []; C.obra = o.id; pintar();
+  }
+  function badge() {
+    var b = $('btnComentarios'); if (!b) return; var n = C.lista.filter(function (x) { return !x.padre && !x.resuelto; }).length;
+    var s = b.querySelector('.cm-n'); if (s) s.textContent = n ? String(n) : '';
+  }
+  function tarjeta(x, resp) {
+    var mio = x.user_id === uid(), pz = (x.piezas || []).length;
+    var h = '<div class="cm-c' + (x.resuelto ? ' res' : '') + '" data-c="' + esc(x.id) + '"><div class="cm-h"><b>' + esc(x.autor || 'Usuario') + '</b><small>' + esc(fecha(x.creado)) + (x.pestana && !x.padre ? ' · ' + esc(PEST[x.pestana] || x.pestana) : '') + (x.editado ? ' · editado' : '') + '</small>' + (x.resuelto ? '<span class="cm-tag">Resuelto' + (x.resuelto_por ? ' por ' + esc(x.resuelto_por) : '') + '</span>' : '') + '</div>' +
+      '<div class="cm-t">' + esc(x.texto) + '</div>' +
+      (pz ? '<button type="button" class="cm-pz" data-a="ver" title="Seleccionar estas piezas en el modelo">🎯 ' + pz + ' pieza' + (pz > 1 ? 's' : '') + ((x.marcas || []).length ? ': ' + esc(x.marcas.slice(0, 6).join(', ')) + (x.marcas.length > 6 ? '…' : '') : '') + '</button>' : '') +
+      '<div class="cm-acc">' + (!x.padre ? '<button type="button" class="cm-b" data-a="responder">Responder</button>' : '') +
+      (!x.padre && (mio || editor()) ? '<button type="button" class="cm-b" data-a="resolver">' + (x.resuelto ? 'Reabrir' : '✓ Resolver') + '</button>' : '') +
+      (mio ? '<button type="button" class="cm-b danger" data-a="borrar" title="Borrar el comentario">🗑</button>' : '') + '</div>';
+    if (!x.padre) {
+      var rs = C.lista.filter(function (y) { return y.padre === x.id; });
+      h += (rs.length || C.resp === x.id ? '<div class="cm-rs">' + rs.map(function (y) { return tarjeta(y, true); }).join('') +
+        (C.resp === x.id ? '<div class="cm-new" style="padding:0;border:0"><textarea class="cm-rt" placeholder="Tu respuesta…" maxlength="4000"></textarea><div class="cm-row"><span style="flex:1"></span><button type="button" class="cm-b" data-a="cancelar">Cancelar</button><button type="button" class="cm-b pri" data-a="enviar">Responder</button></div></div>' : '') + '</div>' : '');
+    }
+    return h + '</div>';
+  }
+  function pintar() {
+    badge(); if ($('cmtP').hidden) return;
+    var c = sb(), o = obra(), box = $('cmLista');
+    $('cmTexto').disabled = $('cmPublicar').disabled = !(c && o);
+    if (!c || !o) { box.innerHTML = '<p class="cm-vacio">Inicia sesión y abre una obra de la nube para ver y escribir comentarios.</p>'; return; }
+    var f = $('cmFiltro').value, raiz = C.lista.filter(function (x) { return !x.padre && (f === 'todos' || (f === 'resueltos') === !!x.resuelto); }).reverse();
+    box.innerHTML = raiz.length ? raiz.map(function (x) { return tarjeta(x); }).join('') : '<p class="cm-vacio">' + (f === 'resueltos' ? 'No hay comentarios resueltos.' : 'No hay comentarios abiertos en ' + esc(o.nombre) + '.') + '</p>';
+    var ta = box.querySelector('.cm-rt'); if (ta) ta.focus();
+  }
+  function ligarTexto() {
+    var n = seleccion().length, ch = $('cmLigar'); $('cmLigarT').textContent = n ? 'Ligar a las ' + n + ' piezas seleccionadas' : 'Selecciona piezas en el modelo para ligarlas';
+    ch.disabled = !n; if (!n) ch.checked = false;
+  }
+  async function publicar(texto, padre) {
+    var c = sb(), o = obra(); texto = String(texto || '').trim(); if (!c || !o || !texto) return false;
+    var fila = { obra_id: o.id, autor: autor(), texto: texto, padre: padre || null, pestana: tab(), modelo: window.ifcFileName || null };
+    if (!padre && $('cmLigar').checked) {
+      var ids = seleccion(); fila.piezas = ids.slice(0, 2000); fila.marcas = marcas(ids);
+      try { var w = window.__wsGet && window.__wsGet(); if (w && w.c) fila.camara = w.c; } catch (e) {}
+    }
+    var r = await c.from('comentarios').insert(fila);
+    if (r.error) { toast('No se publicó: ' + errTxt(r.error), true); return false; }
+    await cargar(); return true;
+  }
+  async function accion(a, id, el) {
+    var x = C.lista.find(function (y) { return y.id === id; }), c = sb(); if (!x || !c) return;
+    if (a === 'ver') {
+      var api = window.__mtViewerApi; if (!api || !api.hasModel()) { toast('Abre el modelo para ver las piezas.', true); return; }
+      if (x.camara && window.__wsCam) window.__wsCam(x.camara);
+      api.select(x.piezas || []); if (!x.camara) try { api.focus(); } catch (e) {}
+      return;
+    }
+    if (a === 'responder') { C.resp = id; pintar(); return; }
+    if (a === 'cancelar') { C.resp = null; pintar(); return; }
+    if (a === 'enviar') { var ta = el.closest('.cm-c').querySelector('.cm-rt'); if (await publicar(ta && ta.value, x.id)) { C.resp = null; pintar(); } return; }
+    var r;
+    if (a === 'resolver') r = await c.from('comentarios').update({ resuelto: !x.resuelto, resuelto_por: x.resuelto ? null : autor() }).eq('id', x.id);
+    else if (a === 'borrar') r = await c.from('comentarios').delete().eq('id', x.id);
+    else return;
+    if (r.error) { toast('No se pudo: ' + errTxt(r.error), true); return; }
+    toast(a === 'borrar' ? 'Comentario borrado.' : x.resuelto ? 'Comentario reabierto.' : 'Comentario resuelto.'); cargar();
+  }
+  function cerrar() { $('cmtP').hidden = true; clearInterval(C.timer); C.timer = 0; }
+  window.__comentariosAbrir = function () {
+    var p = $('cmtP'); if (!p.hidden) { cerrar(); return; }
+    p.hidden = false; ligarTexto(); pintar(); cargar();
+    clearInterval(C.timer); C.timer = setInterval(function () { if (!document.hidden) cargar(true); }, 30000);
+    setTimeout(function () { $('cmTexto').focus(); }, 30);
+  };
+  window.__comentarios = function () { return C.lista; };
+  $('cmCerrar').addEventListener('click', cerrar);
+  $('cmFiltro').addEventListener('change', pintar);
+  $('cmTexto').addEventListener('focus', ligarTexto);
+  $('cmPublicar').addEventListener('click', async function () { var t = $('cmTexto'); if (await publicar(t.value)) { t.value = ''; $('cmLigar').checked = false; toast('Comentario publicado.'); } });
+  $('cmLista').addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (!b) return; var c = b.closest('[data-c]'); if (c) accion(b.dataset.a, c.dataset.c, b); });
+  // al seleccionar piezas con el panel abierto se ofrece ligarlas
+  var prevSel = window.__p4OnSelection;
+  window.__p4OnSelection = function (ids) { if (prevSel) prevSel.apply(this, arguments); if (!$('cmtP').hidden) { ligarTexto(); if (ids && ids.length && !$('cmTexto').value) $('cmLigar').checked = true; } };
+  // contador de abiertos al cambiar de obra
+  setInterval(function () { var o = obra(); if (o && o.id !== C.obra && sb()) { C.obra = o.id; cargar(true); } }, 5000);
 })();
 </script>
 <!-- ===================== PESTAÑA 1 · VERSIONES Y COMPARACIÓN DE MODELOS ===================== -->
