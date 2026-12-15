@@ -61,14 +61,19 @@ with sync_playwright() as p:
     print('contratista del destajo:', pg.evaluate("(()=>{ const e=document.querySelector('.dj-card [data-f=contratista]'); return e ? e.tagName + ' ' + [...(e.options||[])].map(o=>o.text).join(',') : null; })()"))
     # multiventana: diagnóstico
     popups=[]
-    ctx.on('page', lambda np: popups.append(np))
+    def nueva(np):
+        popups.append(np)
+        np.on('console', lambda m: print('  [ventana consola]', m.type, m.text[:200]) if m.type in ('error','warning') else None)
+        np.on('pageerror', lambda e: print('  [ventana error]', str(e)[:300]))
+    ctx.on('page', nueva)
+    print('principal: rawIfcText', pg.evaluate("(window.rawIfcText||'').length"), '· __mwModel', pg.evaluate("!!(window.__mwModel && window.__mwModel())"), '· ifcVer', pg.evaluate("window.__ifcVer"))
     pg.evaluate("popOutTab('montadas')"); pg.wait_for_timeout(9000)
     print('ventanas nuevas:', len(popups))
     if popups:
         w=popups[0]; w.on('pageerror', lambda e: errs.append('ventana: '+str(e)[:300]))
         w.wait_for_timeout(6000)
         try:
-            print('ventana:', w.evaluate("({titulo: document.title, mw: window.__MW, modelo: !!(window.__mtViewerApi && __mtViewerApi.hasModel()), rem: (window.remisionBlocks||[]).length, pestaña: (document.querySelector('.active-tab')||{}).id})"))
+            print('ventana:', w.evaluate("({titulo: document.title, mw: window.__MW, modelo: !!(window.__mtViewerApi && __mtViewerApi.hasModel()), raw: (window.rawIfcText||'').length, idx: !!(window.ifcIndex), nube: !!window.__cloudVisor, destajos: !!document.getElementById('djNuevo'), rem: (window.remisionBlocks||[]).length, pestaña: (document.querySelector('.active-tab')||{}).id})"))
         except Exception as e: print('no se pudo leer la ventana:', str(e)[:200])
         w.screenshot(path='/tmp/t58_mw.png')
     print('errors', errs)
