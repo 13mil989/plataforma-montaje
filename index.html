@@ -2793,6 +2793,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <button type="button" role="tab" data-sub="partidas" aria-selected="false">💰 Partidas <span id="ptCount"></span></button>
             <button type="button" role="tab" data-sub="album" aria-selected="false">📷 Álbum fotográfico <span id="albCount"></span></button>
             <button type="button" role="tab" data-sub="seguimiento" aria-selected="false" title="Reporte de seguimiento de obra: visitas, aciertos, errores, material y notas para la planeación">📋 Seguimiento de obra <span id="sgCount"></span></button>
+            <button type="button" role="tab" data-sub="incidencias" aria-selected="false" title="Incidencias: retrabajos por diseño, suministro, traslado o fabricación, con fotos antes y después y presupuesto de reparación">🛠 Incidencias <span id="icCount"></span></button>
           </div>
           <div id="albumHost"></div>
           <div class="xp-group">
@@ -17899,7 +17900,7 @@ self.onmessage = async (ev) => {
     /* ---------- guardar ---------- */
     /* ---------- secciones del guardado: cada una con la pestaña que la edita ---------- */
     var SECCIONES = [['remisiones', ['remisiones']], ['secuencia', ['mt', 'seq']], ['montadas', ['mt', 'mounted']], ['suministro', ['mt', 'supply']],
-      ['destajos', ['destajos']], ['partidas', ['partidas']], ['seguimiento', ['seguimiento']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
+      ['destajos', ['destajos']], ['partidas', ['partidas']], ['seguimiento', ['seguimiento']], ['incidencias', ['incidencias']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
     function leer(o, ruta) { for (var i = 0; i < ruta.length; i++) { if (o == null) return undefined; o = o[ruta[i]]; } return o; }
     function poner(o, ruta, v) { for (var i = 0; i < ruta.length - 1; i++) { if (o[ruta[i]] == null || typeof o[ruta[i]] !== 'object') o[ruta[i]] = {}; o = o[ruta[i]]; } if (v === undefined) delete o[ruta[ruta.length - 1]]; else o[ruta[ruta.length - 1]] = v; }
     var copia = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
@@ -18326,6 +18327,7 @@ self.onmessage = async (ev) => {
       { k: 'suministro', n: '4. Suministro', sel: '#tabBtnSuministro' }, { k: 'montadas', n: '5. Montaje', sel: '#tabBtnMontadas' },
       { k: 'destajos', n: '5 · Destajos', sel: '#mtSubBar [data-sub=destajos]', padre: 'montadas' }, { k: 'partidas', n: '5 · Partidas', sel: '#mtSubBar [data-sub=partidas]', padre: 'montadas' }, { k: 'album', n: '5 · Álbum fotográfico', sel: '#mtSubBar [data-sub=album]', padre: 'montadas', extra: '#vzFotos, #v9Fotos' },
       { k: 'seguimiento', n: '5 · Reporte de seguimiento de obra', sel: '#mtSubBar [data-sub=seguimiento]', padre: 'montadas' },
+      { k: 'incidencias', n: '5 · Incidencias (retrabajos)', sel: '#mtSubBar [data-sub=incidencias]', padre: 'montadas' },
       { k: 'resultados', n: '6. Tablas de resultados', sel: '#tabBtnResultados' }, { k: 'patio', n: '7. Estructura en piso', sel: '#tabBtnPatio' },
       { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' },
       { k: 'recursos', n: '🧰 Recursos de la empresa', sel: '#pRec' }
@@ -20043,7 +20045,7 @@ self.onmessage = async (ev) => {
     if (!window.supabase || !window.supabase.createClient) { gate('login', 'No se pudo cargar la conexión con la nube. Revisa tu internet y recarga la página.', true); return; }
     S.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     (function () {
-      var from0 = S.sb.from.bind(S.sb), GUARDA = { fotos: 'album', documentos: 'remisiones', seguimiento_fotos: 'seguimiento' };
+      var from0 = S.sb.from.bind(S.sb), GUARDA = { fotos: 'album', documentos: 'remisiones' };   // seguimiento_fotos: lo cuida cada módulo y la política de la tabla (seguimiento o incidencias)
       var negado = function (k) {
         var res = { data: null, error: { message: 'Tu puesto solo puede ver «' + (NOMBRE_P[k] || k) + '».' } };
         var px = new Proxy(function () {}, { get: function (_, p) { if (p === 'then') return function (ok, ko) { return Promise.resolve(res).then(ok, ko); }; return function () { return px; }; } });
@@ -20422,6 +20424,52 @@ self.onmessage = async (ev) => {
     if (d.contratista && cat.indexOf(d.contratista) < 0) cat.unshift(d.contratista);
     return '<select data-f="contratista"' + dis + '><option value="">— elige —</option>' + cat.map(function (n) { return '<option' + (n === d.contratista ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
   }
+  // (V04.43) recursos de las bolsas para cada destajo: se piden aquí, Recursos los autoriza y registra el pago real
+  var DJB = { obra: '', bolsas: [], movs: [], cargando: false, err: null };
+  function djBolsasCargar(forzar) {
+    var o = obraAct(); if (!o || !window.__bolsas || !(window.__nube && window.__nube.usuario && window.__nube.usuario())) return;
+    if (DJB.cargando || (!forzar && DJB.obra === o.id)) return;
+    DJB.cargando = true;
+    window.__bolsas.cargar(o.id).then(function (d) { DJB.obra = o.id; DJB.bolsas = d.bolsas; DJB.movs = d.movs; DJB.err = null; }, function (e) { DJB.obra = o.id; DJB.err = e; })
+      .then(function () { DJB.cargando = false; if (pane.classList.contains('dj-on')) render(); });
+  }
+  window.__djBolsasRecargar = function () { djBolsasCargar(true); };
+  function djBolsas(d, dis) {
+    var o = obraAct(); if (!o || !window.__bolsas) return '';
+    djBolsasCargar(false);
+    var ref = 'destajo:' + d.id, L = DJB.movs.filter(function (m) { return m.ref === ref; }), money = function (v) { return '$' + nf(v, 2); };
+    var pedido = 0, pagado = 0; L.forEach(function (m) { if (m.estado === 'rechazado') return; pedido += Number(m.monto) || 0; if (m.estado === 'pagado') pagado += Number(m.pagado) || 0; });
+    var act = DJB.bolsas.filter(function (b) { return b.activa; });
+    var h = '<details class="dj-bl"' + (L.length ? '' : '') + '><summary>💼 Recursos de bolsas' + (L.length ? ' · pedido ' + money(pedido) + ' · pagado ' + money(pagado) : '') + '</summary>';
+    if (DJB.err) h += '<div class="dj-sinp">No se pudieron leer las bolsas: ' + esc((DJB.err && DJB.err.message) || DJB.err) + '</div>';
+    h += L.map(function (m) {
+      var b = DJB.bolsas.find(function (x) { return x.id === m.bolsa_id; });
+      return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px"><span class="bl-st ' + esc(m.estado) + '">' + esc(window.__bolsas.EST[m.estado]) + '</span>' +
+        '<span>' + esc(b ? b.nombre : 'Bolsa') + ' · ' + esc(m.categoria || '') + (m.concepto ? ' · ' + esc(m.concepto) : '') + '</span><b>' + money(m.monto) + '</b>' +
+        (m.estado === 'pagado' ? '<span>pagado ' + money(m.pagado) + (Number(m.pagado) < Number(m.monto) ? ' (faltaron ' + money(Number(m.monto) - Number(m.pagado)) + ')' : '') + '</span>' : '') +
+        (m.comentario ? '<small>' + esc(m.comentario) + '</small>' : '') +
+        (m.estado === 'solicitado' && !dis ? '<button type="button" class="btn-xs dj-edit" data-bl="cancelar" data-mid="' + esc(m.id) + '" title="Retira la solicitud">✕</button>' : '') + '</div>';
+    }).join('');
+    if (!dis) {
+      if (!act.length) h += '<div class="dj-empty">No hay bolsas activas para esta obra. El administrador de recursos las crea en 🧰 Recursos → 💼 Bolsas.</div>';
+      else h += '<div class="dj-bl-f dj-edit"><select data-blf="bolsa" class="full" aria-label="Bolsa">' + act.map(function (b) { var c = window.__bolsas.cuenta(b, DJB.movs); return '<option value="' + esc(b.id) + '">' + esc(b.nombre) + ' · disponible ' + money(c.disponible) + '</option>'; }).join('') + '</select>' +
+        '<select data-blf="categoria" aria-label="Concepto">' + window.__bolsas.CAT.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>' +
+        '<input type="number" min="0" step="0.01" data-blf="monto" placeholder="Monto" aria-label="Monto">' +
+        '<input type="text" data-blf="concepto" class="full" placeholder="Detalle (semana, insumo, cuadrilla…)" aria-label="Detalle">' +
+        '<button type="button" class="btn-xs btn-success full" data-bl="pedir">Pedir a la bolsa para ' + esc(d.contratista || 'el contratista') + '</button></div>';
+    }
+    return h + '</details>';
+  }
+  side.addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-bl]'); if (!b) return; var c = b.closest('[data-dj]'), d = c && buscar(c.dataset.dj); if (!d || !puedeEditar()) return;
+    try {
+      if (b.dataset.bl === 'cancelar') { await window.__bolsas.cancelar(b.dataset.mid); DJB.movs = DJB.movs.filter(function (m) { return m.id !== b.dataset.mid; }); aviso('Solicitud retirada.'); render(); return; }
+      var g = function (k) { var el = c.querySelector('[data-blf=' + k + ']'); return el ? el.value.trim() : ''; };
+      var monto = Number(g('monto')); if (!(monto > 0)) { aviso('Escribe el monto que se pide a la bolsa.', true); return; }
+      var o = obraAct(), row = await window.__bolsas.pedir({ bolsa_id: g('bolsa'), obra_id: o.id, monto: Math.round(monto * 100) / 100, categoria: g('categoria'), concepto: g('concepto') || ('Destajo ' + d.nombre), contratista: d.contratista || null, ref: 'destajo:' + d.id });
+      DJB.movs.push(row); aviso('Solicitud enviada: queda pendiente de autorizar en Recursos.'); render();
+    } catch (x) { aviso('No se pudo: ' + ((x && x.message) || x), true); }
+  });
   function render() {
     alDia();
     pane.classList.toggle('dj-ro', !puedeEditar());
@@ -20457,6 +20505,7 @@ self.onmessage = async (ev) => {
           (t.sinP ? '<div class="dj-sinp">⚠ ' + t.sinP + ' pieza(s) sin partida' + (Number(d.precioKg) ? ' (se cobran a $' + nf(d.precioKg, 2) + '/kg)' : ': no suman al monto. Agrégalas a una partida.') + '</div>' : '') +
         '<div class="dj-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === DJ.activo ? ' disabled' : '') + '>✔ Activo</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button><button type="button" class="btn-xs" data-a="aislar" title="Deja a la vista solo las piezas de este destajo; «Mostrar todo» las recupera">🎯 Aislar</button>' +
           (cerrado(d) ? '' : '<button type="button" class="btn-xs btn-danger dj-edit" data-a="borrar">🗑 Borrar</button>') + '</div>' +
+        djBolsas(d, window.__MW ? ' disabled' : (puedeEditar() ? '' : ' disabled')) +
         '<details><summary>' + t.n + ' piezas</summary><table><thead><tr><th>Marca</th><th class="r">kg</th><th class="r">Importe</th><th>Estado</th><th class="dj-edit"></th></tr></thead><tbody>' +
           d.items.map(function (it) { var mo = montada(it.uid), x = importePz(d, it); return '<tr><td>' + esc(it.mark) + (x.p ? '<br><small>' + esc(x.p.nombre) + '</small>' : '') + '</td><td class="r">' + nf(it.weightKg, 1) + '</td><td class="r">$' + nf(x.imp, 2) + '</td><td>' + (mo ? (it.pre ? '<span class="dj-tag">Montada</span> <small>(fue preestimado)</small>' : '<span class="dj-tag">Montada</span>') : '<span class="dj-tag pre">Preestimado</span>') + '</td><td class="dj-edit">' + (cerrado(d) ? '' : '<button type="button" class="btn-xs" data-q="' + esc(it.uid) + '" aria-label="Quitar ' + esc(it.mark) + '">✕</button>') + '</td></tr>'; }).join('') +
         '</tbody></table></details></div>';
@@ -20510,6 +20559,82 @@ self.onmessage = async (ev) => {
 </script>
 <!-- ===================== FIN DESTAJOS ===================== -->
 
+<!-- ===================== GALERÍA DE FOTOS DE SEGUIMIENTO E INCIDENCIAS (nube) ===================== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fFecha = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var BUCKET = 'seguimiento-obra', URLS = {};
+  var sb = function () { var n = window.__nube; return n && n.sb && n.usuario && n.usuario() ? n.sb() : null; };
+  var obra = function () { return window.__cloudObra ? window.__cloudObra() : null; };
+  var nid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  var G = {
+    listo: function () { return !!(sb() && obra()); },
+    url: function (p) { return URLS[p] ? URLS[p].u : ''; },
+    urls: async function (paths) {
+      var c = sb(); if (!c) return; var falta = paths.filter(function (p) { return p && (!URLS[p] || URLS[p].exp < Date.now()); });
+      for (var i = 0; i < falta.length; i += 100) {
+        var r = await c.storage.from(BUCKET).createSignedUrls(falta.slice(i, i + 100), 3600);
+        (r.data || []).forEach(function (x) { if (x.signedUrl) URLS[x.path] = { u: x.signedUrl, exp: Date.now() + 3300000 }; });
+      }
+    },
+    // fotos de la obra abierta de un módulo (seguimiento · incidencias)
+    cargar: async function (modulo) {
+      var o = obra(), c = sb(); if (!o || !c) return [];
+      var r = await c.from('seguimiento_fotos').select('*').eq('obra_id', o.id).eq('modulo', modulo).order('tomada_en', { ascending: true }).limit(5000);
+      if (r.error) { if (window.logMsg) window.logMsg('[Fotos] No se pudieron leer las fotos: ' + (r.error.message || r.error), true); return null; }
+      var L = r.data || []; await G.urls(L.map(function (f) { return f.thumb_path || f.path; })); return L;
+    },
+    // sube las fotos; meta = { modulo, grupo, visita, obs, etapa }
+    subir: async function (files, meta, alSubir, aviso) {
+      var o = obra(), c = sb(), u = window.__nube && window.__nube.usuario && window.__nube.usuario(), p0 = window.__nube && window.__nube.perfil && window.__nube.perfil();
+      if (!o || !c || !u) { aviso('Las fotos se guardan en la nube: abre la obra en la nube para agregarlas.', true); return 0; }
+      var n = 0;
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        try {
+          aviso('Subiendo foto ' + (i + 1) + ' de ' + files.length + '…');
+          var p = window.__fotoPreparar ? await window.__fotoPreparar(f) : { full: { blob: f, w: null, h: null }, th: null, fecha: null };
+          var base = o.id + '/' + meta.modulo + '/' + String(meta.grupo || 'general').replace(/[^A-Za-z0-9_-]/g, '') + '/' + nid();
+          var u1 = await c.storage.from(BUCKET).upload(base + '.jpg', p.full.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (u1.error) throw u1.error;
+          var th = null;
+          if (p.th) { var u2 = await c.storage.from(BUCKET).upload(base + '_t.jpg', p.th.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (!u2.error) th = base + '_t.jpg'; }
+          var fecha = p.fecha || p.archivo || new Date();
+          var ins = await c.from('seguimiento_fotos').insert({ obra_id: o.id, modulo: meta.modulo, visita: meta.visita || null, obs: meta.obs || null, etapa: meta.etapa || null, path: base + '.jpg', thumb_path: th,
+            tomada_en: new Date(fecha).toISOString(), subido_por: u.id, autor: (p0 && (p0.nombre || p0.email)) || null, ancho: p.full.w, alto: p.full.h, bytes: p.full.blob ? p.full.blob.size : null }).select().single();
+          if (ins.error) { c.storage.from(BUCKET).remove([base + '.jpg'].concat(th ? [th] : [])); throw ins.error; }
+          if (alSubir) alSubir(ins.data); n++;
+        } catch (e) { aviso('No se pudo subir «' + f.name + '»: ' + ((e && e.message) || e), true); }
+      }
+      if (n) await G.urls([]);
+      return n;
+    },
+    borrar: async function (f, aviso) {
+      var c = sb(); if (!c || !f) return false;
+      var r = await c.from('seguimiento_fotos').delete().eq('id', f.id);
+      if (r.error) { aviso('No se pudo quitar la foto: ' + (r.error.message || r.error), true); return false; }
+      c.storage.from(BUCKET).remove([f.path].concat(f.thumb_path ? [f.thumb_path] : [])); return true;
+    },
+    ver: async function (f, aviso) {
+      var w = window.open('', '_blank'); await G.urls([f.path]); var u = G.url(f.path);
+      if (!u) { if (w) w.close(); aviso('No se pudo abrir la foto.', true); return; }
+      if (w) w.location = u; else location.href = u;
+    },
+    html: function (lista, edit) {
+      if (!lista.length) return '';
+      return '<div class="sg-fotos">' + lista.map(function (f) {
+        return '<span class="sg-foto"><img src="' + esc(G.url(f.thumb_path || f.path)) + '" alt="Foto" data-foto="' + esc(f.id) + '" title="' + esc((f.autor ? f.autor + ' · ' : '') + fFecha(f.tomada_en)) + '">' +
+          (edit ? '<button type="button" class="btn-xs sg-edit" data-qf="' + esc(f.id) + '" title="Quitar foto">✕</button>' : '') + '</span>';
+      }).join('') + '</div>';
+    }
+  };
+  // las miniaturas nuevas necesitan su dirección firmada
+  var sub0 = G.subir; G.subir = async function (files, meta, alSubir, aviso) { var nuevas = []; var n = await sub0(files, meta, function (r) { nuevas.push(r); if (alSubir) alSubir(r); }, aviso); await G.urls(nuevas.map(function (r) { return r.thumb_path || r.path; })); return n; };
+  window.__galeria = G;
+})();
+</script>
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA REPORTE DE SEGUIMIENTO DE OBRA (visitas) ===================== -->
 <style>
   #tabPaneMontadas:not(.sg-on) #sgBar, #tabPaneMontadas:not(.sg-on) #sgSide { display: none !important; }
@@ -20594,66 +20719,23 @@ self.onmessage = async (ev) => {
   function contar() { var c = $('sgCount'); if (!c) return; var n = SG.obs.filter(abierta).length; c.textContent = n ? '(' + n + ')' : SG.visitas.length ? '(' + SG.visitas.length + ')' : ''; }
   function autor() { var p = window.__nube && window.__nube.perfil && window.__nube.perfil(); return (p && (p.nombre || p.email)) || ''; }
 
-  /* ---------- fotos: galería propia en la nube (independiente del álbum) ---------- */
-  var BUCKET = 'seguimiento-obra', FT = [], FT_OBRA = '', URLS = {};
-  var sb = function () { var n = window.__nube; return n && n.sb && n.usuario && n.usuario() ? n.sb() : null; };
+  /* ---------- fotos: galería propia en la nube (independiente del álbum; la comparte con Incidencias) ---------- */
+  var G = window.__galeria, FT = [], FT_OBRA = '';
   async function fotosCargar() {
-    var o = obraAct(), c = sb(); if (!o || !c) { FT = []; return; }
-    var r = await c.from('seguimiento_fotos').select('*').eq('obra_id', o.id).order('tomada_en', { ascending: true }).limit(5000);
-    if (r.error) { if (window.logMsg) window.logMsg('[Seguimiento] No se pudieron leer las fotos: ' + (r.error.message || r.error), true); return; }
-    FT = r.data || []; FT_OBRA = o.id; await urls(FT.map(function (f) { return f.thumb_path || f.path; })); render();
+    var o = obraAct(); if (!o || !G) { FT = []; return; }
+    var r = await G.cargar('seguimiento'); if (!r) return;
+    FT = r; FT_OBRA = o.id; render();
   }
-  async function urls(paths) {
-    var c = sb(); if (!c) return; var falta = paths.filter(function (p) { return p && (!URLS[p] || URLS[p].exp < Date.now()); });
-    for (var i = 0; i < falta.length; i += 100) {
-      var r = await c.storage.from(BUCKET).createSignedUrls(falta.slice(i, i + 100), 3600);
-      (r.data || []).forEach(function (x) { if (x.signedUrl) URLS[x.path] = { u: x.signedUrl, exp: Date.now() + 3300000 }; });
-    }
-  }
-  var urlDe = function (p) { return URLS[p] ? URLS[p].u : ''; };
+  var urlDe = function (p) { return G ? G.url(p) : ''; };
+  var urls = function (ps) { return G ? G.urls(ps) : Promise.resolve(); };
   async function subir(files, vId, oId) {
-    var o = obraAct(), c = sb(), u = window.__nube && window.__nube.usuario && window.__nube.usuario();
-    if (!o || !c || !u) { aviso('Las fotos se guardan en la nube: abre la obra en la nube para agregarlas.', true); return; }
     if (!puedeEditar()) { aviso('Tu puesto solo puede ver el reporte de seguimiento.', true); return; }
-    var n = 0;
-    for (var i = 0; i < files.length; i++) {
-      var f = files[i];
-      try {
-        aviso('Subiendo foto ' + (i + 1) + ' de ' + files.length + '…');
-        var p = window.__fotoPreparar ? await window.__fotoPreparar(f) : { full: { blob: f, w: null, h: null }, th: null, fecha: null };
-        var base = o.id + '/' + vId + '/' + nid('f');
-        var u1 = await c.storage.from(BUCKET).upload(base + '.jpg', p.full.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (u1.error) throw u1.error;
-        var th = null;
-        if (p.th) { var u2 = await c.storage.from(BUCKET).upload(base + '_t.jpg', p.th.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }); if (!u2.error) th = base + '_t.jpg'; }
-        var fecha = p.fecha || p.archivo || new Date();
-        var ins = await c.from('seguimiento_fotos').insert({ obra_id: o.id, visita: vId, obs: oId || null, path: base + '.jpg', thumb_path: th, tomada_en: new Date(fecha).toISOString(), subido_por: u.id, autor: autor() || null, ancho: p.full.w, alto: p.full.h, bytes: p.full.blob ? p.full.blob.size : null }).select().single();
-        if (ins.error) { c.storage.from(BUCKET).remove([base + '.jpg'].concat(th ? [th] : [])); throw ins.error; }
-        FT.push(ins.data); n++;
-      } catch (e) { aviso('No se pudo subir «' + f.name + '»: ' + ((e && e.message) || e), true); }
-    }
-    await urls(FT.map(function (x) { return x.thumb_path || x.path; })); render();
-    if (n) aviso(n === 1 ? 'Foto guardada en el seguimiento.' : n + ' fotos guardadas en el seguimiento.');
+    var n = await G.subir(files, { modulo: 'seguimiento', grupo: vId, visita: vId, obs: oId || null }, function (row) { FT.push(row); }, aviso);
+    render(); if (n) aviso(n === 1 ? 'Foto guardada en el seguimiento.' : n + ' fotos guardadas en el seguimiento.');
   }
-  async function borrarFoto(id) {
-    var c = sb(), f = FT.find(function (x) { return x.id === id; }); if (!c || !f) return;
-    var r = await c.from('seguimiento_fotos').delete().eq('id', id);
-    if (r.error) { aviso('No se pudo quitar la foto: ' + (r.error.message || r.error), true); return; }
-    c.storage.from(BUCKET).remove([f.path].concat(f.thumb_path ? [f.thumb_path] : []));
-    FT = FT.filter(function (x) { return x.id !== id; }); render();
-  }
-  async function verFoto(id) {
-    var f = FT.find(function (x) { return x.id === id; }); if (!f) return;
-    var w = window.open('', '_blank'); await urls([f.path]); var u = urlDe(f.path);
-    if (!u) { if (w) w.close(); aviso('No se pudo abrir la foto.', true); return; }
-    if (w) w.location = u; else location.href = u;
-  }
-  function fotosHtml(lista, edit) {
-    if (!lista.length) return '';
-    return '<div class="sg-fotos">' + lista.map(function (f) {
-      return '<span class="sg-foto"><img src="' + esc(urlDe(f.thumb_path || f.path)) + '" alt="Foto" data-foto="' + esc(f.id) + '" title="' + esc((f.autor ? f.autor + ' · ' : '') + fFecha(f.tomada_en)) + '">' +
-        (edit ? '<button type="button" class="btn-xs sg-edit" data-qf="' + esc(f.id) + '" title="Quitar foto">✕</button>' : '') + '</span>';
-    }).join('') + '</div>';
-  }
+  async function borrarFoto(id) { var f = FT.find(function (x) { return x.id === id; }); if (f && await G.borrar(f, aviso)) { FT = FT.filter(function (x) { return x.id !== id; }); render(); } }
+  function verFoto(id) { var f = FT.find(function (x) { return x.id === id; }); if (f) G.ver(f, aviso); }
+  function fotosHtml(lista, edit) { return G ? G.html(lista, edit) : ''; }
 
   /* ---------- colores en el modelo ---------- */
   var ACTIVO = false, MAPA = new Map();
@@ -20909,6 +20991,282 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN SEGUIMIENTO DE OBRA ===================== -->
+
+<!-- ===================== PESTAÑA 5 · SUB-PESTAÑA INCIDENCIAS (retrabajos) ===================== -->
+<style>
+  #tabPaneMontadas:not(.ic-on) #icBar, #tabPaneMontadas:not(.ic-on) #icSide { display: none !important; }
+  #tabPaneMontadas.ic-on > .xp-group > .mt-bar:not(#icBar), #tabPaneMontadas.ic-on > .xp-group > .mt-hint, #tabPaneMontadas.ic-on .mt-workspace > .mt-side:not(#icSide) { display: none !important; }
+  #tabPaneMontadas.ic-ro .sg-edit { display: none !important; }
+  #icSide { overflow: auto !important; display: flex; flex-direction: column; gap: 8px; }
+  #icSide .sg-box { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 8px; padding: 8px; }
+  #icSide h4 { margin: 2px 0 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #icSide .sg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #icSide .sg-k { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 6px; padding: 5px 7px; }
+  #icSide .sg-k b { display: block; font-size: 16px; line-height: 1.2; } #icSide .sg-k span { font-size: 11px; color: var(--t-muted, #4b5563); }
+  #icSide .sg-k.rojo b { color: #b91c1c; } #icSide .sg-k.ok b { color: #15803d; } #icSide .sg-k.warn b { color: #b45309; }
+  #icSide .sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 12px; }
+  #icSide .sg-grid label { display: flex; flex-direction: column; gap: 2px; color: var(--t-muted, #4b5563); font-size: 12px; }
+  #icSide .sg-grid .full { grid-column: 1 / -1; }
+  #icSide input, #icSide select, #icSide textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; }
+  #icSide textarea { min-height: 40px; resize: vertical; }
+  #icSide .sg-ob { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-left: 6px solid var(--c, #64748b); border-radius: 6px; padding: 7px; }
+  #icSide .sg-ob.on { box-shadow: 0 0 0 2px var(--c, #64748b); }
+  #icSide .sg-oh { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  #icSide .sg-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #334155; }
+  #icSide .sg-tag.pend { background: #fee2e2; color: #991b1b; } #icSide .sg-tag.rep { background: #fef3c7; color: #92400e; } #icSide .sg-tag.aten { background: #dcfce7; color: #166534; }
+  #icSide .sg-tag.val { background: #dcfce7; color: #166534; } #icSide .sg-tag.nov { background: #f1f5f9; color: #475569; } #icSide .sg-tag.rech { background: #fee2e2; color: #991b1b; } #icSide .sg-tag.cam { background: #fef3c7; color: #92400e; }
+  #icSide .sg-zona { font-size: 11px; color: var(--t-muted, #4b5563); }
+  #icSide .sg-acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+  #icSide .sg-fotos { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+  #icSide .sg-fotos img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; cursor: zoom-in; border: 1px solid var(--t-line, #d6d3c4); }
+  #icSide .sg-foto { position: relative; } #icSide .sg-foto button { position: absolute; top: 1px; right: 1px; padding: 0 4px; font-size: 10px; line-height: 14px; }
+  #icSide .ic-ad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 5px; font-size: 11px; }
+  #icSide .ic-ad > div { border: 1px dashed var(--t-line, #d6d3c4); border-radius: 6px; padding: 4px; }
+  #icSide table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 4px; } #icSide td, #icSide th { padding: 2px 3px; border-bottom: 1px solid var(--t-line, #e5e7eb); text-align: left; }
+  #icSide td.r, #icSide th.r { text-align: right; }
+  #icSide td input, #icSide td select { padding: 1px 2px; }
+  #icSide .sg-empty { font-size: 12px; color: var(--t-muted, #4b5563); padding: 6px 2px; }
+  #icSide details > summary { cursor: pointer; font-weight: 700; font-size: 12px; margin-top: 5px; }
+  html[data-dark] #icSide, html[data-dark] #icBar { filter: invert(.9) hue-rotate(180deg); }
+  html[data-dark] #icSide img { filter: invert(1) hue-rotate(180deg); }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('tabPaneMontadas'); if (!pane) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: d == null ? 2 : d }); };
+  var money = function (v) { return '$' + nf(v); };
+  var hoy = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var nid = function (p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  var fF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var API = function () { return window.__mtViewerApi; };
+  var G = window.__galeria;
+  function aviso(m, err) {
+    var t = $('cloudToast'); if (t) { t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(aviso.h); aviso.h = setTimeout(function () { t.className = ''; }, err ? 7000 : 3500); }
+    if (window.logMsg) window.logMsg('[Incidencias] ' + m, !!err);
+  }
+  var CAUSAS = { diseno: 'Mal diseño', suministro: 'Mal suministro', traslado: 'Daño en el traslado', fabricacion: 'Fabricación', montaje: 'Montaje', otro: 'Otra' };
+  var ESTADOS = { pendiente: 'Pendiente', reparacion: 'En reparación', atendida: 'Atendida' };
+  var COL = { pendiente: '#DC2626', reparacion: '#F59E0B', atendida: '#16A34A' };
+
+  /* ---------- datos (se guardan con la obra) ---------- */
+  var IC = { list: [], activo: null, _obra: '' };
+  var obraAct = function () { return window.__cloudObra ? window.__cloudObra() : null; };
+  function limpiar(d) { var o = obraAct(); return { list: Array.isArray(d && d.list) ? d.list : [], activo: null, _obra: o ? o.id : '' }; }
+  function alDia() { var o = obraAct(); if (o && IC._obra !== o.id) { IC = limpiar(null); FT = []; FT_OBRA = ''; VAL = { obra: '', movs: [] }; } }
+  (function () {
+    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); if (IC.list.length) b.incidencias = { list: JSON.parse(JSON.stringify(IC.list)) }; return b; };
+    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); IC = limpiar(d && d.incidencias); contar(); render(); if (pane.classList.contains('ic-on')) { fotosCargar(); valCargar(true); } };
+  })();
+  window.__incidencias = function () { return IC; };
+  function cambio() { contar(); render(); repintar(); }
+  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('incidencias') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
+  var esRecursos = function () { return !!(window.__nube && window.__nube.edita && window.__nube.usuario && window.__nube.usuario() && window.__nube.edita('recursos')); };
+  var buscar = function (id) { return IC.list.find(function (x) { return x.id === id; }); };
+  function contar() { var c = $('icCount'); if (!c) return; var n = IC.list.filter(function (x) { return x.estado !== 'atendida'; }).length; c.textContent = n ? '(' + n + ')' : IC.list.length ? '(' + IC.list.length + ')' : ''; }
+  function total(x) { return ((x.pres && x.pres.lineas) || []).reduce(function (a, l) { return a + (Number(l.cant) || 0) * (Number(l.pu) || 0); }, 0); }
+  window.__incidenciaTotal = total;
+  window.__incidenciaFirma = function (x) { return JSON.stringify({ t: Math.round(total(x) * 100), l: ((x.pres && x.pres.lineas) || []).map(function (l) { return [l.concepto || '', Number(l.cant) || 0, Number(l.pu) || 0]; }) }); };
+  function autor() { var p = window.__nube && window.__nube.perfil && window.__nube.perfil(); return (p && (p.nombre || p.email)) || ''; }
+
+  /* ---------- validación del presupuesto: un aumento en la bolsa de incidencias de la obra ---------- */
+  var VAL = { obra: '', movs: [] };
+  async function valCargar(forzar) {
+    var o = obraAct(); if (!o || !window.__bolsas || !(window.__nube && window.__nube.usuario && window.__nube.usuario())) return;
+    if (!forzar && VAL.obra === o.id) return;
+    try { var d = await window.__bolsas.cargar(o.id); VAL = { obra: o.id, movs: d.movs.filter(function (m) { return /^incidencia:/.test(m.ref || ''); }), bolsas: d.bolsas }; } catch (e) { VAL = { obra: o.id, movs: [], err: e }; }
+    render();
+  }
+  function validacion(x) {
+    var m = VAL.movs.filter(function (q) { return q.ref === 'incidencia:' + x.id && q.tipo === 'aumento'; }).pop();
+    if (!m) return { c: 'nov', t: 'Presupuesto sin validar' };
+    if (m.estado === 'rechazado') return { c: 'rech', t: 'Presupuesto rechazado', m: m };
+    if (m.firma !== window.__incidenciaFirma(x)) return { c: 'cam', t: 'Cambió después de validarse', m: m };
+    return { c: 'val', t: 'Validado ' + money(m.monto), m: m };
+  }
+  window.__validarIncidencia = async function (obra, x, aceptar, comentario) {
+    var sb = window.__nube.sb(), u = window.__nube.usuario(), b = await window.__bolsas.incidencias(obra), ref = 'incidencia:' + x.id;
+    var ya = await sb.from('bolsa_movimientos').select('*').eq('ref', ref).eq('tipo', 'aumento').limit(1); if (ya.error) throw ya.error;
+    var row = { bolsa_id: b.id, obra_id: obra.id, tipo: 'aumento', estado: aceptar ? 'autorizado' : 'rechazado', monto: Math.round(total(x) * 100) / 100, concepto: (x.folio ? x.folio + ' · ' : '') + (x.titulo || 'Incidencia'),
+      categoria: 'Reparación', ref: ref, firma: window.__incidenciaFirma(x), comentario: comentario || null };
+    var r = ya.data && ya.data[0] ? await sb.from('bolsa_movimientos').update(Object.assign(row, { actualizado_por: u.id, actualizado_en: new Date().toISOString() })).eq('id', ya.data[0].id).select().single()
+      : await sb.from('bolsa_movimientos').insert(Object.assign(row, { fecha: hoy(), creado_por: u.id })).select().single();
+    if (r.error) throw r.error; return r.data;
+  };
+
+  /* ---------- fotos antes / después (galería común con el seguimiento) ---------- */
+  var FT = [], FT_OBRA = '';
+  async function fotosCargar() { var o = obraAct(); if (!o || !G) return; var r = await G.cargar('incidencias'); if (!r) return; FT = r; FT_OBRA = o.id; render(); }
+  async function subir(files, x, etapa) {
+    if (!puedeEditar()) { aviso('Tu puesto solo puede ver las incidencias.', true); return; }
+    var n = await G.subir(files, { modulo: 'incidencias', grupo: x.id, obs: x.id, etapa: etapa }, function (r) { FT.push(r); }, aviso);
+    render(); if (n) aviso(n === 1 ? 'Foto guardada.' : n + ' fotos guardadas.');
+  }
+
+  /* ---------- colores en el modelo ---------- */
+  var ACTIVO = false, MAPA = new Map();
+  function construirMapa() {
+    MAPA = new Map(); var api = API(); if (!api) return; var dk = document.documentElement.hasAttribute('data-dark');
+    var orden = IC.list.filter(function (x) { return x.ids && x.ids.length; }).sort(function (a, b) { var p = { atendida: 0, reparacion: 1, pendiente: 2 }; return p[a.estado] - p[b.estado]; });
+    orden.forEach(function (x) { var ov = { rgb: api.hexToRgb(COL[x.estado] || COL.pendiente), alpha: 1 }; x.ids.forEach(function (i) { MAPA.set(Number(i), ov); }); });
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true };
+  }
+  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa de Incidencias
+  function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
+  function evaluar() {
+    var on = pane.classList.contains('ic-on') && pane.offsetParent !== null;
+    if (on === ACTIVO) return; ACTIVO = on; if (on) construirMapa();
+    try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {}
+  }
+
+  /* ---------- interfaz ---------- */
+  var grp = pane.querySelector(':scope > .xp-group'), ws = grp && grp.querySelector('.mt-workspace');
+  if (!grp || !ws) return;
+  var bar = document.createElement('div'); bar.id = 'icBar'; bar.className = 'mt-bar';
+  bar.innerHTML =
+    '<div class="mt-sec"><span class="mt-sec-t">Incidencias</span>' +
+      '<button type="button" class="btn-success btn-xs sg-edit" id="icNueva" title="Reporta un retrabajo; si hay piezas seleccionadas en el modelo quedan ligadas">➕ Nueva incidencia</button>' +
+      '<label class="mt-chk">Ver <select id="icFiltro" aria-label="Filtrar incidencias"><option value="abiertas">Abiertas</option><option value="todas">Todas</option><option value="atendida">Atendidas</option></select></label>' +
+      '<label class="mt-chk">Causa <select id="icCausaF" aria-label="Filtrar por causa"><option value="">Todas</option>' + Object.keys(CAUSAS).map(function (k) { return '<option value="' + k + '">' + CAUSAS[k] + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="mt-sec"><button type="button" class="btn-xs" id="icCsv" title="Descarga las incidencias con su presupuesto">📄 CSV</button></div>';
+  grp.insertBefore(bar, grp.firstChild);
+  var side = document.createElement('div'); side.id = 'icSide'; side.className = 'mt-side';
+  ws.appendChild(side);
+  function selIds() { var api = API(); if (!api || !api.getSelection) return []; var s = api.getSelection(); return (s.raw && s.raw.length ? s.raw : s.targets || []).map(Number); }
+  function zonaDe(ids) {
+    if (!ids.length) return '';
+    var us = window.mtUnitsFromSelection ? window.mtUnitsFromSelection() : [], m = [];
+    us.forEach(function (u) { if (u.mark && m.indexOf(u.mark) < 0) m.push(u.mark); });
+    return m.length ? m.slice(0, 8).join(', ') + (m.length > 8 ? ' y ' + (m.length - 8) + ' más' : '') : ids.length + ' elemento(s)';
+  }
+  var REC = { pedido: false };
+  function catalogo() {
+    if (window.__recursosCatalogo && !REC.pedido) { REC.pedido = true; window.__recursosCatalogo().then(function () { if (pane.classList.contains('ic-on')) render(); }).catch(function () {}); }
+    return (window.__recursosLista ? window.__recursosLista() : []).filter(function (r) { return r.activo !== false && Number(r.costo) > 0; });
+  }
+  var UN = { hora: 'hora', dia: 'día', semana: 'semana', mes: 'mes', viaje: 'viaje', km: 'km', kg: 'kg', ton: 't', pieza: 'pieza', lote: 'lote' };
+  function presupuesto(x, edit) {
+    var L = (x.pres && x.pres.lineas) || [], dis = edit ? '' : ' disabled', cat = catalogo(), v = validacion(x), personal = L.some(function (l) { return !l.rec; });
+    var h = '<details' + (x.id === IC.activo ? ' open' : '') + '><summary>💰 Presupuesto de reparación · ' + money(total(x)) + ' <span class="sg-tag ' + v.c + '">' + esc(v.t) + '</span></summary>';
+    h += '<table><thead><tr><th>Concepto</th><th class="r">Cant.</th><th>Unidad</th><th class="r">P. U.</th><th class="r">Importe</th><th class="sg-edit"></th></tr></thead><tbody>' +
+      L.map(function (l) {
+        return '<tr data-l="' + esc(l.id) + '"><td>' + (l.rec ? esc(l.concepto) + ' <small>(catálogo)</small>' : '<input type="text" data-lf="concepto" value="' + esc(l.concepto) + '"' + dis + '>') + '</td>' +
+          '<td class="r"><input type="number" min="0" step="0.01" data-lf="cant" value="' + esc(l.cant) + '" style="width:60px"' + dis + '></td>' +
+          '<td>' + (l.rec ? esc(l.unidad) : '<input type="text" data-lf="unidad" value="' + esc(l.unidad) + '" style="width:54px"' + dis + '>') + '</td>' +
+          '<td class="r">' + (l.rec ? money(l.pu) : '<input type="number" min="0" step="0.01" data-lf="pu" value="' + esc(l.pu) + '" style="width:76px"' + dis + '>') + '</td>' +
+          '<td class="r">' + money((Number(l.cant) || 0) * (Number(l.pu) || 0)) + '</td><td class="sg-edit"><button type="button" class="btn-xs" data-a="lquitar" title="Quitar renglón">✕</button></td></tr>';
+      }).join('') + '<tr><td colspan="4" class="r"><b>Total</b></td><td class="r"><b>' + money(total(x)) + '</b></td><td class="sg-edit"></td></tr></tbody></table>';
+    if (edit) h += '<div class="sg-acts sg-edit"><select data-a2="cat" style="flex:1 1 160px" aria-label="Agregar del catálogo"><option value="">＋ Del catálogo de Recursos…</option>' +
+      cat.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.nombre) + ' · ' + money(r.costo) + ' por ' + esc(UN[r.unidad_costo] || r.unidad_costo || '') + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="btn-xs" data-a="lnueva" title="Concepto personalizado: lo valida el administrador de recursos">＋ Concepto personalizado</button></div>';
+    if (personal) h += '<div class="sg-zona">Tiene conceptos personalizados: el administrador de recursos los revisa al validar.</div>';
+    if (v.m && v.m.comentario) h += '<div class="sg-zona">Comentario de Recursos: ' + esc(v.m.comentario) + '</div>';
+    if (esRecursos() && L.length) h += '<div class="sg-acts"><button type="button" class="btn-xs btn-success" data-a="validar" title="Pasa el monto a la bolsa de incidencias de la obra">✔ Validar ' + money(total(x)) + '</button><button type="button" class="btn-xs" data-a="rechazar">✕ Rechazar</button></div>';
+    else if (L.length && v.c !== 'val') h += '<div class="sg-zona">Lo valida el administrador de recursos; al validarlo, el monto entra a la bolsa de incidencias de la obra.</div>';
+    return h + '</details>';
+  }
+  function tarjeta(x, edit) {
+    var dis = edit ? '' : ' disabled', fa = FT.filter(function (f) { return f.obs === x.id && f.etapa !== 'despues'; }), fd = FT.filter(function (f) { return f.obs === x.id && f.etapa === 'despues'; });
+    var h = '<div class="sg-ob' + (x.id === IC.activo ? ' on' : '') + '" data-i="' + esc(x.id) + '" style="--c:' + (COL[x.estado] || COL.pendiente) + '">';
+    h += '<div class="sg-oh"><b>' + esc(x.folio) + '</b><span class="sg-tag ' + ({ pendiente: 'pend', reparacion: 'rep', atendida: 'aten' }[x.estado] || 'pend') + '">' + esc(ESTADOS[x.estado] || '') + '</span><span class="sg-tag">' + esc(CAUSAS[x.causa] || '') + '</span><span class="sg-zona">' + esc(fF(x.fecha)) + (x.autor ? ' · ' + esc(x.autor) : '') + '</span></div>';
+    h += '<div class="sg-grid" style="margin-top:5px"><label class="full">Qué pasó<textarea data-f="titulo"' + dis + '>' + esc(x.titulo) + '</textarea></label>' +
+      '<label>Causa<select data-f="causa"' + dis + '>' + Object.keys(CAUSAS).map(function (k) { return '<option value="' + k + '"' + (k === x.causa ? ' selected' : '') + '>' + CAUSAS[k] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Estado<select data-f="estado"' + dis + '>' + Object.keys(ESTADOS).map(function (k) { return '<option value="' + k + '"' + (k === x.estado ? ' selected' : '') + '>' + ESTADOS[k] + '</option>'; }).join('') + '</select></label>' +
+      '<label>Responsable o proveedor<input type="text" data-f="responsable" value="' + esc(x.responsable) + '"' + dis + '></label>' +
+      '<label>Fecha<input type="date" data-f="fecha" value="' + esc(x.fecha) + '"' + dis + '></label></div>';
+    h += '<div class="sg-zona">📍 ' + (x.ids && x.ids.length ? 'En el modelo: ' + esc(x.zona) : 'Sin pieza ligada (general)') + (x.atendida_en ? ' · atendida el ' + esc(fF(x.atendida_en)) : '') + '</div>';
+    h += '<div class="ic-ad"><div><b>Antes</b> <label class="btn-xs sg-edit" style="cursor:pointer">📷<input type="file" accept="image/*" multiple hidden data-fo="antes"></label>' + (G ? G.html(fa, edit) : '') + '</div>' +
+      '<div><b>Después</b> <label class="btn-xs sg-edit" style="cursor:pointer">📷<input type="file" accept="image/*" multiple hidden data-fo="despues"></label>' + (G ? G.html(fd, edit) : '') + '</div></div>';
+    h += presupuesto(x, edit);
+    h += '<div class="sg-acts">' + (x.ids && x.ids.length ? '<button type="button" class="btn-xs" data-a="ver">🎯 Ver en el modelo</button>' : '') +
+      '<button type="button" class="btn-xs sg-edit" data-a="zona" title="Liga la incidencia con las piezas seleccionadas">📍 Usar selección</button>' +
+      '<button type="button" class="btn-xs btn-danger sg-edit" data-a="quitar" title="Quita la incidencia (se puede deshacer)">🗑</button></div>';
+    return h + '</div>';
+  }
+  var BORRADA = null;
+  function render() {
+    alDia(); var edit = puedeEditar(); pane.classList.toggle('ic-ro', !edit);
+    if (!pane.classList.contains('ic-on')) return;
+    var f = $('icFiltro').value, cf = $('icCausaF').value;
+    var L = IC.list.filter(function (x) { return (f === 'todas' || (f === 'abiertas' ? x.estado !== 'atendida' : x.estado === f)) && (!cf || x.causa === cf); }).slice().reverse();
+    var ab = IC.list.filter(function (x) { return x.estado !== 'atendida'; }), tv = 0, tp = 0;
+    IC.list.forEach(function (x) { var v = validacion(x); tp += total(x); if (v.c === 'val') tv += Number(v.m.monto) || 0; });
+    var h = '<div class="sg-kpis"><div class="sg-k rojo"><b>' + ab.length + '</b><span>Abiertas</span></div><div class="sg-k ok"><b>' + (IC.list.length - ab.length) + '</b><span>Atendidas</span></div>' +
+      '<div class="sg-k"><b>' + money(tp) + '</b><span>Presupuestado</span></div><div class="sg-k warn"><b>' + money(tv) + '</b><span>Validado (bolsa)</span></div></div>';
+    if (BORRADA) h += '<div class="sg-box sg-edit">Incidencia quitada. <button type="button" class="btn-xs" data-a="deshacer">↶ Deshacer</button></div>';
+    var porC = {}; IC.list.forEach(function (x) { porC[x.causa] = (porC[x.causa] || 0) + 1; });
+    if (IC.list.length) h += '<div class="sg-zona">Por causa: ' + Object.keys(porC).map(function (k) { return esc(CAUSAS[k] || k) + ' ' + porC[k]; }).join(' · ') + ' · En el modelo: <b style="color:#DC2626">rojo</b> pendiente, <b style="color:#B45309">ámbar</b> en reparación, <b style="color:#16A34A">verde</b> atendida.</div>';
+    if (VAL.err) h += '<div class="sg-zona">No se pudo leer la bolsa de incidencias: ' + esc(VAL.err.message || VAL.err) + '</div>';
+    h += L.length ? L.map(function (x) { return tarjeta(x, edit); }).join('') : '<div class="sg-box"><div class="sg-empty">' + (IC.list.length ? 'Nada con este filtro.' : 'Sin incidencias. Usa «➕ Nueva incidencia» para reportar un retrabajo: selecciona antes la pieza en el modelo si aplica.') + '</div></div>';
+    side.innerHTML = h;
+  }
+
+  /* ---------- acciones ---------- */
+  $('icNueva').addEventListener('click', function () {
+    if (!puedeEditar()) return;
+    var ids = selIds(), n = IC.list.reduce(function (a, x) { var m = /(\d+)$/.exec(x.folio || ''); return Math.max(a, m ? +m[1] : 0); }, 0) + 1;
+    var x = { id: nid('i'), folio: 'INC-' + String(n).padStart(3, '0'), fecha: hoy(), causa: 'suministro', titulo: '', estado: 'pendiente', responsable: '', ids: ids, zona: zonaDe(ids), pres: { lineas: [] }, autor: autor(), creado: new Date().toISOString() };
+    IC.list.push(x); IC.activo = x.id; $('icFiltro').value = 'abiertas'; cambio();
+    var t = side.querySelector('[data-i="' + x.id + '"] textarea'); if (t) t.focus();
+  });
+  $('icFiltro').addEventListener('change', render); $('icCausaF').addEventListener('change', render);
+  $('icCsv').addEventListener('click', function () {
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var R = [['Folio', 'Fecha', 'Causa', 'Qué pasó', 'Estado', 'Responsable', 'Piezas', 'Presupuesto', 'Validación']];
+    IC.list.forEach(function (x) { R.push([x.folio, x.fecha, CAUSAS[x.causa], x.titulo, ESTADOS[x.estado], x.responsable, x.zona, total(x).toFixed(2), validacion(x).t]); });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + R.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' })); a.download = 'incidencias.csv'; a.click();
+  });
+  side.addEventListener('click', async function (e) {
+    var img = e.target.closest('img[data-foto]'); if (img) { var f0 = FT.find(function (f) { return f.id === img.dataset.foto; }); if (f0) G.ver(f0, aviso); return; }
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'deshacer') { if (BORRADA) { IC.list.splice(Math.min(BORRADA.i, IC.list.length), 0, BORRADA.x); BORRADA = null; cambio(); } return; }
+    if (b.dataset.qf) { var f = FT.find(function (q) { return q.id === b.dataset.qf; }); if (f && await G.borrar(f, aviso)) { FT = FT.filter(function (q) { return q !== f; }); render(); } return; }
+    var c = b.closest('[data-i]'), x = c && buscar(c.dataset.i); if (!x) return;
+    if (IC.activo !== x.id) IC.activo = x.id;
+    var api = API(), a = b.dataset.a;
+    if (a === 'ver') { if (api && x.ids.length) { api.select(x.ids); try { api.focus(); } catch (q) {} } return; }
+    if (a === 'validar' || a === 'rechazar') {
+      if (!esRecursos()) return; var com = null;
+      if (a === 'rechazar') { com = await window.__dlg.pedir('¿Por qué se rechaza el presupuesto de ' + x.folio + '? (lo verá quien lo capturó)', ''); if (com === null) return; }
+      try { var m = await window.__validarIncidencia(obraAct(), x, a === 'validar', com && com.trim()); VAL.movs = VAL.movs.filter(function (q) { return q.id !== m.id; }); VAL.movs.push(m); aviso(a === 'validar' ? 'Presupuesto validado: ' + money(m.monto) + ' entran a la bolsa de incidencias.' : 'Presupuesto rechazado.'); render(); }
+      catch (q) { aviso('No se pudo: ' + ((q && q.message) || q), true); }
+      return;
+    }
+    if (!puedeEditar()) return;
+    if (a === 'zona') { var ids = selIds(); if (!ids.length) { aviso('Primero selecciona las piezas en el modelo.', true); return; } x.ids = ids; x.zona = zonaDe(ids); cambio(); }
+    else if (a === 'quitar') { var i = IC.list.indexOf(x); IC.list.splice(i, 1); BORRADA = { x: x, i: i }; cambio(); }
+    else if (a === 'lnueva') { x.pres = x.pres || { lineas: [] }; x.pres.lineas.push({ id: nid('l'), rec: null, concepto: '', unidad: 'lote', cant: 1, pu: 0 }); cambio(); }
+    else if (a === 'lquitar') { var tr = b.closest('[data-l]'); x.pres.lineas = x.pres.lineas.filter(function (l) { return l.id !== tr.dataset.l; }); cambio(); }
+  });
+  side.addEventListener('change', function (e) {
+    var el = e.target, c = el.closest('[data-i]'), x = c && buscar(c.dataset.i); if (!x) return;
+    if (el.dataset.fo && el.files) { var fs = Array.from(el.files); el.value = ''; if (fs.length) subir(fs, x, el.dataset.fo); return; }
+    if (!puedeEditar()) return;
+    if (el.dataset.a2 === 'cat' && el.value) { var r = (window.__recursoDe ? window.__recursoDe(el.value) : null); if (r) { x.pres = x.pres || { lineas: [] }; x.pres.lineas.push({ id: nid('l'), rec: r.id, concepto: r.nombre, unidad: UN[r.unidad_costo] || r.unidad_costo || '', cant: 1, pu: Number(r.costo) || 0 }); } cambio(); return; }
+    if (el.dataset.lf) { var tr = el.closest('[data-l]'), l = x.pres.lineas.find(function (q) { return q.id === tr.dataset.l; }); if (!l) return; l[el.dataset.lf] = el.type === 'number' ? Number(el.value) || 0 : el.value; cambio(); return; }
+    if (!el.dataset.f) return;
+    x[el.dataset.f] = el.value;
+    if (el.dataset.f === 'estado') x.atendida_en = el.value === 'atendida' ? hoy() : null;
+    cambio();
+  });
+
+  // sub-pestaña: activar / desactivar
+  $('mtSubBar').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+    var on = b.dataset.sub === 'incidencias';
+    pane.classList.toggle('ic-on', on);
+    if (on) { render(); var o = obraAct(); if (o && FT_OBRA !== o.id) fotosCargar(); valCargar(false); }
+    requestAnimationFrame(function () { evaluar(); if (window.resizeViewerCanvas) window.resizeViewerCanvas(); });
+  }); });
+  var sw = window.switchMainTab;
+  if (sw) window.switchMainTab = function (t) { var r = sw.apply(this, arguments); requestAnimationFrame(evaluar); return r; };
+  contar();
+})();
+</script>
+<!-- ===================== FIN INCIDENCIAS ===================== -->
+
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA PARTIDAS (bolsas de dinero) ===================== -->
 <style>
@@ -21867,7 +22225,7 @@ self.onmessage = async (ev) => {
       '<button type="button" class="rc-b" data-a="machote">⬇ Machote Excel</button><button type="button" class="rc-b" data-a="cargar">⬆ Cargar machote</button><input type="file" accept=".xlsx,.xls,.csv" hidden>' +
       '<button type="button" class="rc-b" data-a="x" aria-label="Cerrar">✕</button></div>' +
       '<div class="rc-tabs" role="tablist">' + Object.keys(TIPOS).map(function (k) { return '<button type="button" role="tab" data-t="' + k + '">' + TIPOS[k].n + ' <span class="rc-cnt" data-c="' + k + '"></span></button>'; }).join('') +
-      '<button type="button" role="tab" data-t="validar">✔ Validar partidas</button></div><div class="rc-body"></div>';
+      '<button type="button" role="tab" data-t="validar">✔ Validar partidas</button><button type="button" role="tab" data-t="bolsas">💼 Bolsas</button></div><div class="rc-body"></div>';
     document.body.appendChild(M);
     var inp = M.querySelector('input[type=file]');
     M.addEventListener('click', function (e) {
@@ -21896,6 +22254,7 @@ self.onmessage = async (ev) => {
     var B = M.querySelector('.rc-body');
     if (R.err) { B.innerHTML = '<p class="rc-err">No se pudo leer el catálogo: ' + esc(N().errTxt(R.err)) + '</p>'; return; }
     if (R.tab === 'validar') return pintarValidar(B);
+    if (R.tab === 'bolsas') return window.__bolsasPintar ? window.__bolsasPintar(B, edita()) : null;
     var T = TIPOS[R.tab], L = (R.cat || []).filter(function (x) { return x.tipo === R.tab; });
     var act = L.filter(function (x) { return x.activo; }), prop = act.filter(function (x) { return x.propiedad === 'propia'; }).length, rent = act.filter(function (x) { return x.propiedad === 'rentada'; }).length;
     B.innerHTML = '<div class="rc-kpis"><div class="rc-k"><b>' + act.length + '</b><span>' + esc(T.n.toLowerCase()) + ' activos</span></div>' +
@@ -22092,6 +22451,220 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN RECURSOS ===================== -->
+
+<!-- ===================== BOLSAS ALTERNAS (Recursos de la empresa) · estado de cuenta semanal ===================== -->
+<style>
+  #recM .bl-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+  #recM .bl-bar select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font: 13px system-ui, sans-serif; }
+  #recM .bl-sem td { background: #f8fafc; font-weight: 700; color: #334155; }
+  #recM .bl-neg { color: #b91c1c; } #recM .bl-pos { color: #15803d; }
+  #recM .bl-mini { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  #recM .bl-mini button { all: unset; cursor: pointer; padding: 2px 7px; border-radius: 6px; font-size: 12px; background: #f1f5f9; color: #334155; }
+  #recM .bl-mini button:hover, #recM .bl-mini button:focus-visible { background: #e2e8f0; }
+  #djSide .dj-bl { margin-top: 6px; border-top: 1px dashed var(--t-line, #d6d3c4); padding-top: 6px; font-size: 12px; }
+  #djSide .dj-bl-f { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+  #djSide .dj-bl-f select, #djSide .dj-bl-f input { min-width: 0; width: 100%; box-sizing: border-box; font-size: 12px; }
+  #djSide .dj-bl-f .full { grid-column: 1 / -1; }
+  #djSide .bl-st { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 99px; background: #f1f5f9; color: #475569; }
+  #djSide .bl-st.solicitado { background: #fef3c7; color: #92400e; } #djSide .bl-st.autorizado { background: #dbeafe; color: #1e40af; } #djSide .bl-st.pagado { background: #dcfce7; color: #166534; } #djSide .bl-st.rechazado { background: #fee2e2; color: #991b1b; }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var N = function () { return window.__nube; };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var money = function (v) { return (Number(v) < 0 ? '−$' : '$') + nf(Math.abs(Number(v) || 0), 2); };
+  var hoy = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var fF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+  var TIPO_M = { aumento: 'Aumento', disminucion: 'Disminución', gasto: 'Gasto' };
+  var EST = { solicitado: 'Solicitado', autorizado: 'Autorizado', pagado: 'Pagado', rechazado: 'Rechazado' };
+  var CAT = ['Mano de obra', 'Insumos', 'Renta de equipo', 'Reparación', 'Otro'];
+  // semana que empieza en lunes
+  function lunes(f) { var d = new Date(String(f).slice(0, 10) + 'T12:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.toISOString().slice(0, 10); }
+  function semanaTxt(l) { var a = new Date(l + 'T12:00:00'), b = new Date(a); b.setDate(b.getDate() + 6); var o = { day: 'numeric', month: 'short' }; return 'Semana del ' + a.toLocaleDateString('es-MX', o) + ' al ' + b.toLocaleDateString('es-MX', o); }
+
+  /* ---------- cuentas ---------- */
+  // inicial + aumentos − disminuciones − pagado − autorizado sin pagar = disponible; lo solicitado aún no se descuenta
+  function cuenta(b, movs) {
+    var c = { inicial: Number(b.monto_inicial) || 0, aum: 0, dis: 0, pagado: 0, autorizado: 0, solicitado: 0, pedidoPagado: 0, n: 0 };
+    movs.forEach(function (m) {
+      if (m.bolsa_id !== b.id || m.estado === 'rechazado') return; c.n++;
+      var v = Number(m.monto) || 0;
+      if (m.tipo === 'aumento') c.aum += v; else if (m.tipo === 'disminucion') c.dis += v;
+      else if (m.estado === 'pagado') { c.pagado += Number(m.pagado != null ? m.pagado : m.monto) || 0; c.pedidoPagado += v; }
+      else if (m.estado === 'autorizado') c.autorizado += v; else c.solicitado += v;
+    });
+    c.asignado = c.inicial + c.aum - c.dis;
+    c.disponible = c.asignado - c.pagado - c.autorizado;
+    c.noPagado = c.pedidoPagado - c.pagado;   // lo que se pidió y no se pagó completo
+    return c;
+  }
+  var BL = { obras: null, bolsas: [], movs: [], cargado: 0, obraF: '', sel: null };
+  async function cargar(obraId) {
+    var sb = N() && N().sb(); if (!sb) return { bolsas: [], movs: [] };
+    var qb = sb.from('bolsas').select('*').order('creado_en'), qm = sb.from('bolsa_movimientos').select('*').order('fecha').order('creado_en');
+    if (obraId) { qb = qb.or('obra_id.eq.' + obraId + ',obra_id.is.null'); qm = qm.eq('obra_id', obraId); }
+    var r = await Promise.all([qb, qm]);
+    if (r[0].error) throw r[0].error; if (r[1].error) throw r[1].error;
+    return { bolsas: r[0].data || [], movs: r[1].data || [] };
+  }
+  window.__bolsas = {
+    cargar: cargar, cuenta: cuenta, CAT: CAT, EST: EST,
+    // pide un gasto a una bolsa (queda «solicitado» hasta que Recursos lo autorice y registre el pago real)
+    pedir: async function (row) {
+      var sb = N() && N().sb(), u = N() && N().usuario(); if (!sb || !u) throw new Error('Abre la obra en la nube para pedir recursos.');
+      var r = await sb.from('bolsa_movimientos').insert(Object.assign({ tipo: 'gasto', estado: 'solicitado', fecha: hoy(), creado_por: u.id }, row)).select().single();
+      if (r.error) throw r.error; return r.data;
+    },
+    cancelar: async function (id) { var r = await N().sb().from('bolsa_movimientos').delete().eq('id', id).eq('estado', 'solicitado'); if (r.error) throw r.error; },
+    // bolsa de incidencias de la obra (la crea Recursos la primera vez que valida un presupuesto)
+    incidencias: async function (obra) {
+      var sb = N().sb(), r = await sb.from('bolsas').select('*').eq('obra_id', obra.id).eq('tipo', 'incidencias').limit(1);
+      if (r.error) throw r.error; if (r.data && r.data[0]) return r.data[0];
+      var c = await sb.from('bolsas').insert({ obra_id: obra.id, nombre: 'Incidencias · ' + obra.nombre, origen: 'Presupuestos de reparación validados', tipo: 'incidencias', monto_inicial: 0 }).select().single();
+      if (c.error) throw c.error; return c.data;
+    }
+  };
+
+  /* ---------- pestaña «Bolsas» en Recursos de la empresa ---------- */
+  function toast(m, e) { if (N() && N().toast) N().toast(m, !!e); }
+  var err = function (e) { return N() && N().errTxt ? N().errTxt(e) : ((e && e.message) || String(e)); };
+  window.__bolsasPintar = async function (B, edita, recargar) {
+    if (!BL.obras || recargar) {
+      B.innerHTML = '<p class="rc-vacio">Leyendo las bolsas…</p>';
+      try {
+        var sb = N().sb(), o = await sb.from('obras').select('id,nombre').order('nombre'); if (o.error) throw o.error;
+        BL.obras = o.data || []; var d = await cargar(null); BL.bolsas = d.bolsas; BL.movs = d.movs;
+      } catch (e) { B.innerHTML = '<p class="rc-err">No se pudieron leer las bolsas: ' + esc(err(e)) + '</p>'; return; }
+    }
+    B.onclick = function (e) { var b = e.target.closest('[data-b]'); if (b) accion(B, edita, b); };
+    B.onsubmit = function (e) { var f = e.target.closest('form[data-bf]'); if (!f) return; e.preventDefault(); enviar(B, edita, f); };
+    if (BL.sel) return pintarCuenta(B, edita);
+    var nomO = {}; BL.obras.forEach(function (o) { nomO[o.id] = o.nombre; });
+    var L = BL.bolsas.filter(function (b) { return !BL.obraF || (BL.obraF === 'empresa' ? !b.obra_id : b.obra_id === BL.obraF); });
+    var tot = { asig: 0, pag: 0, disp: 0, sol: 0 };
+    L.forEach(function (b) { var c = cuenta(b, BL.movs); if (b.activa) { tot.asig += c.asignado; tot.pag += c.pagado; tot.disp += c.disponible; } tot.sol += BL.movs.filter(function (m) { return m.bolsa_id === b.id && m.estado === 'solicitado'; }).length; });
+    var h = '<div class="rc-kpis"><div class="rc-k"><b>' + L.filter(function (b) { return b.activa; }).length + '</b><span>bolsas activas</span></div><div class="rc-k"><b>' + money(tot.asig) + '</b><span>asignado</span></div>' +
+      '<div class="rc-k"><b>' + money(tot.pag) + '</b><span>pagado</span></div><div class="rc-k"><b>' + money(tot.disp) + '</b><span>disponible</span></div><div class="rc-k"><b>' + tot.sol + '</b><span>solicitudes por autorizar</span></div></div>';
+    h += '<div class="bl-bar"><label class="rc-sub">Obra <select data-bsel="obra"><option value="">Todas</option><option value="empresa"' + (BL.obraF === 'empresa' ? ' selected' : '') + '>De la empresa (todas las obras)</option>' +
+      BL.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + (BL.obraF === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select></label><span style="flex:1"></span>' +
+      '<button type="button" class="rc-b" data-b="recargar">↻ Actualizar</button>' + (edita ? '<button type="button" class="rc-b pri" data-b="nueva">＋ Nueva bolsa</button>' : '') + '</div>';
+    if (BL.form) h += formBolsa(BL.form === 'nueva' ? null : BL.bolsas.find(function (b) { return b.id === BL.form; }));
+    if (!L.length) h += '<div class="rc-card"><p class="rc-vacio">Todavía no hay bolsas. Crea una por cada fondo que quieras controlar aparte de la estructura: renta de grúa, generadores, insumos propios de la obra… Las incidencias tienen su propia bolsa por obra.</p></div>';
+    else h += '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Bolsa</th><th>Origen</th><th class="r">Asignado</th><th class="r">Pagado</th><th class="r">Autorizado por pagar</th><th class="r">Disponible</th><th>Por autorizar</th><th></th></tr></thead><tbody>' +
+      L.map(function (b) {
+        var c = cuenta(b, BL.movs), ns = BL.movs.filter(function (m) { return m.bolsa_id === b.id && m.estado === 'solicitado'; }).length;
+        return '<tr data-bid="' + esc(b.id) + '"' + (b.activa ? '' : ' class="rc-inact"') + '><td>' + esc(b.obra_id ? (nomO[b.obra_id] || 'Obra') : 'Empresa') + '</td><td><b>' + esc(b.nombre) + '</b>' + (b.tipo === 'incidencias' ? ' <span class="rc-st avi">Incidencias</span>' : '') + '</td><td>' + esc(b.origen || '') + '</td>' +
+          '<td class="r">' + money(c.asignado) + '</td><td class="r">' + money(c.pagado) + '</td><td class="r">' + money(c.autorizado) + '</td><td class="r ' + (c.disponible < 0 ? 'bl-neg' : 'bl-pos') + '"><b>' + money(c.disponible) + '</b></td>' +
+          '<td>' + (ns ? '<span class="rc-st avi">' + ns + ' solicitud' + (ns > 1 ? 'es' : '') + '</span>' : '') + '</td>' +
+          '<td class="rc-acc"><button type="button" data-b="cuenta">📒 Estado de cuenta</button>' + (edita ? '<button type="button" data-b="editar">✏</button><button type="button" data-b="activa">' + (b.activa ? 'Desactivar' : 'Activar') + '</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    B.innerHTML = h;
+    var s = B.querySelector('[data-bsel=obra]'); if (s) s.onchange = function () { BL.obraF = s.value; window.__bolsasPintar(B, edita); };
+  };
+  function formBolsa(b) {
+    return '<div class="rc-card"><h3 style="margin:0 0 10px;font-size:16px">' + (b ? 'Editar bolsa' : 'Nueva bolsa') + '</h3><form class="rc-form" data-bf="bolsa"' + (b ? ' data-id="' + esc(b.id) + '"' : '') + ' novalidate>' +
+      '<label>Nombre<input name="nombre" required maxlength="160" value="' + esc(b ? b.nombre : '') + '" placeholder="Renta de grúa 50 t"></label>' +
+      '<label>Origen del dinero<input name="origen" value="' + esc(b ? b.origen : '') + '" placeholder="Presupuesto de la obra, anticipo del cliente…"></label>' +
+      '<label>Obra<select name="obra_id"><option value="">De la empresa (todas las obras)</option>' + BL.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + ((b ? b.obra_id : BL.obraF) === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Monto inicial<input name="monto_inicial" type="number" step="0.01" min="0" value="' + esc(b ? b.monto_inicial : '') + '"></label>' +
+      '<label>Tipo<select name="tipo"><option value="alterna">Bolsa alterna</option><option value="incidencias"' + (b && b.tipo === 'incidencias' ? ' selected' : '') + '>Incidencias (retrabajos)</option></select></label>' +
+      '<label class="ancho">Nota<input name="nota" value="' + esc(b ? b.nota : '') + '"></label>' +
+      '<div class="ancho" style="display:flex;gap:6px"><button type="submit" class="rc-b pri">Guardar</button><button type="button" class="rc-b" data-b="cancelar">Cancelar</button></div></form></div>';
+  }
+  function pintarCuenta(B, edita) {
+    var b = BL.bolsas.find(function (x) { return x.id === BL.sel; }); if (!b) { BL.sel = null; return window.__bolsasPintar(B, edita); }
+    var nomO = {}; BL.obras.forEach(function (o) { nomO[o.id] = o.nombre; });
+    var c = cuenta(b, BL.movs), M = BL.movs.filter(function (m) { return m.bolsa_id === b.id; });
+    var h = '<div class="bl-bar"><button type="button" class="rc-b" data-b="volver">← Todas las bolsas</button><h3 style="margin:0;font-size:16px;flex:1">📒 ' + esc(b.nombre) + ' <span class="rc-sub">' + esc(b.obra_id ? nomO[b.obra_id] || '' : 'Empresa') + (b.origen ? ' · ' + esc(b.origen) : '') + '</span></h3>' +
+      '<button type="button" class="rc-b" data-b="csv">📄 CSV</button></div>';
+    h += '<div class="rc-kpis"><div class="rc-k"><b>' + money(c.inicial) + '</b><span>monto inicial</span></div><div class="rc-k"><b>' + money(c.aum - c.dis) + '</b><span>aumentos − disminuciones</span></div>' +
+      '<div class="rc-k"><b>' + money(c.pagado) + '</b><span>pagado real</span></div><div class="rc-k"><b>' + money(c.autorizado) + '</b><span>autorizado por pagar</span></div><div class="rc-k"><b>' + money(c.solicitado) + '</b><span>solicitado sin autorizar</span></div>' +
+      '<div class="rc-k"><b class="' + (c.disponible < 0 ? 'bl-neg' : 'bl-pos') + '">' + money(c.disponible) + '</b><span>disponible</span></div>' + (c.noPagado > 0.005 ? '<div class="rc-k"><b>' + money(c.noPagado) + '</b><span>pedido y no pagado</span></div>' : '') + '</div>';
+    if (edita) h += '<div class="rc-card"><form class="rc-form" data-bf="mov" novalidate><label>Movimiento<select name="tipo"><option value="gasto">Gasto</option><option value="aumento">Aumento</option><option value="disminucion">Disminución</option></select></label>' +
+      '<label>Fecha<input type="date" name="fecha" value="' + hoy() + '"></label><label>Monto<input type="number" step="0.01" min="0" name="monto" required></label>' +
+      '<label>Categoría<select name="categoria">' + CAT.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></label><label>Contratista o proveedor<input name="contratista"></label>' +
+      '<label>Pagado real (si ya se pagó)<input type="number" step="0.01" min="0" name="pagado" placeholder="vacío = solo autorizado"></label><label class="ancho">Concepto<input name="concepto" placeholder="Renta semanal, diésel, reparación…"></label>' +
+      '<div class="ancho"><button type="submit" class="rc-b pri">＋ Registrar</button></div></form></div>';
+    if (!M.length) { B.innerHTML = h + '<div class="rc-card"><p class="rc-vacio">Sin movimientos todavía.</p></div>'; return; }
+    var sem = {}; M.forEach(function (m) { (sem[lunes(m.fecha)] = sem[lunes(m.fecha)] || []).push(m); });
+    var saldo = c.inicial;
+    h += '<div class="rc-card rc-tw"><table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Concepto</th><th>Contratista</th><th class="r">Solicitado / autorizado</th><th class="r">Pagado real</th><th class="r">Diferencia</th><th>Estado</th>' + (edita ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      '<tr class="bl-sem"><td colspan="' + (edita ? 9 : 8) + '">Monto inicial: ' + money(c.inicial) + '</td></tr>' +
+      Object.keys(sem).sort().map(function (l) {
+        var w = { aum: 0, dis: 0, pag: 0 };
+        var filas = sem[l].map(function (m) {
+          var v = Number(m.monto) || 0, rech = m.estado === 'rechazado';
+          if (!rech) { if (m.tipo === 'aumento') { w.aum += v; saldo += v; } else if (m.tipo === 'disminucion') { w.dis += v; saldo -= v; } else if (m.estado === 'pagado') { var pg = Number(m.pagado != null ? m.pagado : v); w.pag += pg; saldo -= pg; } }
+          var dif = m.tipo === 'gasto' && m.estado === 'pagado' ? v - (Number(m.pagado) || 0) : null;
+          return '<tr data-mid="' + esc(m.id) + '"' + (rech ? ' class="rc-inact"' : '') + '><td>' + fF(m.fecha) + '</td><td>' + TIPO_M[m.tipo] + (m.categoria ? '<br><span class="rc-sub">' + esc(m.categoria) + '</span>' : '') + '</td><td>' + esc(m.concepto || '') + (m.ref ? '<br><span class="rc-sub">' + esc(/^destajo:/.test(m.ref) ? 'Desde Destajos' : /^incidencia:/.test(m.ref) ? 'Presupuesto de incidencia' : '') + '</span>' : '') + (m.comentario ? '<br><span class="rc-sub">' + esc(m.comentario) + '</span>' : '') + '</td>' +
+            '<td>' + esc(m.contratista || '') + '</td><td class="r">' + money(v) + '</td><td class="r">' + (m.pagado != null ? money(m.pagado) : '—') + '</td><td class="r">' + (dif ? '<span class="' + (dif > 0 ? 'bl-neg' : '') + '">' + money(dif) + '</span>' : '') + '</td>' +
+            '<td><span class="rc-st ' + ({ solicitado: 'avi', autorizado: 'neu', pagado: 'ok', rechazado: 'mal' }[m.estado]) + '">' + EST[m.estado] + '</span></td>' +
+            (edita ? '<td class="rc-acc"><span class="bl-mini">' + (m.tipo === 'gasto' && m.estado === 'solicitado' ? '<button type="button" data-b="autorizar">✔ Autorizar</button>' : '') +
+              (m.tipo === 'gasto' && (m.estado === 'solicitado' || m.estado === 'autorizado') ? '<button type="button" data-b="pagar">💵 Pago real</button>' : '') +
+              (m.tipo === 'gasto' && m.estado === 'pagado' ? '<button type="button" data-b="pagar">✏ Pago</button>' : '') +
+              (!rech ? '<button type="button" data-b="rechazar">✕ ' + (m.estado === 'solicitado' ? 'Rechazar' : 'Anular') + '</button>' : '') + '</span></td>' : '') + '</tr>';
+        }).join('');
+        return '<tr class="bl-sem"><td colspan="' + (edita ? 9 : 8) + '">' + semanaTxt(l) + ' · aumentos ' + money(w.aum) + ' · disminuciones ' + money(w.dis) + ' · pagado ' + money(w.pag) + ' · saldo al cierre ' + money(saldo) + '</td></tr>' + filas;
+      }).join('') + '</tbody></table></div>';
+    B.innerHTML = h;
+  }
+  async function accion(B, edita, b) {
+    var a = b.dataset.b, tr = b.closest('[data-bid]'), mr = b.closest('[data-mid]'), sb = N().sb();
+    if (a === 'recargar') return window.__bolsasPintar(B, edita, true);
+    if (a === 'nueva') { BL.form = 'nueva'; return window.__bolsasPintar(B, edita); }
+    if (a === 'cancelar') { BL.form = null; return window.__bolsasPintar(B, edita); }
+    if (a === 'editar' && tr) { BL.form = tr.dataset.bid; return window.__bolsasPintar(B, edita); }
+    if (a === 'cuenta' && tr) { BL.sel = tr.dataset.bid; return window.__bolsasPintar(B, edita); }
+    if (a === 'volver') { BL.sel = null; return window.__bolsasPintar(B, edita); }
+    if (a === 'csv') return csv();
+    if (!edita) return;
+    if (a === 'activa' && tr) { var bo = BL.bolsas.find(function (x) { return x.id === tr.dataset.bid; }); var r0 = await sb.from('bolsas').update({ activa: !bo.activa }).eq('id', bo.id); if (r0.error) return toast(err(r0.error), true); bo.activa = !bo.activa; return window.__bolsasPintar(B, edita); }
+    var m = mr && BL.movs.find(function (x) { return x.id === mr.dataset.mid; }); if (!m) return;
+    var u = N().usuario(), upd = { actualizado_por: u.id, actualizado_en: new Date().toISOString() };
+    if (a === 'autorizar') upd.estado = 'autorizado';
+    else if (a === 'rechazar') { var mo = await window.__dlg.pedir('Motivo (lo verá quien pidió el recurso):', m.comentario || ''); if (mo === null) return; upd.estado = 'rechazado'; upd.comentario = mo.trim() || null; }
+    else if (a === 'pagar') {
+      var v = await window.__dlg.pedir('Pago real a ' + (m.contratista || 'quien corresponda') + ' (se pidieron ' + money(m.monto) + '). Si por liquidez se pagó menos, escribe lo que realmente se pagó:', String(m.pagado != null ? m.pagado : m.monto));
+      if (v === null) return; var n = Number(String(v).replace(/[$,\s]/g, '')); if (!isFinite(n) || n < 0) return toast('Escribe un monto válido.', true);
+      upd.estado = 'pagado'; upd.pagado = Math.round(n * 100) / 100; upd.pagado_en = hoy();
+    } else return;
+    var r = await sb.from('bolsa_movimientos').update(upd).eq('id', m.id).select().single();
+    if (r.error) return toast(err(r.error), true);
+    Object.assign(m, r.data || upd); toast(a === 'pagar' ? 'Pago registrado: ' + money(upd.pagado) + '.' : a === 'autorizar' ? 'Solicitud autorizada.' : 'Movimiento ' + (m.estado === 'rechazado' ? 'rechazado.' : 'actualizado.'));
+    window.__bolsasPintar(B, edita);
+  }
+  async function enviar(B, edita, f) {
+    if (!edita) return; var d = {}; new FormData(f).forEach(function (v, k) { d[k] = String(v).trim(); }); var sb = N().sb(), u = N().usuario();
+    if (f.dataset.bf === 'bolsa') {
+      if (!d.nombre) return toast('Escribe el nombre de la bolsa.', true);
+      var row = { nombre: d.nombre, origen: d.origen || null, obra_id: d.obra_id || null, monto_inicial: Number(d.monto_inicial) || 0, tipo: d.tipo, nota: d.nota || null };
+      var r = f.dataset.id ? await sb.from('bolsas').update(row).eq('id', f.dataset.id).select().single() : await sb.from('bolsas').insert(row).select().single();
+      if (r.error) return toast(err(r.error), true);
+      if (f.dataset.id) Object.assign(BL.bolsas.find(function (x) { return x.id === f.dataset.id; }), r.data); else BL.bolsas.push(r.data);
+      BL.form = null; toast('Bolsa guardada: ' + row.nombre + '.'); return window.__bolsasPintar(B, edita);
+    }
+    var b = BL.bolsas.find(function (x) { return x.id === BL.sel; }); if (!b) return;
+    var monto = Number(d.monto); if (!(monto > 0)) return toast('Escribe el monto.', true);
+    var mv = { bolsa_id: b.id, obra_id: b.obra_id, fecha: d.fecha || hoy(), tipo: d.tipo, monto: Math.round(monto * 100) / 100, categoria: d.tipo === 'gasto' ? d.categoria : null, concepto: d.concepto || null, contratista: d.contratista || null, estado: 'autorizado', creado_por: u.id };
+    if (d.tipo === 'gasto' && d.pagado !== '') { var pg = Number(d.pagado); if (!(pg >= 0)) return toast('El pago real no es un número válido.', true); mv.estado = 'pagado'; mv.pagado = Math.round(pg * 100) / 100; mv.pagado_en = mv.fecha; }
+    var r2 = await sb.from('bolsa_movimientos').insert(mv).select().single();
+    if (r2.error) return toast(err(r2.error), true);
+    BL.movs.push(r2.data); toast('Movimiento registrado.'); window.__bolsasPintar(B, edita);
+  }
+  function csv() {
+    var b = BL.bolsas.find(function (x) { return x.id === BL.sel; }); if (!b) return;
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var L = [['Fecha', 'Movimiento', 'Categoría', 'Concepto', 'Contratista', 'Solicitado o autorizado', 'Pagado real', 'Estado', 'Comentario']];
+    BL.movs.filter(function (m) { return m.bolsa_id === b.id; }).forEach(function (m) { L.push([m.fecha, TIPO_M[m.tipo], m.categoria, m.concepto, m.contratista, m.monto, m.pagado, EST[m.estado], m.comentario]); });
+    var blob = new Blob(['﻿' + L.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'bolsa-' + b.nombre.replace(/[^A-Za-z0-9]+/g, '-') + '.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+})();
+</script>
+<!-- ===================== FIN BOLSAS ===================== -->
 <!-- ===================== AVANCE CON DRON (nube de puntos → piezas montadas) ===================== -->
 <style>
   #drP { position: fixed; right: 14px; top: 90px; z-index: 2147482500; width: 360px; max-width: calc(100vw - 20px); max-height: calc(100vh - 110px); overflow: auto; background: #fff; color: #0f172a;
