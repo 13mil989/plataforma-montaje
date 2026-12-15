@@ -20687,7 +20687,7 @@ self.onmessage = async (ev) => {
     L.forEach(function (c) {
       var d = R[c] || { total: 0, kg: 0, piezas: 0, por: {} }, mano = manoDe(c), tm = totalMano(mano), dif = r2(d.total - tm);
       var ya = CT.cortes.find(function (x) { return x.semana === CT.semana && x.contratista === c; });
-      var cu = window.__pagos ? window.__pagos.cuenta(o.id, c, CT.cortes, CT.ants, ya && ya.id) : null;
+      var cu = window.__pagos ? window.__pagos.cuenta(o.id, c, CT.cortes, CT.ants, ya && ya.id, CT.semana) : null;
       var bloq = !ed || c === '(sin contratista)' || (ya && ya.estado !== 'enviado' && ya.estado !== 'rechazado');
       h += '<div class="ct-card" data-ct="' + esc(c) + '" data-des="' + r2(d.total) + '"><div class="ct-h"><b>' + esc(c) + '</b>' +
         (ya ? '<span class="ct-st ' + ({ enviado: '', decidido: 'dec', pagado: 'pag', rechazado: 'rech' }[ya.estado]) + '">' + ({ enviado: 'Enviado a Recursos', decidido: 'Recursos ya decidió: ' + (ya.forma === 'nomina' ? 'por nómina' : 'por destajo') + ', a pagar ' + money(ya.a_pagar), pagado: 'Pagado ' + money(ya.pagado), rechazado: 'Regresado por Recursos' + (ya.comentario ? ': ' + esc(ya.comentario) : '') }[ya.estado]) + '</span>' : '') + '</div>';
@@ -23333,10 +23333,10 @@ self.onmessage = async (ev) => {
      ganado: destajo obtenido (siempre, se le pague por destajo o por nómina)
      saldo semanal = ganado − pagado − amortizado  → positivo: a favor del contratista; negativo: en su contra
      anticipo por amortizar = anticipos − amortizado; saldo total = ganado − pagado − anticipos */
-  function cuenta(obra, contr, cortes, ants, excepto) {
+  function cuenta(obra, contr, cortes, ants, excepto, antes) {
     var c = { ganado: 0, mano: 0, pagado: 0, amortizado: 0, anticipos: 0, n: 0 };
     cortes.forEach(function (x) {
-      if (x.obra_id !== obra || x.contratista !== contr || x.estado === 'rechazado' || x.id === excepto) return;
+      if (x.obra_id !== obra || x.contratista !== contr || x.estado === 'rechazado' || x.id === excepto || (antes && x.semana >= antes)) return;
       c.n++; c.ganado += Number(x.destajo) || 0; c.mano += Number(x.mano_obra) || 0;
       if (x.estado === 'decidido' || x.estado === 'pagado') c.amortizado += Number(x.amortiza) || 0;
       if (x.estado === 'pagado') c.pagado += Number(x.pagado) || 0;
@@ -23411,13 +23411,13 @@ self.onmessage = async (ev) => {
   function bolsasDe(obra) { return (PG.bolsas || []).filter(function (b) { return b.activa && (b.obra_id === obra || !b.obra_id); }); }
   function bolsaDefecto(obra) { var L = bolsasDe(obra); return (L.find(function (b) { return b.tipo === 'estructura' && b.obra_id === obra; }) || L.find(function (b) { return b.tipo === 'estructura'; }) || {}).id || ''; }
   function tarjeta(x, edita) {
-    var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id), dif = (Number(x.destajo) || 0) - (Number(x.mano_obra) || 0);
+    var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id, x.semana), dif = (Number(x.destajo) || 0) - (Number(x.mano_obra) || 0);
     var cls = { enviado: '', decidido: ' dec', pagado: ' pag', rechazado: ' rech' }[x.estado];
     var h = '<div class="rc-card pg-c' + cls + '" data-cid="' + esc(x.id) + '"><div class="pg-h"><b>' + esc(x.contratista) + '</b><span class="rc-sub">' + esc(PG.nomO[x.obra_id] || 'Obra') + ' · ' + semanaTxt(x.semana) + '</span>' +
       '<span class="rc-st ' + ({ enviado: 'avi', decidido: 'neu', pagado: 'ok', rechazado: 'mal' }[x.estado]) + '">' + EST[x.estado] + '</span></div>';
     h += '<div class="pg-n"><div><b>' + money(x.destajo) + '</b><span>destajo obtenido en la semana</span></div><div><b>' + money(x.mano_obra) + '</b><span>costo de mano de obra (nómina)</span></div>' +
       '<div><b class="' + (dif >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(dif) + '</b><span>destajo menos nómina</span></div>' +
-      '<div><b class="' + (c.semanal >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(c.semanal) + '</b><span>saldo de semanas anteriores (' + (c.semanal >= 0 ? 'a favor' : 'en contra') + ')</span></div>' +
+      (c.n ? '<div><b class="' + (c.semanal >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(c.semanal) + '</b><span>saldo de semanas anteriores (' + (c.semanal >= 0 ? 'a favor' : 'en contra') + ')</span></div>' : '') +
       (c.porAmortizar > 0 ? '<div><b>' + money(c.porAmortizar) + '</b><span>anticipo por amortizar</span></div>' : '') + '</div>';
     var det = (x.detalle_destajo || []).map(function (d) { return esc(d.nombre) + ': ' + (d.piezas || 0) + ' pz, ' + Math.round(d.kg || 0).toLocaleString('es-MX') + ' kg, ' + money(d.importe); }).join('<br>');
     var dm = (x.detalle_mano || []).map(function (m) { return esc(m.nombre) + ': ' + (m.cant || 0) + ' ' + esc(m.unidad || '') + ' × ' + money(m.costo) + ' = ' + money((Number(m.cant) || 0) * (Number(m.costo) || 0)); }).join('<br>');
@@ -23443,7 +23443,7 @@ self.onmessage = async (ev) => {
     var x = PG.datos.cortes.find(function (q) { return q.id === card.dataset.cid; }); if (!x) return null;
     var v = function (k) { return card.querySelector('[data-pgf="' + k + '"]'); };
     var forma = v('forma').value, base = forma === 'destajo' ? Number(x.destajo) || 0 : Number(x.mano_obra) || 0, am = Math.max(0, Number(v('amortiza').value) || 0);
-    var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id), aj = v('saldo').checked ? c.semanal : 0;
+    var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id, x.semana), aj = v('saldo').checked ? c.semanal : 0;
     return { x: x, forma: forma, amortiza: r2(am), a_pagar: r2(Math.max(0, base - am + aj)), bolsa: v('bolsa').value, ajuste: aj };
   }
   function recalcular(card) { var k = calc(card); if (!k) return; var o = card.querySelector('[data-pgv=apagar]'); if (o) o.textContent = money(k.a_pagar) + (k.ajuste ? ' (incluye saldo ' + money(k.ajuste) + ')' : ''); }
