@@ -46,3 +46,4 @@ En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la bas
 ## En GitHub
 Las pruebas corren solas en cada publicación (Actions → «Pruebas»). Si alguna falla, la publicación queda marcada en rojo.
 En las pruebas automáticas los diálogos de confirmación se aceptan solos (igual que antes con las ventanas del navegador).
+| t65 | Informe global rápido: peso, semana, proyección, nómina y recursos, obras entregadas con carta de entrega |

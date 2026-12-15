@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215150000" />
+  <meta name="plataforma-build" content="20261215170000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.45</title>
+  <title>PLATAFORMA DE MONTAJE V04.46</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2653,7 +2653,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.45 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.46 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -14847,6 +14847,7 @@ if (window.__mwSrc) {
     <button type="button" class="pt-b ghost" id="pModo" title="Ver las obras en lista o en 3D">☰ <span>Lista</span></button>
     <button type="button" class="pt-b ghost" id="pBack" hidden>↩ <span>Volver a la obra</span></button>
     <button type="button" class="pt-b ghost" id="pRec" hidden title="Recursos de la empresa: contratistas y personal, grúas, genies y unidades de reparto, con sus costos; validación de partidas" onclick="window.__recursosAbrir && window.__recursosAbrir()">🧰 <span>Recursos</span></button>
+    <button type="button" class="pt-b ghost" id="pInf" hidden title="Informe global rápido de la semana: peso, montaje, suministro, proyección, nómina y recursos, obras entregadas">📈 <span>Informe</span></button>
     <button type="button" class="pt-b ghost" id="pAdmin" hidden>🔑 <span>Administración</span></button>
     <button type="button" class="pt-b ghost" id="pCuenta">🔒 <span>Mi cuenta</span></button>
     <div class="pt-user"><div class="pt-av" id="pAv">?</div><div class="pt-un"><b id="pName"></b><span id="pType"></span></div></div>
@@ -17798,7 +17799,9 @@ self.onmessage = async (ev) => {
       (res[0].data || []).forEach(function (m) { rol[m.obra_id] = m.rol; });
       (res[1].data || []).forEach(function (e) {
         gu[e.obra_id] = e.guardado_en; ifcEst[e.obra_id] = e.ifc || null; var mt = e.mt || {};
-        emp[e.obra_id] = { mt: { mounted: mt.mounted || [], seq: (mt.seq || []).map(function (x) { return { date: x.date, kg: (x.items || []).reduce(function (a, u) { return a + (Number(u.weightKg) || 0); }, 0) }; }) }, resumen: e.resumen || null, costo: e.costo || null };
+        emp[e.obra_id] = { mt: { mounted: mt.mounted || [], seq: (mt.seq || []).map(function (x) { return { date: x.date, kg: (x.items || []).reduce(function (a, u) { return a + (Number(u.weightKg) || 0); }, 0) }; }),
+          supply: ((mt.supply && mt.supply.blocks) || []).map(function (b) { return { date: b.date || '', kg: Number(b.weightKg) || 0, ids: b.ids || [] }; }),
+          plan: (mt.seq || []).map(function (x) { return { date: x.date || '', items: (x.items || []).map(function (u) { return { ids: u.ids || [], kg: Number(u.weightKg) || 0 }; }) }; }) }, resumen: e.resumen || null, costo: e.costo || null };
         // inicio de montaje: primera pieza montada; si aún no hay, primer paso de la planeación
         var fx = function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null; }, m0 = null, p0 = null;
         (mt.mounted || []).forEach(function (u) { var f = fx(u.date); if (f && (!m0 || f < m0)) m0 = f; });
@@ -18334,7 +18337,7 @@ self.onmessage = async (ev) => {
       { k: 'almacen', n: '5 · Almacén e insumos', sel: '#mtSubBar [data-sub=almacen]', padre: 'montadas' },
       { k: 'resultados', n: '6. Tablas de resultados', sel: '#tabBtnResultados' }, { k: 'patio', n: '7. Estructura en piso', sel: '#tabBtnPatio' },
       { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' },
-      { k: 'recursos', n: '🧰 Recursos de la empresa', sel: '#pRec' }
+      { k: 'recursos', n: '🧰 Recursos de la empresa', sel: '#pRec' }, { k: 'informe', n: '📈 Informe global rápido', sel: '#pInf' }
     ];
     var PRINCIPALES = ['visor', 'secuencia', 'remisiones', 'suministro', 'montadas', 'resultados', 'patio', 'comparativo', 'bim'];
     var BASES = { supervisor: 'Supervisor (edita sus obras)', gerente: 'Gerente (solo consulta)', contratista: 'Contratista (solo visor)' };
@@ -18345,7 +18348,8 @@ self.onmessage = async (ev) => {
       S.acceso = S.perfilesAcceso.filter(function (x) { return x.clave === clave; })[0] || S.perfilesAcceso.filter(function (x) { return x.clave === S.perfil.rol; })[0] || null;
       var TODAS = PESTANAS.map(function (t) { return t.k; });
       // si no se pudo leer el puesto se aplica lo mínimo de su nivel (falla cerrado, no abierto)
-      var DEF = { supervisor: [TODAS, TODAS], gerente: [TODAS, ['album']], contratista: [['visor9', 'album'], ['album']] }[S.perfil.rol] || [['visor9'], []];
+      var SIN_INF = TODAS.filter(function (k) { return k !== 'informe'; });   // el informe global solo lo ven los puestos asignados
+      var DEF = { supervisor: [SIN_INF, SIN_INF], gerente: [SIN_INF, ['album']], contratista: [['visor9', 'album'], ['album']] }[S.perfil.rol] || [['visor9'], []];
       S.permitidas = new Set(S.perfil.rol === 'admin' ? TODAS : S.acceso ? S.acceso.pestanas : DEF[0]);
       S.editables = new Set(S.perfil.rol === 'admin' ? TODAS : (S.acceso ? (S.acceso.edita || []) : DEF[1]).filter(function (k) { return S.permitidas.has(k); }));
       if (!S.acceso && S.perfil.rol !== 'admin') toast('No se pudieron leer los permisos de tu puesto; se aplican los mínimos de tu nivel. Recarga más tarde.', true, 8000);
@@ -23951,6 +23955,254 @@ self.onmessage = async (ev) => {
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#pEmp'); if (b) abrir(); });
 })();
 </script>
+<!-- ===================== INFORME GLOBAL RÁPIDO ===================== -->
+<style>
+  /* Informe global rápido: la semana de todas las obras en una sola vista (solo puestos con «Informe global» en Accesos) */
+  #infM { position: fixed; inset: 0; z-index: 2147482650; background: #f4f5f7; color: #0f172a; display: none; flex-direction: column; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  #infM.on { display: flex; }
+  #infM * { box-sizing: border-box; }
+  #infM .if-top { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  #infM .if-top h2 { margin: 0; font-size: 18px; } #infM .if-top small { color: #64748b; }
+  #infM .if-sp { flex: 1; }
+  #infM button.if-b { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 9px; padding: 7px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; min-height: 34px; }
+  #infM button.if-b:hover, #infM button.if-b:focus-visible { border-color: #9a3b1f; outline: none; }
+  #infM label.if-b { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 4px 10px; font: 600 12px system-ui, sans-serif; cursor: pointer; display: inline-block; }
+  #infM .if-x { font-size: 20px; padding: 4px 12px; }
+  #infM .if-body { flex: 1; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  #infM .if-sec { font: 700 12px system-ui, sans-serif; color: #64748b; text-transform: uppercase; letter-spacing: .04em; margin: 2px 0 -6px; }
+  #infM .if-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  #infM .if-k { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  #infM .if-k b { display: block; font-size: 24px; color: #9a3b1f; font-variant-numeric: tabular-nums; }
+  #infM .if-k span { color: #475569; font-size: 12.5px; display: block; }
+  #infM .if-k em { font-style: normal; color: #64748b; font-size: 11.5px; display: block; margin-top: 3px; }
+  #infM .if-k.pr b { color: #1d4ed8; }
+  #infM .if-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+  #infM .if-card h3 { margin: 0 0 4px; font-size: 15px; } #infM .if-card p.if-n { margin: 0 0 10px; color: #64748b; font-size: 12.5px; }
+  #infM .if-tw { overflow-x: auto; }
+  #infM table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  #infM th { text-align: left; font-size: 12px; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+  #infM td { padding: 7px 8px; border-bottom: 1px solid #eef2f6; vertical-align: top; }
+  #infM td.r, #infM th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  #infM tr.if-tot td { font-weight: 700; border-top: 2px solid #e2e8f0; }
+  #infM .if-vacio { color: #64748b; font-size: 13px; padding: 6px 0; }
+  #infM .if-st { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; color: #475569; }
+  #infM .if-st.ok { background: #dcfce7; color: #166534; } #infM .if-st.avi { background: #fef3c7; color: #92400e; }
+  @media (max-width: 700px) { #infM .if-body { padding: 12px; } #infM .if-k b { font-size: 20px; } }
+  @media print { body > *:not(#infM) { display: none !important; } #infM { position: static; display: flex !important; } #infM .if-top button, #infM label.if-b { display: none; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  var M = null, DIA = 86400000, DOCS = 'documentos-obra';
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var tn = function (kg) { return nf(kg / 1000, Math.abs(kg) >= 100000 ? 0 : 1) + ' t'; };
+  var money = function (v) { v = Math.round((Number(v) || 0) * 100) / 100; return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); };
+  var dnum = function (s) { if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null; var p = String(s).slice(0, 10).split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / DIA); };
+  var hoyN = function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DIA); };
+  var lunes = function (n) { return n - (new Date(n * DIA).getUTCDay() + 6) % 7; };
+  var iso = function (n) { return new Date(n * DIA).toISOString().slice(0, 10); };
+  var corta = function (n) { return new Date(n * DIA).toLocaleDateString('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short' }); };
+  var N = function () { return window.__nube; };
+
+  function puede() { var n = N(); return !!(n && n.ve && n.ve('informe')); }
+  function obrasActivas(D) { return (D.obras || []).filter(function (o) { return o.activa !== false && (o.estatus || 'montaje') !== 'terminada'; }); }
+
+  // pesos de una obra: total, esta semana y lo que viene la siguiente
+  function pesos(o, L) {
+    var e = o.emp || {}, mt = e.mt || {}, rs = e.resumen || {}, F = L + 6, N0 = L + 7, N1 = L + 13;
+    var enSem = function (n, a, b) { return n != null && n >= a && n <= b; };
+    var montIds = new Set(), supIds = new Set(), r = { o: o, montSem: 0, supSem: 0, planMont: 0, atrasado: 0, porSum: 0, montKg: 0, semM: {}, semS: {} };
+    (mt.mounted || []).forEach(function (u) {
+      var kg = Number(u.weightKg) || 0, n = dnum(u.date); r.montKg += kg; (u.ids || []).forEach(function (i) { montIds.add(Number(i)); });
+      if (enSem(n, L, F)) r.montSem += kg; if (n != null) { var k = lunes(n); r.semM[k] = (r.semM[k] || 0) + kg; }
+    });
+    (mt.supply || []).forEach(function (b) {
+      var n = dnum(b.date); (b.ids || []).forEach(function (i) { supIds.add(Number(i)); });
+      if (enSem(n, L, F)) r.supSem += b.kg || 0; if (n != null) { var k = lunes(n); r.semS[k] = (r.semS[k] || 0) + (b.kg || 0); }
+    });
+    var planKg = 0;
+    (mt.plan || []).forEach(function (st) {
+      var n = dnum(st.date);
+      (st.items || []).forEach(function (u) {
+        var kg = u.kg || 0, ids = (u.ids || []).map(Number); planKg += kg;
+        var mont = ids.some(function (i) { return montIds.has(i); }), sum = ids.some(function (i) { return supIds.has(i); });
+        if (!mont && enSem(n, N0, N1)) r.planMont += kg;
+        if (!mont && n != null && n < N0) r.atrasado += kg;
+        if (!sum && !mont && n != null && n <= N1) r.porSum += kg;
+      });
+    });
+    r.total = Number(rs.kgModelo) || (o.res && Number(o.res.kg_planeados)) || planKg || 0;
+    var prom = function (S) { return [1, 2, 3, 4].reduce(function (a, i) { return a + (S[L - 7 * i] || 0); }, 0) / 4; };
+    r.ritmoM = prom(r.semM); r.ritmoS = prom(r.semS);
+    r.proyMont = r.planMont || r.ritmoM; r.proySum = r.porSum || r.ritmoS;
+    return r;
+  }
+
+  // dinero: gastos de las bolsas y cortes de contratistas (si el puesto puede leerlos)
+  async function cargarCostos(L) {
+    var sb = N() && N().sb(); if (!sb) return { error: 'sin conexión' };
+    var R = await Promise.all([
+      sb.from('bolsa_movimientos').select('obra_id,fecha,tipo,estado,monto,pagado,ref').eq('tipo', 'gasto').gte('fecha', iso(L - 28)),
+      sb.from('cortes_contratista').select('obra_id,contratista,semana,destajo,mano_obra,forma,a_pagar,pagado,estado').gte('semana', iso(L - 56))
+    ]);
+    if (R[0].error && R[1].error) return { error: N().errTxt(R[0].error) };
+    return { movs: R[0].error ? [] : R[0].data || [], cortes: R[1].error ? [] : R[1].data || [] };
+  }
+  async function cargarCartas(ids) {
+    var sb = N() && N().sb(); if (!sb || !ids.length) return [];
+    var r = await sb.from('documentos').select('*').eq('tipo', 'carta_entrega').in('obra_id', ids);
+    return r.error ? [] : r.data || [];
+  }
+  var importe = function (m) { return m.estado === 'pagado' && m.pagado != null ? Number(m.pagado) || 0 : Number(m.monto) || 0; };
+  var importeCorte = function (c) { if (c.pagado != null) return Number(c.pagado) || 0; if (c.a_pagar != null) return Number(c.a_pagar) || 0; return c.forma === 'nomina' ? Number(c.mano_obra) || 0 : Number(c.destajo) || 0; };
+
+  function calcular(D, C, cartas) {
+    var hoy = hoyN(), L = lunes(hoy), F = L + 6, N0 = L + 7;
+    var act = obrasActivas(D), filas = act.map(function (o) { return pesos(o, L); });
+    var tot = { total: 0, montSem: 0, supSem: 0, proyMont: 0, planMont: 0, ritmoM: 0, atrasado: 0, proySum: 0, porSum: 0, ritmoS: 0 };
+    filas.forEach(function (r) { Object.keys(tot).forEach(function (k) { tot[k] += r[k] || 0; }); });
+    var din = null;
+    if (C && !C.error) {
+      var enSem = function (s) { var n = dnum(s); return n != null && n >= L && n <= F; };
+      var porObra = {}, sem = { mo: 0, ant: 0, otros: 0 }, otros4 = 0;
+      C.movs.forEach(function (m) {
+        if (m.estado !== 'autorizado' && m.estado !== 'pagado') return;
+        var n = dnum(m.fecha), v = importe(m), ref = m.ref || '', k = /^corte:/.test(ref) ? 'mo' : /^anticipo:/.test(ref) ? 'ant' : 'otros';
+        if (n != null && n >= L && n <= F) { sem[k] += v; porObra[m.obra_id] = (porObra[m.obra_id] || 0) + v; }
+        else if (k === 'otros' && n != null && n >= L - 28 && n < L) otros4 += v;
+      });
+      var porDecidir = C.cortes.filter(function (c) { return c.estado === 'enviado'; });
+      // costo de mano de obra por kilo: lo decidido en las últimas 8 semanas entre lo montado esas semanas en las mismas obras
+      var moKg = { imp: 0, kg: 0 }, vistas = {};
+      C.cortes.forEach(function (c) {
+        if (c.estado !== 'decidido' && c.estado !== 'pagado') return; var n = dnum(c.semana); if (n == null || n >= L) return;
+        moKg.imp += importeCorte(c);
+        var key = c.obra_id + '|' + n; if (vistas[key]) return; vistas[key] = 1;
+        var fo = filas.filter(function (r) { return r.o.id === c.obra_id; })[0]; if (fo) moKg.kg += fo.semM[n] || 0;
+      });
+      var tasa = moKg.kg > 0 ? moKg.imp / moKg.kg : null;
+      din = { sem: sem, total: sem.mo + sem.ant + sem.otros, porObra: porObra, porDecidir: porDecidir, decidirImp: porDecidir.reduce(function (a, c) { return a + Math.max(Number(c.destajo) || 0, Number(c.mano_obra) || 0); }, 0),
+        tasa: tasa, proyMo: tasa != null ? tot.proyMont * tasa : null, proyOtros: otros4 / 4 };
+      din.proyTotal = (din.proyMo || 0) + din.proyOtros;
+    }
+    // entregadas: carta de entrega con fecha de esta semana
+    var porObraCarta = {}; (cartas || []).forEach(function (d) { var a = porObraCarta[d.obra_id]; if (!a || String(d.ref || '') > String(a.ref || '')) porObraCarta[d.obra_id] = d; });
+    var todas = D.obras || [], entregadas = [], sinCarta = [];
+    todas.forEach(function (o) {
+      var c = porObraCarta[o.id], n = c ? dnum(c.ref) : null;
+      if (c && n != null && n >= L && n <= F) entregadas.push({ o: o, c: c });
+      else if ((o.estatus || 'montaje') === 'terminada' && !c) sinCarta.push(o);
+    });
+    return { L: L, F: F, N0: N0, filas: filas, tot: tot, din: din, dinError: C && C.error, entregadas: entregadas, sinCarta: sinCarta, cartas: porObraCarta };
+  }
+
+  function pintar() {
+    var D = window.__portal && window.__portal.data(); if (!D || !M) return;
+    var R = M.R = calcular(D, M.costos, M.cartas), t = R.tot, d = R.din;
+    var semTxt = corta(R.L) + ' al ' + corta(R.F), sigTxt = corta(R.N0) + ' al ' + corta(R.N0 + 6);
+    M.el.querySelector('.if-top small').textContent = 'Semana del ' + semTxt + ' · ' + R.filas.length + ' obra' + (R.filas.length === 1 ? '' : 's') + ' activa' + (R.filas.length === 1 ? '' : 's');
+    var proyNota = function (plan, ritmo, atr) { return plan ? 'Según la planeación' + (atr ? ' (más ' + tn(atr) + ' atrasadas)' : '') + ' · al ritmo de 4 semanas: ' + tn(ritmo) : 'Sin planeación para esa semana: ritmo de las últimas 4 semanas'; };
+    var h = '<div class="if-sec">Peso</div><div class="if-kpis">' +
+      '<div class="if-k"><b>' + tn(t.total) + '</b><span>peso de todas las obras activas</span></div>' +
+      '<div class="if-k"><b>' + tn(t.montSem) + '</b><span>montado esta semana</span></div>' +
+      '<div class="if-k"><b>' + tn(t.supSem) + '</b><span>suministrado esta semana</span></div>' +
+      '<div class="if-k pr"><b>' + tn(t.proySum) + '</b><span>suministro proyectado la siguiente semana</span><em>' + (t.porSum ? 'Piezas planeadas hasta el ' + corta(R.N0 + 6) + ' que aún no llegan · al ritmo de 4 semanas: ' + tn(t.ritmoS) : 'Ritmo de suministro de las últimas 4 semanas') + '</em></div>' +
+      '<div class="if-k pr"><b>' + tn(t.proyMont) + '</b><span>montaje proyectado la siguiente semana</span><em>' + proyNota(t.planMont, t.ritmoM, t.atrasado) + '</em></div></div>';
+    h += '<div class="if-sec">Dinero</div>';
+    if (d) {
+      h += '<div class="if-kpis">' +
+        '<div class="if-k"><b>' + money(d.sem.mo) + '</b><span>nómina y destajos de esta semana</span><em>Cortes decididos por Recursos' + (d.porDecidir.length ? ' · ' + d.porDecidir.length + ' corte' + (d.porDecidir.length === 1 ? '' : 's') + ' por decidir (hasta ' + money(d.decidirImp) + ')' : '') + '</em></div>' +
+        '<div class="if-k"><b>' + money(d.sem.otros + d.sem.ant) + '</b><span>recursos de esta semana</span><em>Gastos de las bolsas' + (d.sem.ant ? ', con ' + money(d.sem.ant) + ' de anticipos' : '') + '</em></div>' +
+        '<div class="if-k"><b>' + money(d.total) + '</b><span>total de esta semana</span><em>Autorizado o pagado</em></div>' +
+        '<div class="if-k pr"><b>' + (d.proyMo != null || d.proyOtros ? money(d.proyTotal) : '—') + '</b><span>costo proyectado la siguiente semana</span><em>' +
+          (d.tasa != null ? 'Mano de obra: ' + tn(t.proyMont) + ' a ' + money(d.tasa * 1000) + '/t (lo pagado en 8 semanas) = ' + money(d.proyMo) : 'Aún sin cortes decididos para calcular la mano de obra por tonelada') +
+          ' · recursos: ' + money(d.proyOtros) + ' (promedio de 4 semanas)</em></div></div>';
+    } else h += '<p class="if-vacio">' + (R.dinError ? 'No se pudieron leer los importes (' + esc(R.dinError) + '). Los ve quien tiene acceso a Recursos.' : 'Cargando importes…') + '</p>';
+    h += '<div class="if-card"><h3>Por obra</h3><p class="if-n">Esta semana (' + semTxt + ') y lo proyectado para la siguiente (' + sigTxt + '). Clic en una obra para abrirla.</p><div class="if-tw"><table><thead><tr>' +
+      '<th>Obra</th><th class="r">Peso total</th><th class="r">Montado</th><th class="r">Suministrado</th><th class="r">Montaje sig. sem.</th><th class="r">Suministro sig. sem.</th>' + (d ? '<th class="r">Gasto semana</th>' : '') + '</tr></thead><tbody>' +
+      R.filas.slice().sort(function (a, b) { return b.montSem - a.montSem || b.total - a.total; }).map(function (r) {
+        return '<tr data-ob="' + esc(r.o.id) + '" style="cursor:pointer"><td><b>' + esc(r.o.nombre) + '</b>' + (r.o.ubicacion ? '<br><small style="color:#64748b">' + esc(r.o.ubicacion) + '</small>' : '') + '</td>' +
+          '<td class="r">' + (r.total ? tn(r.total) : '—') + '</td><td class="r">' + tn(r.montSem) + '</td><td class="r">' + tn(r.supSem) + '</td>' +
+          '<td class="r" title="' + esc(proyNota(r.planMont, r.ritmoM, r.atrasado)) + '">' + tn(r.proyMont) + (r.planMont ? '' : ' <small>ritmo</small>') + '</td><td class="r">' + tn(r.proySum) + (r.porSum ? '' : ' <small>ritmo</small>') + '</td>' +
+          (d ? '<td class="r">' + money(d.porObra[r.o.id] || 0) + '</td>' : '') + '</tr>';
+      }).join('') +
+      '<tr class="if-tot"><td>Total</td><td class="r">' + tn(t.total) + '</td><td class="r">' + tn(t.montSem) + '</td><td class="r">' + tn(t.supSem) + '</td><td class="r">' + tn(t.proyMont) + '</td><td class="r">' + tn(t.proySum) + '</td>' + (d ? '<td class="r">' + money(d.total) + '</td>' : '') + '</tr>' +
+      '</tbody></table></div></div>';
+    var editaObra = function (o) { return o.rol === 'global' || o.rol === 'admin' || o.rol === 'editor'; };
+    h += '<div class="if-card"><h3>Obras entregadas esta semana</h3><p class="if-n">Las que tienen carta de entrega con fecha del ' + semTxt + '.</p>' +
+      (R.entregadas.length ? '<div class="if-tw"><table><thead><tr><th>Obra</th><th>Entregada</th><th>Carta de entrega</th></tr></thead><tbody>' + R.entregadas.map(function (x) {
+        return '<tr><td><b>' + esc(x.o.nombre) + '</b>' + (x.o.ubicacion ? '<br><small style="color:#64748b">' + esc(x.o.ubicacion) + '</small>' : '') + '</td><td>' + corta(dnum(x.c.ref)) + '</td><td><button type="button" class="if-b" data-carta="' + esc(x.o.id) + '">📄 Abrir carta</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="if-vacio">Ninguna obra entregada esta semana.</p>') +
+      (R.sinCarta.length ? '<p class="if-n" style="margin-top:12px">Obras terminadas sin carta de entrega:</p><div class="if-tw"><table><tbody>' + R.sinCarta.map(function (o) {
+        return '<tr><td>' + esc(o.nombre) + '</td><td><span class="if-st avi">Sin carta</span></td><td>' + (editaObra(o) ? '<label class="if-b">📎 Subir carta<input type="file" accept=".pdf,.png,.jpg,.jpeg" hidden data-subir="' + esc(o.id) + '"></label>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '') + '</div>';
+    M.body.innerHTML = h;
+    M.body.querySelectorAll('tr[data-ob]').forEach(function (tr) { tr.addEventListener('click', function () { cerrar(); if (window.__portal.abrirObra) window.__portal.abrirObra(tr.dataset.ob); }); });
+    M.body.querySelectorAll('[data-carta]').forEach(function (b) { b.addEventListener('click', function () { verCarta(b.dataset.carta); }); });
+    M.body.querySelectorAll('[data-subir]').forEach(function (inp) { inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) subirCarta(inp.dataset.subir, f); }); });
+  }
+
+  async function verCarta(obraId) {
+    var c = M && M.R && M.R.cartas[obraId]; if (!c) return;
+    var w = window.open('', '_blank');
+    var r = await N().sb().storage.from(DOCS).createSignedUrl(c.path, 3600);
+    if (r.error || !r.data) { if (w) w.close(); N().toast('No se pudo abrir la carta: ' + N().errTxt(r.error), true); return; }
+    if (w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl;
+  }
+  window.__informeCartaSubir = subirCarta;
+  async function subirCarta(obraId, file) {
+    var n = N(), u = n && n.usuario(); if (!u) return;
+    var f = window.__dlg ? await window.__dlg.pedir('Fecha de entrega de la obra (AAAA-MM-DD):', iso(hoyN())) : iso(hoyN());
+    if (f == null) return; f = String(f).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) { n.toast('La fecha debe ser AAAA-MM-DD.', true); return; }
+    try {
+      var seguro = file.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+      var path = obraId + '/entrega/' + Date.now().toString(36) + '_' + seguro;
+      var tipo = /\.pdf$/i.test(file.name) ? 'application/pdf' : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg';
+      var up = await n.sb().storage.from(DOCS).upload(path, file, { contentType: tipo, upsert: false }); if (up.error) throw up.error;
+      var ins = await n.sb().from('documentos').insert({ obra_id: obraId, tipo: 'carta_entrega', ref: f, nombre: file.name, path: path, bytes: file.size, subido_por: u.id }).select().single();
+      if (ins.error) { n.sb().storage.from(DOCS).remove([path]); throw ins.error; }
+      M.cartas = (M.cartas || []).concat([ins.data]); n.toast('Carta de entrega guardada.'); pintar();
+    } catch (e) { n.toast('No se pudo guardar la carta de entrega: ' + n.errTxt(e), true); }
+  }
+
+  async function cargar() {
+    var D = window.__portal && window.__portal.data(); if (!D) return;
+    M.costos = null; M.cartas = []; pintar();
+    var L = lunes(hoyN());
+    var r = await Promise.all([cargarCostos(L).catch(function (e) { return { error: String(e && e.message || e) }; }), cargarCartas((D.obras || []).map(function (o) { return o.id; })).catch(function () { return []; })]);
+    M.costos = r[0]; M.cartas = r[1]; pintar();
+  }
+  function csv() {
+    if (!M || !M.R) return; var R = M.R, d = R.din;
+    var f = [['Obra', 'Ubicación', 'Peso total t', 'Montado semana t', 'Suministrado semana t', 'Montaje sig. semana t', 'Suministro sig. semana t'].concat(d ? ['Gasto semana'] : [])].concat(R.filas.map(function (r) {
+      return [r.o.nombre, r.o.ubicacion || '', (r.total / 1000).toFixed(2), (r.montSem / 1000).toFixed(2), (r.supSem / 1000).toFixed(2), (r.proyMont / 1000).toFixed(2), (r.proySum / 1000).toFixed(2)].concat(d ? [(d.porObra[r.o.id] || 0).toFixed(2)] : []);
+    }));
+    var txt = '﻿' + f.map(function (x) { return x.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    var a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.href = u; a.download = 'informe-semana-' + iso(R.L) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+  }
+  function cerrar() { if (M) M.el.classList.remove('on'); }
+  function abrir() {
+    if (!puede()) { var n = N(); if (n) n.toast('Tu puesto no tiene acceso al informe global.', true); return; }
+    if (!M) {
+      M = { el: document.createElement('div') }; M.el.id = 'infM'; M.el.setAttribute('role', 'dialog'); M.el.setAttribute('aria-label', 'Informe global');
+      M.el.innerHTML = '<div class="if-top"><h2>📈 Informe global</h2><small></small><span class="if-sp"></span>' +
+        '<button type="button" class="if-b" data-a="act">↻ Actualizar</button><button type="button" class="if-b" data-a="csv">⬇ CSV</button><button type="button" class="if-b" data-a="imp">🖨 Imprimir</button>' +
+        '<button type="button" class="if-b if-x" data-a="x" aria-label="Cerrar informe">✕</button></div><div class="if-body"></div>';
+      document.body.appendChild(M.el); M.body = M.el.querySelector('.if-body');
+      M.el.querySelector('[data-a=x]').addEventListener('click', cerrar); M.el.querySelector('[data-a=csv]').addEventListener('click', csv);
+      M.el.querySelector('[data-a=imp]').addEventListener('click', function () { window.print(); });
+      M.el.querySelector('[data-a=act]').addEventListener('click', cargar);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.el.classList.contains('on') && !document.querySelector('.dlg-fondo')) cerrar(); });
+    }
+    M.el.classList.add('on'); cargar();
+  }
+  window.__informeAbrir = abrir;
+  window.__informeDatos = function () { return M && M.R; };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#pInf'); if (b) abrir(); });
+})();
+</script>
+<!-- ===================== FIN INFORME GLOBAL ===================== -->
 <script>
 /* Resumen de la obra para el tablero de empresa: kilos montados, peso del modelo, costo real y avance por contratista.
    Se calcula de lo que ya está capturado; no cambia nada de la obra. */
