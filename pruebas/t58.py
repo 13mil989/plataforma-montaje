@@ -9,7 +9,7 @@ def handle(route, req):
     return _h(route, req)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
-    ctx=b.new_context(viewport={'width':1440,'height':900})
+    ctx=b.new_context(viewport={'width':1440,'height':900}, service_workers='block')
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append('principal: '+str(e)[:300]))
     ctx.route('**/*', handle); login(pg); abrir(pg)
     pg.wait_for_timeout(2000)
