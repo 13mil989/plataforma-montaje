@@ -56,6 +56,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__cloudVisor()"); pg.wait_for_timeout(1500)
     print('pestaña 9 abierta:', pg.evaluate("document.getElementById('v9ui').classList.contains('on')"))
     pg.click('#v9Pend'); pg.wait_for_timeout(1500)
+    pg.select_option('#vpQuien',''); pg.uncheck('#vpTodas'); pg.wait_for_timeout(300)   # el filtro elegido se conserva entre aperturas
     t=pg.inner_text('#vpM'); print('pestaña 9:', ' | '.join(x for x in t.split('\n') if x.strip())[:300])
     if 'Falta torque en placa base' not in t or 'INC-001' not in t: errs.append('la pestaña 9 no muestra los pendientes de la obra abierta')
     pg.click('#vpM li:has-text("Falta torque") [data-ver]'); pg.wait_for_timeout(800)
