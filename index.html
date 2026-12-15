@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215170000" />
+  <meta name="plataforma-build" content="20261215180000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.47</title>
+  <title>PLATAFORMA DE MONTAJE V04.48</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2686,7 +2686,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.47 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.48 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -15256,6 +15256,14 @@ if (window.__mwSrc) {
       isOpen() { return V.on; },
       resumenHtml, fichaHtml, buildModel, viewDir,
       // coordenadas del modelo (las de la vista previa) → pantalla, para los puntos de fotos
+      // (V04.48) marca unas piezas (pendientes de la obra) y las encuadra
+      marcar(ids) {
+        if (!V.on || !V.model || !V.model.pv || !V.parts) return false;
+        const set = new Set((ids || []).map(Number)); if (!set.size) return false;
+        V.sel = null; paint(set); fit(set);
+        $('vzSheet').innerHTML = '<span class="vz-hint">' + set.size + (set.size === 1 ? ' pieza marcada' : ' piezas marcadas') + ' · toca otra pieza para ver su ficha</span>';
+        return true;
+      },
       projectLocal(p) {
         if (!camera || !p) return null; const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera);
         if (v.z < -1 || v.z > 1) return null; const el = $('vzCanvas'); return { x: (v.x * 0.5 + 0.5) * el.clientWidth, y: (-v.y * 0.5 + 0.5) * el.clientHeight };
@@ -22585,6 +22593,176 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN PEDIR INSUMOS ===================== -->
+
+<!-- ===================== (V04.48) PENDIENTES DE OBRA EN EL VISOR (seguimiento e incidencias, solo consulta) ===================== -->
+<style>
+  .vz-pend { top: calc(360px + env(safe-area-inset-top)) !important; font-size: 21px !important; }
+  .vz-pend b { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 99px; background: #dc2626; color: #fff; font: 700 11px/18px Inter, system-ui, sans-serif; text-align: center; }
+  .vz-pend b:empty { display: none; }
+  #vpM { position: fixed; inset: 0; z-index: 2147482700; background: rgba(15,23,42,.55); display: none; align-items: flex-end; justify-content: center; font: 15px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #0f172a; }
+  #vpM.on { display: flex; }
+  #vpM .vp-w { background: #fff; width: min(560px, 100%); max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+  @media (min-width: 700px) { #vpM { align-items: center; } #vpM .vp-w { border-radius: 18px; } }
+  #vpM h3 { margin: 0 0 4px; font-size: 18px; } #vpM h4 { margin: 14px 0 4px; font-size: 15px; } #vpM .vp-sub { color: #64748b; font-size: 13px; margin: 0 0 10px; }
+  #vpM .vp-f { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: #475569; }
+  #vpM select { font: inherit; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 10px; }
+  #vpM .vp-b { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-weight: 600; font-size: 13px; text-align: center; }
+  #vpM .vp-b:focus-visible { outline: 2px solid #2563eb; }
+  #vpM ul { list-style: none; padding: 0; margin: 4px 0 0; }
+  #vpM li { border-top: 1px solid #e2e8f0; padding: 8px 0; font-size: 13.5px; }
+  #vpM li.cerr { opacity: .65; }
+  #vpM .vp-h { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  #vpM .vp-t { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
+  #vpM .vp-t.ok { background: #dcfce7; color: #166534; } #vpM .vp-t.rep { background: #dbeafe; color: #1e40af; } #vpM .vp-t.ven { background: #fee2e2; color: #991b1b; } #vpM .vp-t.gr { background: #f1f5f9; color: #334155; }
+  #vpM .vp-m { color: #64748b; font-size: 12.5px; margin-top: 2px; }
+  #vpM .vp-fx { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } #vpM .vp-fx a { display: block; } #vpM .vp-fx img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; }
+  #vpM .vp-fx small { display: block; font-size: 11px; color: #64748b; text-align: center; }
+  #vpM .vp-ver { margin-top: 6px; }
+  #vpM .vp-vacio { color: #64748b; font-size: 13px; padding: 6px 0; }
+  #vpM .vp-acts { display: flex; justify-content: flex-end; margin-top: 12px; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var N = function () { return window.__nube; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var hoy = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // lo que ve el contratista: observaciones de las visitas (sin las notas internas de planeación) e incidencias (sin presupuestos ni cobros)
+  var TIPOS = { error: ['⚠️', 'Observación', true], material: ['📦', 'Solicitud de material', true], acierto: ['✅', 'Acierto', false], nota: ['📝', 'Nota', false] };
+  var CAUSAS = { diseno: 'Mal diseño', suministro: 'Mal suministro', traslado: 'Daño en el traslado', fabricacion: 'Fabricación', montaje: 'Montaje', otro: 'Otra' };
+  var EST_IC = { pendiente: ['Pendiente', ''], reparacion: ['En reparación', 'rep'], atendida: ['Atendida', 'ok'] };
+  var BUCKET = 'seguimiento-obra';
+  var M, D = { obra: '', sg: { visitas: [], obs: [] }, ic: [], fotos: [], urls: {} };
+  var obra = function () { return window.__obraVisor ? window.__obraVisor() : (window.__cloudObra ? window.__cloudObra() : null); };
+  var enV9 = function () { var u = document.getElementById('v9ui'); return !!(u && u.classList.contains('on')); };
+
+  async function cargar(o) {
+    var co = window.__cloudObra && window.__cloudObra(), local = co && co.id === o.id && window.__seguimiento && window.__incidencias;
+    var sg = null, ic = null;
+    if (local) { sg = window.__seguimiento(); ic = window.__incidencias().list; }
+    else {
+      var r = await N().sb().from('estado_obra').select('sg:datos->seguimiento, ic:datos->incidencias').eq('obra_id', o.id).maybeSingle();
+      if (r.error) throw r.error;
+      sg = r.data && r.data.sg; ic = r.data && r.data.ic && r.data.ic.list;
+    }
+    D.obra = o.id;
+    D.sg = { visitas: Array.isArray(sg && sg.visitas) ? sg.visitas : [], obs: (Array.isArray(sg && sg.obs) ? sg.obs : []).filter(function (x) { return TIPOS[x.tipo]; }) };
+    D.ic = Array.isArray(ic) ? ic : [];
+    D.fotos = [];
+    try {
+      var f = await N().sb().from('seguimiento_fotos').select('id, modulo, obs, etapa, path, thumb_path, tomada_en').eq('obra_id', o.id).in('modulo', ['seguimiento', 'incidencias']).not('obs', 'is', null).order('tomada_en', { ascending: true }).limit(3000);
+      if (!f.error) D.fotos = f.data || [];
+    } catch (e) {}
+  }
+  function fotosDe(id) { return D.fotos.filter(function (f) { return f.obs === id; }); }
+  async function firmar(lista) {
+    var c = N().sb(), falta = lista.map(function (f) { return f.thumb_path || f.path; }).concat(lista.map(function (f) { return f.path; })).filter(function (p) { return p && !D.urls[p]; });
+    falta = falta.filter(function (p, i) { return falta.indexOf(p) === i; });
+    for (var i = 0; i < falta.length; i += 100) {
+      try { var r = await c.storage.from(BUCKET).createSignedUrls(falta.slice(i, i + 100), 3600); (r.data || []).forEach(function (x) { if (x.signedUrl) D.urls[x.path] = x.signedUrl; }); } catch (e) {}
+    }
+  }
+  var visita = function (id) { return D.sg.visitas.find(function (v) { return v.id === id; }); };
+  function estadoObs(o) { var r = o.rev || []; if (r.length) return r[r.length - 1].estado === 'atendida' ? 'atendida' : 'pendiente'; return o.estado || 'pendiente'; }
+  var abiertaObs = function (o) { return TIPOS[o.tipo][2] && estadoObs(o) !== 'atendida'; };
+  var abiertaIc = function (x) { return x.estado !== 'atendida'; };
+  function responsables() {
+    var s = {}; D.sg.obs.forEach(function (o) { if (o.responsable) s[o.responsable] = 1; }); D.ic.forEach(function (x) { if (x.responsable) s[x.responsable] = 1; });
+    return Object.keys(s).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+  }
+  function miNombre(lista) {
+    var p = N().perfil && N().perfil(), n = String((p && p.nombre) || '').trim().toLowerCase(); if (!n) return '';
+    return lista.find(function (r) { var x = r.toLowerCase(); return x === n || x.indexOf(n) >= 0 || n.indexOf(x) >= 0; }) || '';
+  }
+  function fotosHtml(lista) {
+    if (!lista.length) return '';
+    return '<div class="vp-fx">' + lista.slice(0, 8).map(function (f) {
+      var t = D.urls[f.thumb_path || f.path], g = D.urls[f.path] || t; if (!t) return '';
+      return '<a href="' + esc(g) + '" target="_blank" rel="noopener"><img src="' + esc(t) + '" alt="Foto' + (f.etapa ? ' ' + esc(f.etapa) : '') + '" loading="lazy">' + (f.etapa ? '<small>' + (f.etapa === 'despues' ? 'Después' : f.etapa === 'antes' ? 'Antes' : esc(f.etapa)) + '</small>' : '') + '</a>';
+    }).join('') + '</div>';
+  }
+  function verBtn(ids, nombre) { return ids && ids.length ? '<button type="button" class="vp-b vp-ver" data-ver="' + esc(ids.join(',')) + '" aria-label="Ver en el modelo: ' + esc(nombre) + '">🔎 Ver en el modelo (' + ids.length + ')</button>' : ''; }
+  function pinta() {
+    var quien = M.querySelector('#vpQuien').value, todas = M.querySelector('#vpTodas').checked, hy = hoy();
+    var deQuien = function (r) { return !quien || r === quien; };
+    var obs = D.sg.obs.filter(function (o) { return deQuien(o.responsable) && (todas || abiertaObs(o)); }).sort(function (a, b) {
+      return (abiertaObs(b) - abiertaObs(a)) || String((visita(b.visita) || {}).fecha || '').localeCompare(String((visita(a.visita) || {}).fecha || ''));
+    });
+    var ics = D.ic.filter(function (x) { return deQuien(x.responsable) && (todas || abiertaIc(x)); }).sort(function (a, b) { return (abiertaIc(b) - abiertaIc(a)) || String(b.fecha || '').localeCompare(String(a.fecha || '')); });
+    var h = '<h4>📋 Observaciones de las visitas (' + obs.length + ')</h4><ul>';
+    h += obs.map(function (o) {
+      var t = TIPOS[o.tipo], st = estadoObs(o), v = visita(o.visita), venc = t[2] && st !== 'atendida' && o.compromiso && o.compromiso < hy, ult = (o.rev || [])[(o.rev || []).length - 1];
+      return '<li class="' + (t[2] && st === 'atendida' ? 'cerr' : '') + '"><div class="vp-h"><span>' + t[0] + '</span><b>' + esc(o.texto || t[1]) + '</b>' +
+        (t[2] ? '<span class="vp-t ' + (st === 'atendida' ? 'ok' : venc ? 'ven' : '') + '">' + (st === 'atendida' ? 'Atendida' : venc ? 'Vencida' : 'Pendiente') + '</span>' : '<span class="vp-t gr">' + t[1] + '</span>') +
+        (o.prioridad === 'alta' && st !== 'atendida' ? '<span class="vp-t ven">Prioridad alta</span>' : '') + '</div>' +
+        '<div class="vp-m">' + [v && v.fecha ? 'Visita del ' + fF(v.fecha) : '', esc(o.zona || (o.ids && o.ids.length ? '' : 'General')), o.responsable ? 'Responsable: ' + esc(o.responsable) : '', o.compromiso ? 'Compromiso: ' + fF(o.compromiso) : ''].filter(Boolean).join(' · ') + '</div>' +
+        (ult && ult.nota ? '<div class="vp-m">Última revisión: «' + esc(ult.nota) + '»</div>' : '') +
+        fotosHtml(fotosDe(o.id)) + verBtn(o.ids, o.texto || t[1]) + '</li>';
+    }).join('') || '<li class="vp-vacio">' + (todas ? 'No hay observaciones.' : 'No hay observaciones pendientes.') + '</li>';
+    h += '</ul><h4>🛠 Incidencias (' + ics.length + ')</h4><ul>';
+    h += ics.map(function (x) {
+      var e = EST_IC[x.estado] || EST_IC.pendiente;
+      return '<li class="' + (x.estado === 'atendida' ? 'cerr' : '') + '"><div class="vp-h"><b>' + esc(x.folio || '') + '</b><span>' + esc(x.titulo || 'Sin descripción') + '</span><span class="vp-t ' + e[1] + '">' + e[0] + '</span></div>' +
+        '<div class="vp-m">' + ['Causa: ' + esc(CAUSAS[x.causa] || x.causa || ''), x.fecha ? 'Desde el ' + fF(x.fecha) : '', esc(x.zona || ''), x.responsable ? 'Responsable: ' + esc(x.responsable) : ''].filter(Boolean).join(' · ') + '</div>' +
+        fotosHtml(fotosDe(x.id)) + verBtn(x.ids, x.folio || x.titulo || 'incidencia') + '</li>';
+    }).join('') || '<li class="vp-vacio">' + (todas ? 'No hay incidencias.' : 'No hay incidencias abiertas.') + '</li>';
+    M.querySelector('.vp-l').innerHTML = h + '</ul>';
+  }
+  function crear() {
+    M = document.createElement('div'); M.id = 'vpM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Pendientes de la obra');
+    M.innerHTML = '<div class="vp-w"><h3>📋 Pendientes de la obra</h3><p class="vp-sub"></p>' +
+      '<div class="vp-f"><label>Responsable <select id="vpQuien"><option value="">Todos</option></select></label><label><input type="checkbox" id="vpTodas"> Ver también lo atendido</label></div>' +
+      '<div class="vp-l"><p class="vp-vacio">Cargando…</p></div><div class="vp-acts"><button type="button" class="vp-b" data-x>Cerrar</button></div></div>';
+    document.body.appendChild(M);
+    M.addEventListener('click', function (e) {
+      if (e.target === M || e.target.closest('[data-x]')) return cerrar();
+      var b = e.target.closest('[data-ver]'); if (b) ver(b.dataset.ver.split(',').map(Number).filter(function (n) { return n === n; }));
+    });
+    M.addEventListener('change', function (e) { if (e.target.id === 'vpQuien' || e.target.id === 'vpTodas') pinta(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.classList.contains('on')) cerrar(); });
+  }
+  function cerrar() { M.classList.remove('on'); }
+  function ver(ids) {
+    if (!ids.length) return;
+    if (enV9()) { var a = window.__mtViewerApi; if (a) { a.select(ids); try { a.focus(); } catch (x) {} } cerrar(); return; }
+    var vz = window.__visor; if (vz && vz.marcar && vz.marcar(ids)) cerrar();
+    else (N().toast || alert)('El modelo todavía se está cargando; intenta de nuevo en un momento.', true);
+  }
+  async function abrir() {
+    var n = N(), o = obra();
+    if (!n || !n.usuario || !n.usuario()) { (n && n.toast ? n.toast : alert)('Inicia sesión para ver los pendientes de la obra.', true); return; }
+    if (!o) { (n.toast || alert)('Primero abre una obra.', true); return; }
+    if (!M) crear(); M.classList.add('on');
+    M.querySelector('.vp-sub').textContent = o.nombre + ' · observaciones de las visitas de supervisión e incidencias (solo consulta).';
+    M.querySelector('.vp-l').innerHTML = '<p class="vp-vacio">Cargando…</p>';
+    try { await cargar(o); } catch (e) { M.querySelector('.vp-l').innerHTML = '<p class="vp-vacio">No se pudieron leer los pendientes: ' + esc(n.errTxt ? n.errTxt(e) : (e.message || e)) + '</p>'; return; }
+    var rs = responsables(), sel = M.querySelector('#vpQuien'), prev = sel.value;
+    sel.innerHTML = '<option value="">Todos</option>' + rs.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+    sel.value = rs.indexOf(prev) >= 0 ? prev : miNombre(rs);
+    pinta(); badge();
+    var con = D.sg.obs.map(function (o) { return o.id; }).concat(D.ic.map(function (x) { return x.id; }));
+    await firmar(D.fotos.filter(function (f) { return con.indexOf(f.obs) >= 0; }).slice(0, 300));
+    if (M.classList.contains('on')) pinta();
+  }
+  window.__pendientesAbrir = abrir;
+  window.__pendientesDatos = function () { return D; };
+  function badge() {
+    var n = D.sg.obs.filter(abiertaObs).length + D.ic.filter(abiertaIc).length;
+    ['vzPend', 'v9Pend'].forEach(function (id) { var b = document.getElementById(id); if (b) b.querySelector('b').textContent = n ? String(n) : ''; });
+  }
+  function poner() {
+    [['visor', 'vzPend'], ['v9ui', 'v9Pend']].forEach(function (p) {
+      var host = document.getElementById(p[0]); if (!host || document.getElementById(p[1])) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'vz-fab vz-pend'; b.id = p[1]; b.title = 'Pendientes de la obra'; b.setAttribute('aria-label', 'Pendientes de la obra: observaciones e incidencias'); b.innerHTML = '📋<b></b>';
+      b.addEventListener('click', abrir);
+      var ref = host.querySelector('.vz-sheet'); host.insertBefore(b, ref || null);
+    });
+  }
+  poner(); new MutationObserver(poner).observe(document.body, { childList: true });
+})();
+</script>
+<!-- ===================== FIN PENDIENTES DE OBRA EN EL VISOR ===================== -->
 
 
 
