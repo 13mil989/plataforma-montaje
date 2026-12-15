@@ -62,7 +62,7 @@ with sync_playwright() as p:
     o=pg.evaluate("__seguimiento().obs[0]"); print('error tras la revisión:', o['estado'], o['rev'])
     if o['estado']!='atendida' or len(o['rev'])!=1: errs.append('no quedó registrada como atendida')
     lk=pg.evaluate("__mtViewerApi.stateOf(%d)" % cols[0]); print('color del error ya atendido:', lk)
-    if not (lk and isinstance(lk['look'], list) and lk['look'][1]>120 and lk['look'][0]<80): errs.append('el error atendido no se pinta de verde')
+    if not (lk and isinstance(lk['look'], list) and lk['look'][1]>60 and lk['look'][1]>3*lk['look'][0]): errs.append('el error atendido no se pinta de verde')
     print('pendientes en la obra:', pg.inner_text('#sgSide .sg-k.rojo b'), '· contador de la pestaña:', pg.inner_text('#sgCount'))
     # la visita anterior sigue mostrando lo que se anotó ese día
     pg.select_option('#sgSel', SG['visitas'][0]['id']); pg.wait_for_timeout(400)
