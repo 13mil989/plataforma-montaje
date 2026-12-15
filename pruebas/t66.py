@@ -53,5 +53,15 @@ with sync_playwright() as p:
     pg.evaluate("mtApplySync(%s)" % body); pg.wait_for_timeout(400)
     if pg.evaluate("montajeState.fases.length")!=3 or pg.evaluate("montajeState.seq[0].fase")!=orden[0]: errs.append('las fases no se recuperan al cargar')
     pg.screenshot(path='/tmp/t66.png')
+    # Gantt: un renglón por fase con sus pasos, avance de montaje y la fecha de hoy
+    pg.click('#mtSeqList .mt-fbar button:has-text("Gantt")'); pg.wait_for_timeout(500)
+    G=pg.evaluate("mtGanttDatos()"); gt=' '.join(pg.inner_text('#mtGanttM').split())
+    print('gantt:', [(r['tipo'], r['n'], r.get('d0'), r.get('d1'), round(r['av'],2)) for r in G['filas']], '|', gt[:300])
+    grupos=[r['n'] for r in G['filas'] if r['tipo']!='paso']; pasos=[r for r in G['filas'] if r['tipo']=='paso']
+    if grupos[:3]!=['Entrega parcial','Cimentación y columnas','Techumbre'] or len(pasos)!=5: errs.append('el Gantt no muestra las fases con sus pasos')
+    if not all(r['d0'] is not None and r['d1']>r['d0'] for r in pasos): errs.append('los pasos del Gantt no tienen fechas')
+    if pg.evaluate("document.querySelectorAll('#mtGanttM .gt-hoyl').length")<5 or pg.evaluate("document.querySelectorAll('#mtGanttM .gt-bar').length")<5: errs.append('el Gantt no dibujó barras o la línea de hoy')
+    pg.click('#mtGanttM [data-gx]'); pg.wait_for_timeout(200)
+    if not pg.evaluate("document.getElementById('mtGanttM').hidden"): errs.append('no se cerró el Gantt')
     b.close()
 print('errors', errs)

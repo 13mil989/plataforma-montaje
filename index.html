@@ -1409,6 +1409,26 @@
     .mt-fase input[type="text"]:hover, .mt-fase input[type="text"]:focus { border-color: #A5B4FC; background: #fff; }
     .mt-fase select, .mt-fase-sel { font-size: 0.625rem; padding: 0; max-width: 7.5rem; }
     .mt-fase .mt-step-w { font-weight: 600; }
+    /* (V04.46) Gantt de la planeación */
+    #mtGanttM { position: fixed; inset: 0; z-index: 9000; background: rgba(15,23,42,.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 10px; }
+    #mtGanttM[hidden] { display: none; }
+    #mtGanttM .gt-c { background: #fff; color: #0f172a; border-radius: 12px; width: min(1200px, 100%); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15,23,42,.3); font: 12px/1.35 Inter, system-ui, sans-serif; --gt-et: 230px; }
+    #mtGanttM .gt-top { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+    #mtGanttM .gt-top b { font-size: 14px; } #mtGanttM .gt-top span { flex: 1; color: #64748b; }
+    #mtGanttM .gt-sc { overflow: auto; position: relative; }
+    #mtGanttM .gt-fila { display: flex; border-bottom: 1px solid #f1f5f9; min-height: 24px; width: max-content; min-width: 100%; }
+    #mtGanttM .gt-fila.g { background: #f8fafc; } #mtGanttM .gt-h { position: sticky; top: 0; z-index: 3; background: #fff; border-bottom: 1px solid #cbd5e1; min-height: 32px; }
+    #mtGanttM .gt-et { width: var(--gt-et); flex: none; padding: 3px 8px; position: sticky; left: 0; background: inherit; z-index: 2; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+    #mtGanttM .gt-fila:not(.g):not(.gt-h) .gt-et { padding-left: 22px; background: #fff; }
+    #mtGanttM .gt-et small { color: #64748b; font-size: 10px; } #mtGanttM .gt-lk { cursor: pointer; text-decoration: underline dotted; }
+    #mtGanttM .gt-tl { position: relative; flex: none; }
+    #mtGanttM .gt-sem { position: absolute; top: 0; bottom: 0; border-left: 1px solid #e2e8f0; font-size: 10px; text-align: center; padding-top: 2px; color: #334155; font-weight: 600; }
+    #mtGanttM .gt-sem small { display: block; font-weight: 400; color: #64748b; }
+    #mtGanttM .gt-bar { position: absolute; top: 6px; height: 12px; border: 1px solid; border-radius: 4px; overflow: hidden; }
+    #mtGanttM .gt-bar.g { top: 4px; height: 16px; border-width: 2px; }
+    #mtGanttM .gt-bar span { display: block; height: 100%; }
+    #mtGanttM .gt-hito { position: absolute; top: 5px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; }
+    #mtGanttM .gt-hoyl { position: absolute; top: 0; bottom: 0; width: 2px; background: #dc2626; opacity: .75; pointer-events: none; }
     .mt-fase.drop, .mt-step.drop { outline: 2px dashed #4F46E5; outline-offset: -2px; background: #E0E7FF; }
     .mt-step[draggable="true"] { cursor: grab; }
     .mt-fase-vacia { font-size: 0.625rem; color: #64748B; padding: 0.25rem 0.75rem; border-bottom: 1px solid #E5E7EB; }
@@ -3737,6 +3757,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           }
           if (hecho) continue;
         }
+        // datos de la hoja (folio, fecha, cliente, chofer…) no son marcas
+        if (/\b(REMISI[OÓ]N|FOLIO|FECHA|PEDIDO|ORDEN DE COMPRA|FACTURA|CLIENTE|OBRA|PROYECTO|CHOFER|OPERADOR|PLACAS|TEL[EÉ]FONO|RFC|DIRECCI[OÓ]N|DOMICILIO|RECIB[IÍ]|ENTREG[OÓ])\b/i.test(line)) continue;
         // lo demás, con el lector anterior
         parseRemisionLinesToItems(line).forEach((it) => push(it.mark, it.qty, it.notes, 'otras'));
       }
@@ -6321,6 +6343,63 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         var k = +m[2]; if (t.classList.contains('mt-fase')) window.mtStepDrop(k, { fase: t.dataset.fase || '' }); else window.mtStepDrop(k, { paso: +t.dataset.k });
       });
     }
+    /* ---------- (V04.46) diagrama de Gantt de la planeación: fases, etapas e hitos con sus pasos, avance de montaje y la fecha de hoy ---------- */
+    function ganttDatos() {
+      var dia = dayNum, t0 = new Date(), hoy = dayNum(t0.getFullYear() + '-' + (t0.getMonth() + 1) + '-' + t0.getDate()), filas = [], min = Infinity, max = -Infinity;
+      var paso = function (st, k, sig) {
+        var d0 = dia(st.date), kg = 0, kgm = 0;
+        st.items.forEach(function (u) { kg += u.weightKg || 0; if (MT.mounted.has(u.uid)) kgm += u.weightKg || 0; });
+        var d1 = d0 == null ? null : Math.max(d0 + 1, sig != null && sig > d0 ? sig : d0 + 7);
+        if (d0 != null) { min = Math.min(min, d0); max = Math.max(max, d1); }
+        return { tipo: 'paso', k: k, n: 'Paso ' + (k + 1), d0: d0, d1: d1, kg: kg, av: kg ? kgm / kg : 0, color: st.color || '#D97706', fecha: st.date || '' };
+      };
+      var grupo = function (f, ks) {
+        var ps = ks.map(function (k, i) {
+          var sig = null; for (var j = i + 1; j < ks.length && sig == null; j++) sig = dia(MT.seq[ks[j]].date);
+          return paso(MT.seq[k], k, sig);
+        });
+        var con = ps.filter(function (p) { return p.d0 != null; }), kg = 0, kgm = 0; ps.forEach(function (p) { kg += p.kg; kgm += p.kg * p.av; });
+        filas.push({ tipo: f ? f.tipo : 'sin', n: f ? f.nombre : 'Sin fase', color: f ? faseColor(f) : '#94A3B8', d0: con.length ? Math.min.apply(null, con.map(function (p) { return p.d0; })) : null,
+          d1: con.length ? Math.max.apply(null, con.map(function (p) { return p.d1; })) : null, kg: kg, av: kg ? kgm / kg : 0, pasos: ps.length });
+        ps.forEach(function (p) { filas.push(p); });
+      };
+      if (MT.fases.length) { MT.fases.forEach(function (f) { var ks = fasePasos(f.id); if (ks.length) grupo(f, ks); else filas.push({ tipo: f.tipo, n: f.nombre, color: faseColor(f), d0: null, d1: null, kg: 0, av: 0, pasos: 0 }); }); var sf = fasePasos(''); if (sf.length) grupo(null, sf); }
+      else grupo(null, MT.seq.map(function (s, k) { return k; }));
+      if (!isFinite(min)) { min = hoy - 7; max = hoy + 28; }
+      min = Math.min(min, hoy); max = Math.max(max, hoy + 1);
+      var lun = function (d) { var w = (new Date(d * 864e5).getUTCDay() + 6) % 7; return d - w; };
+      min = lun(min); max = lun(max) + 7;
+      return { filas: filas, min: min, max: max, hoy: hoy };
+    }
+    window.mtGanttDatos = function () { var g = ganttDatos(); return { filas: g.filas.map(function (r) { var o = Object.assign({}, r); delete o.color; return o; }), min: g.min, max: g.max, hoy: g.hoy }; };
+    window.mtGantt = function () {
+      var g = ganttDatos(), sem = (g.max - g.min) / 7, ancho = Math.max(26, Math.min(70, Math.floor(820 / Math.max(1, sem))));
+      var x = function (d) { return (d - g.min) / 7 * ancho; }, W = sem * ancho;
+      var f2 = function (d) { var t = new Date(d * 864e5); return t.getUTCDate() + '/' + (t.getUTCMonth() + 1); };
+      var cab = ''; for (var d = g.min; d < g.max; d += 7) { var w = isoWeek(d); cab += '<div class="gt-sem" style="left:' + x(d) + 'px;width:' + ancho + 'px" title="Semana del ' + f2(d) + '">S' + pad2(w.w) + '<small>' + f2(d) + '</small></div>'; }
+      var hoyL = '<i class="gt-hoyl" style="left:' + x(g.hoy) + 'px" title="Hoy"></i>';
+      var filas = g.filas.map(function (r) {
+        var esG = r.tipo !== 'paso', barra = '';
+        if (r.d0 != null) {
+          if (r.tipo === 'hito') barra = '<div class="gt-hito" style="left:' + (x(r.d1) - 7) + 'px;background:' + esc(r.color) + '" title="' + esc(r.n) + ' · ' + f2(r.d1 - 1) + '"></div>';
+          else barra = '<div class="gt-bar' + (esG ? ' g' : '') + '" style="left:' + x(r.d0) + 'px;width:' + Math.max(4, x(r.d1) - x(r.d0)) + 'px;border-color:' + esc(r.color) + ';background:' + esc(r.color) + '33" title="' + esc(r.n) + ' · ' + f2(r.d0) + ' a ' + f2(r.d1 - 1) + ' · ' + Math.round(r.av * 100) + ' % montado">' +
+            '<span style="width:' + Math.round(r.av * 100) + '%;background:' + esc(r.color) + '"></span></div>';
+        }
+        var et = esG ? (FASE_T[r.tipo] ? FASE_T[r.tipo].i + ' ' : '') + '<b>' + esc(r.n) + '</b>' : '<span onclick="mtSelectStep(' + r.k + ')" class="gt-lk" title="Ir al paso">' + esc(r.n) + (r.fecha ? ' · ' + esc(r.fecha) : ' · sin fecha') + '</span>';
+        return '<div class="gt-fila' + (esG ? ' g' : '') + '"><div class="gt-et">' + et + '<small>' + (r.kg ? (r.kg / 1000).toFixed(1) + ' t · ' + Math.round(r.av * 100) + ' %' : (esG && !r.pasos ? 'sin pasos' : '')) + '</small></div><div class="gt-tl" style="width:' + W + 'px">' + barra + hoyL + '</div></div>';
+      }).join('');
+      var M = $('mtGanttM');
+      if (!M) {
+        M = document.createElement('div'); M.id = 'mtGanttM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Diagrama de Gantt');
+        document.body.appendChild(M);
+        M.addEventListener('click', function (e) { if (e.target === M || (e.target.closest && e.target.closest('[data-gx]'))) M.hidden = true; });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M && !M.hidden) M.hidden = true; });
+      }
+      M.hidden = false;
+      M.innerHTML = '<div class="gt-c"><div class="gt-top"><b>📊 Gantt de la planeación</b><span>' + g.filas.filter(function (r) { return r.tipo !== 'paso'; }).length + ' grupos · ' + MT.seq.length + ' pasos · la barra rellena es lo montado</span>' +
+        '<button type="button" class="btn-xs" onclick="window.print()">🖨 Imprimir</button><button type="button" class="btn-xs" data-gx="1">✕ Cerrar</button></div>' +
+        (MT.seq.length ? '<div class="gt-sc"><div class="gt-fila gt-h"><div class="gt-et">Fase / paso</div><div class="gt-tl" style="width:' + W + 'px">' + cab + hoyL + '</div></div>' + filas + '</div>' : '<p style="padding:1rem">Todavía no hay pasos en la planeación.</p>') + '</div>';
+    };
     function renderSeqList() {
       var box = $('mtSeqList'); if (!box) return;
       var tt = $('mtSeqTitle'), dr = $('mtDatesRow');
@@ -6342,7 +6421,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }
       faseDnD(box);
       var barra = '<div class="mt-fbar"><b>Fases:</b><button type="button" class="btn-xs" onclick="mtFaseNueva(\'fase\')" title="Grupo de primer rango que junta pasos">＋ Fase</button>' +
-        '<button type="button" class="btn-xs" onclick="mtFaseNueva(\'etapa\')">＋ Etapa</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'hito\')">＋ Hito</button>' +
+        '<button type="button" class="btn-xs" onclick="mtFaseNueva(\'etapa\')">＋ Etapa</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'hito\')">＋ Hito</button><button type="button" class="btn-xs" onclick="mtGantt()" title="Diagrama de Gantt de fases y pasos con el avance de montaje">📊 Gantt</button>' +
         (MT.fases.length ? '<button type="button" class="btn-xs" onclick="mtFaseOrdenar()" title="Acomoda la secuencia para que los pasos de cada fase queden juntos, en el orden de las fases">⇅ Ordenar pasos por fase</button><span class="mt-step-w">Arrastra un paso a otra fase o entre pasos</span>' : '') + '</div>';
       if (!MT.seq.length) { box.innerHTML = barra + '<div class="mt-stage-empty">Sin secuencia. Activa «🔢 Asignar secuencia» y haz clic en las piezas en el orden de suministro.</div>'; return; }
       var fila = function (st, k) {
