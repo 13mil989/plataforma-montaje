@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215150000" />
+  <meta name="plataforma-build" content="20261215170000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.46</title>
+  <title>PLATAFORMA DE MONTAJE V04.47</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2686,7 +2686,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.46 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.47 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -20920,7 +20920,7 @@ self.onmessage = async (ev) => {
   #djSide .dj-meta input { width: 100%; box-sizing: border-box; }
   #djSide .dj-sum { margin-top: 6px; font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   #djSide .dj-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
-  #djSide .dj-tag.pre { background: #ede9fe; color: #5b21b6; } #djSide .dj-tag.paso { background: #e0f2fe; color: #075985; }
+  #djSide .dj-tag.pre { background: #ede9fe; color: #5b21b6; } #djSide .dj-tag.apoyo { background: #fef3c7; color: #92400e; } #djSide .dj-tag.paso { background: #e0f2fe; color: #075985; }
   #djSide .dj-est { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; }
   #djSide .dj-est label { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; } #djSide .dj-est small { color: var(--t-muted, #64748b); }
   #djSide .dj-est.aprobado label { color: #1d4ed8; } #djSide .dj-est.pagado label { color: #15803d; } #djSide .dj-est.revision label { color: #b45309; }
@@ -21112,6 +21112,15 @@ self.onmessage = async (ev) => {
     if (d.contratista && cat.indexOf(d.contratista) < 0) cat.unshift(d.contratista);
     return '<select data-f="contratista"' + dis + '><option value="">— elige —</option>' + cat.map(function (n) { return '<option' + (n === d.contratista ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
   }
+  // (V04.47) contratista extra de apoyo: lleva su propio destajo y se indica a qué contratista principal apoya
+  function djApoyo(d, dis) {
+    var S = {}; (window.__recursosLista ? window.__recursosLista() : []).forEach(function (x) { if (x.tipo === 'contratista' && x.activo !== false && x.nombre) S[x.nombre] = 1; });
+    DJ.list.forEach(function (x) { if (x.contratista && !x.apoyaA) S[x.contratista] = 1; });
+    if (d.apoyaA) S[d.apoyaA] = 1; delete S[d.contratista || ''];
+    var L = Object.keys(S).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    return '<label title="Si este contratista es extra de apoyo, elige al contratista principal. Si su destajo sale menor a su nómina, la diferencia se marca como pérdida y Recursos la paga de la bolsa de pérdidas de la obra, no del contratista principal.">Es apoyo de' +
+      '<select data-f="apoyaA"' + dis + '><option value="">— no, es principal —</option>' + L.map(function (n) { return '<option' + (n === d.apoyaA ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>';
+  }
   // (V04.43) recursos de las bolsas para cada destajo: se piden aquí, Recursos los autoriza y registra el pago real
   var DJB = { obra: '', bolsas: [], movs: [], cargando: false, err: null };
   function djBolsasCargar(forzar) {
@@ -21183,11 +21192,11 @@ self.onmessage = async (ev) => {
         '<div class="dj-est ' + esc(d.estado || 'borrador') + '"><label>Estado <select data-est' + dis0 + '>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '"' + ((d.estado || 'borrador') === k ? ' selected' : '') + '>' + EST[k] + '</option>'; }).join('') + '</select></label>' +
           (ult ? '<small>' + esc(EST[ult.estado]) + ' · ' + esc(ult.quien || '') + ' · ' + esc(ult.fecha) + '</small>' : '') + '</div>' +
         '<div class="dj-head"><input type="color" data-f="color" value="' + esc(d.color) + '" aria-label="Color de ' + esc(d.nombre) + '"' + dis + '><input type="text" data-f="nombre" value="' + esc(d.nombre) + '" aria-label="Nombre del destajo"' + dis + '></div>' +
-        '<div class="dj-meta"><label>Contratista' + djContratista(d, dis) + '</label>' +
+        '<div class="dj-meta"><label>Contratista' + djContratista(d, dis) + '</label>' + djApoyo(d, dis) +
           '<label>Fecha de corte<input type="date" data-f="corte" value="' + esc(d.corte) + '"' + dis + '></label>' +
           (t.sinP || Number(d.precioKg) ? '<label title="Solo para piezas que no están en ninguna partida">Precio por kg (sin partida)<input type="number" step="0.01" min="0" data-f="precioKg" value="' + esc(d.precioKg) + '"' + dis + '></label>' : '') +
           '<label>Notas<input type="text" data-f="notas" value="' + esc(d.notas) + '"' + dis + '></label></div>' +
-        '<div class="dj-sum"><span class="dj-tag">' + t.nm + ' montadas · ' + nf(t.kgm / 1000, 2) + ' t</span>' + (t.np ? '<span class="dj-tag pre">' + t.np + ' preestimadas · ' + nf(t.kgp / 1000, 2) + ' t</span>' : '') +
+        '<div class="dj-sum">' + (d.apoyaA ? '<span class="dj-tag apoyo">🤝 Apoyo de ' + esc(d.apoyaA) + '</span>' : '') + '<span class="dj-tag">' + t.nm + ' montadas · ' + nf(t.kgm / 1000, 2) + ' t</span>' + (t.np ? '<span class="dj-tag pre">' + t.np + ' preestimadas · ' + nf(t.kgp / 1000, 2) + ' t</span>' : '') +
           '</div><div class="dj-monto"><span>Monto del destajo</span><b>$' + nf(t.importe, 2) + '</b>' + (t.np ? '<small>montado $' + nf(t.importeM, 2) + ' · preestimado $' + nf(t.importe - t.importeM, 2) + '</small>' : '') + '</div>' +
           (Object.keys(t.porP).length ? '<div class="dj-pp">' + Object.keys(t.porP).map(function (k) { var e = t.porP[k]; return '<span><i style="background:' + esc(e.color) + '"></i>' + esc(e.nombre) + ' · ' + e.n + ' pz · <b>$' + nf(e.imp, 2) + '</b></span>'; }).join('') + '</div>' : '') +
           (t.sinP ? '<div class="dj-sinp">⚠ ' + t.sinP + ' pieza(s) sin partida' + (Number(d.precioKg) ? ' (se cobran a $' + nf(d.precioKg, 2) + '/kg)' : ': no suman al monto. Agrégalas a una partida.') + '</div>' : '') +
@@ -21212,7 +21221,8 @@ self.onmessage = async (ev) => {
     var el = e.target, c = el.closest('[data-dj]'); if (!c || !el.dataset.f) return;
     var d = buscar(c.dataset.dj); if (!d) return;
     d[el.dataset.f] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
-    if (el.dataset.f === 'color' || el.dataset.f === 'nombre' || el.dataset.f === 'precioKg') cambio(); else if (window.__mwChanged) try { window.__mwChanged(); } catch (x) {}
+    if (el.dataset.f === 'apoyaA' && !d.apoyaA) delete d.apoyaA;
+    if (el.dataset.f === 'color' || el.dataset.f === 'nombre' || el.dataset.f === 'precioKg' || el.dataset.f === 'apoyaA' || el.dataset.f === 'contratista') cambio(); else if (window.__mwChanged) try { window.__mwChanged(); } catch (x) {}
   });
   side.addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return; var c = b.closest('[data-dj]'), d = c && buscar(c.dataset.dj); if (!d) return;
@@ -21258,6 +21268,7 @@ self.onmessage = async (ev) => {
   #ctM .ct-body { padding: 14px 18px 18px; }
   #ctM .ct-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
   #ctM .ct-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } #ctM .ct-h b { font-size: 16px; }
+  #ctM .ct-st.ap { background: #ffedd5; color: #9a3412; margin-left: 6px; } #ctM .ct-perd { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; }
   #ctM .ct-st { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; } #ctM .ct-st.dec { background: #dbeafe; color: #1e40af; } #ctM .ct-st.pag { background: #dcfce7; color: #166534; } #ctM .ct-st.rech { background: #fee2e2; color: #991b1b; }
   #ctM .ct-n { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
   #ctM .ct-n div { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; } #ctM .ct-n b { display: block; font-size: 16px; } #ctM .ct-n span { font-size: 11.5px; color: #64748b; }
@@ -21297,6 +21308,10 @@ self.onmessage = async (ev) => {
     return R;
   }
   window.__corteDestajoSemana = destajoSemana;
+  // (V04.47) contratista de apoyo: a quién apoya (según sus destajos de la obra)
+  function apoyoDe(c) { var DJ = window.__destajos ? window.__destajos() : { list: [] }, d = DJ.list.find(function (x) { return String(x.contratista || '').trim() === c && x.apoyaA; }); return d ? d.apoyaA : ''; }
+  window.__corteApoyoDe = apoyoDe;
+  var perdTxt = function (v) { return 'Pérdida de la semana: ' + money(v) + '. Si Recursos le paga por nómina, esa diferencia sale de la bolsa de pérdidas de la obra, no del contratista principal.'; };
   function contratistas(R) {
     var DJ = window.__destajos ? window.__destajos() : { list: [] }, S = {};
     DJ.list.forEach(function (d) { var c = String(d.contratista || '').trim(); if (c) S[c] = 1; });
@@ -21349,6 +21364,7 @@ self.onmessage = async (ev) => {
       var t = card.querySelector('[data-v=mano]'), tr = el.closest('tr'); if (t) t.textContent = money(totalMano(L));
       var sub = tr && tr.querySelector('[data-v=sub]'); if (sub) sub.textContent = money((Number(row.cant) || 0) * (Number(row.costo) || 0));
       var df = card.querySelector('[data-v=dif]'); if (df) { var v = r2(Number(card.dataset.des) - totalMano(L)); df.textContent = money(v); df.className = v >= 0 ? 'fav' : 'con'; }
+      var pe = card.querySelector('[data-v=perd]'); if (pe) { var v2 = r2(totalMano(L) - Number(card.dataset.des)); pe.hidden = !(v2 > 0); pe.textContent = perdTxt(v2); }
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.classList.contains('on') && !document.querySelector('.dlg-fondo')) cerrar(); });
   }
@@ -21372,13 +21388,15 @@ self.onmessage = async (ev) => {
       var ya = CT.cortes.find(function (x) { return x.semana === CT.semana && x.contratista === c; });
       var cu = window.__pagos ? window.__pagos.cuenta(o.id, c, CT.cortes, CT.ants, ya && ya.id, CT.semana) : null;
       var bloq = !ed || c === '(sin contratista)' || (ya && ya.estado !== 'enviado' && ya.estado !== 'rechazado');
-      h += '<div class="ct-card" data-ct="' + esc(c) + '" data-des="' + r2(d.total) + '"><div class="ct-h"><b>' + esc(c) + '</b>' +
+      var ap = apoyoDe(c);
+      h += '<div class="ct-card" data-ct="' + esc(c) + '" data-des="' + r2(d.total) + '"><div class="ct-h"><b>' + esc(c) + '</b>' + (ap ? '<span class="ct-st ap">🤝 Apoyo de ' + esc(ap) + '</span>' : '') +
         (ya ? '<span class="ct-st ' + ({ enviado: '', decidido: 'dec', pagado: 'pag', rechazado: 'rech' }[ya.estado]) + '">' + ({ enviado: 'Enviado a Recursos', decidido: 'Recursos ya decidió: ' + (ya.forma === 'nomina' ? 'por nómina' : 'por destajo') + ', a pagar ' + money(ya.a_pagar), pagado: 'Pagado ' + money(ya.pagado), rechazado: 'Regresado por Recursos' + (ya.comentario ? ': ' + esc(ya.comentario) : '') }[ya.estado]) + '</span>' : '') + '</div>';
       h += '<div class="ct-n"><div><b>' + money(d.total) + '</b><span>destajo obtenido · ' + d.piezas + ' pz, ' + Math.round(d.kg).toLocaleString('es-MX') + ' kg</span></div>' +
         '<div><b data-v="mano">' + money(tm) + '</b><span>costo de mano de obra (nómina)</span></div>' +
         '<div><b data-v="dif" class="' + (dif >= 0 ? 'fav' : 'con') + '">' + money(dif) + '</b><span>destajo menos nómina</span></div>' +
         (cu && cu.n ? '<div><b class="' + (cu.semanal >= 0 ? 'fav' : 'con') + '">' + money(cu.semanal) + '</b><span>saldo de semanas anteriores (' + (cu.semanal >= 0 ? 'a favor' : 'en contra') + ')</span></div>' : '') +
         (cu && cu.porAmortizar > 0 ? '<div><b>' + money(cu.porAmortizar) + '</b><span>anticipo por amortizar</span></div>' : '') + '</div>';
+      if (ap) h += '<p class="ct-perd con" data-v="perd"' + (dif < 0 ? '' : ' hidden') + '>' + esc(perdTxt(-dif)) + '</p>';
       var por = Object.keys(d.por).map(function (k) { return d.por[k]; });
       if (por.length) h += '<details><summary class="ct-sub">Detalle por destajo</summary><table><tbody>' + por.map(function (p) { return '<tr><td>' + esc(p.nombre) + '</td><td class="r">' + p.piezas + ' pz</td><td class="r">' + Math.round(p.kg).toLocaleString('es-MX') + ' kg</td><td class="r">' + money(p.importe) + '</td></tr>'; }).join('') + '</tbody></table></details>';
       var dis = bloq ? ' disabled' : '';
@@ -21401,7 +21419,7 @@ self.onmessage = async (ev) => {
     var btn = card.querySelector('[data-c=enviar]'); btn.disabled = true;
     try {
       await window.__pagos.enviar({ obra_id: o.id, contratista: c, semana: CT.semana, destajo: r2(d.total), detalle_destajo: Object.keys(d.por).map(function (k) { var p = d.por[k]; return { nombre: p.nombre, piezas: p.piezas, kg: r2(p.kg), importe: r2(p.importe) }; }),
-        mano_obra: totalMano(mano), detalle_mano: mano, nota: (card.querySelector('[data-c=nota]').value || '').trim() || null });
+        mano_obra: totalMano(mano), detalle_mano: mano, apoyo_de: apoyoDe(c) || null, perdida: apoyoDe(c) ? Math.max(0, r2(totalMano(mano) - d.total)) : null, nota: (card.querySelector('[data-c=nota]').value || '').trim() || null });
       N().toast('Corte de ' + c + ' enviado a Recursos.'); CT.mano = {}; cargar();
     } catch (e) { btn.disabled = false; N().toast('No se pudo enviar: ' + (N().errTxt ? N().errTxt(e) : e.message), true); }
   }
@@ -23903,7 +23921,7 @@ self.onmessage = async (ev) => {
     else h += '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Bolsa</th><th>Origen</th><th class="r">Asignado</th><th class="r">Pagado</th><th class="r">Autorizado por pagar</th><th class="r">Disponible</th><th>Por autorizar</th><th></th></tr></thead><tbody>' +
       L.map(function (b) {
         var c = cuenta(b, BL.movs), ns = BL.movs.filter(function (m) { return m.bolsa_id === b.id && m.estado === 'solicitado'; }).length;
-        return '<tr data-bid="' + esc(b.id) + '"' + (b.activa ? '' : ' class="rc-inact"') + '><td>' + esc(b.obra_id ? (nomO[b.obra_id] || 'Obra') : 'Empresa') + '</td><td><b>' + esc(b.nombre) + '</b>' + ({ incidencias: ' <span class="rc-st avi">Incidencias</span>', estructura: ' <span class="rc-st neu">Estructura</span>', cobros: ' <span class="rc-st ok">Cobros</span>' }[b.tipo] || '') + '</td><td>' + esc(b.origen || '') + '</td>' +
+        return '<tr data-bid="' + esc(b.id) + '"' + (b.activa ? '' : ' class="rc-inact"') + '><td>' + esc(b.obra_id ? (nomO[b.obra_id] || 'Obra') : 'Empresa') + '</td><td><b>' + esc(b.nombre) + '</b>' + ({ incidencias: ' <span class="rc-st avi">Incidencias</span>', estructura: ' <span class="rc-st neu">Estructura</span>', cobros: ' <span class="rc-st ok">Cobros</span>', perdidas: ' <span class="rc-st mal">Pérdidas</span>' }[b.tipo] || '') + '</td><td>' + esc(b.origen || '') + '</td>' +
           '<td class="r">' + money(c.asignado) + '</td><td class="r">' + money(c.pagado) + '</td><td class="r">' + money(c.autorizado) + '</td><td class="r ' + (c.disponible < 0 ? 'bl-neg' : 'bl-pos') + '"><b>' + money(c.disponible) + '</b></td>' +
           '<td>' + (ns ? '<span class="rc-st avi">' + ns + ' solicitud' + (ns > 1 ? 'es' : '') + '</span>' : '') + '</td>' +
           '<td class="rc-acc"><button type="button" data-b="cuenta">📒 Estado de cuenta</button>' + (edita ? '<button type="button" data-b="editar">✏</button><button type="button" data-b="activa">' + (b.activa ? 'Desactivar' : 'Activar') + '</button>' : '') + '</td></tr>';
@@ -23917,7 +23935,7 @@ self.onmessage = async (ev) => {
       '<label>Origen del dinero<input name="origen" value="' + esc(b ? b.origen : '') + '" placeholder="Presupuesto de la obra, anticipo del cliente…"></label>' +
       '<label>Obra<select name="obra_id"><option value="">De la empresa (todas las obras)</option>' + BL.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + ((b ? b.obra_id : BL.obraF) === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select></label>' +
       '<label>Monto inicial<input name="monto_inicial" type="number" step="0.01" min="0" value="' + esc(b ? b.monto_inicial : '') + '"></label>' +
-      '<label>Tipo<select name="tipo"><option value="alterna">Bolsa alterna</option><option value="incidencias"' + (b && b.tipo === 'incidencias' ? ' selected' : '') + '>Incidencias (retrabajos)</option><option value="estructura"' + (b && b.tipo === 'estructura' ? ' selected' : '') + '>Estructura de la obra (destajos, nómina, anticipos)</option><option value="cobros"' + (b && b.tipo === 'cobros' ? ' selected' : '') + '>Cobros a causantes</option></select></label>' +
+      '<label>Tipo<select name="tipo"><option value="alterna">Bolsa alterna</option><option value="incidencias"' + (b && b.tipo === 'incidencias' ? ' selected' : '') + '>Incidencias (retrabajos)</option><option value="estructura"' + (b && b.tipo === 'estructura' ? ' selected' : '') + '>Estructura de la obra (destajos, nómina, anticipos)</option><option value="cobros"' + (b && b.tipo === 'cobros' ? ' selected' : '') + '>Cobros a causantes</option><option value="perdidas"' + (b && b.tipo === 'perdidas' ? ' selected' : '') + '>Pérdidas por apoyo</option></select></label>' +
       '<label class="ancho">Nota<input name="nota" value="' + esc(b ? b.nota : '') + '"></label>' +
       '<div class="ancho" style="display:flex;gap:6px"><button type="submit" class="rc-b pri">Guardar</button><button type="button" class="rc-b" data-b="cancelar">Cancelar</button></div></form></div>';
   }
@@ -24050,15 +24068,16 @@ self.onmessage = async (ev) => {
      saldo semanal = ganado − pagado − amortizado  → positivo: a favor del contratista; negativo: en su contra
      anticipo por amortizar = anticipos − amortizado; saldo total = ganado − pagado − anticipos */
   function cuenta(obra, contr, cortes, ants, excepto, antes) {
-    var c = { ganado: 0, mano: 0, pagado: 0, amortizado: 0, anticipos: 0, n: 0 };
+    var c = { ganado: 0, mano: 0, pagado: 0, amortizado: 0, anticipos: 0, perdidas: 0, n: 0 };
     cortes.forEach(function (x) {
       if (x.obra_id !== obra || x.contratista !== contr || x.estado === 'rechazado' || x.id === excepto || (antes && x.semana >= antes)) return;
       c.n++; c.ganado += Number(x.destajo) || 0; c.mano += Number(x.mano_obra) || 0;
       if (x.estado === 'decidido' || x.estado === 'pagado') c.amortizado += Number(x.amortiza) || 0;
       if (x.estado === 'pagado') c.pagado += Number(x.pagado) || 0;
+      if (x.estado === 'decidido' || x.estado === 'pagado') c.perdidas += Number(x.perdida) || 0;   // (V04.47) pérdida de apoyo: la absorbe la bolsa de pérdidas, no cuenta en su contra
     });
     ants.forEach(function (a) { if (a.obra_id === obra && a.contratista === contr && a.estado === 'activo') c.anticipos += Number(a.monto) || 0; });
-    c.semanal = r2(c.ganado - c.pagado - c.amortizado); c.porAmortizar = r2(c.anticipos - c.amortizado); c.total = r2(c.ganado - c.pagado - c.anticipos);
+    c.semanal = r2(c.ganado + c.perdidas - c.pagado - c.amortizado); c.porAmortizar = r2(c.anticipos - c.amortizado); c.total = r2(c.ganado + c.perdidas - c.pagado - c.anticipos);
     return c;
   }
   // cuánto descontar del anticipo en esta semana: lo acordado por semana, sin pasar de lo que falta; los de «finiquito» no se descuentan cada semana
@@ -24129,12 +24148,14 @@ self.onmessage = async (ev) => {
   function tarjeta(x, edita) {
     var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id, x.semana), dif = (Number(x.destajo) || 0) - (Number(x.mano_obra) || 0);
     var cls = { enviado: '', decidido: ' dec', pagado: ' pag', rechazado: ' rech' }[x.estado];
-    var h = '<div class="rc-card pg-c' + cls + '" data-cid="' + esc(x.id) + '"><div class="pg-h"><b>' + esc(x.contratista) + '</b><span class="rc-sub">' + esc(PG.nomO[x.obra_id] || 'Obra') + ' · ' + semanaTxt(x.semana) + '</span>' +
+    var h = '<div class="rc-card pg-c' + cls + '" data-cid="' + esc(x.id) + '"><div class="pg-h"><b>' + esc(x.contratista) + '</b>' + (x.apoyo_de ? '<span class="rc-st neu">🤝 Apoyo de ' + esc(x.apoyo_de) + '</span>' : '') + '<span class="rc-sub">' + esc(PG.nomO[x.obra_id] || 'Obra') + ' · ' + semanaTxt(x.semana) + '</span>' +
       '<span class="rc-st ' + ({ enviado: 'avi', decidido: 'neu', pagado: 'ok', rechazado: 'mal' }[x.estado]) + '">' + EST[x.estado] + '</span></div>';
     h += '<div class="pg-n"><div><b>' + money(x.destajo) + '</b><span>destajo obtenido en la semana</span></div><div><b>' + money(x.mano_obra) + '</b><span>costo de mano de obra (nómina)</span></div>' +
       '<div><b class="' + (dif >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(dif) + '</b><span>destajo menos nómina</span></div>' +
       (c.n ? '<div><b class="' + (c.semanal >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(c.semanal) + '</b><span>saldo de semanas anteriores (' + (c.semanal >= 0 ? 'a favor' : 'en contra') + ')</span></div>' : '') +
       (c.porAmortizar > 0 ? '<div><b>' + money(c.porAmortizar) + '</b><span>anticipo por amortizar</span></div>' : '') + '</div>';
+    if (x.apoyo_de && dif < 0) h += '<p class="rc-sub pg-perd">' + (x.estado === 'enviado' ? 'Contratista de apoyo: su destajo salió ' + money(-dif) + ' menor a su nómina. Si se le paga por nómina, esa diferencia queda como <b>pérdida</b> y sale de la bolsa de pérdidas de la obra (se crea sola), no del contratista principal ni en su contra.'
+      : Number(x.perdida) ? 'Pérdida de apoyo: ' + money(x.perdida) + ', pagada de la bolsa de pérdidas.' : 'Se le pagó por destajo: no hubo pérdida.') + '</p>';
     var det = (x.detalle_destajo || []).map(function (d) { return esc(d.nombre) + ': ' + (d.piezas || 0) + ' pz, ' + Math.round(d.kg || 0).toLocaleString('es-MX') + ' kg, ' + money(d.importe); }).join('<br>');
     var dm = (x.detalle_mano || []).map(function (m) { return esc(m.nombre) + ': ' + (m.cant || 0) + ' ' + esc(m.unidad || '') + ' × ' + money(m.costo) + ' = ' + money((Number(m.cant) || 0) * (Number(m.costo) || 0)); }).join('<br>');
     if (det || dm || x.nota) h += '<details class="pg-d"><summary>Detalle del corte</summary><div class="rc-sub" style="margin-top:4px">' + (det ? '<b>Destajo</b><br>' + det + '<br>' : '') + (dm ? '<b>Mano de obra</b><br>' + dm + '<br>' : '') + (x.nota ? 'Nota: ' + esc(x.nota) : '') + '</div></details>';
@@ -24160,17 +24181,18 @@ self.onmessage = async (ev) => {
     var v = function (k) { return card.querySelector('[data-pgf="' + k + '"]'); };
     var forma = v('forma').value, base = forma === 'destajo' ? Number(x.destajo) || 0 : Number(x.mano_obra) || 0, am = Math.max(0, Number(v('amortiza').value) || 0);
     var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id, x.semana), aj = v('saldo').checked ? c.semanal : 0;
-    return { x: x, forma: forma, amortiza: r2(am), a_pagar: r2(Math.max(0, base - am + aj)), bolsa: v('bolsa').value, ajuste: aj };
+    var ap = r2(Math.max(0, base - am + aj)), per = x.apoyo_de && forma === 'nomina' ? r2(Math.min(ap, Math.max(0, (Number(x.mano_obra) || 0) - (Number(x.destajo) || 0)))) : 0;
+    return { x: x, forma: forma, amortiza: r2(am), a_pagar: ap, bolsa: v('bolsa').value, ajuste: aj, perdida: per };
   }
-  function recalcular(card) { var k = calc(card); if (!k) return; var o = card.querySelector('[data-pgv=apagar]'); if (o) o.textContent = money(k.a_pagar) + (k.ajuste ? ' (incluye saldo ' + money(k.ajuste) + ')' : ''); }
+  function recalcular(card) { var k = calc(card); if (!k) return; var o = card.querySelector('[data-pgv=apagar]'); if (o) o.textContent = money(k.a_pagar) + (k.ajuste ? ' (incluye saldo ' + money(k.ajuste) + ')' : '') + (k.perdida ? ' · ' + money(k.a_pagar - k.perdida) + ' de la bolsa elegida y ' + money(k.perdida) + ' de pérdidas' : ''); }
   function vistaCuentas(C, A) {
     var pares = {}; C.concat(A).forEach(function (x) { pares[x.obra_id + '|' + x.contratista] = 1; });
     var K = Object.keys(pares).sort(); if (!K.length) return '<div class="rc-card"><p class="rc-vacio">Sin movimientos de contratistas todavía.</p></div>';
-    return '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Contratista</th><th class="r">Destajo ganado</th><th class="r">Nómina (costo)</th><th class="r">Pagado real</th><th class="r">Anticipos</th><th class="r">Por amortizar</th><th class="r">Saldo semanal</th><th class="r">Saldo total</th></tr></thead><tbody>' +
+    return '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Contratista</th><th class="r">Destajo ganado</th><th class="r">Nómina (costo)</th><th class="r">Pagado real</th><th class="r">Pérdida (apoyo)</th><th class="r">Anticipos</th><th class="r">Por amortizar</th><th class="r">Saldo semanal</th><th class="r">Saldo total</th></tr></thead><tbody>' +
       K.map(function (k) { var p = k.split('|'), c = cuenta(p[0], p.slice(1).join('|'), PG.datos.cortes, PG.datos.ants);
         var s = function (v) { return '<b class="' + (v >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(v) + '</b><br><span class="rc-sub">' + (v >= 0 ? 'a favor' : 'en contra') + '</span>'; };
-        return '<tr><td>' + esc(PG.nomO[p[0]] || 'Obra') + '</td><td><b>' + esc(p.slice(1).join('|')) + '</b></td><td class="r">' + money(c.ganado) + '</td><td class="r">' + money(c.mano) + '</td><td class="r">' + money(c.pagado) + '</td><td class="r">' + money(c.anticipos) + '</td><td class="r">' + money(c.porAmortizar) + '</td><td class="r">' + s(c.semanal) + '</td><td class="r">' + s(c.total) + '</td></tr>'; }).join('') +
-      '</tbody></table><p class="rc-sub" style="margin:8px 0 0">Saldo semanal: lo ganado por destajo menos lo pagado y lo descontado del anticipo (si se le pagó por nómina más de lo que sacó de destajo, queda en su contra). Saldo total: además resta el anticipo que falta amortizar; es lo que se ajusta en el finiquito.</p></div>';
+        return '<tr><td>' + esc(PG.nomO[p[0]] || 'Obra') + '</td><td><b>' + esc(p.slice(1).join('|')) + '</b></td><td class="r">' + money(c.ganado) + '</td><td class="r">' + money(c.mano) + '</td><td class="r">' + money(c.pagado) + '</td><td class="r">' + (c.perdidas ? money(c.perdidas) : '—') + '</td><td class="r">' + money(c.anticipos) + '</td><td class="r">' + money(c.porAmortizar) + '</td><td class="r">' + s(c.semanal) + '</td><td class="r">' + s(c.total) + '</td></tr>'; }).join('') +
+      '</tbody></table><p class="rc-sub" style="margin:8px 0 0">Saldo semanal: lo ganado por destajo menos lo pagado y lo descontado del anticipo (si se le pagó por nómina más de lo que sacó de destajo, queda en su contra). Saldo total: además resta el anticipo que falta amortizar; es lo que se ajusta en el finiquito. La pérdida de un contratista de apoyo (nómina mayor a su destajo) la absorbe la bolsa de pérdidas: no queda en su contra ni se carga al contratista principal.</p></div>';
   }
   function vistaAnticipos(A, edita) {
     var cat = (window.__recursosLista ? window.__recursosLista() : []).filter(function (r) { return r.tipo === 'contratista' && r.activo !== false; }).map(function (r) { return r.nombre; }).sort();
@@ -24200,6 +24222,15 @@ self.onmessage = async (ev) => {
     if (c.error) throw c.error; PG.bolsas.push(c.data); return c.data;
   }
   window.__bolsaEstructura = estructura;
+  // (V04.47) bolsa de pérdidas de la obra: lo que se paga de más a un contratista de apoyo cuando su destajo sale menor a su nómina
+  async function perdidas(obraId) {
+    var o = PG.obras.find(function (q) { return q.id === obraId; }) || { id: obraId, nombre: '' };
+    var sb = N().sb(), r = await sb.from('bolsas').select('*').eq('obra_id', obraId).eq('tipo', 'perdidas').limit(1);
+    if (r.error) throw r.error; if (r.data && r.data[0]) return r.data[0];
+    var c = await sb.from('bolsas').insert({ obra_id: obraId, nombre: 'Pérdidas por apoyo · ' + o.nombre, origen: 'Diferencia entre nómina y destajo de contratistas de apoyo (no se carga al contratista principal)', tipo: 'perdidas', monto_inicial: 0 }).select().single();
+    if (c.error) throw c.error; PG.bolsas.push(c.data); return c.data;
+  }
+  window.__bolsaPerdidas = perdidas;
   async function nuevoAnticipo(B, edita, f) {
     var fd = new FormData(f), monto = r2(fd.get('monto')), contr = String(fd.get('contratista') || '').trim(), obra = fd.get('obra_id');
     if (!obra || !contr || !(monto > 0)) { toast('Llena obra, contratista y monto.', true); return; }
@@ -24229,18 +24260,23 @@ self.onmessage = async (ev) => {
       var card = b.closest('[data-cid]'), x = card && PG.datos.cortes.find(function (q) { return q.id === card.dataset.cid; }); if (!x) return;
       if (a === 'decidir') {
         var k = calc(card); if (!k.bolsa) { toast('Elige de qué bolsa sale el pago (o crea la de la estructura).', true); return; }
-        var mv = await sb.from('bolsa_movimientos').insert({ bolsa_id: k.bolsa, obra_id: x.obra_id, fecha: hoy(), tipo: 'gasto', estado: 'autorizado', monto: k.a_pagar, concepto: (k.forma === 'destajo' ? 'Destajo' : 'Nómina') + ' · ' + semanaTxt(x.semana), categoria: 'Mano de obra', contratista: x.contratista, ref: 'corte:' + x.id, creado_por: u.id }).select().single(); if (mv.error) throw mv.error;
-        var r1 = await sb.from('cortes_contratista').update({ forma: k.forma, amortiza: k.amortiza, a_pagar: k.a_pagar, bolsa_id: k.bolsa, mov_id: mv.data.id, estado: 'decidido', decidido_por: u.id, decidido_en: new Date().toISOString(), comentario: k.ajuste ? 'Incluye saldo anterior de ' + money(k.ajuste) : null }).eq('id', x.id); if (r1.error) throw r1.error;
-        toast('Decidido: ' + FORMA[k.forma].toLowerCase() + ', a pagar ' + money(k.a_pagar) + '.');
+        var bp = k.perdida ? await perdidas(x.obra_id) : null, mp = null;
+        if (bp) { mp = await sb.from('bolsa_movimientos').insert({ bolsa_id: bp.id, obra_id: x.obra_id, fecha: hoy(), tipo: 'gasto', estado: 'autorizado', monto: k.perdida, concepto: 'Pérdida de apoyo (nómina mayor al destajo) · ' + semanaTxt(x.semana), categoria: 'Mano de obra', contratista: x.contratista, ref: 'perdida:' + x.id, creado_por: u.id }).select().single(); if (mp.error) throw mp.error; }
+        var mv = await sb.from('bolsa_movimientos').insert({ bolsa_id: k.bolsa, obra_id: x.obra_id, fecha: hoy(), tipo: 'gasto', estado: 'autorizado', monto: r2(k.a_pagar - k.perdida), concepto: (k.forma === 'destajo' ? 'Destajo' : 'Nómina') + ' · ' + semanaTxt(x.semana), categoria: 'Mano de obra', contratista: x.contratista, ref: 'corte:' + x.id, creado_por: u.id }).select().single(); if (mv.error) throw mv.error;
+        var r1 = await sb.from('cortes_contratista').update({ forma: k.forma, amortiza: k.amortiza, a_pagar: k.a_pagar, bolsa_id: k.bolsa, mov_id: mv.data.id, perdida: k.perdida || null, mov_perdida_id: mp ? mp.data.id : null, estado: 'decidido', decidido_por: u.id, decidido_en: new Date().toISOString(), comentario: k.ajuste ? 'Incluye saldo anterior de ' + money(k.ajuste) : null }).eq('id', x.id); if (r1.error) throw r1.error;
+        toast('Decidido: ' + FORMA[k.forma].toLowerCase() + ', a pagar ' + money(k.a_pagar) + (k.perdida ? ' (' + money(k.perdida) + ' como pérdida de apoyo)' : '') + '.');
       } else if (a === 'pagar') {
         var v = await window.__dlg.pedir('¿Cuánto se le pagó realmente a ' + x.contratista + '? (se autorizaron ' + money(x.a_pagar) + '; si fue menos, la diferencia queda en su saldo)', String(x.a_pagar)); if (v === null) return;
         var p = r2(String(v).replace(/[$,\s]/g, '')); if (!(p >= 0)) { toast('Escribe un monto válido.', true); return; }
         var r2_ = await sb.from('cortes_contratista').update({ pagado: p, pagado_en: hoy(), estado: 'pagado', actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', x.id); if (r2_.error) throw r2_.error;
-        if (x.mov_id) { var r3 = await sb.from('bolsa_movimientos').update({ estado: 'pagado', pagado: p, pagado_en: hoy(), actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', x.mov_id); if (r3.error) throw r3.error; }
+        var pp = x.mov_perdida_id ? r2(Math.min(p, Number(x.perdida) || 0)) : 0;
+        if (x.mov_perdida_id) { var r3p = await sb.from('bolsa_movimientos').update({ estado: 'pagado', pagado: pp, pagado_en: hoy(), actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', x.mov_perdida_id); if (r3p.error) throw r3p.error; }
+        if (x.mov_id) { var r3 = await sb.from('bolsa_movimientos').update({ estado: 'pagado', pagado: r2(p - pp), pagado_en: hoy(), actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', x.mov_id); if (r3.error) throw r3.error; }
         toast('Pago registrado: ' + money(p) + '.');
       } else if (a === 'reabrir') {
         if (x.mov_id) await sb.from('bolsa_movimientos').delete().eq('id', x.mov_id);
-        var r4 = await sb.from('cortes_contratista').update({ estado: 'enviado', forma: null, a_pagar: null, mov_id: null, decidido_por: null, decidido_en: null }).eq('id', x.id); if (r4.error) throw r4.error;
+        if (x.mov_perdida_id) await sb.from('bolsa_movimientos').delete().eq('id', x.mov_perdida_id);
+        var r4 = await sb.from('cortes_contratista').update({ estado: 'enviado', forma: null, a_pagar: null, mov_id: null, perdida: null, mov_perdida_id: null, decidido_por: null, decidido_en: null }).eq('id', x.id); if (r4.error) throw r4.error;
       } else if (a === 'rechazar') {
         var mot = await window.__dlg.pedir('¿Qué debe corregir el supervisor en el corte de ' + x.contratista + '?', ''); if (mot === null) return;
         var r5 = await sb.from('cortes_contratista').update({ estado: 'rechazado', comentario: mot.trim() || null, decidido_por: u.id, decidido_en: new Date().toISOString() }).eq('id', x.id); if (r5.error) throw r5.error;
