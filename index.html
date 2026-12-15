@@ -13860,11 +13860,12 @@ if (window.__mwSrc) {
 </script>
 <script>
 /* (V04.42) Retomar el trabajo donde se dejó: cada usuario guarda, en este equipo, el espacio de trabajo de cada modelo y de cada pestaña del visor
-   (piezas y capas apagadas, cámara, rejilla, rayos X, agrupación de capas y colores puestos a mano). Al volver a entrar, o al regresar a la pestaña, queda igual. */
+   (piezas y capas apagadas, cámara, rejilla, rayos X, agrupación de capas y colores puestos a mano). Al volver a entrar, o al regresar a la pestaña, queda igual.
+   Se guarda en el equipo y en la nube; al abrir el modelo se toma, pestaña por pestaña, lo más reciente de los dos. */
 (function () {
   'use strict';
   if (window.__MW) return;                                     // las ventanas separadas solo consultan
-  var ultimo = '', modeloListo = '', tabActual = null, pausa = false;
+  var ultimo = '', modeloListo = '', tabActual = null, pausa = false, trayendo = '';
   function uid() { try { return (window.__cloudUid && window.__cloudUid()) || 'local'; } catch (e) { return 'local'; } }
   function obra() { try { var o = window.__cloudObra && window.__cloudObra(); return o ? o.id : 'local'; } catch (e) { return 'local'; } }
   function modelo() { try { return (window.__versionIfc && window.__versionIfc.activa && window.__versionIfc.activa()) || window.ifcFileName || ''; } catch (e) { return window.ifcFileName || ''; } }
@@ -13883,6 +13884,26 @@ if (window.__mwSrc) {
     t = t || tab(); var w = foto(), s = JSON.stringify(w), firma = k + '|' + t + '|' + s; if (firma === ultimo) return; ultimo = firma;
     var todo = leer(k); w.t = Date.now(); todo[t] = w;
     try { localStorage.setItem(k, JSON.stringify(todo)); } catch (e) { try { var keep = {}; keep[t] = w; localStorage.setItem(k, JSON.stringify(keep)); } catch (x) {} }
+    subirLuego(k);
+  }
+  /* también en la nube (tabla espacios_trabajo: cada usuario solo ve y cambia lo suyo), para retomarlo desde cualquier equipo */
+  var subirT = 0, pendiente = null;
+  function sb() { try { var n = window.__nube; return n && n.sb && n.usuario && n.usuario() ? n.sb() : null; } catch (e) { return null; } }
+  function subirLuego(k) { pendiente = k; if (!subirT) subirT = setTimeout(subir, 4000); }
+  function subir() {
+    subirT = 0; var k = pendiente, c = sb(); pendiente = null; if (!k || !c) return;
+    c.from('espacios_trabajo').upsert({ clave: k, datos: leer(k), actualizado: new Date().toISOString() }, { onConflict: 'user_id,clave' })
+      .then(function (r) { if (r && r.error) console.warn('[espacio de trabajo] nube:', r.error.message || r.error); }, function () {});
+  }
+  function traerNube(k) {
+    var c = sb(); if (!c) return Promise.resolve();
+    var q = c.from('espacios_trabajo').select('datos').eq('clave', k).maybeSingle().then(function (r) {
+      var d = r && !r.error && r.data && r.data.datos; if (!d || typeof d !== 'object') return;
+      var loc = leer(k), cambio = false;
+      Object.keys(d).forEach(function (t) { var a = d[t]; if (a && typeof a === 'object' && (!loc[t] || (a.t || 0) > (loc[t].t || 0))) { loc[t] = a; cambio = true; } });
+      if (cambio) try { localStorage.setItem(k, JSON.stringify(loc)); } catch (e) {}
+    }, function () {});
+    return Promise.race([q, new Promise(function (res) { setTimeout(res, 4000); })]);
   }
   function retomar(t, conCamara) {
     if (!listo()) return; var k = clave(); if (!k) return;
@@ -13902,7 +13923,7 @@ if (window.__mwSrc) {
   window.__mtOnModelBuilt = function () {
     var r = prev ? prev.apply(this, arguments) : undefined;
     var k = clave();
-    if (k && k !== modeloListo) { setTimeout(function () { if (clave() !== k) return; modeloListo = k; retomar(tab(), true); }, 350); }
+    if (k && k !== modeloListo && k !== trayendo) { trayendo = k; setTimeout(function () { traerNube(k).then(function () { trayendo = ''; if (clave() !== k) return; modeloListo = k; retomar(tab(), true); }); }, 350); }
     return r;
   };
   // al cambiar de pestaña: se guarda la que se deja y se retoma la que se abre
@@ -13914,7 +13935,7 @@ if (window.__mwSrc) {
     return r;
   };
   setInterval(function () { if (!document.hidden) guardar(); }, 2000);
-  window.addEventListener('pagehide', function () { guardar(); });
+  window.addEventListener('pagehide', function () { guardar(); if (subirT) { clearTimeout(subirT); subir(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) guardar(); });
 })();
 </script>

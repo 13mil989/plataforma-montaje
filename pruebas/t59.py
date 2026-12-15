@@ -2,6 +2,18 @@
 import json
 src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
 exec(src)
+NUBE={}
+_h=handle
+def handle(route, req):
+    if '/rest/v1/espacios_trabajo' in req.url:
+        if req.method=='POST':
+            d=json.loads(req.post_data); d=d[0] if isinstance(d,list) else d; NUBE[d['clave']]=d
+            return route.fulfill(status=201, body='[]', content_type='application/json')
+        m=re.search(r'clave=eq\.([^&]+)', req.url); import urllib.parse as up; k=up.unquote(m.group(1)) if m else None
+        r=NUBE.get(k); obj='pgrst.object' in req.headers.get('accept','')
+        if obj: return route.fulfill(status=200 if r else 406, body=json.dumps({"datos":r['datos']} if r else {"code":"PGRST116"}), content_type='application/json')
+        return route.fulfill(status=200, body=json.dumps([{"datos":r['datos']}] if r else []), content_type='application/json')
+    return _h(route, req)
 def entrar(pg):
     pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(2500)
     if pg.is_visible('#clEmail'):
@@ -28,6 +40,10 @@ with sync_playwright() as p:
     if w['g']!=w5['g']: errs.append('no se retomó la rejilla')
     pg.evaluate("__wsGuardar()"); pg.wait_for_timeout(300)
     print('guardado:', pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('mtws:'))"))
+    pg.wait_for_timeout(5000)
+    print('en la nube:', list(NUBE.keys()))
+    if not NUBE: errs.append('el espacio de trabajo no se subió a la nube')
+    pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('mtws:')).forEach(k=>localStorage.removeItem(k))")   # como si fuera otra computadora
     entrar(pg); pg.wait_for_timeout(1500)
     print('otra vez dentro, modelo:', pg.evaluate("__mtViewerApi.hasModel()"), '· pestaña:', pg.evaluate("window.__curPaintTab()"))
     pg.evaluate("switchMainTab('montadas')"); pg.wait_for_timeout(1500)
