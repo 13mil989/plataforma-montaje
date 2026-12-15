@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('dialog', lambda d: d.accept())
     ctx.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1000)
     pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(800)
-    pg.evaluate("window.__nombres=['Cimentación y columnas','Techumbre','Entrega parcial']; window.__llam=[]; window.__dlg.pedir = async function (m, d) { window.__llam.push(m); if (/Pasos que van/.test(m)) return window.__rango; return window.__nombres.shift(); }")
+    pg.evaluate("window.__nombres=['Cimentación y columnas','Techumbre','Entrega parcial']; window.__llam=[]; window.__dlg.pedir = async function (m, d) { window.__llam.push(m); if (/Pasos que van/.test(m)) return window.__rango; if (/^Nombre de la/.test(m || '')) return window.__nombres.shift(); return d; }")
     n=pg.evaluate("montajeState.seq.length"); print('pasos:', n)
     if n<5: errs.append('la obra de prueba debería traer 5 pasos')
     pg.evaluate("mtSelectStep(0)"); pg.wait_for_timeout(300)
