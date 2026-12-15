@@ -14830,7 +14830,7 @@ if (window.__mwSrc) {
     const leer = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
     const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     P.tema = leer('plat_portal_tema', 'oscuro') === 'claro' ? 'claro' : 'oscuro';
-    P.letreros = leer('plat_portal_letreros', '1') !== '0';
+    P.letreros = true;      // (V04.41) la pantalla de inicio arranca siempre con los letreros prendidos; clic con la rueda los apaga o prende
     P.modo = leer('plat_portal_modo', matchMedia('(max-width: 900px)').matches ? 'lista' : '3d') === 'lista' ? 'lista' : '3d';
     const T = () => TEMAS[P.tema];
 
@@ -14925,6 +14925,7 @@ if (window.__mwSrc) {
           }
         });
         cv.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) lpFin(); });
+        cv.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // la rueda no activa el desplazamiento automático del navegador
         cv.addEventListener('pointercancel', lpFin);
         cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; if (CF.on) { e.preventDefault(); CF.drag = { x: e.clientX, c: CF.cur }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} } });
         cv.addEventListener('pointermove', (e) => {
@@ -14942,6 +14943,7 @@ if (window.__mwSrc) {
           lpFin(); if (P.lpHecho) { P.lpHecho = false; down = null; return; }
           const tap = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5;
           if (CF.on && CF.drag) { CF.drag = null; if (!tap) { cfTo(CF.cur); down = null; return; } }
+          if (tap && e.button === 1 && !CF.on) { P.letreros = !P.letreros; guardar('plat_portal_letreros', P.letreros ? '1' : '0'); aplicarVista(); redraw(); down = null; return; }   // (V04.41) clic con la rueda: letreros sí/no
           if (tap && e.button === 2 && !CF.on) { const id = pick(e, true); if (id) { select(id, false); volar(id); } down = null; return; }   // clic derecho: viaja a ese modelo
           if (tap) { const id = pick(e, true); if (id) { if (CF.on) { cfTo(cfIdx(id)); select(id, false); } else select(id, true); } }
           down = null;
@@ -15505,8 +15507,8 @@ if (window.__mwSrc) {
       });
       if (!pts.length) return;
       const b = new THREE.Box3().setFromPoints(pts), c = b.getCenter(new THREE.Vector3()), r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z, 160);
-      const dir = new THREE.Vector3(0.25, 0.62, 0.85).normalize();
-      c.y = Math.min(c.y, (b.max.y - b.min.y) * 0.35);
+      const dir = new THREE.Vector3(0, 1, 0.02).normalize();    // (V04.41) vista en planta: todas las obras desde arriba
+      c.y = 0;
       let d = r * 1.08;
       for (let k = 0; k < 6; k++) {                          // acerca o aleja hasta que todas las obras quepan a lo ancho y a lo alto
         camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); camera.updateMatrixWorld(true);
@@ -19157,7 +19159,8 @@ self.onmessage = async (ev) => {
           return '<div class="adm-obra' + (cur ? ' on' : '') + '"><span>' + esc(o.nombre) + (o.ubicacion ? ' <small>' + esc(o.ubicacion) + '</small>' : '') + '</span>' +
             '<select data-act="obra" data-u="' + id + '" data-o="' + esc(o.id) + '" aria-label="Permiso en ' + esc(o.nombre) + '">' +
             opts.map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + PERM[k] + '</option>'; }).join('') + '</select></div>';
-        }).join('') + '<p class="cl-note">El permiso en cada obra (Edita o Consulta) lo da su puesto: ' + esc(nomPuesto(x.puesto)) + '.</p>';
+        }).join('') + '<p class="cl-note">El permiso en cada obra (Edita o Consulta) lo da su puesto: ' + esc(nomPuesto(x.puesto)) + '.</p>' +
+          (nObras < S.obras.length ? '<button class="cl-btn sec" type="button" data-act="todas" data-u="' + id + '" title="Le da acceso a todas las obras de una vez, con el permiso de su puesto">🏗️ Dar acceso a todas las obras (' + (S.obras.length - nObras) + ' faltan)</button>' : '');
       return '<div class="adm-u' + (x.activo ? '' : ' off') + '">' +
         '<div class="adm-top"><div class="adm-who"><b>' + esc(x.nombre || x.email) + (me ? ' (tú)' : '') + '</b>' +
           ' <span class="cl-pill ' + x.rol + '">' + esc(nomPuesto(x.puesto)) + '</span>' +
@@ -19243,6 +19246,15 @@ self.onmessage = async (ev) => {
       } else if (el.dataset.act === 'eliminar') {
         if (!(await window.__dlg.confirmar('¿Eliminar definitivamente la cuenta de ' + nom + ' (' + (x && x.email) + ')?\n\nNo se puede deshacer. Lo que registró en las obras se conserva, pero ya no podrá entrar; si vuelve, tendrá que crear una cuenta nueva.'))) return;
         r = await S.sb.rpc('admin_eliminar', { p_user: uid }); ok = 'Cuenta de ' + nom + ' eliminada.';
+      } else if (el.dataset.act === 'todas') {     // (V04.41) todas las obras de una vez
+        var mine0 = S.mem[uid] || {}, rp = rolPorPuesto(x), n0 = 0;
+        el.disabled = true; el.textContent = 'Asignando…';
+        for (var oi = 0; oi < S.obras.length; oi++) {
+          if (mine0[S.obras[oi].id]) continue;
+          r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: S.obras[oi].id, p_rol: rp });
+          if (r && r.error) break; n0++; mine0[S.obras[oi].id] = rp;
+        }
+        S.mem[uid] = mine0; ok = n0 + ' obra(s) asignadas a ' + nom + ' (' + PERM[rp] + ').';
       } else if (el.dataset.act === 'obra') {
         r = await S.sb.rpc('admin_asignar_obra', { p_user: uid, p_obra: el.dataset.o, p_rol: el.value || null });
         ok = el.value ? 'Obra asignada a ' + nom + ' (' + PERM[el.value] + ').' : 'Obra quitada a ' + nom + '.';
@@ -20244,6 +20256,16 @@ self.onmessage = async (ev) => {
     var o = obraAct(); a.href = u; a.download = 'Destajos_' + ((o && o.nombre) || 'obra').replace(/[^\w\- ]+/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 3000);
   });
 
+  // (V04.41) el contratista se elige del catálogo de Recursos de la empresa (contratistas activos)
+  var DJREC = { pedido: false };
+  function djContratista(d, dis) {
+    if (window.__recursosCatalogo && !DJREC.pedido) { DJREC.pedido = true; window.__recursosCatalogo().then(function () { render(); }); }
+    var cat = (window.__recursosLista ? window.__recursosLista() : []).filter(function (x) { return x.tipo === 'contratista' && x.activo !== false; })
+      .map(function (x) { return x.nombre; }).filter(Boolean).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    if (!cat.length) return '<input type="text" data-f="contratista" value="' + esc(d.contratista) + '" placeholder="Sin contratistas en Recursos"' + dis + '>';
+    if (d.contratista && cat.indexOf(d.contratista) < 0) cat.unshift(d.contratista);
+    return '<select data-f="contratista"' + dis + '><option value="">— elige —</option>' + cat.map(function (n) { return '<option' + (n === d.contratista ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+  }
   function render() {
     alDia();
     pane.classList.toggle('dj-ro', !puedeEditar());
@@ -20269,7 +20291,7 @@ self.onmessage = async (ev) => {
         '<div class="dj-est ' + esc(d.estado || 'borrador') + '"><label>Estado <select data-est' + dis0 + '>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '"' + ((d.estado || 'borrador') === k ? ' selected' : '') + '>' + EST[k] + '</option>'; }).join('') + '</select></label>' +
           (ult ? '<small>' + esc(EST[ult.estado]) + ' · ' + esc(ult.quien || '') + ' · ' + esc(ult.fecha) + '</small>' : '') + '</div>' +
         '<div class="dj-head"><input type="color" data-f="color" value="' + esc(d.color) + '" aria-label="Color de ' + esc(d.nombre) + '"' + dis + '><input type="text" data-f="nombre" value="' + esc(d.nombre) + '" aria-label="Nombre del destajo"' + dis + '></div>' +
-        '<div class="dj-meta"><label>Contratista<input type="text" data-f="contratista" value="' + esc(d.contratista) + '"' + dis + '></label>' +
+        '<div class="dj-meta"><label>Contratista' + djContratista(d, dis) + '</label>' +
           '<label>Fecha de corte<input type="date" data-f="corte" value="' + esc(d.corte) + '"' + dis + '></label>' +
           (t.sinP || Number(d.precioKg) ? '<label title="Solo para piezas que no están en ninguna partida">Precio por kg (sin partida)<input type="number" step="0.01" min="0" data-f="precioKg" value="' + esc(d.precioKg) + '"' + dis + '></label>' : '') +
           '<label>Notas<input type="text" data-f="notas" value="' + esc(d.notas) + '"' + dis + '></label></div>' +
