@@ -34,6 +34,8 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t60 | Reporte de seguimiento de obra: anotaciones ligadas al modelo, fotos, seguimiento en la siguiente visita y reporte PDF|
 | t61 | Bolsas alternas en Recursos (alta, pedido desde destajo, pago real, estado de cuenta) e incidencias en la pestaña 5 (piezas, colores, presupuesto, foto de antes, validación que entra a la bolsa) |
 | t62 | Almacén e insumos: alta, entrada, solicitud surtida con entrega, semanas que alcanza, aviso de pedir, ajuste por conteo y lista de pedido |
+| t63 | Pagos a contratistas: corte semanal en Destajos (destajo obtenido vs nómina), Recursos decide destajo o nómina, anticipo que se amortiza, pago real menor, saldo a favor/en contra; incidencia cobrada al causante |
+| t64 | El contratista pide insumos desde el visor (📦); el supervisor aprueba o rechaza en Almacén; al surtir queda «Entregado» |
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 

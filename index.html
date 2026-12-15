@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215131500" />
+  <meta name="plataforma-build" content="20261215150000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.44</title>
+  <title>PLATAFORMA DE MONTAJE V04.45</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2653,7 +2653,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.44 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.45 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -17657,6 +17657,8 @@ self.onmessage = async (ev) => {
         onBack: desdePortal ? function () { showPortal(); } : null
       });
     }
+    // obra que se está viendo en el visor (portal del contratista) o la abierta en la plataforma
+    window.__obraVisor = function () { var vz = window.__visor; return (vz && vz.isOpen && vz.isOpen() && S.visorObra) || S.obra || null; };
     /* ---------- pestaña 9 en vivo: el mismo visor y modelo de la pestaña 5, a pantalla completa y sin herramientas ---------- */
     var V9 = { on: false, prev: 'visor' };
     function v9Ui() {
@@ -20302,6 +20304,7 @@ self.onmessage = async (ev) => {
     });
     return t;
   }
+  window.__destajoImporteItem = function (d, it) { return importePz(d, it).imp; };
   window.__destajoImportePz = function (uid) { var d = DE.get(uid), it = DEI.get(uid); return d && it ? { destajo: d, importe: importePz(d, it).imp } : null; };
   window.__destajosDetalle = function () {
     alDia(); var m = MTs();
@@ -20560,6 +20563,171 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN DESTAJOS ===================== -->
+<!-- ===================== DESTAJOS · CORTE SEMANAL (destajo obtenido vs costo de mano de obra, se manda a Recursos) ===================== -->
+<style>
+  #ctM { position: fixed; inset: 0; z-index: 9400; background: rgba(15,23,42,.55); display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; font: 14px system-ui, sans-serif; color: #0f172a; }
+  #ctM.on { display: flex; }
+  #ctM .ct-w { background: #fff; border-radius: 14px; width: min(980px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  #ctM .ct-top { display: flex; gap: 10px; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  #ctM .ct-top h2 { margin: 0; font-size: 18px; } #ctM .ct-sp { flex: 1; }
+  #ctM .ct-b { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 9px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; min-height: 32px; }
+  #ctM .ct-b.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; } #ctM .ct-b:disabled { opacity: .5; cursor: default; }
+  #ctM .ct-body { padding: 14px 18px 18px; }
+  #ctM .ct-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  #ctM .ct-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } #ctM .ct-h b { font-size: 16px; }
+  #ctM .ct-st { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; } #ctM .ct-st.dec { background: #dbeafe; color: #1e40af; } #ctM .ct-st.pag { background: #dcfce7; color: #166534; } #ctM .ct-st.rech { background: #fee2e2; color: #991b1b; }
+  #ctM .ct-n { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
+  #ctM .ct-n div { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; } #ctM .ct-n b { display: block; font-size: 16px; } #ctM .ct-n span { font-size: 11.5px; color: #64748b; }
+  #ctM table { width: 100%; border-collapse: collapse; font-size: 13px; } #ctM th, #ctM td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #f1f5f9; } #ctM .r { text-align: right; }
+  #ctM input, #ctM select { font: inherit; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 7px; }
+  #ctM .ct-sub { color: #64748b; font-size: 12.5px; } #ctM .fav { color: #15803d; } #ctM .con { color: #b91c1c; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var N = function () { return window.__nube; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var money = function (v) { v = Number(v) || 0; return (v < -0.004 ? '-' : '') + '$' + Math.abs(v).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var r2 = function (v) { return Math.round((Number(v) || 0) * 100) / 100; };
+  var iso = function (d) { var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+  function lunes(s) { var d = s ? new Date(s + 'T12:00:00') : new Date(); var k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return iso(d); }
+  function masDias(s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
+  function semanaTxt(l) { var a = new Date(l + 'T12:00:00'), b = new Date(a); b.setDate(b.getDate() + 6); var o = { day: 'numeric', month: 'short', year: 'numeric' }; return 'del ' + a.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' al ' + b.toLocaleDateString('es-MX', o); }
+  var UNID = { hora: 'hora', dia: 'día', semana: 'semana', mes: 'mes' };
+  var CT = { semana: lunes(), cortes: [], ants: [], mano: {}, err: null, cargando: false };
+  var M;
+
+  // destajo obtenido en la semana: piezas de los destajos de cada contratista registradas como montadas en esos 7 días
+  function destajoSemana(l) {
+    var DJ = window.__destajos ? window.__destajos() : { list: [] }, m = window.montajeState, fin = masDias(l, 6), R = {};
+    DJ.list.forEach(function (d) {
+      var c = String(d.contratista || '').trim() || '(sin contratista)';
+      d.items.forEach(function (it) {
+        var u = m && m.mounted && m.mounted.get ? m.mounted.get(it.uid) : null, f = u && u.date ? String(u.date).slice(0, 10) : '';
+        if (!f || f < l || f > fin) return;
+        var imp = window.__destajoImporteItem ? Number(window.__destajoImporteItem(d, it)) || 0 : 0;
+        var e = R[c] || (R[c] = { contratista: c, total: 0, kg: 0, piezas: 0, por: {} });
+        var p = e.por[d.id] || (e.por[d.id] = { nombre: d.nombre, piezas: 0, kg: 0, importe: 0 });
+        e.total += imp; e.kg += Number(it.weightKg) || 0; e.piezas++; p.importe += imp; p.kg += Number(it.weightKg) || 0; p.piezas++;
+      });
+    });
+    return R;
+  }
+  window.__corteDestajoSemana = destajoSemana;
+  function contratistas(R) {
+    var DJ = window.__destajos ? window.__destajos() : { list: [] }, S = {};
+    DJ.list.forEach(function (d) { var c = String(d.contratista || '').trim(); if (c) S[c] = 1; });
+    Object.keys(R).forEach(function (c) { S[c] = 1; });
+    CT.cortes.forEach(function (x) { if (x.semana === CT.semana) S[x.contratista] = 1; });
+    return Object.keys(S).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+  }
+  // personal del contratista en el catálogo de Recursos: se precarga con 0 días para que solo llenen cuántos trabajó
+  function personalDe(c) {
+    var cat = window.__recursosLista ? window.__recursosLista() : [], k = cat.find(function (x) { return x.tipo === 'contratista' && x.nombre === c; });
+    if (!k) return [];
+    return cat.filter(function (x) { return x.tipo === 'persona' && x.activo !== false && x.contratista_id === k.id; })
+      .map(function (x) { return { nombre: x.nombre + (x.puesto ? ' (' + x.puesto + ')' : ''), cant: 0, unidad: x.unidad_costo || 'dia', costo: Number(x.costo) || 0 }; });
+  }
+  function manoDe(c) {
+    if (CT.mano[c]) return CT.mano[c];
+    var ya = CT.cortes.find(function (x) { return x.semana === CT.semana && x.contratista === c; });
+    return (CT.mano[c] = ya && Array.isArray(ya.detalle_mano) && ya.detalle_mano.length ? JSON.parse(JSON.stringify(ya.detalle_mano)) : personalDe(c));
+  }
+  var totalMano = function (L) { return r2(L.reduce(function (s, m) { return s + (Number(m.cant) || 0) * (Number(m.costo) || 0); }, 0)); };
+
+  async function cargar() {
+    var o = window.__cloudObra ? window.__cloudObra() : null; CT.err = null;
+    if (!o || !window.__pagos || !(N() && N().usuario && N().usuario())) { CT.cortes = []; CT.ants = []; return; }
+    CT.cargando = true; pintar();
+    try { if (window.__recursosCatalogo) await window.__recursosCatalogo(); var d = await window.__pagos.cargar(o.id); CT.cortes = d.cortes; CT.ants = d.ants; }
+    catch (e) { CT.err = e; }
+    CT.cargando = false; pintar();
+  }
+  function crear() {
+    M = document.createElement('div'); M.id = 'ctM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Corte semanal de contratistas');
+    M.innerHTML = '<div class="ct-w"><div class="ct-top"><h2>💵 Corte semanal de contratistas</h2><span class="ct-sp"></span>' +
+      '<button type="button" class="ct-b" data-c="ant" aria-label="Semana anterior">‹</button><input type="date" data-c="sem" aria-label="Semana (cualquier día)"><button type="button" class="ct-b" data-c="sig" aria-label="Semana siguiente">›</button>' +
+      '<button type="button" class="ct-b" data-c="x" aria-label="Cerrar">✕</button></div><div class="ct-body"></div></div>';
+    document.body.appendChild(M);
+    M.addEventListener('click', function (e) {
+      if (e.target === M) return cerrar();
+      var b = e.target.closest('[data-c]'); if (!b) return; var a = b.dataset.c, card = b.closest('[data-ct]'), c = card && card.dataset.ct;
+      if (a === 'x') cerrar();
+      else if (a === 'ant' || a === 'sig') { CT.semana = masDias(CT.semana, a === 'ant' ? -7 : 7); CT.mano = {}; pintar(); }
+      else if (a === 'mas') { manoDe(c).push({ nombre: '', cant: 0, unidad: 'dia', costo: 0 }); pintar(); }
+      else if (a === 'menos') { manoDe(c).splice(Number(b.dataset.i), 1); pintar(); }
+      else if (a === 'enviar') enviar(c, card);
+    });
+    M.addEventListener('change', function (e) { if (e.target.dataset.c === 'sem' && e.target.value) { CT.semana = lunes(e.target.value); CT.mano = {}; pintar(); } });
+    M.addEventListener('input', function (e) {
+      var el = e.target, card = el.closest('[data-ct]'); if (!card || el.dataset.m == null) return;
+      var L = manoDe(card.dataset.ct), row = L[Number(el.dataset.i)]; if (!row) return;
+      row[el.dataset.m] = el.type === 'number' ? Number(el.value) || 0 : el.value;
+      var t = card.querySelector('[data-v=mano]'), tr = el.closest('tr'); if (t) t.textContent = money(totalMano(L));
+      var sub = tr && tr.querySelector('[data-v=sub]'); if (sub) sub.textContent = money((Number(row.cant) || 0) * (Number(row.costo) || 0));
+      var df = card.querySelector('[data-v=dif]'); if (df) { var v = r2(Number(card.dataset.des) - totalMano(L)); df.textContent = money(v); df.className = v >= 0 ? 'fav' : 'con'; }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.classList.contains('on') && !document.querySelector('.dlg-fondo')) cerrar(); });
+  }
+  function abrir() { if (!M) crear(); M.classList.add('on'); CT.mano = {}; cargar(); }
+  function cerrar() { M.classList.remove('on'); }
+  window.__corteAbrir = abrir;
+  var puede = function () { return !window.__MW && (window.__pestanaEditable ? window.__pestanaEditable('destajos') : true); };
+
+  function pintar() {
+    if (!M) return;
+    M.querySelector('[data-c=sem]').value = CT.semana;
+    var B = M.querySelector('.ct-body'), o = window.__cloudObra ? window.__cloudObra() : null, ed = puede();
+    if (!o) { B.innerHTML = '<p class="ct-sub">Abre la obra desde la nube para hacer el corte semanal.</p>'; return; }
+    if (CT.cargando) { B.innerHTML = '<p class="ct-sub">Leyendo los cortes de la obra…</p>'; return; }
+    var R = destajoSemana(CT.semana), L = contratistas(R);
+    var h = '<p class="ct-sub" style="margin:0 0 10px">Semana ' + semanaTxt(CT.semana) + ' · ' + esc(o.nombre) + '. El destajo obtenido son las piezas de los destajos de cada contratista registradas como montadas esa semana. Llena la mano de obra (lo que costaría por nómina) y manda el corte a Recursos: el administrador de recursos decide si se paga por destajo o por nómina y registra el pago real.</p>';
+    if (CT.err) h += '<p class="con">No se pudieron leer los cortes anteriores: ' + esc(N().errTxt ? N().errTxt(CT.err) : CT.err.message) + '</p>';
+    if (!L.length) h += '<div class="ct-card"><p class="ct-sub">No hay destajos con contratista en esta obra.</p></div>';
+    L.forEach(function (c) {
+      var d = R[c] || { total: 0, kg: 0, piezas: 0, por: {} }, mano = manoDe(c), tm = totalMano(mano), dif = r2(d.total - tm);
+      var ya = CT.cortes.find(function (x) { return x.semana === CT.semana && x.contratista === c; });
+      var cu = window.__pagos ? window.__pagos.cuenta(o.id, c, CT.cortes, CT.ants, ya && ya.id) : null;
+      var bloq = !ed || c === '(sin contratista)' || (ya && ya.estado !== 'enviado' && ya.estado !== 'rechazado');
+      h += '<div class="ct-card" data-ct="' + esc(c) + '" data-des="' + r2(d.total) + '"><div class="ct-h"><b>' + esc(c) + '</b>' +
+        (ya ? '<span class="ct-st ' + ({ enviado: '', decidido: 'dec', pagado: 'pag', rechazado: 'rech' }[ya.estado]) + '">' + ({ enviado: 'Enviado a Recursos', decidido: 'Recursos ya decidió: ' + (ya.forma === 'nomina' ? 'por nómina' : 'por destajo') + ', a pagar ' + money(ya.a_pagar), pagado: 'Pagado ' + money(ya.pagado), rechazado: 'Regresado por Recursos' + (ya.comentario ? ': ' + esc(ya.comentario) : '') }[ya.estado]) + '</span>' : '') + '</div>';
+      h += '<div class="ct-n"><div><b>' + money(d.total) + '</b><span>destajo obtenido · ' + d.piezas + ' pz, ' + Math.round(d.kg).toLocaleString('es-MX') + ' kg</span></div>' +
+        '<div><b data-v="mano">' + money(tm) + '</b><span>costo de mano de obra (nómina)</span></div>' +
+        '<div><b data-v="dif" class="' + (dif >= 0 ? 'fav' : 'con') + '">' + money(dif) + '</b><span>destajo menos nómina</span></div>' +
+        (cu && cu.n ? '<div><b class="' + (cu.semanal >= 0 ? 'fav' : 'con') + '">' + money(cu.semanal) + '</b><span>saldo de semanas anteriores (' + (cu.semanal >= 0 ? 'a favor' : 'en contra') + ')</span></div>' : '') +
+        (cu && cu.porAmortizar > 0 ? '<div><b>' + money(cu.porAmortizar) + '</b><span>anticipo por amortizar</span></div>' : '') + '</div>';
+      var por = Object.keys(d.por).map(function (k) { return d.por[k]; });
+      if (por.length) h += '<details><summary class="ct-sub">Detalle por destajo</summary><table><tbody>' + por.map(function (p) { return '<tr><td>' + esc(p.nombre) + '</td><td class="r">' + p.piezas + ' pz</td><td class="r">' + Math.round(p.kg).toLocaleString('es-MX') + ' kg</td><td class="r">' + money(p.importe) + '</td></tr>'; }).join('') + '</tbody></table></details>';
+      var dis = bloq ? ' disabled' : '';
+      h += '<table style="margin-top:8px"><thead><tr><th>Mano de obra</th><th class="r">Cantidad</th><th>Unidad</th><th class="r">Costo</th><th class="r">Subtotal</th><th></th></tr></thead><tbody>' +
+        mano.map(function (m, i) { return '<tr><td><input data-m="nombre" data-i="' + i + '" value="' + esc(m.nombre) + '" placeholder="Persona o cuadrilla" aria-label="Nombre"' + dis + '></td>' +
+          '<td class="r"><input type="number" min="0" step="0.5" data-m="cant" data-i="' + i + '" value="' + (Number(m.cant) || 0) + '" style="width:70px" aria-label="Cantidad"' + dis + '></td>' +
+          '<td><select data-m="unidad" data-i="' + i + '"' + dis + '>' + Object.keys(UNID).map(function (u) { return '<option value="' + u + '"' + (m.unidad === u ? ' selected' : '') + '>' + UNID[u] + '</option>'; }).join('') + '</select></td>' +
+          '<td class="r"><input type="number" min="0" step="0.01" data-m="costo" data-i="' + i + '" value="' + (Number(m.costo) || 0) + '" style="width:90px" aria-label="Costo"' + dis + '></td>' +
+          '<td class="r" data-v="sub">' + money((Number(m.cant) || 0) * (Number(m.costo) || 0)) + '</td><td>' + (bloq ? '' : '<button type="button" class="ct-b" data-c="menos" data-i="' + i + '" aria-label="Quitar renglón">✕</button>') + '</td></tr>'; }).join('') +
+        '</tbody></table>' + (mano.length ? '' : '<p class="ct-sub">Sin personal de este contratista en Recursos; agrega renglones con su gente o su cuadrilla.</p>');
+      if (!bloq) h += '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="ct-b" data-c="mas">＋ Renglón</button><span class="ct-sp"></span><input data-c="nota" placeholder="Nota para Recursos (opcional)" value="' + esc(ya && ya.nota || '') + '" style="min-width:220px"><button type="button" class="ct-b pri" data-c="enviar">' + (ya ? '↻ Volver a enviar' : '➜ Enviar a Recursos') + '</button></div>';
+      h += '</div>';
+    });
+    B.innerHTML = h;
+  }
+  async function enviar(c, card) {
+    var o = window.__cloudObra ? window.__cloudObra() : null; if (!o || !window.__pagos) return;
+    var R = destajoSemana(CT.semana), d = R[c] || { total: 0, por: {} }, mano = manoDe(c).filter(function (m) { return String(m.nombre || '').trim() || Number(m.cant); });
+    if (!d.total && !totalMano(mano)) { N().toast('No hay destajo ni mano de obra que mandar para ' + c + ' esta semana.', true); return; }
+    var btn = card.querySelector('[data-c=enviar]'); btn.disabled = true;
+    try {
+      await window.__pagos.enviar({ obra_id: o.id, contratista: c, semana: CT.semana, destajo: r2(d.total), detalle_destajo: Object.keys(d.por).map(function (k) { var p = d.por[k]; return { nombre: p.nombre, piezas: p.piezas, kg: r2(p.kg), importe: r2(p.importe) }; }),
+        mano_obra: totalMano(mano), detalle_mano: mano, nota: (card.querySelector('[data-c=nota]').value || '').trim() || null });
+      N().toast('Corte de ' + c + ' enviado a Recursos.'); CT.mano = {}; cargar();
+    } catch (e) { btn.disabled = false; N().toast('No se pudo enviar: ' + (N().errTxt ? N().errTxt(e) : e.message), true); }
+  }
+  // botón en la barra de Destajos
+  var bar = document.getElementById('djBar');
+  if (bar) { var s = document.createElement('div'); s.className = 'mt-sec'; s.innerHTML = '<button type="button" class="btn-xs" id="djCorte" title="Destajo obtenido contra costo de mano de obra de la semana, para que Recursos decida cómo pagar">💵 Corte semanal</button>'; bar.appendChild(s); s.firstChild.addEventListener('click', abrir); }
+})();
+</script>
+<!-- ===================== FIN CORTE SEMANAL ===================== -->
 
 <!-- ===================== GALERÍA DE FOTOS DE SEGUIMIENTO E INCIDENCIAS (nube) ===================== -->
 <script>
@@ -21079,7 +21247,7 @@ self.onmessage = async (ev) => {
   async function valCargar(forzar) {
     var o = obraAct(); if (!o || !window.__bolsas || !(window.__nube && window.__nube.usuario && window.__nube.usuario())) return;
     if (!forzar && VAL.obra === o.id) return;
-    try { var d = await window.__bolsas.cargar(o.id); VAL = { obra: o.id, movs: d.movs.filter(function (m) { return /^incidencia:/.test(m.ref || ''); }), bolsas: d.bolsas }; } catch (e) { VAL = { obra: o.id, movs: [], err: e }; }
+    try { var d = await window.__bolsas.cargar(o.id); VAL = { obra: o.id, movs: d.movs.filter(function (m) { return /^(incidencia|cobro):/.test(m.ref || ''); }), bolsas: d.bolsas }; } catch (e) { VAL = { obra: o.id, movs: [], err: e }; }
     render();
   }
   function validacion(x) {
@@ -21096,6 +21264,14 @@ self.onmessage = async (ev) => {
       categoria: 'Reparación', ref: ref, firma: window.__incidenciaFirma(x), comentario: comentario || null };
     var r = ya.data && ya.data[0] ? await sb.from('bolsa_movimientos').update(Object.assign(row, { actualizado_por: u.id, actualizado_en: new Date().toISOString() })).eq('id', ya.data[0].id).select().single()
       : await sb.from('bolsa_movimientos').insert(Object.assign(row, { fecha: hoy(), creado_por: u.id })).select().single();
+    if (r.error) throw r.error; return r.data;
+  };
+  // incidencia que paga quien la causó: con la autorización de Recursos queda «por cobrar» en la bolsa de cobros de la obra; al cobrarla se registra lo cobrado real
+  function cobro(x) { return VAL.movs.filter(function (q) { return q.ref === 'cobro:' + x.id && q.tipo === 'aumento' && q.estado !== 'rechazado'; }).pop() || null; }
+  window.__cobrarIncidencia = async function (obra, x) {
+    var sb = window.__nube.sb(), u = window.__nube.usuario(), b = await window.__bolsas.cobros(obra), quien = String(x.causante || x.responsable || '').trim();
+    if (!quien) throw new Error('Escribe primero a quién se le cobra.');
+    var r = await sb.from('bolsa_movimientos').insert({ bolsa_id: b.id, obra_id: obra.id, fecha: hoy(), tipo: 'aumento', estado: 'solicitado', monto: Math.round(total(x) * 100) / 100, concepto: 'Cobro por ' + (x.folio || 'incidencia') + ' · ' + (x.titulo || ''), categoria: 'Reparación', contratista: quien, ref: 'cobro:' + x.id, firma: window.__incidenciaFirma(x), creado_por: u.id }).select().single();
     if (r.error) throw r.error; return r.data;
   };
 
@@ -21178,7 +21354,10 @@ self.onmessage = async (ev) => {
       '<label>Causa<select data-f="causa"' + dis + '>' + Object.keys(CAUSAS).map(function (k) { return '<option value="' + k + '"' + (k === x.causa ? ' selected' : '') + '>' + CAUSAS[k] + '</option>'; }).join('') + '</select></label>' +
       '<label>Estado<select data-f="estado"' + dis + '>' + Object.keys(ESTADOS).map(function (k) { return '<option value="' + k + '"' + (k === x.estado ? ' selected' : '') + '>' + ESTADOS[k] + '</option>'; }).join('') + '</select></label>' +
       '<label>Responsable o proveedor<input type="text" data-f="responsable" value="' + esc(x.responsable) + '"' + dis + '></label>' +
-      '<label>Fecha<input type="date" data-f="fecha" value="' + esc(x.fecha) + '"' + dis + '></label></div>';
+      '<label>Fecha<input type="date" data-f="fecha" value="' + esc(x.fecha) + '"' + dis + '></label>' +
+      '<label>Quién paga la reparación<select data-f="paga"' + dis + '><option value="obra">La obra</option><option value="causante"' + (x.paga === 'causante' ? ' selected' : '') + '>Se le cobra al causante</option></select></label>' +
+      (x.paga === 'causante' ? '<label>Causante (a quién se cobra)<input type="text" data-f="causante" list="icCaus" value="' + esc(x.causante || x.responsable || '') + '"' + dis + '></label>' : '') + '</div>';
+    if (x.paga === 'causante') h += cobroHtml(x);
     h += '<div class="sg-zona">📍 ' + (x.ids && x.ids.length ? 'En el modelo: ' + esc(x.zona) : 'Sin pieza ligada (general)') + (x.atendida_en ? ' · atendida el ' + esc(fF(x.atendida_en)) : '') + '</div>';
     h += '<div class="ic-ad"><div><b>Antes</b> <label class="btn-xs sg-edit" style="cursor:pointer">📷<input type="file" accept="image/*" multiple hidden data-fo="antes"></label>' + (G ? G.html(fa, edit) : '') + '</div>' +
       '<div><b>Después</b> <label class="btn-xs sg-edit" style="cursor:pointer">📷<input type="file" accept="image/*" multiple hidden data-fo="despues"></label>' + (G ? G.html(fd, edit) : '') + '</div></div>';
@@ -21187,6 +21366,17 @@ self.onmessage = async (ev) => {
       '<button type="button" class="btn-xs sg-edit" data-a="zona" title="Liga la incidencia con las piezas seleccionadas">📍 Usar selección</button>' +
       '<button type="button" class="btn-xs btn-danger sg-edit" data-a="quitar" title="Quita la incidencia (se puede deshacer)">🗑</button></div>';
     return h + '</div>';
+  }
+  function cobroHtml(x) {
+    var m = cobro(x), quien = x.causante || x.responsable || 'el causante', v = validacion(x);
+    if (m) return '<div class="sg-zona">💵 ' + (m.estado === 'pagado' ? 'Cobrado a ' + esc(m.contratista) + ': ' + money(m.pagado) + (Number(m.pagado) < Number(m.monto) - 0.005 ? ' de ' + money(m.monto) : '') : 'Por cobrar a ' + esc(m.contratista) + ': ' + money(m.monto) + ' (autorizado por Recursos; se marca como cobrado en Recursos › Bolsas)') + '</div>';
+    if (esRecursos() && total(x) > 0) return '<div class="sg-acts"><button type="button" class="btn-xs btn-success" data-a="cobrar" title="Queda por cobrar en la bolsa de cobros de la obra">💵 Autorizar cobro de ' + money(total(x)) + ' a ' + esc(quien) + '</button></div>';
+    return '<div class="sg-zona">💵 Se le cobrará a ' + esc(quien) + (v.c === 'val' ? '' : ' el presupuesto de reparación') + '; el cobro lo autoriza el administrador de recursos.</div>';
+  }
+  function causantes() {
+    var s = new Set(); (window.__recursosLista ? window.__recursosLista() : []).forEach(function (r) { if (r.tipo === 'contratista' && r.activo !== false) s.add(r.nombre); });
+    IC.list.forEach(function (x) { if (x.responsable) s.add(x.responsable); if (x.causante) s.add(x.causante); });
+    return Array.from(s).sort(function (a, b) { return a.localeCompare(b, 'es'); });
   }
   var BORRADA = null;
   function render() {
@@ -21203,6 +21393,9 @@ self.onmessage = async (ev) => {
     if (IC.list.length) h += '<div class="sg-zona">Por causa: ' + Object.keys(porC).map(function (k) { return esc(CAUSAS[k] || k) + ' ' + porC[k]; }).join(' · ') + ' · En el modelo: <b style="color:#DC2626">rojo</b> pendiente, <b style="color:#B45309">ámbar</b> en reparación, <b style="color:#16A34A">verde</b> atendida.</div>';
     if (VAL.err) h += '<div class="sg-zona">No se pudo leer la bolsa de incidencias: ' + esc(VAL.err.message || VAL.err) + '</div>';
     h += L.length ? L.map(function (x) { return tarjeta(x, edit); }).join('') : '<div class="sg-box"><div class="sg-empty">' + (IC.list.length ? 'Nada con este filtro.' : 'Sin incidencias. Usa «➕ Nueva incidencia» para reportar un retrabajo: selecciona antes la pieza en el modelo si aplica.') + '</div></div>';
+    var pc = IC.list.filter(function (x) { var m = x.paga === 'causante' && cobro(x); return m && m.estado === 'solicitado'; });
+    if (pc.length) h = h.replace('</div></div>', '</div><div class="sg-k"><b>' + money(pc.reduce(function (a, x) { return a + (Number(cobro(x).monto) || 0); }, 0)) + '</b><span>Por cobrar a causantes</span></div></div>');
+    h += '<datalist id="icCaus">' + causantes().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
     side.innerHTML = h;
   }
 
@@ -21217,8 +21410,8 @@ self.onmessage = async (ev) => {
   $('icFiltro').addEventListener('change', render); $('icCausaF').addEventListener('change', render);
   $('icCsv').addEventListener('click', function () {
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var R = [['Folio', 'Fecha', 'Causa', 'Qué pasó', 'Estado', 'Responsable', 'Piezas', 'Presupuesto', 'Validación']];
-    IC.list.forEach(function (x) { R.push([x.folio, x.fecha, CAUSAS[x.causa], x.titulo, ESTADOS[x.estado], x.responsable, x.zona, total(x).toFixed(2), validacion(x).t]); });
+    var R = [['Folio', 'Fecha', 'Causa', 'Qué pasó', 'Estado', 'Responsable', 'Piezas', 'Presupuesto', 'Validación', 'Quién paga', 'Cobro']];
+    IC.list.forEach(function (x) { var m = x.paga === 'causante' ? cobro(x) : null; R.push([x.folio, x.fecha, CAUSAS[x.causa], x.titulo, ESTADOS[x.estado], x.responsable, x.zona, total(x).toFixed(2), validacion(x).t, x.paga === 'causante' ? 'Causante: ' + (x.causante || x.responsable || '') : 'La obra', m ? (m.estado === 'pagado' ? 'Cobrado ' + m.pagado : 'Por cobrar ' + m.monto) : '']); });
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + R.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' })); a.download = 'incidencias.csv'; a.click();
   });
   side.addEventListener('click', async function (e) {
@@ -21230,6 +21423,12 @@ self.onmessage = async (ev) => {
     if (IC.activo !== x.id) IC.activo = x.id;
     var api = API(), a = b.dataset.a;
     if (a === 'ver') { if (api && x.ids.length) { api.select(x.ids); try { api.focus(); } catch (q) {} } return; }
+    if (a === 'cobrar') {
+      if (!esRecursos()) return;
+      try { var mc = await window.__cobrarIncidencia(obraAct(), x); VAL.movs.push(mc); aviso('Cobro autorizado: ' + money(mc.monto) + ' por cobrar a ' + mc.contratista + '.'); render(); }
+      catch (q) { aviso('No se pudo: ' + ((q && q.message) || q), true); }
+      return;
+    }
     if (a === 'validar' || a === 'rechazar') {
       if (!esRecursos()) return; var com = null;
       if (a === 'rechazar') { com = await window.__dlg.pedir('¿Por qué se rechaza el presupuesto de ' + x.folio + '? (lo verá quien lo capturó)', ''); if (com === null) return; }
@@ -21275,6 +21474,7 @@ self.onmessage = async (ev) => {
   #tabPaneMontadas.al-on > .xp-group > .mt-bar:not(#alBar), #tabPaneMontadas.al-on > .xp-group > .mt-hint, #tabPaneMontadas.al-on .mt-workspace > .mt-side:not(#alSide) { display: none !important; }
   #tabPaneMontadas.al-ro .al-edit { display: none !important; }
   #alSide { overflow: auto !important; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+  #alSide .al-mini { font-size: 11px; color: var(--t-mut, #64748b); }
   #alSide .al-box { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 8px; padding: 8px; }
   #alSide h4 { margin: 2px 0 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   #alSide .al-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -21328,8 +21528,34 @@ self.onmessage = async (ev) => {
   function alDia() { var o = obraAct(); if (o && AL._obra !== o.id) AL = limpiar(null); }
   (function () {
     var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); if (AL.items.length || AL.sols.length) b.almacen = JSON.parse(JSON.stringify({ items: AL.items, movs: AL.movs, sols: AL.sols })); return b; };
-    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); AL = limpiar(d && d.almacen); contar(); render(); };
+    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); AL = limpiar(d && d.almacen); contar(); render(); if (pane.classList.contains('al-on')) ascCargar(true); };
   })();
+  // pedidos que los contratistas hacen desde su propia cuenta (visor): el supervisor los aprueba o rechaza antes de que lleguen al almacén
+  var ASC = { obra: '', rows: [], err: null };
+  var nfF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  async function ascCargar(forzar) {
+    var o = obraAct(), N = window.__nube; if (!o || !N || !N.usuario || !N.usuario() || !puedeEditar()) return;
+    if (!forzar && ASC.obra === o.id) return;
+    var r = await N.sb().from('almacen_solicitudes').select('*').eq('obra_id', o.id).eq('estado', 'enviada').order('creado_en');
+    ASC = { obra: o.id, rows: r.error ? [] : (r.data || []), err: r.error || null }; render();
+  }
+  window.__almacenPedidosRecargar = function () { ascCargar(true); };
+  async function ascRevisar(id, ok) {
+    if (!puedeEditar()) return; var r = ASC.rows.find(function (x) { return x.id === id; }), N = window.__nube; if (!r) return;
+    var com = null;
+    if (!ok) { com = await window.__dlg.pedir('¿Por qué se rechaza el pedido de ' + r.insumo + '? (lo verá ' + (r.pide || 'quien lo pidió') + ')', ''); if (com === null) return; }
+    var it = null, nuevo = false;
+    if (ok) {
+      it = AL.items.find(function (x) { return x.id === r.item; }) || AL.items.find(function (x) { return x.nombre.trim().toLowerCase() === String(r.insumo).trim().toLowerCase(); });
+      nuevo = !it; if (!it) it = { id: nid('a'), nombre: String(r.insumo).trim(), unidad: r.unidad || 'pieza', consumo: 0, minimo: 0, entrega: 3, proveedor: '', creado: new Date().toISOString(), autor: autor() };
+    }
+    var u = await N.sb().from('almacen_solicitudes').update({ estado: ok ? 'aprobada' : 'rechazada', item: it ? it.id : r.item, comentario: com && com.trim() || null, revisado_por: N.usuario().id, revisado_en: new Date().toISOString() }).eq('id', r.id);
+    if (u.error) { aviso('No se pudo: ' + (N.errTxt ? N.errTxt(u.error) : u.error.message), true); return; }
+    if (ok && nuevo) AL.items.push(it);
+    if (ok) AL.sols.push({ id: nid('s'), item: it.id, cant: Number(r.cant) || 0, pide: r.pide || '', para: r.para || '', fecha: hoy(), estado: 'pendiente', autor: autor(), nota: 'Pedido desde su cuenta', nube: r.id });
+    ASC.rows = ASC.rows.filter(function (x) { return x.id !== r.id; });
+    cambio(); aviso(ok ? 'Pedido aprobado: quedó en «Solicitudes por surtir».' : 'Pedido rechazado.');
+  }
   window.__almacen = function () { return AL; };
   function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('almacen') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
   function autor() { var p = window.__nube && window.__nube.perfil && window.__nube.perfil(); return (p && (p.nombre || p.email)) || ''; }
@@ -21438,6 +21664,11 @@ self.onmessage = async (ev) => {
       '<label>Consumo previsto por semana<input type="number" min="0" step="0.5" data-nf="consumo"></label><label>Mínimo (pedir al llegar aquí)<input type="number" min="0" step="0.5" data-nf="minimo"></label>' +
       '<label>Días que tarda en llegar<input type="number" min="0" step="1" data-nf="entrega" value="3"></label><label>Proveedor<input type="text" data-nf="proveedor"></label></div>' +
       '<div class="al-acts"><button type="button" class="btn-xs btn-success" data-a="crear">Agregar</button><button type="button" class="btn-xs" data-a="nocrear">Cancelar</button></div></div>';
+    var pc = ASC.obra === (obraAct() || {}).id ? ASC.rows : [];
+    if (pc.length && edit) h += '<div class="al-box"><h4>📨 Pedidos desde la cuenta de contratistas (por revisar)</h4><table><tbody>' + pc.map(function (r) {
+      return '<tr data-asc="' + esc(r.id) + '"><td><b>' + esc(r.insumo) + '</b> · ' + nf(r.cant) + ' ' + esc(r.unidad || '') + (r.para ? '<br><span class="al-mini">Para: ' + esc(r.para) + '</span>' : '') + '</td><td>' + esc(r.pide || '') + '<br><span class="al-mini">' + esc(nfF(r.creado_en)) + '</span></td>' +
+        '<td class="r"><button type="button" class="btn-xs btn-success" data-a="ascok" title="Pasa a «Solicitudes por surtir»">✔ Aprobar</button> <button type="button" class="btn-xs" data-a="ascno">✕ Rechazar</button></td></tr>'; }).join('') + '</tbody></table></div>';
+    if (ASC.err && edit) h += '<div class="al-box">No se pudieron leer los pedidos de contratistas: ' + esc(ASC.err.message || ASC.err) + '</div>';
     if (sp.length && f !== 'pedir') h += '<div class="al-box"><h4>🙋 Solicitudes por surtir</h4><table><tbody>' + sp.map(function (s) {
       var it = item(s.item) || { nombre: '(insumo quitado)', unidad: '' };
       return '<tr data-s="' + esc(s.id) + '"><td>' + fF(s.fecha) + '</td><td><b>' + esc(it.nombre) + '</b> · ' + nf(s.cant) + ' ' + esc(it.unidad) + '<br><span class="al-sub">' + esc(s.pide) + (s.para ? ' · ' + esc(s.para) : '') + (s.nota ? ' · ' + esc(s.nota) : '') + '</span></td>' +
@@ -21488,6 +21719,8 @@ self.onmessage = async (ev) => {
       AL.items.push(it); if (v.stock > 0) AL.movs.push({ id: nid('m'), item: it.id, tipo: 'ajuste', cant: v.stock, fecha: hoy(), quien: '', nota: 'Existencia inicial', autor: autor() });
       AL.nuevo = false; cambio(); aviso('Insumo agregado.'); return;
     }
+    var arow = b.closest('[data-asc]');
+    if (arow && (a === 'ascok' || a === 'ascno')) { ascRevisar(arow.dataset.asc, a === 'ascok'); return; }
     var srow = b.closest('[data-s]');
     if (srow) {
       var s = AL.sols.find(function (x) { return x.id === srow.dataset.s; }); if (!s || !puedeEditar()) return;
@@ -21515,7 +21748,7 @@ self.onmessage = async (ev) => {
         if (t === 'entrega' && !v2.quien) { aviso('Escribe a quién se entrega.', true); return; }
         var st = estado(it).stock;
         AL.movs.push({ id: nid('m'), item: it.id, tipo: t, cant: v2.cant, fecha: v2.fecha || hoy(), quien: v2.quien || '', nota: v2.nota || '', autor: autor(), sol: v2.sol || null });
-        if (t === 'entrega' && v2.sol) { var so = AL.sols.find(function (x) { return x.id === v2.sol; }); if (so) so.estado = 'surtida'; }
+        if (t === 'entrega' && v2.sol) { var so = AL.sols.find(function (x) { return x.id === v2.sol; }); if (so) { so.estado = 'surtida'; if (so.nube && window.__nube) window.__nube.sb().from('almacen_solicitudes').update({ estado: 'surtida', revisado_por: window.__nube.usuario().id, revisado_en: new Date().toISOString() }).eq('id', so.nube).then(function () {}); } }
         if (t === 'entrega' && v2.cant > st) aviso('Se registró, pero la existencia queda en negativo (' + nf(st - v2.cant) + '): revisa las entradas o haz un ajuste por conteo.', true);
       }
       AL.form = null; cambio(); return;
@@ -21537,13 +21770,117 @@ self.onmessage = async (ev) => {
   $('mtSubBar').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
     var on = b.dataset.sub === 'almacen';
     pane.classList.toggle('al-on', on);
-    if (on) { if (window.__recursosCatalogo) window.__recursosCatalogo().catch(function () {}); render(); }
+    if (on) { if (window.__recursosCatalogo) window.__recursosCatalogo().catch(function () {}); render(); ascCargar(false); }
     requestAnimationFrame(function () { if (window.resizeViewerCanvas) window.resizeViewerCanvas(); });
   }); });
   contar();
 })();
 </script>
 <!-- ===================== FIN ALMACÉN E INSUMOS ===================== -->
+<!-- ===================== PEDIR INSUMOS DESDE EL VISOR (cuenta del contratista; el supervisor los filtra en Almacén) ===================== -->
+<style>
+  .vz-ins { top: calc(302px + env(safe-area-inset-top)) !important; font-size: 21px !important; }
+  #insM { position: fixed; inset: 0; z-index: 2147482700; background: rgba(15,23,42,.55); display: none; align-items: flex-end; justify-content: center; font: 15px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #0f172a; }
+  #insM.on { display: flex; }
+  #insM .in-w { background: #fff; width: min(520px, 100%); max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+  @media (min-width: 700px) { #insM { align-items: center; } #insM .in-w { border-radius: 18px; } }
+  #insM h3 { margin: 0 0 4px; font-size: 18px; } #insM .in-sub { color: #64748b; font-size: 13px; margin: 0 0 10px; }
+  #insM .in-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #insM .in-g .full { grid-column: 1 / -1; }
+  #insM label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #475569; }
+  #insM input { font: inherit; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 10px; }
+  #insM .in-b { all: unset; cursor: pointer; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-weight: 600; text-align: center; }
+  #insM .in-b.pri { background: #9a3b1f; border-color: #9a3b1f; color: #fff; } #insM .in-b:focus-visible { outline: 2px solid #2563eb; }
+  #insM .in-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  #insM .in-msg { margin: 8px 0 0; font-size: 13px; } #insM .in-msg.err { color: #b91c1c; } #insM .in-msg.ok { color: #15803d; }
+  #insM ul { list-style: none; padding: 0; margin: 6px 0 0; } #insM li { border-top: 1px solid #e2e8f0; padding: 7px 0; font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; }
+  #insM li .in-e { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
+  #insM li .in-e.aprobada { background: #dbeafe; color: #1e40af; } #insM li .in-e.surtida { background: #dcfce7; color: #166534; } #insM li .in-e.rechazada { background: #fee2e2; color: #991b1b; }
+  #insM li .in-x { all: unset; cursor: pointer; color: #64748b; margin-left: auto; padding: 0 4px; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var N = function () { return window.__nube; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var EST = { enviada: 'Por revisar', aprobada: 'Aprobado', surtida: 'Entregado', rechazada: 'Rechazado' };
+  var M, OBRA = null, ITEMS = [];
+  var obra = function () { return window.__obraVisor ? window.__obraVisor() : (window.__cloudObra ? window.__cloudObra() : null); };
+  function msg(t, tipo) { var p = M.querySelector('.in-msg'); p.textContent = t || ''; p.className = 'in-msg ' + (tipo || ''); }
+  function crear() {
+    M = document.createElement('div'); M.id = 'insM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Pedir insumos');
+    M.innerHTML = '<div class="in-w"><h3>📦 Pedir insumos</h3><p class="in-sub"></p>' +
+      '<form novalidate><div class="in-g"><label class="full">Insumo<input name="insumo" list="insDl" required placeholder="Electrodo 7018, disco de corte…"></label>' +
+      '<label>Cantidad<input name="cant" type="number" min="0.01" step="0.5" required inputmode="decimal"></label><label>Unidad<input name="unidad" list="insUn" value="pieza"></label>' +
+      '<label class="full">Para qué o en qué zona<input name="para" placeholder="Opcional"></label><label class="full">Quién lo pide<input name="pide"></label></div>' +
+      '<datalist id="insDl"></datalist><datalist id="insUn">' + ['pieza', 'caja', 'kg', 'litro', 'galón', 'cubeta', 'rollo', 'paquete', 'metro', 'juego'].map(function (u) { return '<option value="' + u + '">'; }).join('') + '</datalist>' +
+      '<p class="in-msg"></p><div class="in-acts"><button type="button" class="in-b" data-x>Cerrar</button><button type="submit" class="in-b pri">Enviar pedido</button></div></form>' +
+      '<h3 style="margin-top:14px;font-size:15px">Mis pedidos en esta obra</h3><ul></ul></div>';
+    document.body.appendChild(M);
+    M.addEventListener('click', function (e) {
+      if (e.target === M || e.target.closest('[data-x]')) return cerrar();
+      var x = e.target.closest('[data-del]'); if (x) borrar(x.dataset.del);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M.classList.contains('on')) cerrar(); });
+    M.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); enviar(this); });
+  }
+  function cerrar() { M.classList.remove('on'); }
+  async function abrir() {
+    var n = N(), o = obra();
+    if (!n || !n.usuario || !n.usuario()) { (n && n.toast ? n.toast : alert)('Inicia sesión para pedir insumos.', true); return; }
+    if (!o) { (n.toast || alert)('Primero abre una obra.', true); return; }
+    if (!M) crear(); OBRA = o; M.classList.add('on'); msg('');
+    M.querySelector('.in-sub').textContent = o.nombre + ' · el supervisor revisa tu pedido y, si lo aprueba, pasa al almacén para surtirlo.';
+    var p = n.perfil && n.perfil(), pide = M.querySelector('[name=pide]'); if (!pide.value) pide.value = (p && (p.nombre || p.email)) || '';
+    lista(); sugerencias();
+  }
+  window.__insumosAbrir = abrir;
+  async function sugerencias() {
+    ITEMS = [];
+    var al = window.__almacen && window.__cloudObra && window.__cloudObra() && window.__cloudObra().id === OBRA.id ? window.__almacen().items : null;
+    if (al) ITEMS = al;
+    else { try { var r = await N().sb().from('estado_obra').select('alm:datos->almacen->items').eq('obra_id', OBRA.id).maybeSingle(); if (!r.error && r.data && Array.isArray(r.data.alm)) ITEMS = r.data.alm; } catch (e) {} }
+    M.querySelector('#insDl').innerHTML = ITEMS.map(function (it) { return '<option value="' + esc(it.nombre) + '">' + esc(it.unidad || '') + '</option>'; }).join('');
+  }
+  async function lista() {
+    var ul = M.querySelector('ul'), u = N().usuario();
+    var r = await N().sb().from('almacen_solicitudes').select('*').eq('obra_id', OBRA.id).eq('creado_por', u.id).order('creado_en', { ascending: false }).limit(30);
+    if (r.error) { ul.innerHTML = '<li>No se pudieron leer tus pedidos.</li>'; return; }
+    ul.innerHTML = (r.data || []).map(function (x) {
+      return '<li><span class="in-e ' + esc(x.estado) + '">' + EST[x.estado] + '</span><span><b>' + esc(x.insumo) + '</b> · ' + esc(x.cant) + ' ' + esc(x.unidad || '') + ' · ' + fF(x.creado_en) + (x.comentario ? '<br><small>' + esc(x.comentario) + '</small>' : '') + '</span>' +
+        (x.estado === 'enviada' ? '<button type="button" class="in-x" data-del="' + esc(x.id) + '" aria-label="Cancelar pedido de ' + esc(x.insumo) + '">✕</button>' : '') + '</li>';
+    }).join('') || '<li>Todavía no has pedido nada en esta obra.</li>';
+  }
+  async function enviar(f) {
+    var d = {}; new FormData(f).forEach(function (v, k) { d[k] = String(v).trim(); });
+    var cant = Number(d.cant);
+    if (!d.insumo || !(cant > 0)) { msg('Escribe el insumo y la cantidad.', 'err'); return; }
+    var it = ITEMS.find(function (x) { return String(x.nombre || '').toLowerCase() === d.insumo.toLowerCase(); });
+    var b = f.querySelector('[type=submit]'); b.disabled = true;
+    var r = await N().sb().from('almacen_solicitudes').insert({ obra_id: OBRA.id, insumo: d.insumo, item: it ? it.id : null, cant: cant, unidad: d.unidad || (it && it.unidad) || null, para: d.para || null, pide: d.pide || null, estado: 'enviada', creado_por: N().usuario().id });
+    b.disabled = false;
+    if (r.error) { msg('No se pudo enviar: ' + (N().errTxt ? N().errTxt(r.error) : r.error.message), 'err'); return; }
+    f.querySelector('[name=insumo]').value = ''; f.querySelector('[name=cant]').value = ''; f.querySelector('[name=para]').value = '';
+    msg('Pedido enviado. El supervisor lo revisa.', 'ok'); lista();
+    if (window.__almacenPedidosRecargar) window.__almacenPedidosRecargar();
+  }
+  async function borrar(id) {
+    var r = await N().sb().from('almacen_solicitudes').delete().eq('id', id).eq('estado', 'enviada');
+    if (r.error) msg('No se pudo cancelar: ' + (N().errTxt ? N().errTxt(r.error) : r.error.message), 'err'); else { msg('Pedido cancelado.', 'ok'); lista(); }
+  }
+  // botón 📦 en el visor del contratista y en el visor de la pestaña 9
+  function poner() {
+    [['visor', 'vzIns'], ['v9ui', 'v9Ins']].forEach(function (p) {
+      var host = document.getElementById(p[0]); if (!host || document.getElementById(p[1])) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'vz-fab vz-ins'; b.id = p[1]; b.title = 'Pedir insumos'; b.setAttribute('aria-label', 'Pedir insumos al almacén'); b.textContent = '📦';
+      b.addEventListener('click', abrir);
+      var ref = host.querySelector('.vz-sheet'); host.insertBefore(b, ref || null);
+    });
+  }
+  poner(); new MutationObserver(poner).observe(document.body, { childList: true });
+})();
+</script>
+<!-- ===================== FIN PEDIR INSUMOS ===================== -->
 
 
 
@@ -22504,7 +22841,7 @@ self.onmessage = async (ev) => {
       '<button type="button" class="rc-b" data-a="machote">⬇ Machote Excel</button><button type="button" class="rc-b" data-a="cargar">⬆ Cargar machote</button><input type="file" accept=".xlsx,.xls,.csv" hidden>' +
       '<button type="button" class="rc-b" data-a="x" aria-label="Cerrar">✕</button></div>' +
       '<div class="rc-tabs" role="tablist">' + Object.keys(TIPOS).map(function (k) { return '<button type="button" role="tab" data-t="' + k + '">' + TIPOS[k].n + ' <span class="rc-cnt" data-c="' + k + '"></span></button>'; }).join('') +
-      '<button type="button" role="tab" data-t="validar">✔ Validar partidas</button><button type="button" role="tab" data-t="bolsas">💼 Bolsas</button></div><div class="rc-body"></div>';
+      '<button type="button" role="tab" data-t="validar">✔ Validar partidas</button><button type="button" role="tab" data-t="bolsas">💼 Bolsas</button><button type="button" role="tab" data-t="pagos">💵 Pagos a contratistas</button></div><div class="rc-body"></div>';
     document.body.appendChild(M);
     var inp = M.querySelector('input[type=file]');
     M.addEventListener('click', function (e) {
@@ -22534,6 +22871,7 @@ self.onmessage = async (ev) => {
     if (R.err) { B.innerHTML = '<p class="rc-err">No se pudo leer el catálogo: ' + esc(N().errTxt(R.err)) + '</p>'; return; }
     if (R.tab === 'validar') return pintarValidar(B);
     if (R.tab === 'bolsas') return window.__bolsasPintar ? window.__bolsasPintar(B, edita()) : null;
+      if (R.tab === 'pagos') return window.__pagosPintar ? window.__pagosPintar(B, edita()) : null;
     var T = TIPOS[R.tab], L = (R.cat || []).filter(function (x) { return x.tipo === R.tab; });
     var act = L.filter(function (x) { return x.activo; }), prop = act.filter(function (x) { return x.propiedad === 'propia'; }).length, rent = act.filter(function (x) { return x.propiedad === 'rentada'; }).length;
     B.innerHTML = '<div class="rc-kpis"><div class="rc-k"><b>' + act.length + '</b><span>' + esc(T.n.toLowerCase()) + ' activos</span></div>' +
@@ -22767,11 +23105,11 @@ self.onmessage = async (ev) => {
   /* ---------- cuentas ---------- */
   // inicial + aumentos − disminuciones − pagado − autorizado sin pagar = disponible; lo solicitado aún no se descuenta
   function cuenta(b, movs) {
-    var c = { inicial: Number(b.monto_inicial) || 0, aum: 0, dis: 0, pagado: 0, autorizado: 0, solicitado: 0, pedidoPagado: 0, n: 0 };
+    var c = { inicial: Number(b.monto_inicial) || 0, aum: 0, dis: 0, pagado: 0, autorizado: 0, solicitado: 0, pedidoPagado: 0, porCobrar: 0, n: 0 };
     movs.forEach(function (m) {
       if (m.bolsa_id !== b.id || m.estado === 'rechazado') return; c.n++;
       var v = Number(m.monto) || 0;
-      if (m.tipo === 'aumento') c.aum += v; else if (m.tipo === 'disminucion') c.dis += v;
+      if (m.tipo === 'aumento') { if (m.estado === 'solicitado') c.porCobrar += v; else c.aum += m.pagado != null ? Number(m.pagado) || 0 : v; } else if (m.tipo === 'disminucion') c.dis += v;
       else if (m.estado === 'pagado') { c.pagado += Number(m.pagado != null ? m.pagado : m.monto) || 0; c.pedidoPagado += v; }
       else if (m.estado === 'autorizado') c.autorizado += v; else c.solicitado += v;
     });
@@ -22804,6 +23142,20 @@ self.onmessage = async (ev) => {
       if (r.error) throw r.error; if (r.data && r.data[0]) return r.data[0];
       var c = await sb.from('bolsas').insert({ obra_id: obra.id, nombre: 'Incidencias · ' + obra.nombre, origen: 'Presupuestos de reparación validados', tipo: 'incidencias', monto_inicial: 0 }).select().single();
       if (c.error) throw c.error; return c.data;
+    },
+    // bolsa general de la estructura de la obra: de ahí salen destajos, nómina y anticipos de los contratistas
+    estructura: async function (obra) {
+      var sb = N().sb(), r = await sb.from('bolsas').select('*').eq('obra_id', obra.id).eq('tipo', 'estructura').limit(1);
+      if (r.error) throw r.error; if (r.data && r.data[0]) return r.data[0];
+      var c = await sb.from('bolsas').insert({ obra_id: obra.id, nombre: 'Estructura · ' + obra.nombre, origen: 'Presupuesto de la estructura (destajos, nómina y anticipos)', tipo: 'estructura', monto_inicial: 0 }).select().single();
+      if (c.error) throw c.error; return c.data;
+    },
+    // bolsa de cobros: lo que se le cobrará al causante de una incidencia (entra como aumento cuando se cobra)
+    cobros: async function (obra) {
+      var sb = N().sb(), r = await sb.from('bolsas').select('*').eq('obra_id', obra.id).eq('tipo', 'cobros').limit(1);
+      if (r.error) throw r.error; if (r.data && r.data[0]) return r.data[0];
+      var c = await sb.from('bolsas').insert({ obra_id: obra.id, nombre: 'Cobros a causantes · ' + obra.nombre, origen: 'Incidencias que paga quien las causó', tipo: 'cobros', monto_inicial: 0 }).select().single();
+      if (c.error) throw c.error; return c.data;
     }
   };
 
@@ -22824,7 +23176,7 @@ self.onmessage = async (ev) => {
     var nomO = {}; BL.obras.forEach(function (o) { nomO[o.id] = o.nombre; });
     var L = BL.bolsas.filter(function (b) { return !BL.obraF || (BL.obraF === 'empresa' ? !b.obra_id : b.obra_id === BL.obraF); });
     var tot = { asig: 0, pag: 0, disp: 0, sol: 0 };
-    L.forEach(function (b) { var c = cuenta(b, BL.movs); if (b.activa) { tot.asig += c.asignado; tot.pag += c.pagado; tot.disp += c.disponible; } tot.sol += BL.movs.filter(function (m) { return m.bolsa_id === b.id && m.estado === 'solicitado'; }).length; });
+    L.forEach(function (b) { var c = cuenta(b, BL.movs); if (b.activa) { tot.asig += c.asignado; tot.pag += c.pagado; tot.disp += c.disponible; } tot.sol += BL.movs.filter(function (m) { return m.bolsa_id === b.id && m.tipo === 'gasto' && m.estado === 'solicitado'; }).length; });
     var h = '<div class="rc-kpis"><div class="rc-k"><b>' + L.filter(function (b) { return b.activa; }).length + '</b><span>bolsas activas</span></div><div class="rc-k"><b>' + money(tot.asig) + '</b><span>asignado</span></div>' +
       '<div class="rc-k"><b>' + money(tot.pag) + '</b><span>pagado</span></div><div class="rc-k"><b>' + money(tot.disp) + '</b><span>disponible</span></div><div class="rc-k"><b>' + tot.sol + '</b><span>solicitudes por autorizar</span></div></div>';
     h += '<div class="bl-bar"><label class="rc-sub">Obra <select data-bsel="obra"><option value="">Todas</option><option value="empresa"' + (BL.obraF === 'empresa' ? ' selected' : '') + '>De la empresa (todas las obras)</option>' +
@@ -22835,7 +23187,7 @@ self.onmessage = async (ev) => {
     else h += '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Bolsa</th><th>Origen</th><th class="r">Asignado</th><th class="r">Pagado</th><th class="r">Autorizado por pagar</th><th class="r">Disponible</th><th>Por autorizar</th><th></th></tr></thead><tbody>' +
       L.map(function (b) {
         var c = cuenta(b, BL.movs), ns = BL.movs.filter(function (m) { return m.bolsa_id === b.id && m.estado === 'solicitado'; }).length;
-        return '<tr data-bid="' + esc(b.id) + '"' + (b.activa ? '' : ' class="rc-inact"') + '><td>' + esc(b.obra_id ? (nomO[b.obra_id] || 'Obra') : 'Empresa') + '</td><td><b>' + esc(b.nombre) + '</b>' + (b.tipo === 'incidencias' ? ' <span class="rc-st avi">Incidencias</span>' : '') + '</td><td>' + esc(b.origen || '') + '</td>' +
+        return '<tr data-bid="' + esc(b.id) + '"' + (b.activa ? '' : ' class="rc-inact"') + '><td>' + esc(b.obra_id ? (nomO[b.obra_id] || 'Obra') : 'Empresa') + '</td><td><b>' + esc(b.nombre) + '</b>' + ({ incidencias: ' <span class="rc-st avi">Incidencias</span>', estructura: ' <span class="rc-st neu">Estructura</span>', cobros: ' <span class="rc-st ok">Cobros</span>' }[b.tipo] || '') + '</td><td>' + esc(b.origen || '') + '</td>' +
           '<td class="r">' + money(c.asignado) + '</td><td class="r">' + money(c.pagado) + '</td><td class="r">' + money(c.autorizado) + '</td><td class="r ' + (c.disponible < 0 ? 'bl-neg' : 'bl-pos') + '"><b>' + money(c.disponible) + '</b></td>' +
           '<td>' + (ns ? '<span class="rc-st avi">' + ns + ' solicitud' + (ns > 1 ? 'es' : '') + '</span>' : '') + '</td>' +
           '<td class="rc-acc"><button type="button" data-b="cuenta">📒 Estado de cuenta</button>' + (edita ? '<button type="button" data-b="editar">✏</button><button type="button" data-b="activa">' + (b.activa ? 'Desactivar' : 'Activar') + '</button>' : '') + '</td></tr>';
@@ -22849,7 +23201,7 @@ self.onmessage = async (ev) => {
       '<label>Origen del dinero<input name="origen" value="' + esc(b ? b.origen : '') + '" placeholder="Presupuesto de la obra, anticipo del cliente…"></label>' +
       '<label>Obra<select name="obra_id"><option value="">De la empresa (todas las obras)</option>' + BL.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + ((b ? b.obra_id : BL.obraF) === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select></label>' +
       '<label>Monto inicial<input name="monto_inicial" type="number" step="0.01" min="0" value="' + esc(b ? b.monto_inicial : '') + '"></label>' +
-      '<label>Tipo<select name="tipo"><option value="alterna">Bolsa alterna</option><option value="incidencias"' + (b && b.tipo === 'incidencias' ? ' selected' : '') + '>Incidencias (retrabajos)</option></select></label>' +
+      '<label>Tipo<select name="tipo"><option value="alterna">Bolsa alterna</option><option value="incidencias"' + (b && b.tipo === 'incidencias' ? ' selected' : '') + '>Incidencias (retrabajos)</option><option value="estructura"' + (b && b.tipo === 'estructura' ? ' selected' : '') + '>Estructura de la obra (destajos, nómina, anticipos)</option><option value="cobros"' + (b && b.tipo === 'cobros' ? ' selected' : '') + '>Cobros a causantes</option></select></label>' +
       '<label class="ancho">Nota<input name="nota" value="' + esc(b ? b.nota : '') + '"></label>' +
       '<div class="ancho" style="display:flex;gap:6px"><button type="submit" class="rc-b pri">Guardar</button><button type="button" class="rc-b" data-b="cancelar">Cancelar</button></div></form></div>';
   }
@@ -22861,7 +23213,7 @@ self.onmessage = async (ev) => {
       '<button type="button" class="rc-b" data-b="csv">📄 CSV</button></div>';
     h += '<div class="rc-kpis"><div class="rc-k"><b>' + money(c.inicial) + '</b><span>monto inicial</span></div><div class="rc-k"><b>' + money(c.aum - c.dis) + '</b><span>aumentos − disminuciones</span></div>' +
       '<div class="rc-k"><b>' + money(c.pagado) + '</b><span>pagado real</span></div><div class="rc-k"><b>' + money(c.autorizado) + '</b><span>autorizado por pagar</span></div><div class="rc-k"><b>' + money(c.solicitado) + '</b><span>solicitado sin autorizar</span></div>' +
-      '<div class="rc-k"><b class="' + (c.disponible < 0 ? 'bl-neg' : 'bl-pos') + '">' + money(c.disponible) + '</b><span>disponible</span></div>' + (c.noPagado > 0.005 ? '<div class="rc-k"><b>' + money(c.noPagado) + '</b><span>pedido y no pagado</span></div>' : '') + '</div>';
+      '<div class="rc-k"><b class="' + (c.disponible < 0 ? 'bl-neg' : 'bl-pos') + '">' + money(c.disponible) + '</b><span>disponible</span></div>' + (c.porCobrar > 0.005 ? '<div class="rc-k"><b>' + money(c.porCobrar) + '</b><span>por cobrar a causantes</span></div>' : '') + (c.noPagado > 0.005 ? '<div class="rc-k"><b>' + money(c.noPagado) + '</b><span>pedido y no pagado</span></div>' : '') + '</div>';
     if (edita) h += '<div class="rc-card"><form class="rc-form" data-bf="mov" novalidate><label>Movimiento<select name="tipo"><option value="gasto">Gasto</option><option value="aumento">Aumento</option><option value="disminucion">Disminución</option></select></label>' +
       '<label>Fecha<input type="date" name="fecha" value="' + hoy() + '"></label><label>Monto<input type="number" step="0.01" min="0" name="monto" required></label>' +
       '<label>Categoría<select name="categoria">' + CAT.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></label><label>Contratista o proveedor<input name="contratista"></label>' +
@@ -22876,12 +23228,13 @@ self.onmessage = async (ev) => {
         var w = { aum: 0, dis: 0, pag: 0 };
         var filas = sem[l].map(function (m) {
           var v = Number(m.monto) || 0, rech = m.estado === 'rechazado';
-          if (!rech) { if (m.tipo === 'aumento') { w.aum += v; saldo += v; } else if (m.tipo === 'disminucion') { w.dis += v; saldo -= v; } else if (m.estado === 'pagado') { var pg = Number(m.pagado != null ? m.pagado : v); w.pag += pg; saldo -= pg; } }
+          if (!rech) { if (m.tipo === 'aumento') { if (m.estado !== 'solicitado') { var va = m.pagado != null ? Number(m.pagado) || 0 : v; w.aum += va; saldo += va; } } else if (m.tipo === 'disminucion') { w.dis += v; saldo -= v; } else if (m.estado === 'pagado') { var pg = Number(m.pagado != null ? m.pagado : v); w.pag += pg; saldo -= pg; } }
           var dif = m.tipo === 'gasto' && m.estado === 'pagado' ? v - (Number(m.pagado) || 0) : null;
-          return '<tr data-mid="' + esc(m.id) + '"' + (rech ? ' class="rc-inact"' : '') + '><td>' + fF(m.fecha) + '</td><td>' + TIPO_M[m.tipo] + (m.categoria ? '<br><span class="rc-sub">' + esc(m.categoria) + '</span>' : '') + '</td><td>' + esc(m.concepto || '') + (m.ref ? '<br><span class="rc-sub">' + esc(/^destajo:/.test(m.ref) ? 'Desde Destajos' : /^incidencia:/.test(m.ref) ? 'Presupuesto de incidencia' : '') + '</span>' : '') + (m.comentario ? '<br><span class="rc-sub">' + esc(m.comentario) + '</span>' : '') + '</td>' +
+          return '<tr data-mid="' + esc(m.id) + '"' + (rech ? ' class="rc-inact"' : '') + '><td>' + fF(m.fecha) + '</td><td>' + TIPO_M[m.tipo] + (m.categoria ? '<br><span class="rc-sub">' + esc(m.categoria) + '</span>' : '') + '</td><td>' + esc(m.concepto || '') + (m.ref ? '<br><span class="rc-sub">' + esc(/^destajo:/.test(m.ref) ? 'Desde Destajos' : /^incidencia:/.test(m.ref) ? 'Presupuesto de incidencia' : /^corte:/.test(m.ref) ? 'Corte semanal de contratista' : /^anticipo:/.test(m.ref) ? 'Anticipo a contratista' : /^cobro:/.test(m.ref) ? 'Cobro por incidencia' : '') + '</span>' : '') + (m.comentario ? '<br><span class="rc-sub">' + esc(m.comentario) + '</span>' : '') + '</td>' +
             '<td>' + esc(m.contratista || '') + '</td><td class="r">' + money(v) + '</td><td class="r">' + (m.pagado != null ? money(m.pagado) : '—') + '</td><td class="r">' + (dif ? '<span class="' + (dif > 0 ? 'bl-neg' : '') + '">' + money(dif) + '</span>' : '') + '</td>' +
-            '<td><span class="rc-st ' + ({ solicitado: 'avi', autorizado: 'neu', pagado: 'ok', rechazado: 'mal' }[m.estado]) + '">' + EST[m.estado] + '</span></td>' +
+            '<td><span class="rc-st ' + ({ solicitado: 'avi', autorizado: 'neu', pagado: 'ok', rechazado: 'mal' }[m.estado]) + '">' + (m.tipo === 'aumento' && m.estado === 'solicitado' ? 'Por cobrar' : m.tipo === 'aumento' && m.estado === 'pagado' ? 'Cobrado' : EST[m.estado]) + '</span></td>' +
             (edita ? '<td class="rc-acc"><span class="bl-mini">' + (m.tipo === 'gasto' && m.estado === 'solicitado' ? '<button type="button" data-b="autorizar">✔ Autorizar</button>' : '') +
+              (m.tipo === 'aumento' && m.estado === 'solicitado' ? '<button type="button" data-b="cobrar">💵 Cobrado</button>' : '') +
               (m.tipo === 'gasto' && (m.estado === 'solicitado' || m.estado === 'autorizado') ? '<button type="button" data-b="pagar">💵 Pago real</button>' : '') +
               (m.tipo === 'gasto' && m.estado === 'pagado' ? '<button type="button" data-b="pagar">✏ Pago</button>' : '') +
               (!rech ? '<button type="button" data-b="rechazar">✕ ' + (m.estado === 'solicitado' ? 'Rechazar' : 'Anular') + '</button>' : '') + '</span></td>' : '') + '</tr>';
@@ -22905,6 +23258,11 @@ self.onmessage = async (ev) => {
     var u = N().usuario(), upd = { actualizado_por: u.id, actualizado_en: new Date().toISOString() };
     if (a === 'autorizar') upd.estado = 'autorizado';
     else if (a === 'rechazar') { var mo = await window.__dlg.pedir('Motivo (lo verá quien pidió el recurso):', m.comentario || ''); if (mo === null) return; upd.estado = 'rechazado'; upd.comentario = mo.trim() || null; }
+    else if (a === 'cobrar') {
+      var vc = await window.__dlg.pedir('¿Cuánto se le cobró realmente a ' + (m.contratista || 'el causante') + '? (se iban a cobrar ' + money(m.monto) + ')', String(m.monto));
+      if (vc === null) return; var nc = Number(String(vc).replace(/[$,\s]/g, '')); if (!isFinite(nc) || nc < 0) return toast('Escribe un monto válido.', true);
+      upd.estado = 'pagado'; upd.pagado = Math.round(nc * 100) / 100; upd.pagado_en = hoy();
+    }
     else if (a === 'pagar') {
       var v = await window.__dlg.pedir('Pago real a ' + (m.contratista || 'quien corresponda') + ' (se pidieron ' + money(m.monto) + '). Si por liquidez se pagó menos, escribe lo que realmente se pagó:', String(m.pagado != null ? m.pagado : m.monto));
       if (v === null) return; var n = Number(String(v).replace(/[$,\s]/g, '')); if (!isFinite(n) || n < 0) return toast('Escribe un monto válido.', true);
@@ -22912,7 +23270,7 @@ self.onmessage = async (ev) => {
     } else return;
     var r = await sb.from('bolsa_movimientos').update(upd).eq('id', m.id).select().single();
     if (r.error) return toast(err(r.error), true);
-    Object.assign(m, r.data || upd); toast(a === 'pagar' ? 'Pago registrado: ' + money(upd.pagado) + '.' : a === 'autorizar' ? 'Solicitud autorizada.' : 'Movimiento ' + (m.estado === 'rechazado' ? 'rechazado.' : 'actualizado.'));
+    Object.assign(m, r.data || upd); toast(a === 'cobrar' ? 'Cobro registrado: ' + money(upd.pagado) + '.' : a === 'pagar' ? 'Pago registrado: ' + money(upd.pagado) + '.' : a === 'autorizar' ? 'Solicitud autorizada.' : 'Movimiento ' + (m.estado === 'rechazado' ? 'rechazado.' : 'actualizado.'));
     window.__bolsasPintar(B, edita);
   }
   async function enviar(B, edita, f) {
@@ -22944,6 +23302,240 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN BOLSAS ===================== -->
+<!-- ===================== PAGOS A CONTRATISTAS (Recursos) · corte semanal, destajo o nómina, pago real, saldo y anticipos ===================== -->
+<style>
+  #recM .pg-c { border-left: 5px solid #f59e0b; }
+  #recM .pg-c.dec { border-left-color: #2563eb; } #recM .pg-c.pag { border-left-color: #16a34a; } #recM .pg-c.rech { border-left-color: #94a3b8; opacity: .75; }
+  #recM .pg-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } #recM .pg-h b { font-size: 15px; }
+  #recM .pg-n { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 8px 0; }
+  #recM .pg-n div { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; } #recM .pg-n b { display: block; font-size: 15px; } #recM .pg-n span { font-size: 11.5px; color: #64748b; }
+  #recM .pg-f { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } #recM .pg-f label { display: flex; flex-direction: column; font-size: 12px; color: #475569; gap: 2px; }
+  #recM .pg-f input, #recM .pg-f select { font: inherit; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 7px; }
+  #recM .pg-fav { color: #15803d; } #recM .pg-con { color: #b91c1c; }
+  #recM details.pg-d > summary { cursor: pointer; font-size: 12.5px; color: #334155; margin-top: 4px; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var N = function () { return window.__nube; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var money = function (v) { v = Number(v) || 0; return (v < -0.004 ? '-' : '') + '$' + Math.abs(v).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var hoy = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var fF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var r2 = function (v) { return Math.round((Number(v) || 0) * 100) / 100; };
+  var err = function (e) { return N() && N().errTxt ? N().errTxt(e) : (e && e.message) || String(e); };
+  var toast = function (m, e) { if (N() && N().toast) N().toast(m, e); };
+  function semanaTxt(l) { var a = new Date(l + 'T12:00:00'), b = new Date(a); b.setDate(b.getDate() + 6); var o = { day: 'numeric', month: 'short' }; return 'Semana del ' + a.toLocaleDateString('es-MX', o) + ' al ' + b.toLocaleDateString('es-MX', o); }
+  var FORMA = { destajo: 'Por destajo', nomina: 'Por nómina administrativa' };
+  var EST = { enviado: 'Por decidir', decidido: 'Decidido, por pagar', pagado: 'Pagado', rechazado: 'Rechazado' };
+
+  /* ---------- cuenta del contratista en una obra ----------
+     ganado: destajo obtenido (siempre, se le pague por destajo o por nómina)
+     saldo semanal = ganado − pagado − amortizado  → positivo: a favor del contratista; negativo: en su contra
+     anticipo por amortizar = anticipos − amortizado; saldo total = ganado − pagado − anticipos */
+  function cuenta(obra, contr, cortes, ants, excepto) {
+    var c = { ganado: 0, mano: 0, pagado: 0, amortizado: 0, anticipos: 0, n: 0 };
+    cortes.forEach(function (x) {
+      if (x.obra_id !== obra || x.contratista !== contr || x.estado === 'rechazado' || x.id === excepto) return;
+      c.n++; c.ganado += Number(x.destajo) || 0; c.mano += Number(x.mano_obra) || 0;
+      if (x.estado === 'decidido' || x.estado === 'pagado') c.amortizado += Number(x.amortiza) || 0;
+      if (x.estado === 'pagado') c.pagado += Number(x.pagado) || 0;
+    });
+    ants.forEach(function (a) { if (a.obra_id === obra && a.contratista === contr && a.estado === 'activo') c.anticipos += Number(a.monto) || 0; });
+    c.semanal = r2(c.ganado - c.pagado - c.amortizado); c.porAmortizar = r2(c.anticipos - c.amortizado); c.total = r2(c.ganado - c.pagado - c.anticipos);
+    return c;
+  }
+  // cuánto descontar del anticipo en esta semana: lo acordado por semana, sin pasar de lo que falta; los de «finiquito» no se descuentan cada semana
+  function amortSugerida(obra, contr, ants, c, base) {
+    var A = ants.filter(function (a) { return a.obra_id === obra && a.contratista === contr && a.estado === 'activo' && a.modo === 'amortizar'; });
+    if (!A.length || c.porAmortizar <= 0) return 0;
+    var porSem = A.reduce(function (s, a) { return s + (Number(a.por_semana) || 0); }, 0);
+    var pend = Math.max(0, c.porAmortizar);
+    return r2(Math.min(porSem || pend, pend, base));
+  }
+  async function cargar(obraId) {
+    var sb = N().sb(), qc = sb.from('cortes_contratista').select('*').order('semana').order('creado_en'), qa = sb.from('anticipos_contratista').select('*').order('fecha').order('creado_en');
+    if (obraId) { qc = qc.eq('obra_id', obraId); qa = qa.eq('obra_id', obraId); }
+    var r = await Promise.all([qc, qa]);
+    if (r[0].error) throw r[0].error; if (r[1].error) throw r[1].error;
+    return { cortes: r[0].data || [], ants: r[1].data || [] };
+  }
+  window.__pagos = { cargar: cargar, cuenta: cuenta, FORMA: FORMA, EST: EST,
+    // el supervisor o residente manda el corte de la semana desde Destajos; si ya lo mandó y nadie lo ha decidido, se actualiza
+    enviar: async function (row) {
+      var sb = N().sb(), u = N().usuario();
+      var ya = await sb.from('cortes_contratista').select('id,estado').eq('obra_id', row.obra_id).eq('contratista', row.contratista).eq('semana', row.semana).limit(1);
+      if (ya.error) throw ya.error;
+      if (ya.data && ya.data[0]) {
+        if (ya.data[0].estado !== 'enviado' && ya.data[0].estado !== 'rechazado') throw new Error('Recursos ya decidió el corte de esa semana; para cambiarlo pídeselo al administrador de recursos.');
+        var up = await sb.from('cortes_contratista').update(Object.assign({}, row, { estado: 'enviado', comentario: null, decidido_por: null, decidido_en: null, actualizado_por: u.id, actualizado_en: new Date().toISOString() })).eq('id', ya.data[0].id).select().single();
+        if (up.error) throw up.error; return up.data;
+      }
+      var r = await sb.from('cortes_contratista').insert(Object.assign({ estado: 'enviado', creado_por: u.id }, row)).select().single();
+      if (r.error) throw r.error; return r.data;
+    }
+  };
+
+  /* ---------- pestaña «💵 Pagos a contratistas» en Recursos ---------- */
+  var PG = { vista: 'decidir', obraF: '' };
+  window.__pagosPintar = async function (B, edita, recargar) {
+    if (!PG.datos || recargar) {
+      B.innerHTML = '<p class="rc-vacio">Leyendo cortes y anticipos…</p>';
+      try {
+        var sb = N().sb(), o = await sb.from('obras').select('id,nombre').order('nombre'); if (o.error) throw o.error;
+        var d = await cargar(null), bl = window.__bolsas ? await window.__bolsas.cargar(null) : { bolsas: [], movs: [] };
+        PG.obras = o.data || []; PG.datos = d; PG.bolsas = bl.bolsas; PG.movs = bl.movs;
+      } catch (e) { B.innerHTML = '<p class="rc-err">No se pudieron leer los pagos: ' + esc(err(e)) + '</p>'; return; }
+    }
+    B.onclick = function (e) { var b = e.target.closest('[data-pg]'); if (b) accion(B, edita, b); };
+    B.onchange = function (e) { var el = e.target; if (el.dataset.pgsel === 'obra') { PG.obraF = el.value; window.__pagosPintar(B, edita); } else if (el.closest('[data-cid]') && el.dataset.pgf) recalcular(el.closest('[data-cid]')); };
+    B.oninput = function (e) { if (e.target.closest('[data-cid]') && e.target.dataset.pgf) recalcular(e.target.closest('[data-cid]')); };
+    B.onsubmit = function (e) { var f = e.target.closest('form[data-pgform]'); if (!f) return; e.preventDefault(); nuevoAnticipo(B, edita, f); };
+    var nomO = {}; PG.obras.forEach(function (o) { nomO[o.id] = o.nombre; }); PG.nomO = nomO;
+    var C = PG.datos.cortes.filter(function (x) { return !PG.obraF || x.obra_id === PG.obraF; }), A = PG.datos.ants.filter(function (x) { return !PG.obraF || x.obra_id === PG.obraF; });
+    var porDec = C.filter(function (x) { return x.estado === 'enviado'; }), porPag = C.filter(function (x) { return x.estado === 'decidido'; });
+    var h = '<div class="rc-kpis"><div class="rc-k"><b>' + porDec.length + '</b><span>cortes por decidir</span></div><div class="rc-k"><b>' + porPag.length + '</b><span>decididos por pagar</span></div>' +
+      '<div class="rc-k"><b>' + money(porPag.reduce(function (s, x) { return s + (Number(x.a_pagar) || 0); }, 0)) + '</b><span>por pagar</span></div>' +
+      '<div class="rc-k"><b>' + money(A.filter(function (a) { return a.estado === 'activo'; }).reduce(function (s, a) { return s + (Number(a.monto) || 0); }, 0)) + '</b><span>anticipos entregados</span></div></div>';
+    h += '<div class="bl-bar"><label class="rc-sub">Obra <select data-pgsel="obra"><option value="">Todas</option>' + PG.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + (PG.obraF === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select></label>' +
+      '<span style="display:flex;gap:4px;flex-wrap:wrap">' + [['decidir', 'Por decidir y pagar'], ['cuentas', 'Saldo por contratista'], ['anticipos', 'Anticipos'], ['historial', 'Historial']].map(function (v) { return '<button type="button" data-pg="vista" data-v="' + v[0] + '" class="rc-b' + (PG.vista === v[0] ? ' pri' : '') + '" aria-pressed="' + (PG.vista === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</span>' +
+      '<span style="flex:1"></span><button type="button" class="rc-b" data-pg="recargar">↻ Actualizar</button></div>';
+    if (PG.vista === 'decidir') {
+      var L = porDec.concat(porPag);
+      h += L.length ? L.map(function (x) { return tarjeta(x, edita); }).join('') : '<div class="rc-card"><p class="rc-vacio">No hay cortes por decidir. Los manda el supervisor o el residente desde la pestaña 5 · Destajos, con «💵 Corte semanal».</p></div>';
+    } else if (PG.vista === 'cuentas') h += vistaCuentas(C, A);
+    else if (PG.vista === 'anticipos') h += vistaAnticipos(A, edita);
+    else h += C.filter(function (x) { return x.estado === 'pagado' || x.estado === 'rechazado'; }).slice().reverse().map(function (x) { return tarjeta(x, false); }).join('') || '<div class="rc-card"><p class="rc-vacio">Sin cortes pagados todavía.</p></div>';
+    B.innerHTML = h;
+  };
+  function bolsasDe(obra) { return (PG.bolsas || []).filter(function (b) { return b.activa && (b.obra_id === obra || !b.obra_id); }); }
+  function bolsaDefecto(obra) { var L = bolsasDe(obra); return (L.find(function (b) { return b.tipo === 'estructura' && b.obra_id === obra; }) || L.find(function (b) { return b.tipo === 'estructura'; }) || {}).id || ''; }
+  function tarjeta(x, edita) {
+    var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id), dif = (Number(x.destajo) || 0) - (Number(x.mano_obra) || 0);
+    var cls = { enviado: '', decidido: ' dec', pagado: ' pag', rechazado: ' rech' }[x.estado];
+    var h = '<div class="rc-card pg-c' + cls + '" data-cid="' + esc(x.id) + '"><div class="pg-h"><b>' + esc(x.contratista) + '</b><span class="rc-sub">' + esc(PG.nomO[x.obra_id] || 'Obra') + ' · ' + semanaTxt(x.semana) + '</span>' +
+      '<span class="rc-st ' + ({ enviado: 'avi', decidido: 'neu', pagado: 'ok', rechazado: 'mal' }[x.estado]) + '">' + EST[x.estado] + '</span></div>';
+    h += '<div class="pg-n"><div><b>' + money(x.destajo) + '</b><span>destajo obtenido en la semana</span></div><div><b>' + money(x.mano_obra) + '</b><span>costo de mano de obra (nómina)</span></div>' +
+      '<div><b class="' + (dif >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(dif) + '</b><span>destajo menos nómina</span></div>' +
+      '<div><b class="' + (c.semanal >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(c.semanal) + '</b><span>saldo de semanas anteriores (' + (c.semanal >= 0 ? 'a favor' : 'en contra') + ')</span></div>' +
+      (c.porAmortizar > 0 ? '<div><b>' + money(c.porAmortizar) + '</b><span>anticipo por amortizar</span></div>' : '') + '</div>';
+    var det = (x.detalle_destajo || []).map(function (d) { return esc(d.nombre) + ': ' + (d.piezas || 0) + ' pz, ' + Math.round(d.kg || 0).toLocaleString('es-MX') + ' kg, ' + money(d.importe); }).join('<br>');
+    var dm = (x.detalle_mano || []).map(function (m) { return esc(m.nombre) + ': ' + (m.cant || 0) + ' ' + esc(m.unidad || '') + ' × ' + money(m.costo) + ' = ' + money((Number(m.cant) || 0) * (Number(m.costo) || 0)); }).join('<br>');
+    if (det || dm || x.nota) h += '<details class="pg-d"><summary>Detalle del corte</summary><div class="rc-sub" style="margin-top:4px">' + (det ? '<b>Destajo</b><br>' + det + '<br>' : '') + (dm ? '<b>Mano de obra</b><br>' + dm + '<br>' : '') + (x.nota ? 'Nota: ' + esc(x.nota) : '') + '</div></details>';
+    if (x.estado === 'enviado' && edita) {
+      var forma = x.forma || (dif >= 0 ? 'destajo' : 'nomina'), base = forma === 'destajo' ? Number(x.destajo) || 0 : Number(x.mano_obra) || 0, am = amortSugerida(x.obra_id, x.contratista, PG.datos.ants, c, base);
+      h += '<div class="pg-f"><label>Se le paga<select data-pgf="forma"><option value="destajo"' + (forma === 'destajo' ? ' selected' : '') + '>Por destajo</option><option value="nomina"' + (forma === 'nomina' ? ' selected' : '') + '>Por nómina administrativa</option></select></label>' +
+        '<label>Descontar de anticipo<input type="number" min="0" step="0.01" data-pgf="amortiza" value="' + am + '" style="width:120px"></label>' +
+        '<label><span><input type="checkbox" data-pgf="saldo"> Ajustar con el saldo anterior</span></label>' +
+        '<label>Sale de la bolsa<select data-pgf="bolsa">' + bolsasDe(x.obra_id).map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === bolsaDefecto(x.obra_id) ? ' selected' : '') + '>' + esc(b.nombre) + '</option>'; }).join('') + (bolsasDe(x.obra_id).length ? '' : '<option value="">(crea primero la bolsa de la estructura)</option>') + '</select></label>' +
+        '<label>A pagar<b data-pgv="apagar" style="font-size:16px;padding:4px 0"></b></label></div>' +
+        '<div class="rc-acc" style="margin-top:6px"><button type="button" class="rc-b pri" data-pg="decidir">✔ Decidir y autorizar</button><button type="button" class="rc-b" data-pg="rechazar">✕ Regresar al supervisor</button></div>';
+    } else if (x.estado !== 'enviado') {
+      h += '<div class="rc-sub">' + (x.forma ? FORMA[x.forma] : '') + (Number(x.amortiza) ? ' · descontado del anticipo ' + money(x.amortiza) : '') + ' · a pagar ' + money(x.a_pagar) +
+        (x.estado === 'pagado' ? ' · <b>pagado real ' + money(x.pagado) + '</b>' + (Math.abs((Number(x.a_pagar) || 0) - (Number(x.pagado) || 0)) > 0.005 ? ' (diferencia ' + money((Number(x.a_pagar) || 0) - (Number(x.pagado) || 0)) + ', queda en su saldo)' : '') + ' el ' + fF(x.pagado_en) : '') + (x.comentario ? ' · ' + esc(x.comentario) : '') + '</div>';
+      if (x.estado === 'decidido' && edita) h += '<div class="rc-acc" style="margin-top:6px"><button type="button" class="rc-b pri" data-pg="pagar">💵 Registrar pago real</button><button type="button" class="rc-b" data-pg="reabrir">↺ Volver a decidir</button></div>';
+    }
+    h += '</div>';
+    if (x.estado === 'enviado' && edita) setTimeout(function () { var el = document.querySelector('#recM [data-cid="' + x.id + '"]'); if (el) recalcular(el); }, 0);
+    return h;
+  }
+  function calc(card) {
+    var x = PG.datos.cortes.find(function (q) { return q.id === card.dataset.cid; }); if (!x) return null;
+    var v = function (k) { return card.querySelector('[data-pgf="' + k + '"]'); };
+    var forma = v('forma').value, base = forma === 'destajo' ? Number(x.destajo) || 0 : Number(x.mano_obra) || 0, am = Math.max(0, Number(v('amortiza').value) || 0);
+    var c = cuenta(x.obra_id, x.contratista, PG.datos.cortes, PG.datos.ants, x.id), aj = v('saldo').checked ? c.semanal : 0;
+    return { x: x, forma: forma, amortiza: r2(am), a_pagar: r2(Math.max(0, base - am + aj)), bolsa: v('bolsa').value, ajuste: aj };
+  }
+  function recalcular(card) { var k = calc(card); if (!k) return; var o = card.querySelector('[data-pgv=apagar]'); if (o) o.textContent = money(k.a_pagar) + (k.ajuste ? ' (incluye saldo ' + money(k.ajuste) + ')' : ''); }
+  function vistaCuentas(C, A) {
+    var pares = {}; C.concat(A).forEach(function (x) { pares[x.obra_id + '|' + x.contratista] = 1; });
+    var K = Object.keys(pares).sort(); if (!K.length) return '<div class="rc-card"><p class="rc-vacio">Sin movimientos de contratistas todavía.</p></div>';
+    return '<div class="rc-card rc-tw"><table><thead><tr><th>Obra</th><th>Contratista</th><th class="r">Destajo ganado</th><th class="r">Nómina (costo)</th><th class="r">Pagado real</th><th class="r">Anticipos</th><th class="r">Por amortizar</th><th class="r">Saldo semanal</th><th class="r">Saldo total</th></tr></thead><tbody>' +
+      K.map(function (k) { var p = k.split('|'), c = cuenta(p[0], p.slice(1).join('|'), PG.datos.cortes, PG.datos.ants);
+        var s = function (v) { return '<b class="' + (v >= 0 ? 'pg-fav' : 'pg-con') + '">' + money(v) + '</b><br><span class="rc-sub">' + (v >= 0 ? 'a favor' : 'en contra') + '</span>'; };
+        return '<tr><td>' + esc(PG.nomO[p[0]] || 'Obra') + '</td><td><b>' + esc(p.slice(1).join('|')) + '</b></td><td class="r">' + money(c.ganado) + '</td><td class="r">' + money(c.mano) + '</td><td class="r">' + money(c.pagado) + '</td><td class="r">' + money(c.anticipos) + '</td><td class="r">' + money(c.porAmortizar) + '</td><td class="r">' + s(c.semanal) + '</td><td class="r">' + s(c.total) + '</td></tr>'; }).join('') +
+      '</tbody></table><p class="rc-sub" style="margin:8px 0 0">Saldo semanal: lo ganado por destajo menos lo pagado y lo descontado del anticipo (si se le pagó por nómina más de lo que sacó de destajo, queda en su contra). Saldo total: además resta el anticipo que falta amortizar; es lo que se ajusta en el finiquito.</p></div>';
+  }
+  function vistaAnticipos(A, edita) {
+    var cat = (window.__recursosLista ? window.__recursosLista() : []).filter(function (r) { return r.tipo === 'contratista' && r.activo !== false; }).map(function (r) { return r.nombre; }).sort();
+    var h = '';
+    if (edita) h += '<div class="rc-card"><h3 style="margin:0 0 8px;font-size:15px">Nuevo anticipo</h3><form class="rc-form" data-pgform="anticipo" novalidate>' +
+      '<label>Obra<select name="obra_id" required>' + PG.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + (PG.obraF === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Contratista<input name="contratista" list="pgContr" required></label><datalist id="pgContr">' + cat.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+      '<label>Monto<input name="monto" type="number" min="0.01" step="0.01" required></label><label>Fecha<input name="fecha" type="date" value="' + hoy() + '"></label>' +
+      '<label>Se recupera<select name="modo"><option value="amortizar">Amortizando cada semana</option><option value="finiquito">En el finiquito</option></select></label>' +
+      '<label>Descontar por semana<input name="por_semana" type="number" min="0" step="0.01" placeholder="solo si se amortiza"></label>' +
+      '<label class="ancho">Nota<input name="nota"></label>' +
+      '<div class="ancho rc-sub">Sale de la bolsa de la estructura de la obra (se crea si no existe) y queda como pagado en su estado de cuenta.</div>' +
+      '<div class="ancho"><button type="submit" class="rc-b pri">＋ Registrar anticipo</button></div></form></div>';
+    h += A.length ? '<div class="rc-card rc-tw"><table><thead><tr><th>Fecha</th><th>Obra</th><th>Contratista</th><th class="r">Monto</th><th>Se recupera</th><th class="r">Por amortizar</th><th>Estado</th>' + (edita ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      A.slice().reverse().map(function (a) { var c = cuenta(a.obra_id, a.contratista, PG.datos.cortes, PG.datos.ants);
+        return '<tr data-aid="' + esc(a.id) + '"' + (a.estado === 'cancelado' ? ' class="rc-inact"' : '') + '><td>' + fF(a.fecha) + '</td><td>' + esc(PG.nomO[a.obra_id] || '') + '</td><td>' + esc(a.contratista) + (a.nota ? '<br><span class="rc-sub">' + esc(a.nota) + '</span>' : '') + '</td><td class="r">' + money(a.monto) + '</td>' +
+          '<td>' + (a.modo === 'finiquito' ? 'En el finiquito' : 'Amortizando ' + money(a.por_semana) + ' por semana') + '</td><td class="r">' + money(Math.max(0, c.porAmortizar)) + '</td><td>' + (a.estado === 'activo' ? 'Activo' : 'Cancelado') + '</td>' +
+          (edita ? '<td class="rc-acc">' + (a.estado === 'activo' ? '<button type="button" data-pg="cancelarAnt">Cancelar</button>' : '') + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>'
+      : '<div class="rc-card"><p class="rc-vacio">Sin anticipos.</p></div>';
+    return h;
+  }
+  async function estructura(obraId) {
+    var o = PG.obras.find(function (q) { return q.id === obraId; }) || { id: obraId, nombre: '' };
+    var sb = N().sb(), r = await sb.from('bolsas').select('*').eq('obra_id', obraId).eq('tipo', 'estructura').limit(1);
+    if (r.error) throw r.error; if (r.data && r.data[0]) return r.data[0];
+    var c = await sb.from('bolsas').insert({ obra_id: obraId, nombre: 'Estructura · ' + o.nombre, origen: 'Presupuesto de la estructura (destajos, nómina y anticipos)', tipo: 'estructura', monto_inicial: 0 }).select().single();
+    if (c.error) throw c.error; PG.bolsas.push(c.data); return c.data;
+  }
+  window.__bolsaEstructura = estructura;
+  async function nuevoAnticipo(B, edita, f) {
+    var fd = new FormData(f), monto = r2(fd.get('monto')), contr = String(fd.get('contratista') || '').trim(), obra = fd.get('obra_id');
+    if (!obra || !contr || !(monto > 0)) { toast('Llena obra, contratista y monto.', true); return; }
+    var modo = fd.get('modo'), ps = fd.get('por_semana') === '' ? null : r2(fd.get('por_semana'));
+    if (modo === 'amortizar' && !(ps > 0)) { toast('Escribe cuánto se descuenta por semana, o elige «En el finiquito».', true); return; }
+    try {
+      var sb = N().sb(), u = N().usuario(), b = await estructura(obra);
+      var a = await sb.from('anticipos_contratista').insert({ estado: 'activo', obra_id: obra, contratista: contr, fecha: fd.get('fecha') || hoy(), monto: monto, modo: modo, por_semana: ps, bolsa_id: b.id, nota: fd.get('nota') || null, creado_por: u.id }).select().single(); if (a.error) throw a.error;
+      var m = await sb.from('bolsa_movimientos').insert({ bolsa_id: b.id, obra_id: obra, fecha: a.data.fecha, tipo: 'gasto', estado: 'pagado', monto: monto, pagado: monto, pagado_en: a.data.fecha, concepto: 'Anticipo a ' + contr, categoria: 'Mano de obra', contratista: contr, ref: 'anticipo:' + a.data.id, creado_por: u.id }).select().single(); if (m.error) throw m.error;
+      await sb.from('anticipos_contratista').update({ mov_id: m.data.id }).eq('id', a.data.id);
+      toast('Anticipo registrado: ' + money(monto) + ' de «' + b.nombre + '».');
+      window.__pagosPintar(B, edita, true);
+    } catch (e) { toast('No se pudo registrar: ' + err(e), true); }
+  }
+  async function accion(B, edita, b) {
+    var a = b.dataset.pg, sb = N().sb(), u = N().usuario && N().usuario();
+    if (a === 'vista') { PG.vista = b.dataset.v; return window.__pagosPintar(B, edita); }
+    if (a === 'recargar') return window.__pagosPintar(B, edita, true);
+    if (!edita) return;
+    try {
+      if (a === 'cancelarAnt') {
+        var tr = b.closest('[data-aid]'), an = PG.datos.ants.find(function (q) { return q.id === tr.dataset.aid; });
+        var r0 = await sb.from('anticipos_contratista').update({ estado: 'cancelado' }).eq('id', an.id); if (r0.error) throw r0.error;
+        if (an.mov_id) await sb.from('bolsa_movimientos').update({ estado: 'rechazado', comentario: 'Anticipo cancelado', actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', an.mov_id);
+        toast('Anticipo cancelado; su monto regresa a la bolsa.'); return window.__pagosPintar(B, edita, true);
+      }
+      var card = b.closest('[data-cid]'), x = card && PG.datos.cortes.find(function (q) { return q.id === card.dataset.cid; }); if (!x) return;
+      if (a === 'decidir') {
+        var k = calc(card); if (!k.bolsa) { toast('Elige de qué bolsa sale el pago (o crea la de la estructura).', true); return; }
+        var mv = await sb.from('bolsa_movimientos').insert({ bolsa_id: k.bolsa, obra_id: x.obra_id, fecha: hoy(), tipo: 'gasto', estado: 'autorizado', monto: k.a_pagar, concepto: (k.forma === 'destajo' ? 'Destajo' : 'Nómina') + ' · ' + semanaTxt(x.semana), categoria: 'Mano de obra', contratista: x.contratista, ref: 'corte:' + x.id, creado_por: u.id }).select().single(); if (mv.error) throw mv.error;
+        var r1 = await sb.from('cortes_contratista').update({ forma: k.forma, amortiza: k.amortiza, a_pagar: k.a_pagar, bolsa_id: k.bolsa, mov_id: mv.data.id, estado: 'decidido', decidido_por: u.id, decidido_en: new Date().toISOString(), comentario: k.ajuste ? 'Incluye saldo anterior de ' + money(k.ajuste) : null }).eq('id', x.id); if (r1.error) throw r1.error;
+        toast('Decidido: ' + FORMA[k.forma].toLowerCase() + ', a pagar ' + money(k.a_pagar) + '.');
+      } else if (a === 'pagar') {
+        var v = await window.__dlg.pedir('¿Cuánto se le pagó realmente a ' + x.contratista + '? (se autorizaron ' + money(x.a_pagar) + '; si fue menos, la diferencia queda en su saldo)', String(x.a_pagar)); if (v === null) return;
+        var p = r2(String(v).replace(/[$,\s]/g, '')); if (!(p >= 0)) { toast('Escribe un monto válido.', true); return; }
+        var r2_ = await sb.from('cortes_contratista').update({ pagado: p, pagado_en: hoy(), estado: 'pagado', actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', x.id); if (r2_.error) throw r2_.error;
+        if (x.mov_id) { var r3 = await sb.from('bolsa_movimientos').update({ estado: 'pagado', pagado: p, pagado_en: hoy(), actualizado_por: u.id, actualizado_en: new Date().toISOString() }).eq('id', x.mov_id); if (r3.error) throw r3.error; }
+        toast('Pago registrado: ' + money(p) + '.');
+      } else if (a === 'reabrir') {
+        if (x.mov_id) await sb.from('bolsa_movimientos').delete().eq('id', x.mov_id);
+        var r4 = await sb.from('cortes_contratista').update({ estado: 'enviado', forma: null, a_pagar: null, mov_id: null, decidido_por: null, decidido_en: null }).eq('id', x.id); if (r4.error) throw r4.error;
+      } else if (a === 'rechazar') {
+        var mot = await window.__dlg.pedir('¿Qué debe corregir el supervisor en el corte de ' + x.contratista + '?', ''); if (mot === null) return;
+        var r5 = await sb.from('cortes_contratista').update({ estado: 'rechazado', comentario: mot.trim() || null, decidido_por: u.id, decidido_en: new Date().toISOString() }).eq('id', x.id); if (r5.error) throw r5.error;
+        toast('Corte regresado al supervisor.');
+      }
+      window.__pagosPintar(B, edita, true);
+    } catch (e) { toast('No se pudo: ' + err(e), true); }
+  }
+})();
+</script>
+<!-- ===================== FIN PAGOS A CONTRATISTAS ===================== -->
 <!-- ===================== AVANCE CON DRON (nube de puntos → piezas montadas) ===================== -->
 <style>
   #drP { position: fixed; right: 14px; top: 90px; z-index: 2147482500; width: 360px; max-width: calc(100vw - 20px); max-height: calc(100vh - 110px); overflow: auto; background: #fff; color: #0f172a;
