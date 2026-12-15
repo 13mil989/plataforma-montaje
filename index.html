@@ -9230,6 +9230,29 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         needsRender = true;
       }
 
+      // ---- (V04.42) Espacio de trabajo: lo oculto, las capas, la cámara y la rejilla, para retomarlo tal cual ----
+      const __wsPack = (set) => { const a = Array.from(set, Number).sort((x, y) => x - y), r = []; for (let i = 0; i < a.length; i++) { const n = r.length; if (n && a[i] === r[n - 2] + r[n - 1]) r[n - 1]++; else r.push(a[i], 1); } return r; };
+      const __wsUnpack = (r) => { const o = []; for (let i = 0; i + 1 < r.length; i += 2) for (let k = 0; k < r[i + 1]; k++) o.push(r[i] + k); return o; };
+      window.__wsGet = () => ({
+        h: __wsPack(manuallyHiddenExpressIds), l: Array.from(layerStateMap.entries()),
+        c: camera && controls ? [camera.position.toArray().map(v => +v.toFixed(3)), controls.target.toArray().map(v => +v.toFixed(3)), +(camera.zoom || 1).toFixed(4)] : null,
+        g: gridHelper ? gridHelper.visible : null, gm: document.getElementById('layerGroupModeSelect')?.value || null, gh: ghostUnpaintedEnabled
+      });
+      window.__wsSet = (w, conCamara) => {
+        w = w || {};
+        manuallyHiddenExpressIds.clear(); __wsUnpack(w.h || []).forEach(id => { if (expressIdRanges.has(id)) manuallyHiddenExpressIds.add(id); });
+        layerStateMap.clear(); (w.l || []).forEach(e => { if (Array.isArray(e) && e.length === 2) layerStateMap.set(e[0], e[1]); });
+        const sel = document.getElementById('layerGroupModeSelect'); if (sel && w.gm && [...sel.options].some(o => o.value === w.gm)) sel.value = w.gm;
+        if (gridHelper && typeof w.g === 'boolean') { gridHelper.visible = w.g; document.getElementById('btnToggleGrid')?.classList.toggle('active-toggle', w.g); }
+        if (!window.__mtStageInModelo && typeof w.gh === 'boolean') { ghostUnpaintedEnabled = w.gh; document.getElementById('btnGhostOthers')?.classList.toggle('active-toggle', w.gh); }
+        if (conCamara && w.c && camera && controls && w.c[0].every(isFinite) && w.c[1].every(isFinite)) {
+          camera.position.fromArray(w.c[0]); controls.target.fromArray(w.c[1]);
+          if (w.c[2] && camera.zoom !== undefined) { camera.zoom = w.c[2]; camera.updateProjectionMatrix(); }
+          controls.update();
+        }
+        window.renderIfcLayersPanel(); window.updateGpuVertexColorsInstant(currentDisplayMode); updateBottomSelectionActionsBar(); needsRender = true;
+      };
+
       // ---- API para la pestaña Modelo (montaje) ----
       const __mtVec = new THREE.Vector3();
       const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
@@ -13834,6 +13857,66 @@ if (window.__mwSrc) {
   for (var __n = document.getElementById('mwMark').nextElementSibling; __n && __n !== document.currentScript; __n = __n.nextElementSibling) if (__n.nodeName === 'SCRIPT' || __n.id === 'mtImportInput') window.__mwSrc.nodes.push(__n.outerHTML);
   window.__mwSrc.rest = function () { return window.__mwSrc.nodes.join('\n'); };
 }
+</script>
+<script>
+/* (V04.42) Retomar el trabajo donde se dejó: cada usuario guarda, en este equipo, el espacio de trabajo de cada modelo y de cada pestaña del visor
+   (piezas y capas apagadas, cámara, rejilla, rayos X, agrupación de capas y colores puestos a mano). Al volver a entrar, o al regresar a la pestaña, queda igual. */
+(function () {
+  'use strict';
+  if (window.__MW) return;                                     // las ventanas separadas solo consultan
+  var ultimo = '', modeloListo = '', tabActual = null, pausa = false;
+  function uid() { try { return (window.__cloudUid && window.__cloudUid()) || 'local'; } catch (e) { return 'local'; } }
+  function obra() { try { var o = window.__cloudObra && window.__cloudObra(); return o ? o.id : 'local'; } catch (e) { return 'local'; } }
+  function modelo() { try { return (window.__versionIfc && window.__versionIfc.activa && window.__versionIfc.activa()) || window.ifcFileName || ''; } catch (e) { return window.ifcFileName || ''; } }
+  function clave() { var m = modelo(); return m ? 'mtws:' + uid() + ':' + obra() + ':' + m : null; }
+  function tab() { return window.__curPaintTab ? window.__curPaintTab() : 'visor'; }
+  function leer(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
+  function listo() { var a = window.__mtViewerApi; return !!(a && a.hasModel() && window.__wsGet); }
+  function foto() {
+    var w = window.__wsGet(), t = tab(), M = window.montajeState;
+    if (window.__mtStageInModelo && M) w.x = !!M.xray;
+    var p = window.__tabPaint && window.__tabPaint[t]; if (p && Object.keys(p).length) w.p = p;
+    return w;
+  }
+  function guardar(t) {
+    if (pausa || !listo()) return; var k = clave(); if (!k || modeloListo !== k) return;
+    t = t || tab(); var w = foto(), s = JSON.stringify(w), firma = k + '|' + t + '|' + s; if (firma === ultimo) return; ultimo = firma;
+    var todo = leer(k); w.t = Date.now(); todo[t] = w;
+    try { localStorage.setItem(k, JSON.stringify(todo)); } catch (e) { try { var keep = {}; keep[t] = w; localStorage.setItem(k, JSON.stringify(keep)); } catch (x) {} }
+  }
+  function retomar(t, conCamara) {
+    if (!listo()) return; var k = clave(); if (!k) return;
+    t = t || tab(); var w = leer(k)[t] || {};
+    pausa = true;
+    try {
+      if (window.__tabPaint) { if (w.p) window.__tabPaint[t] = w.p; else delete window.__tabPaint[t]; if (window.__tabPaintReset) window.__tabPaintReset(); }
+      if (window.__mtStageInModelo && typeof w.x === 'boolean' && window.montajeState && !!window.montajeState.xray !== w.x && window.mtSetXray) window.mtSetXray(w.x);
+      window.__wsSet(w, conCamara !== false);
+    } catch (e) { console.warn('[espacio de trabajo]', e); }
+    pausa = false; tabActual = t; ultimo = '';
+  }
+  window.__wsGuardar = function () { guardar(); };
+  window.__wsRetomar = retomar;
+  // al terminar de armar un modelo nuevo: retomar donde se quedó (una vez por modelo; cambiar pintado/original no mueve nada)
+  var prev = window.__mtOnModelBuilt;
+  window.__mtOnModelBuilt = function () {
+    var r = prev ? prev.apply(this, arguments) : undefined;
+    var k = clave();
+    if (k && k !== modeloListo) { setTimeout(function () { if (clave() !== k) return; modeloListo = k; retomar(tab(), true); }, 350); }
+    return r;
+  };
+  // al cambiar de pestaña: se guarda la que se deja y se retoma la que se abre
+  var sw = window.switchMainTab;
+  if (sw) window.switchMainTab = function () {
+    var antes = tab(); if (modeloListo) guardar(antes);
+    var r = sw.apply(this, arguments);
+    setTimeout(function () { var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
+    return r;
+  };
+  setInterval(function () { if (!document.hidden) guardar(); }, 2000);
+  window.addEventListener('pagehide', function () { guardar(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) guardar(); });
+})();
 </script>
 <!-- ===================== PESTAÑA 1 · VERSIONES Y COMPARACIÓN DE MODELOS ===================== -->
 <style>
@@ -18741,6 +18824,7 @@ self.onmessage = async (ev) => {
        ===================================================================== */
     (function () { var cb0 = window.__cloudBody; window.__cloudBody = function () { var b = cb0(); b.ifcId = S.ifc ? S.ifc.id : (S.estadoIfcId || null); return b; }; })();
     window.__cloudObra = function () { return S.obra || null; };
+    window.__cloudUid = function () { return S.user ? S.user.id : null; };
     // acceso para módulos de empresa (Recursos): mismo cliente de la nube, mismos permisos de la base
     window.__nube = { sb: function () { return S.sb; }, perfil: function () { return S.perfil; }, usuario: function () { return S.user; },
       edita: function (k) { return !!(S.perfil && (S.perfil.rol === 'admin' || (S.editables && S.editables.has(k)))); },
