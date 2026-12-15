@@ -1,0 +1,50 @@
+# V04.43: almacén e insumos en la pestaña 5: alta, entradas, solicitud surtida con entrega, consumo previsto, cuándo pedir y ajuste por conteo
+import json
+src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
+    ctx=b.new_context(viewport={'width':1440,'height':900}, service_workers='block')
+    pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('dialog', lambda d: d.accept())
+    ctx.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
+    pg.evaluate("switchMainTab('montadas')"); pg.wait_for_timeout(1000)
+    pg.click('#mtSubBar [data-sub=almacen]'); pg.wait_for_timeout(600)
+    print('pestaña visible:', pg.is_visible('#alSide'), pg.is_visible('#alBar'))
+    if not pg.is_visible('#alSide'): errs.append('no se ve la pestaña de almacén')
+    pg.click('#alNuevo'); pg.wait_for_timeout(300)
+    pg.fill('#alSide [data-nf=nombre]','Electrodo 7018'); pg.fill('#alSide [data-nf=unidad]','kg'); pg.fill('#alSide [data-nf=stock]','30')
+    pg.fill('#alSide [data-nf=consumo]','20'); pg.fill('#alSide [data-nf=minimo]','10'); pg.fill('#alSide [data-nf=entrega]','7'); pg.fill('#alSide [data-nf=proveedor]','Ferretera del Centro')
+    pg.click('#alSide [data-a=crear]'); pg.wait_for_timeout(400)
+    A=pg.evaluate("__almacen()"); it=A['items'][0]; c='#alSide [data-it="%s"]' % it['id']
+    e=pg.evaluate("__almacenEstado('%s')" % it['id']); print('alta:', it['nombre'], e)
+    if e['stock']!=30 or e['nivel']!='ok': errs.append('la existencia inicial no quedó')
+    # entrada de 20
+    pg.click(c+' [data-a=entrada]'); pg.wait_for_timeout(200); pg.fill(c+' [data-mf=cant]','20'); pg.click(c+' [data-a=guardarMov]'); pg.wait_for_timeout(300)
+    # solicitud del contratista y la entrega que la surte
+    pg.click(c+' [data-a=solicitar]'); pg.wait_for_timeout(200); pg.fill(c+' [data-mf=cant]','25'); pg.fill(c+' [data-mf=pide]','Contratista Pérez'); pg.fill(c+' [data-mf=para]','Placas eje 4')
+    pg.click(c+' [data-a=guardarMov]'); pg.wait_for_timeout(300)
+    print('solicitudes por surtir:', pg.locator('#alSide tr[data-s]').count())
+    pg.click('#alSide tr[data-s] [data-a=surtir]'); pg.wait_for_timeout(300)
+    print('formulario de entrega lleno:', pg.input_value(c+' [data-mf=cant]'), pg.input_value(c+' [data-mf=quien]'))
+    pg.click(c+' [data-a=guardarMov]'); pg.wait_for_timeout(300)
+    A=pg.evaluate("__almacen()"); e=pg.evaluate("__almacenEstado('%s')" % it['id'])
+    print('después de surtir:', e, [s['estado'] for s in A['sols']])
+    if e['stock']!=25 or A['sols'][0]['estado']!='surtida' or e['entregas']!=25: errs.append('la entrega no descontó la existencia o no surtió la solicitud')
+    # 25 kg con 20 por semana y 7 días de entrega: punto de reorden 20 → aún no; tras otra entrega de 10 queda 15 → hay que pedir
+    print('semanas que alcanza:', round(e['semanas'],2), '· pedir al llegar a:', e['reorden'], '· nivel:', e['nivel'])
+    if abs(e['semanas']-1.25)>0.01 or e['reorden']!=20 or e['nivel']!='ok': errs.append('el cálculo de semanas o del punto de reorden no cuadra')
+    pg.click(c+' [data-a=entrega]'); pg.wait_for_timeout(200); pg.fill(c+' [data-mf=cant]','10'); pg.fill(c+' [data-mf=quien]','Cuadrilla 2'); pg.click(c+' [data-a=guardarMov]'); pg.wait_for_timeout(300)
+    e=pg.evaluate("__almacenEstado('%s')" % it['id']); print('tras otra entrega:', e['stock'], e['nivel'], '· sugerido pedir:', e['sugerido'], '· contador:', pg.inner_text('#alCount'))
+    if e['nivel']!='reo' or e['sugerido']!=45: errs.append('no avisa que hay que pedir o la cantidad sugerida no cuadra (esperado 45)')
+    # ajuste por conteo físico
+    pg.click(c+' [data-a=abrir]'); pg.wait_for_timeout(200); pg.click(c+' [data-a=ajuste]'); pg.wait_for_timeout(200)
+    pg.fill(c+' [data-mf=conteo]','12'); pg.click(c+' [data-a=guardarMov]'); pg.wait_for_timeout(300)
+    e=pg.evaluate("__almacenEstado('%s')" % it['id']); print('tras el conteo:', e['stock'], '· movimientos en la tabla:', pg.locator(c+' tr[data-m]').count())
+    if e['stock']!=12: errs.append('el ajuste por conteo no corrigió la existencia')
+    with pg.expect_popup() as pop: pg.click('#alPedido')
+    w=pop.value; w.wait_for_timeout(800); html=w.content(); print('lista de pedido:', 'Electrodo 7018' in html, 'Ferretera del Centro' in html); w.close()
+    if 'Electrodo 7018' not in html: errs.append('la lista de pedido no trae el insumo')
+    bd=pg.evaluate("__cloudBody().almacen"); print('se guarda con la obra:', bd and (len(bd['items']), len(bd['movs']), len(bd['sols'])))
+    if not bd or len(bd['movs'])!=5: errs.append('el almacén no va en los datos de la obra')
+    print('en la lista de permisos:', pg.evaluate("document.documentElement.innerHTML.indexOf('5 · Almacén e insumos')>0"))
+    print('errors', errs)

@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215121500" />
+  <meta name="plataforma-build" content="20261215131500" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.43</title>
+  <title>PLATAFORMA DE MONTAJE V04.44</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2653,7 +2653,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.43 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.44 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -2794,6 +2794,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <button type="button" role="tab" data-sub="album" aria-selected="false">📷 Álbum fotográfico <span id="albCount"></span></button>
             <button type="button" role="tab" data-sub="seguimiento" aria-selected="false" title="Reporte de seguimiento de obra: visitas, aciertos, errores, material y notas para la planeación">📋 Seguimiento de obra <span id="sgCount"></span></button>
             <button type="button" role="tab" data-sub="incidencias" aria-selected="false" title="Incidencias: retrabajos por diseño, suministro, traslado o fabricación, con fotos antes y después y presupuesto de reparación">🛠 Incidencias <span id="icCount"></span></button>
+            <button type="button" role="tab" data-sub="almacen" aria-selected="false" title="Almacén e insumos: existencias, entregas, solicitudes, consumo previsto y cuándo pedir">📦 Almacén <span id="alCount"></span></button>
           </div>
           <div id="albumHost"></div>
           <div class="xp-group">
@@ -17900,7 +17901,7 @@ self.onmessage = async (ev) => {
     /* ---------- guardar ---------- */
     /* ---------- secciones del guardado: cada una con la pestaña que la edita ---------- */
     var SECCIONES = [['remisiones', ['remisiones']], ['secuencia', ['mt', 'seq']], ['montadas', ['mt', 'mounted']], ['suministro', ['mt', 'supply']],
-      ['destajos', ['destajos']], ['partidas', ['partidas']], ['seguimiento', ['seguimiento']], ['incidencias', ['incidencias']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
+      ['destajos', ['destajos']], ['partidas', ['partidas']], ['seguimiento', ['seguimiento']], ['incidencias', ['incidencias']], ['almacen', ['almacen']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
     function leer(o, ruta) { for (var i = 0; i < ruta.length; i++) { if (o == null) return undefined; o = o[ruta[i]]; } return o; }
     function poner(o, ruta, v) { for (var i = 0; i < ruta.length - 1; i++) { if (o[ruta[i]] == null || typeof o[ruta[i]] !== 'object') o[ruta[i]] = {}; o = o[ruta[i]]; } if (v === undefined) delete o[ruta[ruta.length - 1]]; else o[ruta[ruta.length - 1]] = v; }
     var copia = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
@@ -18328,6 +18329,7 @@ self.onmessage = async (ev) => {
       { k: 'destajos', n: '5 · Destajos', sel: '#mtSubBar [data-sub=destajos]', padre: 'montadas' }, { k: 'partidas', n: '5 · Partidas', sel: '#mtSubBar [data-sub=partidas]', padre: 'montadas' }, { k: 'album', n: '5 · Álbum fotográfico', sel: '#mtSubBar [data-sub=album]', padre: 'montadas', extra: '#vzFotos, #v9Fotos' },
       { k: 'seguimiento', n: '5 · Reporte de seguimiento de obra', sel: '#mtSubBar [data-sub=seguimiento]', padre: 'montadas' },
       { k: 'incidencias', n: '5 · Incidencias (retrabajos)', sel: '#mtSubBar [data-sub=incidencias]', padre: 'montadas' },
+      { k: 'almacen', n: '5 · Almacén e insumos', sel: '#mtSubBar [data-sub=almacen]', padre: 'montadas' },
       { k: 'resultados', n: '6. Tablas de resultados', sel: '#tabBtnResultados' }, { k: 'patio', n: '7. Estructura en piso', sel: '#tabBtnPatio' },
       { k: 'comparativo', n: '8. Simulador', sel: '#tabBtnComparativo' }, { k: 'visor9', n: '9. Visor de montaje', sel: '#tabBtnVisorMontaje' }, { k: 'bim', n: '10. Gestión BIM', sel: '#tabBtnBim' },
       { k: 'recursos', n: '🧰 Recursos de la empresa', sel: '#pRec' }
@@ -21266,6 +21268,283 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN INCIDENCIAS ===================== -->
+
+<!-- ===================== PESTAÑA 5 · SUB-PESTAÑA ALMACÉN E INSUMOS ===================== -->
+<style>
+  #tabPaneMontadas:not(.al-on) #alBar, #tabPaneMontadas:not(.al-on) #alSide { display: none !important; }
+  #tabPaneMontadas.al-on > .xp-group > .mt-bar:not(#alBar), #tabPaneMontadas.al-on > .xp-group > .mt-hint, #tabPaneMontadas.al-on .mt-workspace > .mt-side:not(#alSide) { display: none !important; }
+  #tabPaneMontadas.al-ro .al-edit { display: none !important; }
+  #alSide { overflow: auto !important; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+  #alSide .al-box { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 8px; padding: 8px; }
+  #alSide h4 { margin: 2px 0 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #alSide .al-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #alSide .al-k { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-radius: 6px; padding: 5px 7px; }
+  #alSide .al-k b { display: block; font-size: 16px; line-height: 1.2; } #alSide .al-k span { font-size: 11px; color: var(--t-muted, #4b5563); }
+  #alSide .al-k.rojo b { color: #b91c1c; } #alSide .al-k.warn b { color: #b45309; }
+  #alSide .al-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  #alSide .al-grid label { display: flex; flex-direction: column; gap: 2px; color: var(--t-muted, #4b5563); }
+  #alSide .al-grid .full { grid-column: 1 / -1; }
+  #alSide input, #alSide select, #alSide textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; }
+  #alSide .al-it { background: var(--t-card, #fff); border: 1px solid var(--t-line, #d6d3c4); border-left: 6px solid var(--c, #16a34a); border-radius: 6px; padding: 7px; }
+  #alSide .al-it.on { box-shadow: 0 0 0 2px var(--c, #16a34a); }
+  #alSide .al-ih { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  #alSide .al-ih b { font-size: 13px; } #alSide .al-sub { color: var(--t-muted, #4b5563); font-size: 11px; }
+  #alSide .al-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+  #alSide .al-tag.reo { background: #fef3c7; color: #92400e; } #alSide .al-tag.sin { background: #fee2e2; color: #991b1b; } #alSide .al-tag.nd { background: #f1f5f9; color: #475569; }
+  #alSide .al-bar { height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; margin: 4px 0; } #alSide .al-bar i { display: block; height: 100%; background: var(--c, #16a34a); }
+  #alSide .al-acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+  #alSide table { width: 100%; border-collapse: collapse; font-size: 11.5px; } #alSide td, #alSide th { padding: 2px 3px; border-bottom: 1px solid var(--t-line, #e5e7eb); text-align: left; vertical-align: top; }
+  #alSide td.r, #alSide th.r { text-align: right; }
+  #alSide .al-empty { color: var(--t-muted, #4b5563); padding: 6px 2px; }
+  #alSide .al-f { border: 1px dashed var(--t-line, #d6d3c4); border-radius: 6px; padding: 6px; margin-top: 5px; }
+  html[data-dark] #alSide, html[data-dark] #alBar { filter: invert(.9) hue-rotate(180deg); }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('tabPaneMontadas'); if (!pane) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { maximumFractionDigits: d == null ? 2 : d }); };
+  var hoy = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var nid = function (p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  var fF = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+  var masDias = function (f, n) { var d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + Math.round(n)); return d.toISOString().slice(0, 10); };
+  function aviso(m, err) {
+    var t = $('cloudToast'); if (t) { t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(aviso.h); aviso.h = setTimeout(function () { t.className = ''; }, err ? 7000 : 3500); }
+    if (window.logMsg) window.logMsg('[Almacén] ' + m, !!err);
+  }
+  var UNIDADES = ['pieza', 'caja', 'kg', 'litro', 'cubeta', 'rollo', 'metro', 'juego', 'bolsa', 'tramo'];
+  var EST_S = { pendiente: 'Por surtir', surtida: 'Surtida', cancelada: 'Cancelada' };
+
+  /* ---------- datos (se guardan con la obra) ----------
+     items: { id, nombre, unidad, minimo (punto de reorden), consumo (por semana, previsto), entrega (días que tarda el proveedor), proveedor, rec (recurso del catálogo) }
+     movs:  { id, item, tipo: 'entrada' | 'entrega' | 'ajuste', cant, fecha, quien (a quién se entregó o quién surtió), nota, autor, sol (solicitud que surte) }
+     sols:  { id, item, cant, pide, para, fecha, estado, autor, nota } */
+  var AL = { items: [], movs: [], sols: [], _obra: '', sel: null, filtro: '' };
+  var obraAct = function () { return window.__cloudObra ? window.__cloudObra() : null; };
+  function limpiar(d) { var o = obraAct(); d = d || {}; return { items: Array.isArray(d.items) ? d.items : [], movs: Array.isArray(d.movs) ? d.movs : [], sols: Array.isArray(d.sols) ? d.sols : [], _obra: o ? o.id : '', sel: null, filtro: '' }; }
+  function alDia() { var o = obraAct(); if (o && AL._obra !== o.id) AL = limpiar(null); }
+  (function () {
+    var cb = window.__cloudBody; if (cb) window.__cloudBody = function () { var b = cb(); alDia(); if (AL.items.length || AL.sols.length) b.almacen = JSON.parse(JSON.stringify({ items: AL.items, movs: AL.movs, sols: AL.sols })); return b; };
+    var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); AL = limpiar(d && d.almacen); contar(); render(); };
+  })();
+  window.__almacen = function () { return AL; };
+  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('almacen') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
+  function autor() { var p = window.__nube && window.__nube.perfil && window.__nube.perfil(); return (p && (p.nombre || p.email)) || ''; }
+  var item = function (id) { return AL.items.find(function (x) { return x.id === id; }); };
+
+  /* ---------- cálculo: existencia, semanas que alcanza, cuándo pedir ---------- */
+  function estado(it) {
+    var e = 0, ent = 0, sal = 0;
+    AL.movs.forEach(function (m) { if (m.item !== it.id) return; var c = Number(m.cant) || 0; if (m.tipo === 'entrada') { e += c; ent += c; } else if (m.tipo === 'entrega') { e -= c; sal += c; } else e += c; });
+    var pend = AL.sols.filter(function (s) { return s.item === it.id && s.estado === 'pendiente'; }).reduce(function (a, s) { return a + (Number(s.cant) || 0); }, 0);
+    var cons = Number(it.consumo) || 0, min = Number(it.minimo) || 0, lead = Number(it.entrega) || 0;
+    var r = { stock: e, entradas: ent, entregas: sal, pendiente: pend, semanas: cons > 0 ? Math.max(0, e) / cons : null };
+    r.agota = cons > 0 ? masDias(hoy(), Math.max(0, e) / cons * 7) : null;
+    // punto de reorden: el mínimo que se capturó, o lo que se consume mientras llega el pedido
+    r.reorden = Math.max(min, cons > 0 ? cons * lead / 7 : 0);
+    r.pedirEl = cons > 0 ? masDias(hoy(), Math.max(0, e - r.reorden) / cons * 7) : null;
+    // cuánto pedir: lo que falta para cubrir el tiempo de entrega más dos semanas de trabajo, más lo que ya pidieron y no se ha surtido
+    r.sugerido = cons > 0 || min > 0 ? Math.max(0, Math.ceil(r.reorden + cons * 2 + pend - e)) : 0;
+    r.nivel = e <= 0 ? 'sin' : e <= r.reorden ? 'reo' : 'ok';
+    return r;
+  }
+  window.__almacenEstado = function (id) { var it = item(id); return it ? estado(it) : null; };
+  function contar() { var c = $('alCount'); if (!c) return; alDia(); var n = AL.items.filter(function (it) { return estado(it).nivel !== 'ok'; }).length; c.textContent = n ? '(' + n + ')' : ''; }
+  function cambio() { contar(); render(); }
+
+  /* ---------- interfaz ---------- */
+  var grp = pane.querySelector(':scope > .xp-group'), ws = grp && grp.querySelector('.mt-workspace');
+  if (!grp || !ws) return;
+  var bar = document.createElement('div'); bar.id = 'alBar'; bar.className = 'mt-bar';
+  bar.innerHTML =
+    '<div class="mt-sec"><span class="mt-sec-t">Almacén e insumos</span>' +
+      '<button type="button" class="btn-success btn-xs al-edit" id="alNuevo" title="Da de alta un insumo o consumible para llevar su existencia">➕ Insumo</button>' +
+      '<label class="mt-chk">Ver <select id="alFiltro" aria-label="Filtrar insumos"><option value="">Todos</option><option value="pedir">Por pedir o agotados</option><option value="sol">Con solicitudes por surtir</option></select></label>' +
+      '<input type="search" id="alBuscar" placeholder="Buscar insumo…" aria-label="Buscar insumo" style="width:140px"></div>' +
+    '<div class="mt-sec"><button type="button" class="btn-xs" id="alCsv" title="Existencias, consumo previsto y cuándo pedir">📄 CSV</button><button type="button" class="btn-xs" id="alPedido" title="Lista de lo que hay que pedir, para mandar al proveedor o a compras">🧾 Lista de pedido</button></div>';
+  grp.insertBefore(bar, grp.firstChild);
+  var side = document.createElement('div'); side.id = 'alSide'; side.className = 'mt-side';
+  ws.appendChild(side);
+  function personas() {
+    var s = {};
+    try { (window.__recursosLista ? window.__recursosLista() : []).forEach(function (r) { if (r.tipo === 'contratista' || r.tipo === 'personal') s[r.nombre] = 1; }); } catch (e) {}
+    AL.movs.concat(AL.sols).forEach(function (m) { if (m.quien) s[m.quien] = 1; if (m.pide) s[m.pide] = 1; });
+    return Object.keys(s).sort();
+  }
+  function opsItems(sel) { return AL.items.map(function (it) { return '<option value="' + esc(it.id) + '"' + (it.id === sel ? ' selected' : '') + '>' + esc(it.nombre) + ' (' + esc(it.unidad) + ')</option>'; }).join(''); }
+  function tarjeta(it, edit) {
+    var e = estado(it), col = { ok: '#16a34a', reo: '#d97706', sin: '#dc2626' }[e.nivel], abierto = AL.sel === it.id;
+    var tope = Math.max(e.reorden * 2, e.stock, 1);
+    var h = '<div class="al-it' + (abierto ? ' on' : '') + '" data-it="' + esc(it.id) + '" style="--c:' + col + '">';
+    h += '<div class="al-ih"><b>' + esc(it.nombre) + '</b><span class="al-tag ' + e.nivel + '">' + (e.nivel === 'sin' ? 'Agotado' : e.nivel === 'reo' ? 'Hay que pedir' : 'Con existencia') + '</span>' + (e.pendiente ? '<span class="al-tag nd">' + nf(e.pendiente) + ' por surtir</span>' : '') + '</div>';
+    h += '<div class="al-bar"><i style="width:' + Math.min(100, Math.max(0, e.stock) / tope * 100) + '%"></i></div>';
+    h += '<div>Hay <b>' + nf(e.stock) + ' ' + esc(it.unidad) + '</b> · entraron ' + nf(e.entradas) + ' · entregados ' + nf(e.entregas) +
+      (Number(it.consumo) > 0 ? ' · se usan ' + nf(it.consumo) + ' por semana: alcanza <b>' + nf(e.semanas, 1) + ' semanas</b>, se acaba hacia el ' + fF(e.agota) : ' · sin consumo previsto') + '</div>';
+    if (e.reorden > 0) h += '<div class="al-sub">Pedir cuando queden ' + nf(e.reorden) + (e.pedirEl ? ' (hacia el ' + fF(e.nivel === 'ok' ? e.pedirEl : hoy()) + ')' : '') + (e.sugerido ? ' · sugerido pedir <b>' + nf(e.sugerido) + ' ' + esc(it.unidad) + '</b>' : '') + (it.proveedor ? ' · proveedor: ' + esc(it.proveedor) : '') + '</div>';
+    h += '<div class="al-acts">' +
+      '<button type="button" class="btn-xs al-edit" data-a="entrada" title="Llegó material al almacén">📥 Entrada</button>' +
+      '<button type="button" class="btn-xs al-edit" data-a="entrega" title="Se entregó material a alguien">📤 Entregar</button>' +
+      '<button type="button" class="btn-xs al-edit" data-a="solicitar" title="Anota una solicitud de este insumo (quién lo pide y para qué)">🙋 Solicitar</button>' +
+      '<button type="button" class="btn-xs" data-a="abrir">' + (abierto ? '▴ Cerrar' : '▾ Movimientos y datos') + '</button></div>';
+    if (AL.form && AL.form.it === it.id) h += formMov(it, AL.form.tipo);
+    if (abierto) {
+      var dis = edit ? '' : ' disabled';
+      h += '<div class="al-f"><div class="al-grid"><label class="full">Nombre<input type="text" data-f="nombre" value="' + esc(it.nombre) + '"' + dis + '></label>' +
+        '<label>Unidad<input type="text" data-f="unidad" list="alUnidades" value="' + esc(it.unidad) + '"' + dis + '></label>' +
+        '<label>Consumo previsto por semana<input type="number" min="0" step="0.5" data-f="consumo" value="' + esc(it.consumo) + '"' + dis + '></label>' +
+        '<label>Mínimo (pedir al llegar aquí)<input type="number" min="0" step="0.5" data-f="minimo" value="' + esc(it.minimo) + '"' + dis + '></label>' +
+        '<label>Días que tarda en llegar<input type="number" min="0" step="1" data-f="entrega" value="' + esc(it.entrega) + '"' + dis + '></label>' +
+        '<label class="full">Proveedor<input type="text" data-f="proveedor" value="' + esc(it.proveedor) + '"' + dis + '></label></div></div>';
+      var M = AL.movs.filter(function (m) { return m.item === it.id; }).slice().reverse();
+      h += M.length ? '<table><thead><tr><th>Fecha</th><th>Movimiento</th><th class="r">Cant.</th><th>Quién</th><th class="al-edit"></th></tr></thead><tbody>' + M.map(function (m) {
+        return '<tr data-m="' + esc(m.id) + '"><td>' + fF(m.fecha) + '</td><td>' + ({ entrada: '📥 Entrada', entrega: '📤 Entrega', ajuste: '⚖ Ajuste de conteo' }[m.tipo]) + (m.nota ? '<br><span class="al-sub">' + esc(m.nota) + '</span>' : '') + '</td><td class="r">' + nf(m.cant) + '</td><td>' + esc(m.quien || '') + (m.autor ? '<br><span class="al-sub">registró ' + esc(m.autor) + '</span>' : '') + '</td>' +
+          '<td class="al-edit"><button type="button" class="btn-xs" data-a="mquitar" title="Quitar movimiento (se puede deshacer)">✕</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="al-empty">Sin movimientos.</div>';
+      h += '<div class="al-acts al-edit"><button type="button" class="btn-xs" data-a="ajuste" title="Corrige la existencia después de contar físicamente">⚖ Ajustar por conteo</button><button type="button" class="btn-xs btn-danger" data-a="quitar" title="Quita el insumo (se puede deshacer)">🗑 Quitar insumo</button></div>';
+    }
+    return h + '</div>';
+  }
+  function formMov(it, tipo) {
+    var t = { entrada: 'Entrada al almacén', entrega: 'Entrega', ajuste: 'Ajuste por conteo físico', solicitar: 'Solicitud de insumo' }[tipo];
+    var h = '<div class="al-f"><b>' + t + '</b><div class="al-grid" style="margin-top:4px">';
+    if (tipo === 'ajuste') h += '<label>Contaron<input type="number" min="0" step="0.5" data-mf="conteo" value="' + esc(Math.max(0, estado(it).stock)) + '"></label>';
+    else h += '<label>Cantidad (' + esc(it.unidad) + ')<input type="number" min="0" step="0.5" data-mf="cant"></label>';
+    h += '<label>Fecha<input type="date" data-mf="fecha" value="' + hoy() + '"></label>';
+    if (tipo === 'entrega') {
+      var ps = AL.sols.filter(function (s) { return s.item === it.id && s.estado === 'pendiente'; });
+      h += '<label class="full">A quién se entrega<input type="text" data-mf="quien" list="alPersonas" placeholder="Contratista, cuadrilla o persona"></label>';
+      if (ps.length) h += '<label class="full">Surte la solicitud<select data-mf="sol"><option value="">Ninguna</option>' + ps.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.pide) + ' · ' + nf(s.cant) + ' ' + esc(it.unidad) + ' · ' + fF(s.fecha) + '</option>'; }).join('') + '</select></label>';
+    } else if (tipo === 'entrada') h += '<label class="full">Proveedor o quién surtió<input type="text" data-mf="quien" value="' + esc(it.proveedor) + '"></label>';
+    else if (tipo === 'solicitar') h += '<label class="full">Quién lo pide<input type="text" data-mf="pide" list="alPersonas" value="' + esc(autor()) + '"></label><label class="full">Para qué o dónde<input type="text" data-mf="para" placeholder="Eje 4, soldadura de placas…"></label>';
+    h += '<label class="full">Nota<input type="text" data-mf="nota"></label></div><div class="al-acts"><button type="button" class="btn-xs btn-success" data-a="guardarMov">Guardar</button><button type="button" class="btn-xs" data-a="cancelarMov">Cancelar</button></div></div>';
+    return h;
+  }
+  var DESH = null;
+  function render() {
+    alDia(); var edit = puedeEditar(); pane.classList.toggle('al-ro', !edit);
+    if (!pane.classList.contains('al-on')) return;
+    var f = $('alFiltro').value, q = ($('alBuscar').value || '').trim().toLowerCase();
+    var E = AL.items.map(function (it) { return { it: it, e: estado(it) }; });
+    var sin = E.filter(function (x) { return x.e.nivel === 'sin'; }).length, reo = E.filter(function (x) { return x.e.nivel === 'reo'; }).length;
+    var sp = AL.sols.filter(function (s) { return s.estado === 'pendiente'; });
+    var h = '<datalist id="alUnidades">' + UNIDADES.map(function (u) { return '<option value="' + u + '">'; }).join('') + '</datalist><datalist id="alPersonas">' + personas().map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>';
+    h += '<div class="al-kpis"><div class="al-k"><b>' + AL.items.length + '</b><span>Insumos</span></div><div class="al-k rojo"><b>' + sin + '</b><span>Agotados</span></div><div class="al-k warn"><b>' + reo + '</b><span>Hay que pedir</span></div><div class="al-k"><b>' + sp.length + '</b><span>Solicitudes por surtir</span></div></div>';
+    if (DESH) h += '<div class="al-box al-edit">' + esc(DESH.txt) + ' <button type="button" class="btn-xs" data-a="deshacer">↶ Deshacer</button></div>';
+    if (AL.nuevo) h += '<div class="al-box"><h4>Nuevo insumo</h4><div class="al-grid"><label class="full">Nombre<input type="text" data-nf="nombre" placeholder="Electrodo 7018, disco de corte 7&quot;, pintura primer…"></label>' +
+      '<label>Unidad<input type="text" data-nf="unidad" list="alUnidades" value="pieza"></label><label>Hay ahora<input type="number" min="0" step="0.5" data-nf="stock" value="0"></label>' +
+      '<label>Consumo previsto por semana<input type="number" min="0" step="0.5" data-nf="consumo"></label><label>Mínimo (pedir al llegar aquí)<input type="number" min="0" step="0.5" data-nf="minimo"></label>' +
+      '<label>Días que tarda en llegar<input type="number" min="0" step="1" data-nf="entrega" value="3"></label><label>Proveedor<input type="text" data-nf="proveedor"></label></div>' +
+      '<div class="al-acts"><button type="button" class="btn-xs btn-success" data-a="crear">Agregar</button><button type="button" class="btn-xs" data-a="nocrear">Cancelar</button></div></div>';
+    if (sp.length && f !== 'pedir') h += '<div class="al-box"><h4>🙋 Solicitudes por surtir</h4><table><tbody>' + sp.map(function (s) {
+      var it = item(s.item) || { nombre: '(insumo quitado)', unidad: '' };
+      return '<tr data-s="' + esc(s.id) + '"><td>' + fF(s.fecha) + '</td><td><b>' + esc(it.nombre) + '</b> · ' + nf(s.cant) + ' ' + esc(it.unidad) + '<br><span class="al-sub">' + esc(s.pide) + (s.para ? ' · ' + esc(s.para) : '') + (s.nota ? ' · ' + esc(s.nota) : '') + '</span></td>' +
+        '<td class="r al-edit"><button type="button" class="btn-xs btn-success" data-a="surtir" title="Registra la entrega de lo solicitado">📤 Surtir</button> <button type="button" class="btn-xs" data-a="scancelar">✕</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+    var L = E.filter(function (x) { return (!q || x.it.nombre.toLowerCase().indexOf(q) >= 0) && (f !== 'pedir' || x.e.nivel !== 'ok') && (f !== 'sol' || x.e.pendiente > 0); });
+    L.sort(function (a, b) { var p = { sin: 0, reo: 1, ok: 2 }; return p[a.e.nivel] - p[b.e.nivel] || a.it.nombre.localeCompare(b.it.nombre); });
+    h += L.length ? L.map(function (x) { return tarjeta(x.it, edit); }).join('') : '<div class="al-box"><div class="al-empty">' + (AL.items.length ? 'Nada con este filtro.' : 'Sin insumos. Usa «➕ Insumo» para dar de alta los consumibles de la obra (electrodos, discos, pintura, tornillería…) con cuánto hay y cuánto se usa por semana; la pestaña te avisa cuándo pedir más.') + '</div></div>';
+    side.innerHTML = h;
+  }
+  function leer(sel, root) { var o = {}; (root || side).querySelectorAll(sel).forEach(function (el) { o[el.dataset.mf || el.dataset.nf] = el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value.trim(); }); return o; }
+
+  /* ---------- acciones ---------- */
+  $('alNuevo').addEventListener('click', function () { if (!puedeEditar()) return; AL.nuevo = true; render(); var i = side.querySelector('[data-nf=nombre]'); if (i) i.focus(); });
+  $('alFiltro').addEventListener('change', render); $('alBuscar').addEventListener('input', render);
+  function csv(R, nombre) {
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + R.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' })); a.download = nombre; a.click();
+  }
+  $('alCsv').addEventListener('click', function () {
+    var R = [['Insumo', 'Unidad', 'Existencia', 'Entradas', 'Entregas', 'Consumo por semana', 'Semanas que alcanza', 'Se acaba hacia', 'Pedir al llegar a', 'Sugerido pedir', 'Por surtir', 'Proveedor']];
+    AL.items.forEach(function (it) { var e = estado(it); R.push([it.nombre, it.unidad, e.stock, e.entradas, e.entregas, it.consumo || '', e.semanas == null ? '' : e.semanas.toFixed(1), e.agota || '', e.reorden || '', e.sugerido || '', e.pendiente || '', it.proveedor || '']); });
+    R.push([]); R.push(['Movimientos']); R.push(['Fecha', 'Insumo', 'Movimiento', 'Cantidad', 'Quién', 'Nota', 'Registró']);
+    AL.movs.forEach(function (m) { var it = item(m.item) || {}; R.push([m.fecha, it.nombre, m.tipo, m.cant, m.quien, m.nota, m.autor]); });
+    csv(R, 'almacen.csv');
+  });
+  $('alPedido').addEventListener('click', function () {
+    var P = AL.items.map(function (it) { return { it: it, e: estado(it) }; }).filter(function (x) { return x.e.nivel !== 'ok' && x.e.sugerido > 0; });
+    if (!P.length) { aviso('Por ahora no hay nada que pedir.'); return; }
+    var o = obraAct(), w = window.open('', '_blank'); if (!w) { aviso('El navegador bloqueó la ventana; permite ventanas emergentes.', true); return; }
+    var porProv = {}; P.forEach(function (x) { (porProv[x.it.proveedor || 'Sin proveedor'] = porProv[x.it.proveedor || 'Sin proveedor'] || []).push(x); });
+    w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Lista de pedido</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0}h2{font-size:14px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}td.r,th.r{text-align:right}.s{color:#555}</style></head><body>' +
+      '<h1>Lista de pedido de insumos</h1><div class="s">' + esc(o ? o.nombre : '') + ' · ' + fF(hoy()) + '</div>' +
+      Object.keys(porProv).map(function (pv) { return '<h2>' + esc(pv) + '</h2><table><thead><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Pedir</th><th>Unidad</th><th>Se acaba hacia</th></tr></thead><tbody>' +
+        porProv[pv].map(function (x) { return '<tr><td>' + esc(x.it.nombre) + '</td><td class="r">' + nf(x.e.stock) + '</td><td class="r"><b>' + nf(x.e.sugerido) + '</b></td><td>' + esc(x.it.unidad) + '</td><td>' + (x.e.agota ? fF(x.e.agota) : '') + '</td></tr>'; }).join('') + '</tbody></table>'; }).join('') +
+      '<p class="s">Cantidad sugerida: lo que se usa mientras llega el pedido más dos semanas de trabajo, más lo solicitado por surtir, menos lo que hay.</p></body></html>');
+    w.document.close();
+  });
+  side.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+    if (a === 'deshacer') { if (DESH) { DESH.fn(); DESH = null; cambio(); } return; }
+    if (a === 'nocrear') { AL.nuevo = false; render(); return; }
+    if (a === 'crear') {
+      if (!puedeEditar()) return; var v = leer('[data-nf]');
+      if (!v.nombre) { aviso('Escribe el nombre del insumo.', true); return; }
+      if (AL.items.some(function (x) { return x.nombre.toLowerCase() === v.nombre.toLowerCase(); })) { aviso('Ya existe un insumo con ese nombre.', true); return; }
+      var it = { id: nid('a'), nombre: v.nombre, unidad: v.unidad || 'pieza', consumo: v.consumo || 0, minimo: v.minimo || 0, entrega: v.entrega == null ? 3 : v.entrega, proveedor: v.proveedor || '', creado: new Date().toISOString() };
+      AL.items.push(it); if (v.stock > 0) AL.movs.push({ id: nid('m'), item: it.id, tipo: 'ajuste', cant: v.stock, fecha: hoy(), quien: '', nota: 'Existencia inicial', autor: autor() });
+      AL.nuevo = false; cambio(); aviso('Insumo agregado.'); return;
+    }
+    var srow = b.closest('[data-s]');
+    if (srow) {
+      var s = AL.sols.find(function (x) { return x.id === srow.dataset.s; }); if (!s || !puedeEditar()) return;
+      if (a === 'scancelar') { var prev = s.estado; s.estado = 'cancelada'; DESH = { txt: 'Solicitud cancelada.', fn: function () { s.estado = prev; } }; cambio(); return; }
+      if (a === 'surtir') { AL.sel = null; AL.form = { it: s.item, tipo: 'entrega', sol: s.id }; render(); var c = side.querySelector('[data-it="' + s.item + '"]'); if (c) { var fq = c.querySelector('[data-mf=cant]'), fw = c.querySelector('[data-mf=quien]'), fs = c.querySelector('[data-mf=sol]'); if (fq) fq.value = s.cant; if (fw) fw.value = s.pide; if (fs) fs.value = s.id; c.scrollIntoView({ block: 'nearest' }); } return; }
+    }
+    var card = b.closest('[data-it]'), it = card && item(card.dataset.it); if (!it) return;
+    if (a === 'abrir') { AL.sel = AL.sel === it.id ? null : it.id; render(); return; }
+    if (a === 'entrada' || a === 'entrega' || a === 'ajuste' || a === 'solicitar') { if (!puedeEditar()) return; AL.form = { it: it.id, tipo: a }; render(); var q0 = side.querySelector('[data-it="' + it.id + '"] .al-f [data-mf]'); if (q0) q0.focus(); return; }
+    if (a === 'cancelarMov') { AL.form = null; render(); return; }
+    if (a === 'guardarMov') {
+      var fr = b.closest('.al-f'), v2 = leer('[data-mf]', fr), t = AL.form.tipo;
+      if (!puedeEditar()) return;
+      if (t === 'solicitar') {
+        if (!(v2.cant > 0)) { aviso('Escribe cuánto se necesita.', true); return; }
+        AL.sols.push({ id: nid('s'), item: it.id, cant: v2.cant, pide: v2.pide || autor(), para: v2.para || '', fecha: v2.fecha || hoy(), estado: 'pendiente', autor: autor(), nota: v2.nota || '' });
+        AL.form = null; cambio(); aviso('Solicitud registrada.'); return;
+      }
+      if (t === 'ajuste') {
+        if (v2.conteo == null || v2.conteo < 0) { aviso('Escribe cuánto contaron.', true); return; }
+        var dif = v2.conteo - estado(it).stock; if (Math.abs(dif) < 1e-9) { AL.form = null; render(); aviso('El conteo coincide con la existencia.'); return; }
+        AL.movs.push({ id: nid('m'), item: it.id, tipo: 'ajuste', cant: dif, fecha: v2.fecha || hoy(), quien: '', nota: (v2.nota ? v2.nota + ' · ' : '') + 'Conteo físico: ' + nf(v2.conteo), autor: autor() });
+      } else {
+        if (!(v2.cant > 0)) { aviso('Escribe la cantidad.', true); return; }
+        if (t === 'entrega' && !v2.quien) { aviso('Escribe a quién se entrega.', true); return; }
+        var st = estado(it).stock;
+        AL.movs.push({ id: nid('m'), item: it.id, tipo: t, cant: v2.cant, fecha: v2.fecha || hoy(), quien: v2.quien || '', nota: v2.nota || '', autor: autor(), sol: v2.sol || null });
+        if (t === 'entrega' && v2.sol) { var so = AL.sols.find(function (x) { return x.id === v2.sol; }); if (so) so.estado = 'surtida'; }
+        if (t === 'entrega' && v2.cant > st) aviso('Se registró, pero la existencia queda en negativo (' + nf(st - v2.cant) + '): revisa las entradas o haz un ajuste por conteo.', true);
+      }
+      AL.form = null; cambio(); return;
+    }
+    if (!puedeEditar()) return;
+    if (a === 'mquitar') { var tr = b.closest('[data-m]'), i = AL.movs.findIndex(function (m) { return m.id === tr.dataset.m; }); if (i < 0) return; var m = AL.movs.splice(i, 1)[0]; DESH = { txt: 'Movimiento quitado.', fn: function () { AL.movs.splice(i, 0, m); } }; cambio(); return; }
+    if (a === 'quitar') {
+      var ii = AL.items.indexOf(it), mm = AL.movs.filter(function (m) { return m.item === it.id; }), ss = AL.sols.filter(function (s) { return s.item === it.id; });
+      AL.items.splice(ii, 1); AL.movs = AL.movs.filter(function (m) { return m.item !== it.id; }); AL.sols = AL.sols.filter(function (s) { return s.item !== it.id; }); AL.sel = null;
+      DESH = { txt: '«' + it.nombre + '» quitado.', fn: function () { AL.items.splice(ii, 0, it); AL.movs = AL.movs.concat(mm); AL.sols = AL.sols.concat(ss); } }; cambio(); return;
+    }
+  });
+  side.addEventListener('change', function (e) {
+    var el = e.target; if (!el.dataset.f) return; var card = el.closest('[data-it]'), it = card && item(card.dataset.it); if (!it || !puedeEditar()) return;
+    it[el.dataset.f] = el.type === 'number' ? (Number(el.value) || 0) : el.value.trim(); cambio();
+  });
+
+  // sub-pestaña: activar / desactivar
+  $('mtSubBar').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
+    var on = b.dataset.sub === 'almacen';
+    pane.classList.toggle('al-on', on);
+    if (on) { if (window.__recursosCatalogo) window.__recursosCatalogo().catch(function () {}); render(); }
+    requestAnimationFrame(function () { if (window.resizeViewerCanvas) window.resizeViewerCanvas(); });
+  }); });
+  contar();
+})();
+</script>
+<!-- ===================== FIN ALMACÉN E INSUMOS ===================== -->
+
 
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA PARTIDAS (bolsas de dinero) ===================== -->

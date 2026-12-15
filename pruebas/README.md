@@ -33,6 +33,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t59 | Espacio de trabajo: piezas apagadas, cámara y rejilla por pestaña y al volver a entrar|
 | t60 | Reporte de seguimiento de obra: anotaciones ligadas al modelo, fotos, seguimiento en la siguiente visita y reporte PDF|
 | t61 | Bolsas alternas en Recursos (alta, pedido desde destajo, pago real, estado de cuenta) e incidencias en la pestaña 5 (piezas, colores, presupuesto, foto de antes, validación que entra a la bolsa) |
+| t62 | Almacén e insumos: alta, entrada, solicitud surtida con entrega, semanas que alcanza, aviso de pedir, ajuste por conteo y lista de pedido |
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
