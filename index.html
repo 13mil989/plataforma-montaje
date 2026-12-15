@@ -2139,7 +2139,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     var LIBS = { remisiones: /pdf\.min|tesseract/, visor: /geotiff/ };
     function source(key) {
       var keep = LIBS[key], src = window.__mwSrc;
-      var page = (src.top + src.rest()).replace(/<script src="([^"]+)"[^>]*><\/script>/g, function (m, u) { return keep && keep.test(u) ? m : ''; })
+      var page = (src.top + src.rest(key)).replace(/<script src="([^"]+)"[^>]*><\/script>/g, function (m, u) { return keep && keep.test(u) ? m : ''; })
         .replace(/<script type="importmap">\{[\s\S]*?<\/script>/g, '');   // la ventana separada genera su propio mapa de librerías (solo el mapa ya escrito, que empieza con "{": no el texto de los programas que lo mencionan)
       return '<!DOCTYPE html>' + page.replace(/<head>/, function () { return '<head><script>window.__MW=' + JSON.stringify(key) + ';<\/script>'; }) + '</body></html>';
     }
@@ -14175,7 +14175,10 @@ if (window.__MW) {
 if (window.__mwSrc) {
   window.__mwSrc.nodes = [];
   for (var __n = document.getElementById('mwMark').nextElementSibling; __n && __n !== document.currentScript; __n = __n.nextElementSibling) if (__n.nodeName === 'SCRIPT' || __n.id === 'mtImportInput') window.__mwSrc.nodes.push(__n.outerHTML);
-  window.__mwSrc.rest = function () { return window.__mwSrc.nodes.join('\n'); };
+  window.__mwSrc.rest = function (key) {   // (V04.46) la pestaña 5 lleva también sus sub-pestañas (Destajos, Partidas, Seguimiento, Incidencias, Almacén)
+    var extra = key === 'montadas' ? Array.prototype.map.call(document.querySelectorAll('style[data-mw], script[data-mw]'), function (n) { return n.outerHTML; }) : [];
+    return window.__mwSrc.nodes.concat(extra).join('\n');
+  };
 }
 </script>
 <script>
@@ -20844,8 +20847,60 @@ self.onmessage = async (ev) => {
 </script>
 <!-- ===================== FIN CARGAR IFC ===================== -->
 
+<!-- ===================== (V04.46) VENTANA SEPARADA · SUB-PESTAÑAS DE MONTAJE ===================== -->
+<style data-mw>
+  #mwRoNote { display: none; margin: 0 0 6px; padding: 6px 10px; border-radius: 8px; background: #fef3c7; color: #78350f; font: 600 12.5px/1.35 Inter, system-ui, sans-serif; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #tabPaneMontadas.sg-on #mwRoNote, #tabPaneMontadas.ic-on #mwRoNote, #tabPaneMontadas.al-on #mwRoNote { display: flex; }
+  #mwRoNote button { all: unset; cursor: pointer; padding: 3px 10px; border-radius: 6px; background: #fff; border: 1px solid #f59e0b; color: #78350f; }
+  #mwRoNote button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+</style>
+<script data-mw>
+/* En la ventana separada de la pestaña 5 se cargan también Destajos, Partidas, Seguimiento, Incidencias y Almacén.
+   Usan la sesión, la obra, los permisos y los catálogos de la ventana principal, y muestran sus datos al día (se revisan cada 2 s y al volver a la ventana).
+   Ahí solo se consulta: los cambios se hacen en la ventana principal, que es la que guarda en la nube. */
+(function () {
+  'use strict';
+  if (!window.__MW || !window.opener) return;
+  var R = window.opener;
+  ['__cloudObra', '__cloudCanEdit', '__cloudUsuario', '__pestanaEditable', '__recursoDe', '__recursosCatalogo', '__recursosLista', '__validacionDe', '__validacionesObra',
+   '__partidaCostoRecursos', '__gAnotar', '__fotoPreparar'].forEach(function (k) {
+    if (!window[k]) window[k] = function () { var f = R[k]; return typeof f === 'function' ? f.apply(R, arguments) : undefined; };
+  });
+  ['__nube', '__versionIfc', '__bolsas', '__pagos'].forEach(function (k) {
+    if (!(k in window)) Object.defineProperty(window, k, { configurable: true, get: function () { try { return R[k]; } catch (e) { return undefined; } } });
+  });
+
+  /* datos al día: cada módulo recibe una copia de lo que tiene la ventana principal cuando cambia */
+  var seg = [];
+  window.__mwSeguir = function (fn, cb) { var s = { fn: fn, cb: cb, sig: null }; seg.push(s); setTimeout(function () { revisar(s); }, 0); };
+  function revisar(s) {
+    var r, t; try { r = R[s.fn] && R[s.fn](); t = r ? JSON.stringify(r) : ''; } catch (e) { return; }
+    if (!t || t === s.sig) return;
+    s.sig = t; try { s.cb(JSON.parse(t)); } catch (e) { console.warn('[ventana separada]', e); }
+  }
+  function todo() { seg.forEach(revisar); }
+  setInterval(function () { if (!document.hidden) todo(); }, 2000);
+  window.addEventListener('focus', todo);
+
+  /* barra de sub-pestañas: el álbum se abre en la ventana principal */
+  var bar = document.getElementById('mtSubBar'), pane = document.getElementById('tabPaneMontadas'); if (!bar || !pane) return;
+  function enPrincipal(sub) {
+    try { R.switchMainTab('montadas'); var b = R.document.querySelector('#mtSubBar [data-sub=' + sub + ']'); if (b) b.click(); R.focus(); } catch (e) {}
+  }
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-sub]'); if (!b) return;
+    if (b.dataset.sub === 'album') { e.stopPropagation(); e.preventDefault(); enPrincipal('album'); return; }
+    bar.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+  }, true);
+  var ab = bar.querySelector('[data-sub=album]'); if (ab) ab.title = 'El álbum fotográfico se abre en la ventana principal';
+  var nota = document.createElement('div'); nota.id = 'mwRoNote'; nota.setAttribute('role', 'note');
+  nota.innerHTML = '<span>Ventana separada: aquí solo se consulta. Los cambios se hacen en la ventana principal.</span><button type="button">Editar en la ventana principal</button>';
+  bar.insertAdjacentElement('afterend', nota);
+  nota.querySelector('button').addEventListener('click', function () { var b = bar.querySelector('button.on'); enPrincipal(b ? b.dataset.sub : 'mont'); });
+})();
+</script>
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA DESTAJOS ===================== -->
-<style>
+<style data-mw>
   #tabPaneMontadas:not(.dj-on) #djBar, #tabPaneMontadas:not(.dj-on) #djSide { display: none !important; }
   #tabPaneMontadas.dj-on > .xp-group > .mt-bar:not(#djBar), #tabPaneMontadas.dj-on > .xp-group > .mt-hint, #tabPaneMontadas.dj-on .mt-workspace > .mt-side:not(#djSide) { display: none !important; }
   #djBar .dj-pre { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 600; }
@@ -20880,7 +20935,7 @@ self.onmessage = async (ev) => {
   #djSide .dj-empty { font-size: 12px; color: var(--t-muted, #4b5563); padding: 8px 2px; }
   #tabPaneMontadas.dj-ro .dj-edit { display: none !important; }
 </style>
-<script>
+<script data-mw>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -20906,6 +20961,7 @@ self.onmessage = async (ev) => {
     var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); DJ = limpiar(d && d.destajos); if (DJ.list.length) DJ.activo = DJ.list[DJ.list.length - 1].id; indexar(); render(); };
   })();
   window.__destajos = function () { return DJ; };
+  if (window.__MW && window.__mwSeguir) window.__mwSeguir('__destajos', function (c) { var a = DJ.activo; DJ = c; if (a) DJ.activo = a; if (!DJ.activo && DJ.list.length) DJ.activo = DJ.list[DJ.list.length - 1].id; indexar(); render(); repintar(); });
   function cambio() { indexar(); render(); repintar(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
   function puedeEditar() { if (window.__MW) return false;   // en una ventana separada solo se consulta: se guarda desde la principal
     var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('destajos') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
@@ -21191,7 +21247,7 @@ self.onmessage = async (ev) => {
 </script>
 <!-- ===================== FIN DESTAJOS ===================== -->
 <!-- ===================== DESTAJOS · CORTE SEMANAL (destajo obtenido vs costo de mano de obra, se manda a Recursos) ===================== -->
-<style>
+<style data-mw>
   #ctM { position: fixed; inset: 0; z-index: 9400; background: rgba(15,23,42,.55); display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; font: 14px system-ui, sans-serif; color: #0f172a; }
   #ctM.on { display: flex; }
   #ctM .ct-w { background: #fff; border-radius: 14px; width: min(980px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
@@ -21209,7 +21265,7 @@ self.onmessage = async (ev) => {
   #ctM input, #ctM select { font: inherit; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 7px; }
   #ctM .ct-sub { color: #64748b; font-size: 12.5px; } #ctM .fav { color: #15803d; } #ctM .con { color: #b91c1c; }
 </style>
-<script>
+<script data-mw>
 (function () {
   'use strict';
   var N = function () { return window.__nube; };
@@ -21357,10 +21413,9 @@ self.onmessage = async (ev) => {
 <!-- ===================== FIN CORTE SEMANAL ===================== -->
 
 <!-- ===================== GALERÍA DE FOTOS DE SEGUIMIENTO E INCIDENCIAS (nube) ===================== -->
-<script>
+<script data-mw>
 (function () {
   'use strict';
-  if (window.__MW) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var fFecha = function (s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
   var BUCKET = 'seguimiento-obra', URLS = {};
@@ -21433,7 +21488,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA REPORTE DE SEGUIMIENTO DE OBRA (visitas) ===================== -->
-<style>
+<style data-mw>
   #tabPaneMontadas:not(.sg-on) #sgBar, #tabPaneMontadas:not(.sg-on) #sgSide { display: none !important; }
   #tabPaneMontadas.sg-on > .xp-group > .mt-bar:not(#sgBar), #tabPaneMontadas.sg-on > .xp-group > .mt-hint, #tabPaneMontadas.sg-on .mt-workspace > .mt-side:not(#sgSide) { display: none !important; }
   #tabPaneMontadas.sg-ro .sg-edit { display: none !important; }
@@ -21469,10 +21524,9 @@ self.onmessage = async (ev) => {
   html[data-dark] #sgSide, html[data-dark] #sgBar { filter: invert(.9) hue-rotate(180deg); }
   html[data-dark] #sgSide img { filter: invert(1) hue-rotate(180deg); }
 </style>
-<script>
+<script data-mw>
 (function () {
   'use strict';
-  if (window.__MW) return;
   var $ = function (id) { return document.getElementById(id); };
   var pane = $('tabPaneMontadas'); if (!pane) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -21505,8 +21559,10 @@ self.onmessage = async (ev) => {
     var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); SG = limpiar(d && d.seguimiento); ordenar(); if (SG.visitas.length) SG.activa = SG.visitas[SG.visitas.length - 1].id; contar(); render(); fotosCargar(); };
   })();
   window.__seguimiento = function () { return SG; };
+  if (window.__MW && window.__mwSeguir) window.__mwSeguir('__seguimiento', function (c) { var a = SG.activa; SG = c; if (a) SG.activa = a; contar(); if (pane.classList.contains('sg-on')) render(); });
   function cambio() { contar(); render(); repintar(); }
-  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('seguimiento') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
+  function puedeEditar() { if (window.__MW) return false;   // en una ventana separada solo se consulta: se guarda desde la principal
+    var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('seguimiento') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
   var visita = function (id) { return SG.visitas.find(function (v) { return v.id === id; }); };
   var activa = function () { return visita(SG.activa) || null; };
   var obs = function (id) { return SG.obs.find(function (o) { return o.id === id; }); };
@@ -21790,7 +21846,7 @@ self.onmessage = async (ev) => {
 <!-- ===================== FIN SEGUIMIENTO DE OBRA ===================== -->
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA INCIDENCIAS (retrabajos) ===================== -->
-<style>
+<style data-mw>
   #tabPaneMontadas:not(.ic-on) #icBar, #tabPaneMontadas:not(.ic-on) #icSide { display: none !important; }
   #tabPaneMontadas.ic-on > .xp-group > .mt-bar:not(#icBar), #tabPaneMontadas.ic-on > .xp-group > .mt-hint, #tabPaneMontadas.ic-on .mt-workspace > .mt-side:not(#icSide) { display: none !important; }
   #tabPaneMontadas.ic-ro .sg-edit { display: none !important; }
@@ -21827,10 +21883,9 @@ self.onmessage = async (ev) => {
   html[data-dark] #icSide, html[data-dark] #icBar { filter: invert(.9) hue-rotate(180deg); }
   html[data-dark] #icSide img { filter: invert(1) hue-rotate(180deg); }
 </style>
-<script>
+<script data-mw>
 (function () {
   'use strict';
-  if (window.__MW) return;
   var $ = function (id) { return document.getElementById(id); };
   var pane = $('tabPaneMontadas'); if (!pane) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -21859,8 +21914,10 @@ self.onmessage = async (ev) => {
     var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); IC = limpiar(d && d.incidencias); contar(); render(); if (pane.classList.contains('ic-on')) { fotosCargar(); valCargar(true); } };
   })();
   window.__incidencias = function () { return IC; };
+  if (window.__MW && window.__mwSeguir) window.__mwSeguir('__incidencias', function (c) { var a = IC.activo; IC = c; if (a) IC.activo = a; contar(); if (pane.classList.contains('ic-on')) render(); });
   function cambio() { contar(); render(); repintar(); }
-  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('incidencias') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
+  function puedeEditar() { if (window.__MW) return false;   // en una ventana separada solo se consulta: se guarda desde la principal
+    var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('incidencias') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
   var esRecursos = function () { return !!(window.__nube && window.__nube.edita && window.__nube.usuario && window.__nube.usuario() && window.__nube.edita('recursos')); };
   var buscar = function (id) { return IC.list.find(function (x) { return x.id === id; }); };
   function contar() { var c = $('icCount'); if (!c) return; var n = IC.list.filter(function (x) { return x.estado !== 'atendida'; }).length; c.textContent = n ? '(' + n + ')' : IC.list.length ? '(' + IC.list.length + ')' : ''; }
@@ -22096,7 +22153,7 @@ self.onmessage = async (ev) => {
 <!-- ===================== FIN INCIDENCIAS ===================== -->
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA ALMACÉN E INSUMOS ===================== -->
-<style>
+<style data-mw>
   #tabPaneMontadas:not(.al-on) #alBar, #tabPaneMontadas:not(.al-on) #alSide { display: none !important; }
   #tabPaneMontadas.al-on > .xp-group > .mt-bar:not(#alBar), #tabPaneMontadas.al-on > .xp-group > .mt-hint, #tabPaneMontadas.al-on .mt-workspace > .mt-side:not(#alSide) { display: none !important; }
   #tabPaneMontadas.al-ro .al-edit { display: none !important; }
@@ -22126,10 +22183,9 @@ self.onmessage = async (ev) => {
   #alSide .al-f { border: 1px dashed var(--t-line, #d6d3c4); border-radius: 6px; padding: 6px; margin-top: 5px; }
   html[data-dark] #alSide, html[data-dark] #alBar { filter: invert(.9) hue-rotate(180deg); }
 </style>
-<script>
+<script data-mw>
 (function () {
   'use strict';
-  if (window.__MW) return;
   var $ = function (id) { return document.getElementById(id); };
   var pane = $('tabPaneMontadas'); if (!pane) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -22184,7 +22240,9 @@ self.onmessage = async (ev) => {
     cambio(); aviso(ok ? 'Pedido aprobado: quedó en «Solicitudes por surtir».' : 'Pedido rechazado.');
   }
   window.__almacen = function () { return AL; };
-  function puedeEditar() { var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('almacen') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
+  if (window.__MW && window.__mwSeguir) window.__mwSeguir('__almacen', function (c) { AL = c; contar(); if (pane.classList.contains('al-on')) render(); });
+  function puedeEditar() { if (window.__MW) return false;   // en una ventana separada solo se consulta: se guarda desde la principal
+    var v = window.__versionIfc, ok = window.__pestanaEditable ? window.__pestanaEditable('almacen') : true; return ok && (obraAct() && v && v.puedeEditar ? !!(window.__cloudCanEdit ? window.__cloudCanEdit() : v.puedeEditar()) : true); }
   function autor() { var p = window.__nube && window.__nube.perfil && window.__nube.perfil(); return (p && (p.nombre || p.email)) || ''; }
   var item = function (id) { return AL.items.find(function (x) { return x.id === id; }); };
 
@@ -22512,7 +22570,7 @@ self.onmessage = async (ev) => {
 
 
 <!-- ===================== PESTAÑA 5 · SUB-PESTAÑA PARTIDAS (bolsas de dinero) ===================== -->
-<style>
+<style data-mw>
   #tabPaneMontadas:not(.pt-on) #ptBar, #tabPaneMontadas:not(.pt-on) #ptSide { display: none !important; }
   #tabPaneMontadas.pt-on > .xp-group > .mt-bar:not(#ptBar), #tabPaneMontadas.pt-on > .xp-group > .mt-hint, #tabPaneMontadas.pt-on .mt-workspace > .mt-side:not(#ptSide) { display: none !important; }
   #ptBar select { max-width: 220px; }
@@ -22541,7 +22599,7 @@ self.onmessage = async (ev) => {
   #ptSide .pt-empty { font-size: 12px; color: var(--t-muted, #4b5563); padding: 8px 2px; }
   #tabPaneMontadas.pt-ro .pt-edit { display: none !important; }
 </style>
-<script>
+<script data-mw>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -22568,6 +22626,7 @@ self.onmessage = async (ev) => {
     var ca = window.__cloudApply; if (ca) window.__cloudApply = function (d) { ca(d); PT = limpiar(d && d.partidas); if (PT.list.length) PT.activo = PT.list[PT.list.length - 1].id; indexar(); render(); };
   })();
   window.__partidas = function () { return PT; };
+  if (window.__MW && window.__mwSeguir) window.__mwSeguir('__partidas', function (c) { var a = PT.activo; PT = c; if (a) PT.activo = a; if (!PT.activo && PT.list.length) PT.activo = PT.list[PT.list.length - 1].id; indexar(); render(); });
   function cambio() { indexar(); render(); repintar(); if (window.__djRender) window.__djRender(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} }
   function puedeEditar() {
     if (window.__MW) return false;   // en una ventana separada solo se consulta: se guarda desde la principal
