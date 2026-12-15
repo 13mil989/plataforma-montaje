@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261213002318" />
+  <meta name="plataforma-build" content="20261215061500" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.40</title>
+  <title>PLATAFORMA DE MONTAJE V04.41</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -41,6 +41,9 @@
     .dlg-fondo { position: fixed; inset: 0; z-index: 2147483640; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
     .dlg-caja { background: #fff; color: #0f172a; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.35); width: min(460px, 100%); padding: 20px 20px 16px; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
     .dlg-txt { white-space: pre-line; max-height: 55vh; overflow: auto; }
+    .rh-caja { max-width: 760px !important; width: 96vw; } .rh-lista { max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+    .rh-it { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; font-size: 13px; text-align: left; }
+    .rh-sub { color: #64748b; font-size: 12px; } .rh-marcas { color: #334155; font-size: 12px; margin-top: 2px; } .rh-pill { background: #fef3c7; color: #92400e; border-radius: 999px; padding: 1px 8px; font-size: 11px; }
     .dlg-in { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 8px; }
     .dlg-bts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
     .dlg-b { min-height: 40px; padding: 0 18px; border-radius: 9px; font: 700 14px system-ui, sans-serif; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
@@ -2264,6 +2267,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 
                 <button type="button" id="btnUpdateRem" class="btn-xs btn-primary" onclick="mtUpdateSupply()" title="Aplica las remisiones: pinta el modelo y actualiza suministro, montaje, piso y simulador">🔄 Actualizar remisiones</button><span id="remDirtyPill" class="xp-badge" style="display:none;background:#FEF3C7;color:#92400E;border-color:#FCD34D;">● cambios sin aplicar</span>
                 <button type="button" class="btn-xs" onclick="addEmptyManualBlock()">➕ Nuevo Bloque</button>
+                <button type="button" class="btn-xs" onclick="window.__remHistorial && window.__remHistorial()" title="Papelera y versiones guardadas: recupera remisiones o marcas borradas">🕘 Historial</button>
                 <button type="button" class="btn-xs btn-danger" onclick="clearAllRemisionBlocks()">🗑 Limpiar Todo</button>
                 <button type="button" class="btn-xs btn-primary" onclick="switchMainTab('suministro')" title="Continuar a Suministro">Siguiente: Suministro ➔</button>
               </div>
@@ -2648,7 +2652,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.40 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.41 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3449,7 +3453,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.40]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.41]', msg);
     }
     window.logMsg = logMsg;
 
@@ -3807,6 +3811,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     };
 
     window.clearAllRemisionBlocks = async function() {
+      const bl = window.remisionBlocks || []; if (!bl.length) return;
+      const pz = bl.reduce((a, b) => a + (b.items || []).reduce((x, it) => x + (Number(it.qty) || 1), 0), 0);
+      if (!(await window.__dlg.confirmar('¿Quitar las ' + bl.length + ' remisiones (' + pz + ' piezas)?\n\nQuedan en la papelera de remisiones: puedes recuperarlas con «🕘 Historial».'))) return;
+      bl.forEach((b) => window.__remPapelera && window.__remPapelera(b, 'Limpiar todo'));
       window.remisionBlocks = [];
       renderRemisionBlocks();
       if (window.rawIfcText && typeof window.applyReconciliationAndGpuPaint === 'function') {
@@ -3885,6 +3893,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     window.removeMarkFromBlock = async function(bIdx, iIdx) {
       const blk = window.remisionBlocks[bIdx];
       if (!blk) return;
+      const it = blk.items[iIdx]; if (it && window.__remPapelera) window.__remPapelera({ id: blk.id, name: blk.name, color: blk.color, date: blk.date, items: [it] }, 'Quitar marca');
       blk.items.splice(iIdx, 1);
       renderRemisionBlocks();
       if (window.rawIfcText && typeof window.applyReconciliationAndGpuPaint === 'function') {
@@ -3921,6 +3930,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     };
 
     window.removeRemisionBlock = async function(bIdx) {
+      const b = window.remisionBlocks[bIdx]; if (!b) return;
+      const pz = (b.items || []).reduce((x, it) => x + (Number(it.qty) || 1), 0);
+      if ((b.items || []).length && !(await window.__dlg.confirmar('¿Quitar la remisión «' + (b.name || '') + '» (' + (b.items || []).length + ' marcas, ' + pz + ' piezas)?\n\nQueda en la papelera de remisiones: puedes recuperarla con «🕘 Historial».'))) return;
+      if (window.__remPapelera) window.__remPapelera(b, 'Quitar remisión');
       window.remisionBlocks.splice(bIdx, 1);
       renderRemisionBlocks();
       if (window.rawIfcText && typeof window.applyReconciliationAndGpuPaint === 'function') {
@@ -12724,7 +12737,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     if (force !== true) { window.supplyDirty = true; if (window.mtSupplyDirtyChanged) window.mtSupplyDirtyChanged(); return; }
     return window.__paintReal();
   };
-  function body() { return { remisiones: JSON.parse(JSON.stringify(window.remisionBlocks || [])), mt: window.mtSerialize ? window.mtSerialize() : null }; }
+  function body() { return { remisiones: JSON.parse(JSON.stringify(window.remisionBlocks || [])), remisionesPapelera: JSON.parse(JSON.stringify(window.remisionPapelera || [])), mt: window.mtSerialize ? window.mtSerialize() : null }; }
   function hasWork(b) { return b.remisiones.length || (b.mt && (b.mt.mounted.length || b.mt.seq.length || b.mt.supply)); }
   function log(m, e) { if (window.logMsg) window.logMsg(m, !!e); }
   window.projectSave = function () {
@@ -12735,6 +12748,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
   };
   function applyProject(d) {
     window.remisionBlocks = Array.isArray(d.remisiones) ? d.remisiones : [];
+    window.remisionPapelera = Array.isArray(d.remisionesPapelera) ? d.remisionesPapelera : [];
     try { renderRemisionBlocks(); } catch (e) {} try { updateTabBadges(); } catch (e) {} try { renderViewerSidePanels(); } catch (e) {}
     if (d.mt && window.mtLoadState) window.mtLoadState(d.mt);
     window.supplyDirty = !(d.mt && d.mt.supply) && window.remisionBlocks.length > 0;
@@ -12755,6 +12769,75 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
   try { localStorage.removeItem('plat_proj_auto'); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('mt_state_') === 0) localStorage.removeItem(k); }); } catch (e) {}
 })();
 </script>
+<script>
+/* ===== Remisiones: papelera e historial (nada de lo capturado se pierde, ni lo manual) ===== */
+(function () {
+  'use strict';
+  function raiz() { try { if (window.opener && window.opener.__remPapelera && window.opener.location.origin === location.origin) return window.opener; } catch (e) {} return window; }
+  function quien() { try { return (window.__cloudUsuario && window.__cloudUsuario()) || ''; } catch (e) { return ''; } }
+  window.__remPapelera = function (b, motivo) {
+    var R = raiz(); if (R !== window) return R.__remPapelera(JSON.parse(JSON.stringify(b)), motivo);
+    if (!b || !(b.items || []).length) return;
+    var L = window.remisionPapelera = window.remisionPapelera || [];
+    L.unshift({ b: JSON.parse(JSON.stringify(b)), en: new Date().toISOString(), por: quien(), motivo: motivo || '' });
+    if (L.length > 60) L.length = 60;
+  };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var pzDe = function (items) { return (items || []).reduce(function (x, it) { return x + (Number(it.qty) || 1); }, 0); };
+  var marca = function (it) { return String(it.mark || '').trim().toUpperCase(); };
+  function faltantes(bloque) {      // marcas de este bloque que ya no están en las remisiones actuales
+    var act = (window.remisionBlocks || []).filter(function (x) { return x.id === bloque.id; })[0];
+    if (!act) return { nuevo: true, items: bloque.items || [] };
+    var ya = {}; (act.items || []).forEach(function (it) { ya[marca(it)] = 1; });
+    return { nuevo: false, items: (bloque.items || []).filter(function (it) { return marca(it) && !ya[marca(it)]; }) };
+  }
+  function recuperar(bloque, items) {
+    var B = window.remisionBlocks = window.remisionBlocks || [], act = B.filter(function (x) { return x.id === bloque.id; })[0];
+    items = JSON.parse(JSON.stringify(items));
+    items.forEach(function (it) { it.id = 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); });
+    if (act) act.items = (act.items || []).concat(items);
+    else { var nb = JSON.parse(JSON.stringify(bloque)); nb.items = items; nb.collapsed = false; B.push(nb); }
+    try { renderRemisionBlocks(); } catch (e) {} try { updateTabBadges(); } catch (e) {} try { renderViewerSidePanels(); } catch (e) {}
+    if (window.applyReconciliationAndGpuPaint) window.applyReconciliationAndGpuPaint();
+  }
+  var fecha = function (t) { try { return new Date(t).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return t; } };
+  window.__remHistorial = async function () {
+    var cands = [], vistos = {};
+    function agrega(bloque, origen, cuando, por) {
+      var f = faltantes(bloque); if (!f.items.length) return;
+      var k = bloque.id + '|' + f.items.map(marca).sort().join(','); if (vistos[k]) return; vistos[k] = 1;
+      cands.push({ bloque: bloque, items: f.items, nuevo: f.nuevo, origen: origen, cuando: cuando, por: por });
+    }
+    (window.remisionPapelera || []).forEach(function (p) { agrega(p.b, 'Papelera · ' + (p.motivo || 'borrado'), p.en, p.por); });
+    var nota = '';
+    try {
+      var api = window.__cmpApi, ob = api && api.obra(), sb = window.__nube && window.__nube.sb();
+      if (ob && sb) {
+        var r = await sb.from('estado_obra_hist').select('version,guardado_en,guardado_por,datos->remisiones').eq('obra_id', ob.id).order('version', { ascending: false }).limit(60);
+        if (r.error) nota = 'No se pudo leer el historial guardado (' + ((window.__nube.errTxt && window.__nube.errTxt(r.error)) || r.error.message) + ').';
+        else (r.data || []).forEach(function (h) { (h.remisiones || []).forEach(function (b) { agrega(b, 'Guardado versión ' + h.version, h.guardado_en, ''); }); });
+      } else nota = 'Abre una obra en la nube para ver también las versiones guardadas.';
+    } catch (e) { nota = 'No se pudo leer el historial guardado.'; }
+    var box = document.createElement('div'); box.className = 'dlg-fondo rh-fondo';
+    box.innerHTML = '<div class="dlg-caja rh-caja" role="dialog" aria-label="Historial de remisiones"><h3 style="margin:0 0 6px">🕘 Historial de remisiones</h3>' +
+      '<p style="margin:0 0 10px;color:#475569;font-size:13px">Remisiones y marcas que estuvieron capturadas (también las manuales) y ya no están. Recuperarlas las vuelve a agregar; luego pulsa «Actualizar remisiones».</p>' +
+      (cands.length ? '<div class="rh-lista">' + cands.map(function (c, i) {
+        return '<div class="rh-it"><div><b>' + esc(c.bloque.name || c.bloque.id) + '</b> · ' + c.items.length + ' marcas · ' + pzDe(c.items) + ' pz' + (c.nuevo ? '' : ' <span class="rh-pill">faltan en la remisión actual</span>') +
+          '<div class="rh-sub">' + esc(c.origen) + ' · ' + esc(fecha(c.cuando)) + (c.por ? ' · ' + esc(c.por) : '') + '</div><div class="rh-marcas">' + esc(c.items.slice(0, 14).map(function (it) { return it.mark + (Number(it.qty) > 1 ? ' ×' + it.qty : ''); }).join(', ')) + (c.items.length > 14 ? '...' : '') + '</div></div>' +
+          '<button type="button" class="btn-xs btn-primary" data-i="' + i + '">↺ Recuperar</button></div>';
+      }).join('') + '</div>' : '<p style="padding:14px;background:#f1f5f9;border-radius:8px">No hay remisiones borradas por recuperar: todo lo guardado está en la lista actual.</p>') +
+      (nota ? '<p style="font-size:12px;color:#92400e;margin:8px 0 0">' + esc(nota) + '</p>' : '') +
+      '<div style="text-align:right;margin-top:12px"><button type="button" class="btn-xs" data-x="1">Cerrar</button></div></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-i]');
+      if (b) { var c = cands[+b.dataset.i]; recuperar(c.bloque, c.items); b.disabled = true; b.textContent = '✓ Recuperada'; if (window.logMsg) window.logMsg('Remisión «' + (c.bloque.name || '') + '» recuperada: ' + c.items.length + ' marcas.'); return; }
+      if (e.target.closest('[data-x]') || e.target === box) box.remove();
+    });
+  };
+})();
+</script>
+
 <script>
 (function () {
   'use strict';
@@ -17639,7 +17722,7 @@ self.onmessage = async (ev) => {
     /* ---------- guardar ---------- */
     /* ---------- secciones del guardado: cada una con la pestaña que la edita ---------- */
     var SECCIONES = [['remisiones', ['remisiones']], ['secuencia', ['mt', 'seq']], ['montadas', ['mt', 'mounted']], ['suministro', ['mt', 'supply']],
-      ['destajos', ['destajos']], ['partidas', ['partidas']], ['bim', ['bim']]];
+      ['destajos', ['destajos']], ['partidas', ['partidas']], ['bim', ['bim']], ['remisiones', ['remisionesPapelera']]];
     function leer(o, ruta) { for (var i = 0; i < ruta.length; i++) { if (o == null) return undefined; o = o[ruta[i]]; } return o; }
     function poner(o, ruta, v) { for (var i = 0; i < ruta.length - 1; i++) { if (o[ruta[i]] == null || typeof o[ruta[i]] !== 'object') o[ruta[i]] = {}; o = o[ruta[i]]; } if (v === undefined) delete o[ruta[ruta.length - 1]]; else o[ruta[ruta.length - 1]] = v; }
     var copia = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
