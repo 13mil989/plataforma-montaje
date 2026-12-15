@@ -2,6 +2,11 @@
 import json
 src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
 exec(src)
+REC=[{"id":"c1","tipo":"contratista","clave":"CT-1","nombre":"Montajes Ruiz","activo":True},{"id":"c2","tipo":"contratista","clave":"CT-2","nombre":"Grúas y Montaje Paz","activo":True}]
+_h=handle
+def handle(route, req):
+    if '/rest/v1/recursos' in req.url: return route.fulfill(status=200, body=json.dumps(REC), content_type='application/json')
+    return _h(route, req)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
     ctx=b.new_context(viewport={'width':1440,'height':900})
@@ -41,6 +46,19 @@ with sync_playwright() as p:
     print('regreso a pestaña 5:', pg.evaluate(S))
     pg.evaluate("__mtViewerApi.select([%d]); clearManualTabPaint(false)" % C); pg.wait_for_timeout(500)
     print('tras quitar el color:', pg.evaluate(S))
+    # visor del contratista: demostración y colores por forma (piezas idénticas = mismo color)
+    pg.evaluate("window.__cloudVisor()"); pg.wait_for_timeout(500)
+    f0=pg.evaluate("__mtViewerApi.stateOf(%d)" % cols[30]); pg.wait_for_timeout(3200)
+    sig=pg.evaluate("(()=>{ const a=__mtViewerApi, m={}; a.allIds().forEach(i=>{ const s=a.shapeSig(i); (m[s]=m[s]||[]).push(i); }); return Object.values(m).filter(v=>v.length>1).slice(0,3); })()")
+    print('visor contratista abierto:', pg.evaluate("document.body.classList.contains('modo-v9')"), '· grupos de piezas idénticas:', len(sig))
+    if sig:
+        L=[pg.evaluate("__mtViewerApi.stateOf(%d)" % i)['look'] for i in sig[0][:4]]
+        print('  colores de piezas idénticas:', L)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
+    # destajos: el contratista se elige del catálogo de Recursos
+    pg.evaluate("switchMainTab('montadas')"); pg.click('#mtSubBar [data-sub=destajos]'); pg.wait_for_timeout(500)
+    pg.evaluate("window.__mtViewerApi.select(%s)" % json.dumps(cols[:2])); pg.click('#djNuevo'); pg.wait_for_timeout(1200)
+    print('contratista del destajo:', pg.evaluate("(()=>{ const e=document.querySelector('.dj-card [data-f=contratista]'); return e ? e.tagName + ' ' + [...(e.options||[])].map(o=>o.text).join(',') : null; })()"))
     # multiventana: diagnóstico
     popups=[]
     ctx.on('page', lambda np: popups.append(np))

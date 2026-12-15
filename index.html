@@ -9235,6 +9235,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
+        // (V04.41) firma de forma: piezas idénticas (mismo número de vértices y mismas medidas) dan la misma firma aunque cambie su nombre
+        shapeSig: (id) => {
+          const e = elemById.get(Number(id)); if (!e) return '';
+          let nv = 0; e.ranges.forEach(r => { nv += r.vertCount || 0; });
+          const b = e.box, d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map(v => Math.round(v * 50)).sort((x, y) => x - y);
+          return nv + ':' + d.join('x');
+        },
         stateOf: (id) => { const e = elems.find(x => x.id === Number(id)); return e ? { state: e.state, look: Array.isArray(e.look) ? e.look.map(v => Math.round(v * 255)) : e.look } : null; },   // 0 oculto · 1 sólido · 2 fantasma
         getDisplayMode: () => currentDisplayMode,
         getSelMode: () => selectionMode,
@@ -17587,10 +17594,51 @@ self.onmessage = async (ev) => {
       if (!V9.xray && window.mtSetXray) window.mtSetXray(true);
       try { window.clearSelection && window.clearSelection(); } catch (e) {}
       requestAnimationFrame(function () { window.resizeViewerCanvas && window.resizeViewerCanvas(); setTimeout(function () { window.fitCameraToModel && window.fitCameraToModel(); }, 120); });
-      v9Info();
+      v9Info(); v9Demo();
+    }
+    /* (V04.41) visor del contratista: arranca con una demostración (todo en colores → lo suministrado → lo montado).
+       Lo que no está suministrado ni montado se pinta con colores al azar; los ensambles idénticos (aunque cambie su nombre) llevan el mismo color. */
+    var V9C = { ver: -1, porId: new Map(), porSig: new Map() };
+    function v9Raiz(id) {
+      var ix = window.ifcIndex; if (!ix) return id;
+      if (ix.assemblies && ix.assemblies.has(id)) return id;
+      var p = ix.parts && ix.parts.get(id); if (p && p.parentAssemblyId) return p.parentAssemblyId;
+      if (!V9C.dueno) { V9C.dueno = new Map(); if (ix.assemblies) ix.assemblies.forEach(function (a, aid) { (a.childIds || []).forEach(function (c) { V9C.dueno.set(Number(c), Number(aid)); }); }); }
+      return V9C.dueno.get(id) || id;
+    }
+    function v9ColorDe(id) {
+      if (V9C.ver !== (window.__ifcVer || 0)) { V9C.ver = window.__ifcVer || 0; V9C.porId = new Map(); V9C.porSig = new Map(); V9C.dueno = null; }
+      if (V9C.porId.has(id)) return V9C.porId.get(id);
+      var api = window.__mtViewerApi, r = v9Raiz(id), ix = window.ifcIndex, hijos = [r];
+      var a = ix && ix.assemblies && ix.assemblies.get(r); if (a && a.childIds && a.childIds.length) hijos = a.childIds;
+      var sig = hijos.map(function (c) { return api.shapeSig(c); }).filter(Boolean).sort().join('|') || String(r);
+      var c = V9C.porSig.get(sig);
+      if (!c) {
+        var h = 0; for (var i = 0; i < sig.length; i++) h = (Math.imul(h, 31) + sig.charCodeAt(i)) | 0;
+        var hue = ((h >>> 0) % 360) / 360, sat = 0.55 + ((h >>> 9) % 30) / 100, lum = 0.5 + ((h >>> 17) % 16) / 100;
+        var col = new api.THREE.Color().setHSL(hue, sat, lum); c = { rgb: [col.r, col.g, col.b], alpha: 1 }; V9C.porSig.set(sig, c);
+      }
+      V9C.porId.set(id, c); return c;
+    }
+    window.__capasColor = window.__capasColor || [];
+    window.__capasColor.push(function (id) {
+      if (!V9.on || !window.__mtViewerApi || !window.__mtViewerApi.shapeSig) return undefined;
+      var MT = window.montajeState, o = MT && MT.ov && MT.ov.get(id);
+      if (o && V9.fase >= 2) return undefined;                                      // lo montado y lo suministrado, en su color
+      if (o && V9.fase >= 1 && !(V9.montadas && V9.montadas.has(id))) return undefined;
+      return v9ColorDe(id);
+    });
+    function v9Demo() {
+      var MT = window.montajeState; V9.montadas = new Set(); (MT && MT.mounted || []).forEach(function (m) { (m.ids || []).forEach(function (i) { V9.montadas.add(i); }); });
+      clearTimeout(V9.t1); clearTimeout(V9.t2); V9.fase = 0;
+      var pinta = function () { if (window.updateGpuVertexColorsInstant) window.updateGpuVertexColorsInstant(); };
+      pinta();
+      V9.t1 = setTimeout(function () { if (!V9.on) return; V9.fase = 1; pinta(); }, 1400);
+      V9.t2 = setTimeout(function () { if (!V9.on) return; V9.fase = 2; pinta(); }, 2900);
     }
     function v9Close() {
-      if (!V9.on) return; V9.on = false; document.body.classList.remove('modo-v9'); $('v9ui').classList.remove('on');
+      if (!V9.on) return; V9.on = false; clearTimeout(V9.t1); clearTimeout(V9.t2); document.body.classList.remove('modo-v9'); $('v9ui').classList.remove('on');
+      if (window.updateGpuVertexColorsInstant) window.updateGpuVertexColorsInstant();
       var st = $('viewerStage'), h = V9.home; V9.home = null;
       if (st && h && h.parent) { if (h.next && h.next.parentNode === h.parent) h.parent.insertBefore(st, h.next); else h.parent.appendChild(st); }
       if (V9.xray === false && window.mtSetXray) window.mtSetXray(false);
