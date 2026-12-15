@@ -36,6 +36,8 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t62 | Almacén e insumos: alta, entrada, solicitud surtida con entrega, semanas que alcanza, aviso de pedir, ajuste por conteo y lista de pedido |
 | t63 | Pagos a contratistas: corte semanal en Destajos (destajo obtenido vs nómina), Recursos decide destajo o nómina, anticipo que se amortiza, pago real menor, saldo a favor/en contra; incidencia cobrada al causante |
 | t64 | El contratista pide insumos desde el visor (📦); el supervisor aprueba o rechaza en Almacén; al surtir queda «Entregado» |
+| t65 | Informe global rápido: peso, semana, proyección, nómina y recursos, obras entregadas con carta de entrega |
+| t66 | Fases, etapas e hitos en la planeación: crear, meter pasos por número, arrastrar pasos y fases, ordenar por fase, guardar y recuperar |
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
@@ -46,4 +48,3 @@ En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la bas
 ## En GitHub
 Las pruebas corren solas en cada publicación (Actions → «Pruebas»). Si alguna falla, la publicación queda marcada en rojo.
 En las pruebas automáticas los diálogos de confirmación se aceptan solos (igual que antes con las ventanas del navegador).
-| t65 | Informe global rápido: peso, semana, proyección, nómina y recursos, obras entregadas con carta de entrega |

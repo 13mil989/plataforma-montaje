@@ -1401,6 +1401,17 @@
     .mt-step-w { color: #4B5563; font-size: 0.625rem; white-space: nowrap; }
     .mt-step-btns { display: flex; gap: 0.125rem; }
     .mt-step-btns button { padding: 0 0.25rem; font-size: 0.625rem; }
+    /* fases, etapas e hitos (grupos de primer rango) con sus pasos (segundo rango) */
+    .mt-fbar { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; padding: 0.25rem 0.375rem; border-bottom: 1px solid #E5E7EB; font-size: 0.6562rem; background: #F8FAFC; position: sticky; top: 0; z-index: 2; }
+    .mt-fase { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.3125rem 0.375rem; background: #EEF2FF; border-bottom: 1px solid #C7D2FE; border-left: 0.3125rem solid #6366F1; font-size: 0.6875rem; }
+    .mt-fase.sin { background: #F1F5F9; border-left-color: #94A3B8; }
+    .mt-fase input[type="text"] { flex: 1; min-width: 6rem; font: 700 0.6875rem system-ui, sans-serif; border: 1px solid transparent; background: transparent; padding: 0.0625rem 0.1875rem; border-radius: 0.25rem; }
+    .mt-fase input[type="text"]:hover, .mt-fase input[type="text"]:focus { border-color: #A5B4FC; background: #fff; }
+    .mt-fase select, .mt-fase-sel { font-size: 0.625rem; padding: 0; max-width: 7.5rem; }
+    .mt-fase .mt-step-w { font-weight: 600; }
+    .mt-fase.drop, .mt-step.drop { outline: 2px dashed #4F46E5; outline-offset: -2px; background: #E0E7FF; }
+    .mt-step[draggable="true"] { cursor: grab; }
+    .mt-fase-vacia { font-size: 0.625rem; color: #64748B; padding: 0.25rem 0.75rem; border-bottom: 1px solid #E5E7EB; }
     .mt-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
     .mt-lbl { position: absolute; left: 0; top: 0; display: none; min-width: 1.125rem; text-align: center; font-size: 0.6875rem; font-weight: 700; color: #1F2937;
       border: 0.0938rem solid #1F2937; border-radius: 0.625rem; padding: 0 0.3125rem; box-shadow: 0 1px 0.1875rem rgba(0,0,0,.35); will-change: transform; }
@@ -2889,7 +2900,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               <div class="mt-sec">
                 <span class="mt-sec-t">Agrupar por</span>
                 <select id="mtGroupBy" onchange="mtSetGroupBy(this.value)" title="Agrupa los pasos según su fecha planeada">
-                  <option value="none">Sin agrupar</option><option value="day">Día</option><option value="week">Semana del año (ISO)</option><option value="month">Mes</option>
+                  <option value="none">Sin agrupar</option><option value="fase">Fases, etapas e hitos</option><option value="day">Día</option><option value="week">Semana del año (ISO)</option><option value="month">Mes</option>
                 </select>
                 <button type="button" class="btn-xs" onclick="mtExportPlanCsv()" title="Lista de piezas por grupo para solicitar a suministro">📄 Lista a suministro</button>
               </div>
@@ -5758,7 +5769,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       viewByTab: {}, serCache: {},
       cmp: { day: 0, min: 0, max: 0, from: null, to: null, a: 0, b: 0, started: false, ready: false, timer: null, jump: 'day', dur: 20, data: null, late: true, base: false,
              layers: { plan: true, real: true, mont: true }, colors: { plan: '#F59E0B', real: '#2563EB', mont: '#16A34A', late: '#DC2626' } },
-      mountColor: '#16A34A', seqColor: '#F59E0B', curColor: '#DC2626', groupBy: 'none', mGroupBy: 'none', mRows: [], mGroups: [], groupColors: {}, supply: null, suppSet: new Set(),
+      mountColor: '#16A34A', seqColor: '#F59E0B', curColor: '#DC2626', groupBy: 'none', mGroupBy: 'none', mRows: [], mGroups: [], groupColors: {}, fases: [], supply: null, suppSet: new Set(),
       restGray: false, xray: true, labels: true, animStep: 0, playTimer: null, activeStep: -1,
       mounted: new Map(),      // uid -> {uid, kind, key, ids, mark, weightKg, color, date}
       seq: [],                 // [{ items: [unit] }]  (varios items = grupo que se monta como un solo elemento)
@@ -5963,7 +5974,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         version: 1, ifc: window.ifcFileName || '', savedAt: new Date().toISOString(),
         mountColor: MT.mountColor, seqColor: MT.seqColor, groupBy: MT.groupBy, mGroupBy: MT.mGroupBy, groupColors: MT.groupColors, supply: MT.supply,
         mounted: Array.from(MT.mounted.values()).map(function (m) { var o = strip(m); o.color = m.color; o.date = m.date; return o; }),
-        seq: MT.seq.map(function (st) { return { date: st.date || '', items: st.items.map(strip) }; })
+        seq: MT.seq.map(function (st) { var o = { date: st.date || '', items: st.items.map(strip) }; if (st.fase) o.fase = st.fase; return o; }),
+        fases: (MT.fases || []).map(function (f) { return { id: f.id, nombre: f.nombre, tipo: f.tipo, color: f.color }; })
       };
     }
     function persist() { if (window.__mwChanged) window.__mwChanged(); }   // avisa a las demás ventanas (el trabajo se guarda con «Guardar proyecto»)
@@ -5975,8 +5987,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       data.mounted.filter(okU).forEach(function (m) { var u = cl(m); u.color = m.color || '#16A34A'; u.date = m.date || ''; MT.mounted.set(u.uid, u); });
       MT.seq = data.seq.map(function (st) {
         var arr = Array.isArray(st) ? st : (st && st.items) || [];
-        return { date: (!Array.isArray(st) && st && st.date) || '', items: arr.filter(okU).map(cl) };
+        return { date: (!Array.isArray(st) && st && st.date) || '', items: arr.filter(okU).map(cl), fase: (!Array.isArray(st) && st && st.fase) || '' };
       }).filter(function (st) { return st.items.length; });
+      MT.fases = (Array.isArray(data.fases) ? data.fases : []).filter(function (f) { return f && f.id; }).map(function (f) { return { id: String(f.id), nombre: String(f.nombre || 'Fase'), tipo: FASE_T[f.tipo] ? f.tipo : 'fase', color: f.color || '' }; });
+      MT.seq.forEach(function (st) { if (st.fase && !faseDe(st)) st.fase = ''; });
       MT.groupBy = data.groupBy || 'none'; MT.groupColors = data.groupColors || {}; MT.supply = data.supply || null; rebuildSuppSet();
       var gsel = $('mtGroupBy'); if (gsel) gsel.value = MT.groupBy;
       MT.mGroupBy = data.mGroupBy || 'none'; var msel = $('mtMGroupBy'); if (msel) msel.value = MT.mGroupBy;
@@ -6101,6 +6115,112 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       us.forEach(function (u) { MT.mounted.delete(u.uid); }); changed();
     };
     window.mtSetMGroupBy = function (v) { MT.mGroupBy = v || 'none'; window.mtRenderMounted(); };
+    /* ---------- fases, etapas e hitos: grupos de primer rango; los pasos son el segundo rango ---------- */
+    var FASE_T = { fase: { i: '🏁', n: 'Fase' }, etapa: { i: '🧱', n: 'Etapa' }, hito: { i: '🚩', n: 'Hito' } };
+    var FASE_PAL = ['#6366F1', '#0891B2', '#16A34A', '#D97706', '#DB2777', '#7C3AED', '#DC2626', '#65A30D', '#EA580C', '#2563EB'];
+    function faseDe(st) { return st && st.fase ? (MT.fases || []).find(function (f) { return f.id === st.fase; }) || null : null; }
+    function faseColor(f) { if (!f.color) f.color = FASE_PAL[MT.fases.indexOf(f) % FASE_PAL.length]; return f.color; }
+    function faseNueva() { var st = MT.seq[MT.activeStep] || MT.seq[MT.seq.length - 1]; return (st && faseDe(st)) ? st.fase : ''; }
+    function fasesCambio() { invalidate(); reindexSeq(); persist(); applyView(); renderAll(); }
+    function fasePasos(id) { var r = []; MT.seq.forEach(function (st, k) { if ((st.fase || '') === (id || '') || (id === '' && !faseDe(st))) r.push(k); }); return r; }
+    // lista «3-8, 12» → índices de paso (base 0)
+    function rangoPasos(txt) {
+      var out = []; String(txt || '').split(/[,;\s]+/).forEach(function (p) {
+        var m = /^(\d+)\s*-\s*(\d+)$/.exec(p), a, b;
+        if (m) { a = +m[1]; b = +m[2]; if (a > b) { var t = a; a = b; b = t; } } else if (/^\d+$/.test(p)) a = b = +p; else return;
+        for (var i = a; i <= b; i++) if (i >= 1 && i <= MT.seq.length && out.indexOf(i - 1) < 0) out.push(i - 1);
+      });
+      return out;
+    }
+    window.mtFaseNueva = async function (tipo) {
+      tipo = FASE_T[tipo] ? tipo : 'fase';
+      var n = MT.fases.filter(function (f) { return f.tipo === tipo; }).length + 1;
+      var nombre = await window.__dlg.pedir('Nombre de la ' + FASE_T[tipo].n.toLowerCase() + ':', FASE_T[tipo].n + ' ' + n); if (nombre == null) return;
+      nombre = String(nombre).trim() || FASE_T[tipo].n + ' ' + n;
+      var f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nombre: nombre, tipo: tipo, color: '' }; MT.fases.push(f); faseColor(f);
+      var act = MT.seq[MT.activeStep];
+      if (act && !faseDe(act)) act.fase = f.id;       // el paso activo sin fase entra a la nueva
+      if (MT.groupBy !== 'fase') { MT.groupBy = 'fase'; var gs = $('mtGroupBy'); if (gs) gs.value = 'fase'; }
+      status(FASE_T[tipo].n + ' «' + nombre + '» creada. Arrastra los pasos a ella o usa «＋ Pasos».'); fasesCambio();
+    };
+    window.mtFaseRename = function (id, v) { var f = MT.fases.find(function (x) { return x.id === id; }); if (!f) return; f.nombre = String(v || '').trim() || f.nombre; fasesCambio(); };
+    window.mtFaseTipo = function (id, v) { var f = MT.fases.find(function (x) { return x.id === id; }); if (!f || !FASE_T[v]) return; f.tipo = v; fasesCambio(); };
+    window.mtFaseColor = function (id, v) { var f = MT.fases.find(function (x) { return x.id === id; }); if (!f) return; f.color = v; fasesCambio(); };
+    window.mtFaseMove = function (id, d) {
+      var i = MT.fases.findIndex(function (x) { return x.id === id; }), n = i + d; if (i < 0 || n < 0 || n >= MT.fases.length) return;
+      var t = MT.fases[i]; MT.fases[i] = MT.fases[n]; MT.fases[n] = t; fasesCambio();
+    };
+    window.mtFaseDelete = function (id) {
+      var f = MT.fases.find(function (x) { return x.id === id; }); if (!f) return;
+      MT.fases = MT.fases.filter(function (x) { return x.id !== id; }); MT.seq.forEach(function (st) { if (st.fase === id) st.fase = ''; });
+      status(FASE_T[f.tipo].n + ' «' + f.nombre + '» quitada; sus pasos quedaron sin fase.'); fasesCambio();
+    };
+    window.mtSetStepFase = function (k, id) { var st = MT.seq[k]; if (!st) return; st.fase = id && MT.fases.some(function (f) { return f.id === id; }) ? id : ''; fasesCambio(); };
+    window.mtFaseAsignar = async function (id) {
+      var f = MT.fases.find(function (x) { return x.id === id; }); if (!f) return;
+      var t = await window.__dlg.pedir('Pasos que van a «' + f.nombre + '» (por ejemplo 3-8, 12):', ''); if (t == null) return;
+      var ks = rangoPasos(t); if (!ks.length) { status('No reconocí ningún número de paso.', true); return; }
+      ks.forEach(function (k) { MT.seq[k].fase = id; }); status(ks.length + ' paso(s) movidos a «' + f.nombre + '».'); fasesCambio();
+    };
+    window.mtFaseSelect = function (id) {
+      var api = API(), ids = []; fasePasos(id).forEach(function (k) { MT.seq[k].items.forEach(function (u) { ids = ids.concat(u.ids); }); });
+      if (api && ids.length) { api.select(ids); api.focus(); }
+    };
+    // ordena la secuencia para que los pasos de cada fase queden juntos, en el orden de las fases
+    window.mtFaseOrdenar = function () {
+      var orden = MT.fases.map(function (f) { return f.id; }).concat(['']), act = MT.seq[MT.activeStep];
+      var pos = function (st) { var i = orden.indexOf(faseDe(st) ? st.fase : ''); return i < 0 ? orden.length : i; };
+      MT.seq = MT.seq.map(function (st, k) { return { st: st, k: k }; }).sort(function (a, b) { return pos(a.st) - pos(b.st) || a.k - b.k; }).map(function (x) { return x.st; });
+      MT.activeStep = act ? MT.seq.indexOf(act) : -1; status('Pasos ordenados por fase.'); fasesCambio();
+    };
+    // arrastrar un paso sobre una fase (la reasigna) o sobre otro paso (lo coloca antes y toma su fase); una fase sobre otra cambia su orden
+    window.mtStepDrop = function (k, dest) {
+      var st = MT.seq[k]; if (!st && !(dest && dest.faseDe)) return;
+      if (dest.faseDe != null) {
+        var i = MT.fases.findIndex(function (x) { return x.id === dest.faseDe; }), j = MT.fases.findIndex(function (x) { return x.id === dest.fase; });
+        if (i < 0 || j < 0 || i === j) return; var f = MT.fases.splice(i, 1)[0]; MT.fases.splice(j, 0, f); fasesCambio(); return;
+      }
+      if (dest.paso != null) {
+        var tgt = MT.seq[dest.paso]; if (!tgt || tgt === st) return;
+        MT.seq.splice(k, 1); var n = MT.seq.indexOf(tgt); MT.seq.splice(n, 0, st); st.fase = tgt.fase || ''; MT.activeStep = n;
+        status('Paso movido a la posición ' + (n + 1) + (faseDe(st) ? ' en «' + faseDe(st).nombre + '»' : '') + '.');
+      } else { st.fase = dest.fase || ''; status('Paso #' + (k + 1) + (faseDe(st) ? ' movido a «' + faseDe(st).nombre + '».' : ' quedó sin fase.')); }
+      fasesCambio();
+    };
+    function faseOpts(sel) { return '<option value="">Sin fase</option>' + MT.fases.map(function (f) { return '<option value="' + esc(f.id) + '"' + (f.id === sel ? ' selected' : '') + '>' + FASE_T[f.tipo].i + ' ' + esc(f.nombre) + '</option>'; }).join(''); }
+    function faseHead(f, ks) {
+      var kg = 0, fe = []; ks.forEach(function (k) { MT.seq[k].items.forEach(function (u) { kg += u.weightKg; }); if (MT.seq[k].date) fe.push(MT.seq[k].date); }); fe.sort();
+      var rango = fe.length ? (fe[0] === fe[fe.length - 1] ? fe[0] : fe[0] + ' → ' + fe[fe.length - 1]) : 'sin fechas';
+      if (!f) return '<div class="mt-fase sin" data-fase="">' + '<b style="flex:1">Sin fase</b><span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span></div>';
+      var c = faseColor(f);
+      return '<div class="mt-fase" data-fase="' + esc(f.id) + '" draggable="true" style="border-left-color:' + esc(c) + '" title="Arrastra la fase para cambiar su orden; suelta pasos aquí para meterlos">' +
+        '<span>' + FASE_T[f.tipo].i + '</span><input type="text" value="' + esc(f.nombre) + '" onchange="mtFaseRename(\'' + f.id + '\', this.value)" aria-label="Nombre de la fase" />' +
+        '<select onchange="mtFaseTipo(\'' + f.id + '\', this.value)" aria-label="Tipo">' + Object.keys(FASE_T).map(function (t) { return '<option value="' + t + '"' + (t === f.tipo ? ' selected' : '') + '>' + FASE_T[t].n + '</option>'; }).join('') + '</select>' +
+        '<input type="color" value="' + esc(c) + '" onchange="mtFaseColor(\'' + f.id + '\', this.value)" title="Color" style="width:1.4rem;height:1.1rem;padding:0;border:0;background:none" />' +
+        '<span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t · ' + esc(rango) + '</span>' +
+        '<span class="mt-step-btns"><button type="button" class="btn-xs" title="Meter pasos por número (ej. 3-8, 12)" onclick="mtFaseAsignar(\'' + f.id + '\')">＋ Pasos</button>' +
+        '<button type="button" class="btn-xs" title="Seleccionar sus piezas en el modelo" onclick="mtFaseSelect(\'' + f.id + '\')">🎯</button>' +
+        '<button type="button" class="btn-xs" title="Subir la fase" onclick="mtFaseMove(\'' + f.id + '\',-1)">▲</button><button type="button" class="btn-xs" title="Bajar la fase" onclick="mtFaseMove(\'' + f.id + '\',1)">▼</button>' +
+        '<button type="button" class="btn-xs btn-danger" title="Quitar la fase (sus pasos quedan sin fase)" onclick="mtFaseDelete(\'' + f.id + '\')">×</button></span></div>';
+    }
+    // eventos de arrastre de la lista (se conectan una vez)
+    function faseDnD(box) {
+      if (box.__dnd) return; box.__dnd = true;
+      var limpia = function () { box.querySelectorAll('.drop').forEach(function (e) { e.classList.remove('drop'); }); };
+      box.addEventListener('dragstart', function (e) {
+        var s = e.target.closest && e.target.closest('.mt-step[data-k]'), f = e.target.closest && e.target.closest('.mt-fase[data-fase]');
+        if (s) e.dataTransfer.setData('text/plain', 'paso:' + s.dataset.k); else if (f && f.dataset.fase) e.dataTransfer.setData('text/plain', 'fase:' + f.dataset.fase); else return;
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      box.addEventListener('dragover', function (e) { var t = e.target.closest && e.target.closest('.mt-fase, .mt-step[data-k]'); if (!t) return; e.preventDefault(); limpia(); t.classList.add('drop'); });
+      box.addEventListener('dragleave', function (e) { if (!box.contains(e.relatedTarget)) limpia(); });
+      box.addEventListener('drop', function (e) {
+        var t = e.target.closest && e.target.closest('.mt-fase, .mt-step[data-k]'); limpia(); if (!t) return; e.preventDefault();
+        var d = e.dataTransfer.getData('text/plain') || '', m = /^(paso|fase):(.*)$/.exec(d); if (!m) return;
+        if (m[1] === 'fase') { if (t.classList.contains('mt-fase') && t.dataset.fase) window.mtStepDrop(-1, { faseDe: m[2], fase: t.dataset.fase }); return; }
+        var k = +m[2]; if (t.classList.contains('mt-fase')) window.mtStepDrop(k, { fase: t.dataset.fase || '' }); else window.mtStepDrop(k, { paso: +t.dataset.k });
+      });
+    }
     function renderSeqList() {
       var box = $('mtSeqList'); if (!box) return;
       var tt = $('mtSeqTitle'), dr = $('mtDatesRow');
@@ -6120,21 +6240,30 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }).join('');
         return;
       }
-      if (!MT.seq.length) { box.innerHTML = '<div class="mt-stage-empty">Sin secuencia. Activa «🔢 Asignar secuencia» y haz clic en las piezas en el orden de suministro.</div>'; return; }
-      box.innerHTML = MT.seq.map(function (st, k) {
+      faseDnD(box);
+      var barra = '<div class="mt-fbar"><b>Fases:</b><button type="button" class="btn-xs" onclick="mtFaseNueva(\'fase\')" title="Grupo de primer rango que junta pasos">＋ Fase</button>' +
+        '<button type="button" class="btn-xs" onclick="mtFaseNueva(\'etapa\')">＋ Etapa</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'hito\')">＋ Hito</button>' +
+        (MT.fases.length ? '<button type="button" class="btn-xs" onclick="mtFaseOrdenar()" title="Acomoda la secuencia para que los pasos de cada fase queden juntos, en el orden de las fases">⇅ Ordenar pasos por fase</button><span class="mt-step-w">Arrastra un paso a otra fase o entre pasos</span>' : '') + '</div>';
+      if (!MT.seq.length) { box.innerHTML = barra + '<div class="mt-stage-empty">Sin secuencia. Activa «🔢 Asignar secuencia» y haz clic en las piezas en el orden de suministro.</div>'; return; }
+      var fila = function (st, k) {
         var kg = st.items.reduce(function (a, u) { return a + u.weightKg; }, 0);
         var allMounted = st.items.every(function (u) { return MT.mounted.has(u.uid); });
-        return '<div class="mt-step' + (k === MT.activeStep ? ' active' : '') + (allMounted ? ' mounted' : '') + '" onclick="mtSelectStep(' + k + ')">' +
+        return '<div draggable="true" data-k="' + k + '" class="mt-step' + (k === MT.activeStep ? ' active' : '') + (allMounted ? ' mounted' : '') + '" onclick="mtSelectStep(' + k + ')">' +
           '<span class="mt-step-n">' + (k + 1) + '</span>' +
           '<span class="mt-step-items">' + (st.items.length > 1 ? '🔗' : '') + st.items.map(function (u) {
             return '<span class="mt-chip">' + esc(u.mark) + '<b title="Quitar de la secuencia" onclick="event.stopPropagation();mtRemoveFromSeq(\'' + u.uid + '\')">×</b></span>';
           }).join('') + '</span>' +
           '<input type="date" value="' + esc(st.date || '') + '" onclick="event.stopPropagation()" onchange="mtSetStepDate(' + k + ', this.value)" title="Fecha planeada de suministro" />' + weekTag(st.date) +
-          '<span class="mt-step-w">' + (kg ? kg.toFixed(0) + ' kg' : '') + '</span>' +
+          '<span class="mt-step-w">' + (kg ? kg.toFixed(0) + ' kg' : '') + '</span>' + (MT.fases.length ? '<select class="mt-fase-sel" onclick="event.stopPropagation()" onchange="mtSetStepFase(' + k + ', this.value)" title="Fase del paso">' + faseOpts(faseDe(st) ? st.fase : '') + '</select>' : '') +
           '<span class="mt-step-btns"><button type="button" class="btn-xs" title="Subir" onclick="event.stopPropagation();mtMoveStep(' + k + ',-1)">▲</button>' +
           '<button type="button" class="btn-xs" title="Bajar" onclick="event.stopPropagation();mtMoveStep(' + k + ',1)">▼</button>' +
           '<button type="button" class="btn-xs btn-danger" title="Eliminar paso" onclick="event.stopPropagation();mtDeleteStep(' + k + ')">×</button></span></div>';
-      }).join('');
+      };
+      if (!MT.fases.length) { box.innerHTML = barra + MT.seq.map(fila).join(''); return; }
+      var h = barra;
+      MT.fases.forEach(function (f) { var ks = fasePasos(f.id); h += faseHead(f, ks) + (ks.length ? ks.map(function (k) { return fila(MT.seq[k], k); }).join('') : '<div class="mt-fase-vacia">Sin pasos: arrastra aquí o usa «＋ Pasos».</div>'); });
+      var sin = fasePasos(''); if (sin.length) h += faseHead(null, sin) + sin.map(function (k) { return fila(MT.seq[k], k); }).join('');
+      box.innerHTML = h;
     }
     window.mtSetStepDate = function (k, v) { if (MT.seq[k]) { MT.seq[k].date = v || ''; invalidate(); persist(); renderAll(); } };
     window.mtSetBlockDate = function (bi, v) {
@@ -6267,7 +6396,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         MT.seq[k].items.push(u); MT.activeStep = k;
         status('«' + u.mark + '» agrupada en el paso #' + (k + 1) + ' (' + MT.seq[k].items.length + ' piezas).');
       } else {
-        MT.seq.push({ date: '', items: [u] }); MT.activeStep = MT.seq.length - 1;
+        MT.seq.push({ date: '', items: [u], fase: faseNueva() }); MT.activeStep = MT.seq.length - 1;
         status('Paso #' + MT.seq.length + ': ' + u.mark);
       }
       changed(); return true;
@@ -6275,7 +6404,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     window.mtSeqFromSelection = function () {
       var us = unitsFromSelection().filter(function (u) { return !MT.seqOf.has(u.uid); });
       if (!us.length) { status('Selecciona piezas sin número de secuencia.', true); return; }
-      MT.seq.push({ date: '', items: us }); MT.activeStep = MT.seq.length - 1;
+      MT.seq.push({ date: '', items: us, fase: faseNueva() }); MT.activeStep = MT.seq.length - 1;
       status('Paso #' + MT.seq.length + ' creado con ' + us.length + ' pieza(s) agrupadas.');
       if (MT.view === 'color') window.mtSetView('seq'); else changed();
     };
@@ -6695,6 +6824,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     function weekTag(date) { var dn = dayNum(date); if (dn === null) return ''; return '<span class="mt-step-w" title="Semana del año">S' + pad2(isoWeek(dn).w) + '</span>'; }
     function groupOf(st) {
       if (MT.groupBy === 'none') return null;
+      if (MT.groupBy === 'fase') { var fa = faseDe(st); return fa ? { key: 'f-' + fa.id, label: FASE_T[fa.tipo].i + ' ' + fa.nombre, fase: fa } : { key: 'zz-sin-fase', label: 'Sin fase' }; }
       var dn = dayNum(st.date); if (dn === null) return { key: 'zz-sin-fecha', label: 'Sin fecha' };
       var f = fmtDay(dn), iw = isoWeek(dn);
       if (MT.groupBy === 'day') return { key: f, label: f + ' (S' + pad2(iw.w) + ')' };
@@ -6702,6 +6832,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       return { key: f.slice(0, 7), label: MESES[+f.slice(5, 7) - 1] + ' ' + f.slice(0, 4) };
     }
     function groupColor(g) {
+      if (g.fase) return faseColor(g.fase);
       var PAL = ['#F59E0B', '#2563EB', '#16A34A', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5'], k = MT.groupBy + ':' + g.key;
       if (!MT.groupColors[k]) MT.groupColors[k] = PAL[Object.keys(MT.groupColors).length % PAL.length];
       return MT.groupColors[k];
@@ -6711,13 +6842,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       if (MT.groupBy === 'none' || !MT.seq.length) { box.innerHTML = ''; return; }
       var map = new Map(), ser = getSeries('plan');
       MT.seq.forEach(function (st, k) { var g = groupOf(st), e = map.get(g.key); if (!e) { e = { g: g, steps: 0, n: 0, kg: 0 }; map.set(g.key, e); } e.steps++; e.n += st.items.length; e.kg += ser[k] ? ser[k].weightKg : 0; });
-      var rows = Array.from(map.values()).sort(function (a, b) { return a.g.key < b.g.key ? -1 : 1; });
+      var rows = Array.from(map.values()).sort(function (a, b) { if (MT.groupBy === 'fase') { var ia = a.g.fase ? MT.fases.indexOf(a.g.fase) : 1e9, ib = b.g.fase ? MT.fases.indexOf(b.g.fase) : 1e9; return ia - ib; } return a.g.key < b.g.key ? -1 : 1; });
       box.innerHTML = '<strong style="color:#003399;">🗂 Grupos (' + rows.length + ')</strong>' + rows.map(function (e) {
         return '<div class="mt-grp"><input type="color" value="' + groupColor(e.g) + '" onchange="mtSetGroupColor(\'' + e.g.key + '\', this.value)" title="Color del grupo" /><b style="flex:1;">' + esc(e.g.label) + '</b><span>' + e.steps + ' pasos · ' + e.n + ' ens · ' + Math.round(e.kg) + ' kg</span><button type="button" class="btn-xs" title="Copiar lista de piezas" onclick="mtCopyGroup(\'' + e.g.key + '\')">📋</button></div>';
       }).join('');
     }
     window.mtSetGroupBy = function (v) { MT.groupBy = v; invalidate(); persist(); applyView(); renderAll(); };
-    window.mtSetGroupColor = function (key, hex) { MT.groupColors[MT.groupBy + ':' + key] = hex; invalidate(); persist(); applyView(); renderAll(); };
+    window.mtSetGroupColor = function (key, hex) { if (MT.groupBy === 'fase' && key.slice(0, 2) === 'f-') { var fz = MT.fases.find(function (f) { return 'f-' + f.id === key; }); if (fz) fz.color = hex; } MT.groupColors[MT.groupBy + ':' + key] = hex; invalidate(); persist(); applyView(); renderAll(); };
     window.mtCopyGroup = function (key) {
       var marks = []; MT.seq.forEach(function (st) { var g = groupOf(st); if (g && g.key === key) st.items.forEach(function (u) { marks.push(u.mark); }); });
       var t = marks.join('\n'); try { navigator.clipboard.writeText(t); status(marks.length + ' marcas copiadas al portapapeles.'); } catch (e) { status(marks.length + ' marcas: ' + marks.slice(0, 10).join(', '), false); }
@@ -18362,7 +18493,7 @@ self.onmessage = async (ev) => {
     function soloVer(k) { toast('Tu puesto solo puede ver «' + (NOMBRE_P[k] || k) + '»; no puede modificarla.', true); }
     // acciones que modifican datos, por pestaña: se bloquean si el puesto solo puede ver
     var ACCIONES = {
-      secuencia: ['mtSeqFromSelection', 'mtClearSeq', 'mtAutoDates', 'mtDeleteStep', 'mtMoveStep', 'mtSetStepDate', 'mtRemoveFromSeq', 'mtCopyGroup', 'mtSetGroupColor', 'mtSetRowDate', 'mtSetRowColor', 'mtRemoveRow'],
+      secuencia: ['mtSeqFromSelection', 'mtClearSeq', 'mtAutoDates', 'mtDeleteStep', 'mtMoveStep', 'mtSetStepDate', 'mtRemoveFromSeq', 'mtCopyGroup', 'mtSetGroupColor', 'mtSetRowDate', 'mtSetRowColor', 'mtRemoveRow', 'mtFaseNueva', 'mtFaseRename', 'mtFaseTipo', 'mtFaseColor', 'mtFaseMove', 'mtFaseDelete', 'mtSetStepFase', 'mtFaseAsignar', 'mtFaseOrdenar', 'mtStepDrop'],
       remisiones: ['addEmptyManualBlock', 'addManualMarkFromForm', 'clearAllRemisionBlocks', 'processPastedRemisionText', 'paintCurrentSelectionManually', 'removeMarkFromBlock', 'removeRemisionBlock', 'toggleBlockAllChecked', 'toggleSingleMarkChecked', 'updateBlockColor', 'updateBlockDate', 'updateBlockName', 'updateMarkField'],
       suministro: ['mtUpdateSupply', 'mtSetBlockDate', 'mtToggleSupplyBlock', 'projectOpen'],
       montadas: ['mtMountSelection', 'mtUnmountSelection', 'mtClearMounted', 'mtRemoveMounted', 'mtSetMountedDate', 'mtSetMountedColor']
@@ -20061,7 +20192,8 @@ self.onmessage = async (ev) => {
       };
       S.sb.from = function (t) {
         var q = from0(t), k = GUARDA[t]; if (!k) return q;
-        ['insert', 'update', 'delete', 'upsert'].forEach(function (m) { var f = q[m]; if (typeof f === 'function') q[m] = function () { if (!window.__pestanaEditable(k)) return negado(k); return f.apply(q, arguments); }; });
+        ['insert', 'update', 'delete', 'upsert'].forEach(function (m) { var f = q[m]; if (typeof f === 'function') q[m] = function (fila) { var carta = t === 'documentos' && m === 'insert' && fila && fila.tipo === 'carta_entrega';   // la carta de entrega la sube quien edita la obra (la base lo revisa)
+          if (!carta && !window.__pestanaEditable(k)) return negado(k); return f.apply(q, arguments); }; });
         return q;
       };
     })();
