@@ -21116,6 +21116,7 @@ self.onmessage = async (ev) => {
   function djApoyo(d, dis) {
     var S = {}; (window.__recursosLista ? window.__recursosLista() : []).forEach(function (x) { if (x.tipo === 'contratista' && x.activo !== false && x.nombre) S[x.nombre] = 1; });
     DJ.list.forEach(function (x) { if (x.contratista && !x.apoyaA) S[x.contratista] = 1; });
+    DJ.list.forEach(function (x) { if (x.apoyaA && x.contratista) delete S[x.contratista]; });   // los que ya son de apoyo en esta obra no se ofrecen como principales
     if (d.apoyaA) S[d.apoyaA] = 1; delete S[d.contratista || ''];
     var L = Object.keys(S).sort(function (a, b) { return a.localeCompare(b, 'es'); });
     return '<label title="Si este contratista es extra de apoyo, elige al contratista principal. Si su destajo sale menor a su nómina, la diferencia se marca como pérdida y Recursos la paga de la bolsa de pérdidas de la obra, no del contratista principal.">Es apoyo de' +
