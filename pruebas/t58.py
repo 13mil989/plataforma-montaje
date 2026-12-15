@@ -14,7 +14,7 @@ with sync_playwright() as p:
     ctx.route('**/*', handle); login(pg); abrir(pg)
     pg.wait_for_timeout(2000)
     print('modelo cargado:', pg.evaluate("__mtViewerApi.hasModel()"))
-    C=cols[20]; S="__mtViewerApi.stateOf(%d)" % C
+    C=cols[14]; S="__mtViewerApi.stateOf(%d)" % C
     pg.evaluate("switchMainTab('visor')"); pg.wait_for_timeout(800)
     print('pestaña 1, antes:', pg.evaluate(S))
     pg.evaluate("toggleGhostUnpainted()"); pg.wait_for_timeout(500)
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     print('tras quitar el color:', pg.evaluate(S))
     # visor del contratista: demostración y colores por forma (piezas idénticas = mismo color)
     pg.evaluate("window.__cloudVisor()"); pg.wait_for_timeout(500)
-    f0=pg.evaluate("__mtViewerApi.stateOf(%d)" % cols[30]); pg.wait_for_timeout(3200)
+    f0=pg.evaluate("__mtViewerApi.stateOf(%d)" % beams[20]); pg.wait_for_timeout(3200)
     sig=pg.evaluate("(()=>{ const a=__mtViewerApi, m={}; a.allIds().forEach(i=>{ const s=a.shapeSig(i); (m[s]=m[s]||[]).push(i); }); return Object.values(m).filter(v=>v.length>1).slice(0,3); })()")
     print('visor contratista abierto:', pg.evaluate("document.body.classList.contains('modo-v9')"), '· grupos de piezas idénticas:', len(sig))
     if sig:
