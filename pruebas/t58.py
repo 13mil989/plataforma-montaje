@@ -59,6 +59,12 @@ with sync_playwright() as p:
     pg.evaluate("switchMainTab('montadas')"); pg.click('#mtSubBar [data-sub=destajos]'); pg.wait_for_timeout(500)
     pg.evaluate("window.__mtViewerApi.select(%s)" % json.dumps(cols[:2])); pg.click('#djNuevo'); pg.wait_for_timeout(1200)
     print('contratista del destajo:', pg.evaluate("(()=>{ const e=document.querySelector('.dj-card [data-f=contratista]'); return e ? e.tagName + ' ' + [...(e.options||[])].map(o=>o.text).join(',') : null; })()"))
+    pg.click('.dj-card [data-a=aislar]'); pg.wait_for_timeout(700)
+    dentro=pg.evaluate("__mtViewerApi.stateOf(%d)" % cols[0]); fuera=pg.evaluate("__mtViewerApi.stateOf(%d)" % cols[9])
+    print('aislar destajo: pieza del destajo', dentro, '· pieza fuera', fuera)
+    if not dentro or dentro['state']==0: errs.append('al aislar se ocultó una pieza del destajo')
+    if not fuera or fuera['state']!=0: errs.append('al aislar no se ocultaron las demás piezas')
+    pg.evaluate("restoreAllHiddenElementsAndLayers()"); pg.wait_for_timeout(400)
     # multiventana: diagnóstico
     popups=[]
     def nueva(np):

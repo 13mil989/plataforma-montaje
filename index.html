@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215061500" />
+  <meta name="plataforma-build" content="20261215080500" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.41</title>
+  <title>PLATAFORMA DE MONTAJE V04.42</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2653,7 +2653,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.41 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.42 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3454,7 +3454,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
-      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.41]', msg);
+      if (isError) console.error('[PLATAFORMA DE MONTAJE V04.42]', msg);
     }
     window.logMsg = logMsg;
 
@@ -6808,7 +6808,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       let selectionMode = 'assembly';
       let autoDimsEnabled = true;
       let ghostUnpaintedEnabled = false;
-      // (V04.41) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
+      // (V04.42) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
       window.__tabPaint = window.__tabPaint || {};
       const tabPaintRgb = new Map();
       function curPaintTab() { return window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor'; }
@@ -9235,7 +9235,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
-        // (V04.41) firma de forma: piezas idénticas (mismo número de vértices y mismas medidas) dan la misma firma aunque cambie su nombre
+        // (V04.42) firma de forma: piezas idénticas (mismo número de vértices y mismas medidas) dan la misma firma aunque cambie su nombre
         shapeSig: (id) => {
           const e = elemById.get(Number(id)); if (!e) return '';
           let nv = 0; e.ranges.forEach(r => { nv += r.vertCount || 0; });
@@ -9566,7 +9566,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           return;
         }
         const hex = document.getElementById('manualPaintColor').value.toUpperCase(), tab = curPaintTab();
-        // (V04.41) el color se guarda solo para la pestaña donde se aplica: no cambia las demás
+        // (V04.42) el color se guarda solo para la pestaña donde se aplica: no cambia las demás
         const m = window.__tabPaint[tab] = window.__tabPaint[tab] || {};
         activeTargetIds.forEach(id => { m[Number(id)] = hex; });
         tabPaintRgb.delete(tab);
@@ -14837,7 +14837,7 @@ if (window.__mwSrc) {
     const leer = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
     const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     P.tema = leer('plat_portal_tema', 'oscuro') === 'claro' ? 'claro' : 'oscuro';
-    P.letreros = true;      // (V04.41) la pantalla de inicio arranca siempre con los letreros prendidos; clic con la rueda los apaga o prende
+    P.letreros = true;      // (V04.42) la pantalla de inicio arranca siempre con los letreros prendidos; clic con la rueda los apaga o prende
     P.modo = leer('plat_portal_modo', matchMedia('(max-width: 900px)').matches ? 'lista' : '3d') === 'lista' ? 'lista' : '3d';
     const T = () => TEMAS[P.tema];
 
@@ -14869,7 +14869,7 @@ if (window.__mwSrc) {
         P.ligero = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) <= 4;   // celular o poca memoria
         P.dprMax = P.ligero ? 1.5 : 2;
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, P.dprMax));
-        renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // (V04.41) sin sombras en los modelos
+        renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // (V04.42) sin sombras en los modelos
         renderer.shadowMap.autoUpdate = false;              // el sol no se mueve: la sombra se calcula solo cuando cambian las obras
         scene = new THREE.Scene(); scene.background = new THREE.Color(T().fondo);   // sin niebla: los modelos lejanos no se desvanecen
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
@@ -14950,7 +14950,7 @@ if (window.__mwSrc) {
           lpFin(); if (P.lpHecho) { P.lpHecho = false; down = null; return; }
           const tap = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5;
           if (CF.on && CF.drag) { CF.drag = null; if (!tap) { cfTo(CF.cur); down = null; return; } }
-          if (tap && e.button === 1 && !CF.on) { P.letreros = !P.letreros; guardar('plat_portal_letreros', P.letreros ? '1' : '0'); aplicarVista(); redraw(); down = null; return; }   // (V04.41) clic con la rueda: letreros sí/no
+          if (tap && e.button === 1 && !CF.on) { P.letreros = !P.letreros; guardar('plat_portal_letreros', P.letreros ? '1' : '0'); aplicarVista(); redraw(); down = null; return; }   // (V04.42) clic con la rueda: letreros sí/no
           if (tap && e.button === 2 && !CF.on) { const id = pick(e, true); if (id) { select(id, false); volar(id); } down = null; return; }   // clic derecho: viaja a ese modelo
           if (tap) { const id = pick(e, true); if (id) { if (CF.on) { cfTo(cfIdx(id)); select(id, false); } else select(id, true); } }
           down = null;
@@ -15514,7 +15514,7 @@ if (window.__mwSrc) {
       });
       if (!pts.length) return;
       const b = new THREE.Box3().setFromPoints(pts), c = b.getCenter(new THREE.Vector3()), r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z, 160);
-      const dir = new THREE.Vector3(0, 1, 0.02).normalize();    // (V04.41) vista en planta: todas las obras desde arriba
+      const dir = new THREE.Vector3(0, 1, 0.02).normalize();    // (V04.42) vista en planta: todas las obras desde arriba
       c.y = 0;
       let d = r * 1.08;
       for (let k = 0; k < 6; k++) {                          // acerca o aleja hasta que todas las obras quepan a lo ancho y a lo alto
@@ -17596,7 +17596,7 @@ self.onmessage = async (ev) => {
       requestAnimationFrame(function () { window.resizeViewerCanvas && window.resizeViewerCanvas(); setTimeout(function () { window.fitCameraToModel && window.fitCameraToModel(); }, 120); });
       v9Info(); v9Demo();
     }
-    /* (V04.41) visor del contratista: arranca con una demostración (todo en colores → lo suministrado → lo montado).
+    /* (V04.42) visor del contratista: arranca con una demostración (todo en colores → lo suministrado → lo montado).
        Lo que no está suministrado ni montado se pinta con colores al azar; los ensambles idénticos (aunque cambie su nombre) llevan el mismo color. */
     var V9C = { ver: -1, porId: new Map(), porSig: new Map() };
     function v9Raiz(id) {
@@ -17948,7 +17948,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       Abrir la misma obra otra vez no vuelve a descargar el IFC. (V04.41) Solo se conserva el último modelo abierto: al cambiar de modelo se descarga de nuevo. ---------- */
+       Abrir la misma obra otra vez no vuelve a descargar el IFC. (V04.42) Solo se conserva el último modelo abierto: al cambiar de modelo se descarga de nuevo. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1';
     async function enCache(path, bajar) {
       var key = 'https://cache.plataforma.local/' + encodeURI(path), c = null;
@@ -19294,7 +19294,7 @@ self.onmessage = async (ev) => {
       } else if (el.dataset.act === 'eliminar') {
         if (!(await window.__dlg.confirmar('¿Eliminar definitivamente la cuenta de ' + nom + ' (' + (x && x.email) + ')?\n\nNo se puede deshacer. Lo que registró en las obras se conserva, pero ya no podrá entrar; si vuelve, tendrá que crear una cuenta nueva.'))) return;
         r = await S.sb.rpc('admin_eliminar', { p_user: uid }); ok = 'Cuenta de ' + nom + ' eliminada.';
-      } else if (el.dataset.act === 'todas') {     // (V04.41) todas las obras de una vez
+      } else if (el.dataset.act === 'todas') {     // (V04.42) todas las obras de una vez
         var mine0 = S.mem[uid] || {}, rp = rolPorPuesto(x), n0 = 0;
         el.disabled = true; el.textContent = 'Asignando…';
         for (var oi = 0; oi < S.obras.length; oi++) {
@@ -20304,7 +20304,7 @@ self.onmessage = async (ev) => {
     var o = obraAct(); a.href = u; a.download = 'Destajos_' + ((o && o.nombre) || 'obra').replace(/[^\w\- ]+/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 3000);
   });
 
-  // (V04.41) el contratista se elige del catálogo de Recursos de la empresa (contratistas activos)
+  // (V04.42) el contratista se elige del catálogo de Recursos de la empresa (contratistas activos)
   var DJREC = { pedido: false };
   function djContratista(d, dis) {
     if (window.__recursosCatalogo && !DJREC.pedido) { DJREC.pedido = true; window.__recursosCatalogo().then(function () { render(); }); }
@@ -20347,7 +20347,7 @@ self.onmessage = async (ev) => {
           '</div><div class="dj-monto"><span>Monto del destajo</span><b>$' + nf(t.importe, 2) + '</b>' + (t.np ? '<small>montado $' + nf(t.importeM, 2) + ' · preestimado $' + nf(t.importe - t.importeM, 2) + '</small>' : '') + '</div>' +
           (Object.keys(t.porP).length ? '<div class="dj-pp">' + Object.keys(t.porP).map(function (k) { var e = t.porP[k]; return '<span><i style="background:' + esc(e.color) + '"></i>' + esc(e.nombre) + ' · ' + e.n + ' pz · <b>$' + nf(e.imp, 2) + '</b></span>'; }).join('') + '</div>' : '') +
           (t.sinP ? '<div class="dj-sinp">⚠ ' + t.sinP + ' pieza(s) sin partida' + (Number(d.precioKg) ? ' (se cobran a $' + nf(d.precioKg, 2) + '/kg)' : ': no suman al monto. Agrégalas a una partida.') + '</div>' : '') +
-        '<div class="dj-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === DJ.activo ? ' disabled' : '') + '>✔ Activo</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button>' +
+        '<div class="dj-acts"><button type="button" class="btn-xs" data-a="activo"' + (d.id === DJ.activo ? ' disabled' : '') + '>✔ Activo</button><button type="button" class="btn-xs" data-a="ver">🔍 Ver en 3D</button><button type="button" class="btn-xs" data-a="aislar" title="Deja a la vista solo las piezas de este destajo; «Mostrar todo» las recupera">🎯 Aislar</button>' +
           (cerrado(d) ? '' : '<button type="button" class="btn-xs btn-danger dj-edit" data-a="borrar">🗑 Borrar</button>') + '</div>' +
         '<details><summary>' + t.n + ' piezas</summary><table><thead><tr><th>Marca</th><th class="r">kg</th><th class="r">Importe</th><th>Estado</th><th class="dj-edit"></th></tr></thead><tbody>' +
           d.items.map(function (it) { var mo = montada(it.uid), x = importePz(d, it); return '<tr><td>' + esc(it.mark) + (x.p ? '<br><small>' + esc(x.p.nombre) + '</small>' : '') + '</td><td class="r">' + nf(it.weightKg, 1) + '</td><td class="r">$' + nf(x.imp, 2) + '</td><td>' + (mo ? (it.pre ? '<span class="dj-tag">Montada</span> <small>(fue preestimado)</small>' : '<span class="dj-tag">Montada</span>') : '<span class="dj-tag pre">Preestimado</span>') + '</td><td class="dj-edit">' + (cerrado(d) ? '' : '<button type="button" class="btn-xs" data-q="' + esc(it.uid) + '" aria-label="Quitar ' + esc(it.mark) + '">✕</button>') + '</td></tr>'; }).join('') +
@@ -20373,6 +20373,9 @@ self.onmessage = async (ev) => {
     var b = e.target.closest('button'); if (!b) return; var c = b.closest('[data-dj]'), d = c && buscar(c.dataset.dj); if (!d) return;
     if (b.dataset.a === 'activo') { DJ.activo = d.id; render(); }
     else if (b.dataset.a === 'ver') { var api = API(); if (!api) return; var ids = []; d.items.forEach(function (it) { ids = ids.concat(it.ids); }); api.select(ids); try { api.focus(); } catch (x) {} }
+    else if (b.dataset.a === 'aislar') { var ap = API(); if (!ap) return; var ii = []; d.items.forEach(function (it) { ii = ii.concat(it.ids); }); if (!ii.length) return;
+      if (window.restoreAllHiddenElementsAndLayers) window.restoreAllHiddenElementsAndLayers();
+      ap.select(ii); if (window.nvxIsolateSelection) window.nvxIsolateSelection(); try { ap.focus(); } catch (x) {} }
     else if (b.dataset.a === 'borrar') { if ((await window.__dlg.confirmar('¿Borrar «' + d.nombre + '»? Sus ' + d.items.length + ' piezas quedan libres para otro destajo.'))) { DJ.list = DJ.list.filter(function (x) { return x !== d; }); if (DJ.activo === d.id) DJ.activo = DJ.list.length ? DJ.list[DJ.list.length - 1].id : null; cambio(); } }
     else if (b.dataset.q) { d.items = d.items.filter(function (it) { return it.uid !== b.dataset.q; }); cambio(); }
   });
