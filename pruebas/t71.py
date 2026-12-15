@@ -2,6 +2,8 @@
 import json
 src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
 exec(src)
+def texto(w, side):   # texto visible y lo escrito en los campos (los nombres van en campos de texto)
+    return ' '.join(w.evaluate("(()=>{ const e=document.getElementById('%s'); if (!e) return ''; return e.innerText + ' ' + [...e.querySelectorAll('input,textarea')].map(x=>x.value).join(' '); })()" % side).split())
 DJ={"id":"dj1","nombre":"Destajo Ruiz","color":"#2563EB","contratista":"Montajes Ruiz","corte":"2026-12-14","precioKg":"","notas":"","items":[]}
 PART={"id":"pp1","nombre":"Columnas eje A","clave":"P-01","tipo":"kg","precio":10,"recursos":[],"items":[{"uid":"a%d"%i,"mark":"C","ids":[i],"weightKg":1500} for i in cols[:3]]}
 VIS={"id":"v1","fecha":"2026-12-14","autor":"Josué","resumen":"Visita semanal de prueba"}
@@ -29,7 +31,7 @@ with sync_playwright() as p:
         CASOS=[('destajos','djSide','Destajo Ruiz','dj-ro'),('partidas','ptSide','Columnas eje A','pt-ro'),('seguimiento','sgSide','Falta apretar tornillos','sg-ro'),('incidencias','icSide','Placa base doblada','ic-ro'),('almacen','alSide','Disco de corte','al-ro')]
         for sub, side, txt, ro in CASOS:
             w.click('#mtSubBar [data-sub=%s]' % sub); w.wait_for_timeout(900)
-            t=' '.join(w.inner_text('#'+side).split()) if w.locator('#'+side).count() else ''
+            t=texto(w, side)
             st=w.evaluate("(()=>{ const p=document.getElementById('tabPaneMontadas'), n=document.getElementById('mwRoNote'); return {ro: p.classList.contains('%s'), on: (document.querySelector('#mtSubBar button.on')||{}).dataset.sub, nota: !!n && getComputedStyle(n).display!=='none'}; })()" % ro)
             print(' ', sub, st, '|', t[:160])
             if txt not in t: errs.append('en la ventana separada, %s no muestra «%s»' % (sub, txt))
@@ -39,7 +41,7 @@ with sync_playwright() as p:
         # la principal agrega una incidencia: la ventana la muestra sola
         pg.evaluate("__incidencias().list.push(%s)" % json.dumps(dict(INC, id='i2', folio='INC-002', titulo='Ángulo faltante en cubierta')))
         w.click('#mtSubBar [data-sub=incidencias]'); w.wait_for_timeout(3500)
-        t=' '.join(w.inner_text('#icSide').split()); print('  tras el cambio en la principal:', 'Ángulo faltante' in t, '| contador:', w.inner_text('#icCount'))
+        t=texto(w, 'icSide'); print('  tras el cambio en la principal:', 'Ángulo faltante' in t, '| contador:', w.inner_text('#icCount'))
         if 'Ángulo faltante' not in t: errs.append('la ventana separada no se puso al día con la principal')
         # la principal no cambia por consultar en la ventana
         print('  principal, incidencias:', pg.evaluate("__incidencias().list.length"), '· destajo activo:', pg.evaluate("__destajos().activo"))
