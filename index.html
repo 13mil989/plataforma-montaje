@@ -14173,7 +14173,7 @@ if (window.__mwSrc) {
   function orden(a) { var t = tab(); return a.slice().sort(function (x, y) { return ((y.pestana || 'visor') === t) - ((x.pestana || 'visor') === t); }); }
   function pintar() {
     var o = obra();
-    $('vsSub').textContent = (o ? o.nombre + ' · ' : '') + (modelo() || 'sin modelo') + ' · pestaña ' + (PEST[tab()] || tab());
+    $('vsSub').textContent = (o ? o.nombre + ' · ' : '') + (window.ifcFileName || modelo() || 'sin modelo') + ' · pestaña ' + (PEST[tab()] || tab());
     $('vsMias').innerHTML = V.mias.length ? orden(V.mias).map(function (v) { return fila(v, true); }).join('') : '<li class="vs-vacio">Aún no guardas vistas de este modelo.</li>';
     $('vsOtras').innerHTML = !sb() ? '<li class="vs-vacio">Inicia sesión para ver las vistas que comparten otros usuarios.</li>'
       : (V.otras.length ? orden(V.otras).map(function (v) { return fila(v, false); }).join('') : '<li class="vs-vacio">Nadie ha compartido vistas de este modelo.</li>');
@@ -22439,6 +22439,19 @@ self.onmessage = async (ev) => {
     else if (b.dataset.q) { d.items = d.items.filter(function (it) { return it.uid !== b.dataset.q; }); cambio(); }
   });
 
+  // (V04.46) ir a una partida desde fuera (validación en Recursos): abre 5 · Partidas, la deja activa y selecciona sus piezas en el modelo
+  window.__partidaIr = function (id) {
+    alDia(); var d = buscar(id); if (!d) return false;
+    PT.activo = d.id;
+    if (window.switchMainTab) window.switchMainTab('montadas');
+    var bt = document.querySelector('#mtSubBar [data-sub=partidas]'); if (bt) bt.click(); else render();
+    setTimeout(function () {
+      var api = API(), ids = []; d.items.forEach(function (it) { ids = ids.concat(it.ids); });
+      if (api && ids.length) { api.select(ids); try { api.focus(); } catch (x) {} }
+      var c = document.querySelector('#tabPaneMontadas [data-pt="' + d.id + '"]'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
+    }, 200);
+    return true;
+  };
   var sb = $('mtSubBar');
   sb.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () {
     var on = b.dataset.sub === 'partidas';
@@ -23154,6 +23167,7 @@ self.onmessage = async (ev) => {
       else if (a === 'borrar') borrar(porId(b.closest('[data-id]').dataset.id));
       else if (a === 'validar' || a === 'rechazar') validar(b.closest('[data-p]'), a);
       else if (a === 'recargarVal') { R.partidas = null; pintar(); }
+      else if (a === 'verPartida') verPartida(b.closest('[data-p]'));
     });
     M.addEventListener('input', function (e) { if (e.target.matches('.rc-q')) { R.q = e.target.value; pintarTabla(); } });
     M.addEventListener('change', function (e) { if (e.target.matches('.rc-inact')) { R.verInact = e.target.checked; pintarTabla(); } });
@@ -23346,13 +23360,29 @@ self.onmessage = async (ev) => {
       L.map(function (x, i) {
         var d = x.d, e = est(x), bolsa = window.__partidaBolsa(d), cr = window.__partidaCostoRecursos(d), kg = (d.items || []).reduce(function (a, it) { return a + (Number(it.weightKg) || 0); }, 0);
         var recs = (d.recursos || []).map(function (y) { var rr = porId(y.id); return rr ? esc(rr.nombre) + ' × ' + nf(y.cant, 2) + ' ' + esc(UNID[rr.unidad_costo] || '') : '<span class="rc-sub">recurso borrado</span>'; }).join('<br>');
-        return '<tr data-p="' + i + '"><td>' + esc(x.o.nombre) + '</td><td><b>' + esc(d.nombre) + '</b>' + (d.clave ? ' <span class="rc-sub">' + esc(d.clave) + '</span>' : '') + '</td><td>' + esc({ kg: 'Por kg', pieza: 'Por pieza', lote: 'Por lote' }[d.tipo || 'kg']) + '</td>' +
+        return '<tr data-p="' + i + '"><td>' + esc(x.o.nombre) + '</td><td><b>' + esc(d.nombre) + '</b>' + (d.clave ? ' <span class="rc-sub">' + esc(d.clave) + '</span>' : '') + '<br><button type="button" class="rc-b" data-a="verPartida" title="Abre la obra en 5 · Partidas con sus piezas seleccionadas en el modelo">👁 Ver en el modelo</button></td><td>' + esc({ kg: 'Por kg', pieza: 'Por pieza', lote: 'Por lote' }[d.tipo || 'kg']) + '</td>' +
           '<td class="r">' + money(d.precio) + '</td><td class="r">' + (d.items || []).length + ' · ' + nf(kg / 1000, 2) + '</td><td class="r">' + money(bolsa) + '</td><td>' + (recs || '<span class="rc-sub">Sin recursos</span>') + '</td>' +
           '<td class="r">' + (cr ? money(cr) : '—') + '</td><td class="r">' + (cr ? money(bolsa - cr) + '<br><span class="rc-sub">' + (bolsa ? nf((bolsa - cr) / bolsa * 100, 1) + ' %' : '') + '</span>' : '—') + '</td>' +
           '<td><span class="rc-st ' + e.c + '">' + esc(e.t) + '</span>' + (e.v ? '<br><span class="rc-sub">' + new Date(e.v.validado_en).toLocaleDateString('es-MX') + (e.v.comentario ? ' · ' + esc(e.v.comentario) : '') + '</span>' : '') + '</td>' +
           (edita() ? '<td class="rc-acc"><button type="button" data-a="validar">✔ Validar</button><button type="button" data-a="rechazar">✕ Rechazar</button></td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
     B.innerHTML = h;
+  }
+  // (V04.46) enlace a la partida: abre su obra (si no es la abierta) y la muestra en 5 · Partidas con sus piezas seleccionadas
+  function verPartida(tr) {
+    var x = tr && R.partidas[+tr.dataset.p]; if (!x) return;
+    var ir = function () { if (!window.__partidaIr || !window.__partidaIr(x.d.id)) N().toast('No encontré «' + x.d.nombre + '» en ' + x.o.nombre + '; puede que la hayan borrado.', true); };
+    var o = window.__cloudObra && window.__cloudObra(), api = window.__mtViewerApi;
+    cerrar();
+    if (o && o.id === x.o.id && api && api.hasModel()) { ir(); return; }
+    if (!window.__portal) return;
+    N().toast('Abriendo ' + x.o.nombre + ' para ver «' + x.d.nombre + '»…');
+    window.__portal.abrirObra(x.o.id);
+    var t0 = Date.now(), iv = setInterval(function () {
+      var oo = window.__cloudObra && window.__cloudObra(), P = window.__partidas && window.__partidas();
+      if (oo && oo.id === x.o.id && api && api.hasModel() && P && P._obra === x.o.id) { clearInterval(iv); setTimeout(ir, 600); }
+      else if (Date.now() - t0 > 120000) clearInterval(iv);
+    }, 500);
   }
   async function validar(tr, a) {
     var x = R.partidas[+tr.dataset.p]; if (!x || !edita()) return;

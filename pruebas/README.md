@@ -39,6 +39,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t65 | Informe global rápido: peso, semana, proyección, nómina y recursos, obras entregadas con carta de entrega |
 | t66 | Fases, etapas e hitos en la planeación: crear, meter pasos por número, arrastrar pasos y fases, ordenar por fase, guardar y recuperar |
 | t67 | Vistas guardadas y compartidas: guardar la propia, cargar la de otro usuario (ocultas, colores, rejilla) sin modificarla, copiarla, dejar de compartir y borrar solo la propia |
+| t68 | Enlace a la partida desde «Validar partidas» en Recursos: abre 5 · Partidas con la partida activa y sus piezas seleccionadas |
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
