@@ -2286,11 +2286,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
             <div id="remisionDropzone" class="xp-dropzone">
               <div>
-                <strong>Cargar Remisiones (PDF, JPG/PNG OCR, TXT, CSV):</strong>
+                <strong>Cargar Remisiones (PDF, JPG/PNG OCR, Excel, TXT, CSV):</strong>
                 <div style="font-size:0.6562rem;color:#4B4B4B;">Reconstrucción tabular X/Y + OCR 2.5x · Respeta literalmente el nombre de cada pz del documento.</div>
               </div>
               <div style="display:flex;gap:0.3125rem;flex-wrap:wrap;">
-                <input type="file" id="remisionFileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" style="display:none;" />
+                <input type="file" id="remisionFileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.xlsx,.xls" style="display:none;" />
                 <button type="button" id="btnPickRemisiones" class="btn-primary btn-xs">📂 Seleccionar Archivos</button>
                 <button type="button" class="btn-xs" onclick="togglePasteRemisionBox()" title="Pegar texto copiado desde PDF, Excel o correo">📋 Pegar Texto</button>
               </div>
@@ -3656,6 +3656,101 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       return Array.from(itemsMap.values());
     }
 
+    /* (V04.46) Motor mejorado de captura de remisiones:
+       1) si la remisión trae encabezado de tabla (CANT / MARCA…), toma la cantidad y la marca de su columna, no del primer número que aparezca;
+       2) con el modelo abierto reconoce las marcas que existen en el IFC (aunque no lleven número) y las prefiere sobre otros textos de la línea;
+       3) corrige errores típicos del OCR (O↔0, I/L↔1, S↔5, B↔8, Z↔2) cuando la marca corregida sí existe en el modelo;
+       4) lee también Excel (.xlsx / .xls). Lo que no se reconoce sigue con el lector anterior. */
+    let __marcasCache = { k: '', set: null };
+    function marcasDelModelo() {
+      const ix = window.ifcIndex; if (!ix || !ix.assemblies) return null;
+      const k = (window.ifcFileName || '') + '|' + (window.__ifcVer || '') + '|' + ix.assemblies.size + '|' + ix.parts.size;
+      if (__marcasCache.k === k) return __marcasCache.set;
+      const set = new Set();
+      const add = (v) => { const n = normalizeMark(v); if (n && n.length >= 2 && n.length <= 36 && /[A-Z]/.test(n) && !ADMIN_NOISE_REGEX.test(n)) set.add(n); };
+      const reg = (r) => { if (!r) return; add(r.mark); add(r.assemblyPos); add(r.castUnitMark); add(r.partPos); if (r.name && r.name.length <= 20 && !/\s/.test(r.name.trim())) add(r.name); if (r.tag && r.tag.length <= 20 && !/\s/.test(r.tag.trim())) add(r.tag); };
+      ix.assemblies.forEach(reg);
+      ix.parts.forEach((r) => { if (!r.parentAssemblyId) reg(r); });
+      __marcasCache = { k, set: set.size ? set : null };
+      return __marcasCache.set;
+    }
+    const OCR_SUST = { O: ['0'], '0': ['O'], I: ['1'], L: ['1'], '1': ['I', 'L'], S: ['5'], '5': ['S'], B: ['8'], '8': ['B'], Z: ['2'], '2': ['Z'], G: ['6'], '6': ['G'] };
+    // marca del modelo que corresponde a un texto: exacta o con una o dos correcciones de OCR (solo si hay una sola posible)
+    function marcaReconocida(tok, set) {
+      const n = normalizeMark(String(tok || '').replace(/^[,;:()[\]{}"'*]+|[,;:()[\]{}"'*.]+$/g, ''));
+      if (!n || !set) return null;
+      if (set.has(n)) return { mark: n, corr: false };
+      if (n.length < 2 || n.length > 20) return null;
+      const hall = new Set(), pos = [];
+      for (let i = 0; i < n.length; i++) if (OCR_SUST[n[i]]) pos.push(i);
+      const prueba = (s) => { if (set.has(s)) hall.add(s); };
+      pos.forEach((i) => OCR_SUST[n[i]].forEach((c) => {
+        const s1 = n.slice(0, i) + c + n.slice(i + 1); prueba(s1);
+        pos.forEach((j) => { if (j > i) OCR_SUST[n[j]].forEach((d) => prueba(s1.slice(0, j) + d + s1.slice(j + 1))); });
+      }));
+      return hall.size === 1 ? { mark: [...hall][0], corr: true, leido: n } : null;
+    }
+    const CANT_RX = /^(CANT\.?|CANTIDAD|CANTS?|PZAS?\.?|PZS\.?|PIEZAS|NO\.? ?PZAS?|QTY|UNIDADES)$/i;
+    const MARCA_RX = /^(MARCA|MARCAS|CONJUNTO|ENSAMBLE|ELEMENTO|PIEZA|CLAVE|MARK|ASSEMBLY|POSICI[OÓ]N|POS\.?)$/i;
+    const celdas = (line) => (/\t|\s{2,}|[;|]/.test(line) ? line.split(/\t|\s{2,}|\s*[;|]\s*/) : line.split(',')).map((c) => c.trim());
+    window.__marcasModelo = function () { return Array.from(marcasDelModelo() || []); };
+    window.parseRemisionMotor = function (rawText) {
+      const set = marcasDelModelo();
+      const lines = String(rawText || '').split(/\r?\n/);
+      const items = new Map(), stats = { modelo: 0, corregidas: 0, tabla: 0, otras: 0 };
+      const push = (mark, qty, notes, origen) => {
+        const verb = preserveVerbatimMark(mark), norm = normalizeMark(verb); if (!norm) return;
+        const q = Math.max(1, Math.min(9999, parseInt(qty, 10) || 1)), nt = preserveVerbatimMark(notes || '');
+        if (items.has(norm)) { const p = items.get(norm); p.qty += q; if (!p.notes && nt) p.notes = nt; }
+        else items.set(norm, { id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), mark: verb, qty: q, notes: nt, checked: true });
+        stats[origen]++;
+      };
+      let tabla = null;   // { q: índice de la columna de cantidad, m: índice de la columna de marca, n: número de columnas }
+      for (const raw of lines) {
+        const line = raw.trim(); if (!line || line.length < 2) continue;
+        if (HARDWARE_LINE_REGEX.test(line)) continue;
+        const cs = celdas(line);
+        // ¿encabezado de tabla?
+        const iq = cs.findIndex((c) => CANT_RX.test(c)), im = cs.findIndex((c) => MARCA_RX.test(c));
+        if (iq >= 0 && im >= 0 && iq !== im) { tabla = { q: iq, m: im, n: cs.length }; continue; }
+        if (/^(SUB)?TOTAL\b/i.test(line)) { tabla = null; continue; }
+        // fila de la tabla: cantidad y marca de su columna
+        if (tabla && cs.length >= Math.max(tabla.q, tabla.m) + 1 && Math.abs(cs.length - tabla.n) <= 1) {
+          const qv = cs[tabla.q], mv = cs[tabla.m];
+          if (/^\d{1,4}$/.test(qv) && mv) {
+            const r = marcaReconocida(mv, set);
+            if (r) { push(r.mark, qv, r.corr ? 'Leído «' + r.leido + '», corregido con el modelo' : cs.filter((c, i) => i !== tabla.q && i !== tabla.m && !/^[\d.,]+$/.test(c)).join(' '), r.corr ? 'corregidas' : 'tabla'); continue; }
+            if (isValidStructuralMarkToken(mv)) { push(mv, qv, cs.filter((c, i) => i !== tabla.q && i !== tabla.m && !/^[\d.,]+$/.test(c)).join(' '), 'tabla'); continue; }
+          }
+        }
+        // sin tabla: una marca que existe en el modelo manda sobre otros textos de la línea
+        if (set) {
+          const tk = line.split(/\s+/); let hecho = false;
+          for (let i = 0; i < tk.length && !hecho; i++) {
+            const r = marcaReconocida(tk[i], set); if (!r) continue;
+            let q = 1;
+            if (i > 0 && /^\d{1,4}$/.test(tk[i - 1])) q = +tk[i - 1];
+            else if (i + 1 < tk.length && /^\d{1,4}$/.test(tk[i + 1])) q = +tk[i + 1];
+            else if (i > 1 && /^\d{1,4}$/.test(tk[i - 2]) && /^(PZS?|PZAS?|UND|EA|PIEZAS?)$/i.test(tk[i - 1])) q = +tk[i - 2];
+            push(r.mark, q, r.corr ? 'Leído «' + r.leido + '», corregido con el modelo' : tk.slice(i + 1).filter((t) => !/^[\d.,]+$/.test(t)).join(' '), r.corr ? 'corregidas' : 'modelo');
+            hecho = true;
+          }
+          if (hecho) continue;
+        }
+        // lo demás, con el lector anterior
+        parseRemisionLinesToItems(line).forEach((it) => push(it.mark, it.qty, it.notes, 'otras'));
+      }
+      const out = Array.from(items.values());
+      out.__stats = stats;
+      if (set) out.forEach((it) => { if (!set.has(normalizeMark(it.mark))) it.notes = (it.notes ? it.notes + ' · ' : '') + 'No está en el modelo'; });
+      return out;
+    };
+    async function extractTextFromExcel(file) {
+      const X = await window.__lib('xlsx');
+      const wb = X.read(await file.arrayBuffer(), { type: 'array' });
+      return wb.SheetNames.map((n) => X.utils.sheet_to_csv(wb.Sheets[n], { FS: '\t', blankrows: false })).join('\n');
+    }
+
     async function extractTextFromPdfWithLayoutAndOcr(file) {
       await window.__lib('pdf');
       const arrayBuf = await file.arrayBuffer();
@@ -3742,11 +3837,15 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             rawText = await extractTextFromPdfWithLayoutAndOcr(file);
           } else if (/\.(png|jpg|jpeg|webp)$/i.test(lower)) {
             rawText = await extractTextFromImageOcr(file);
+          } else if (/\.xlsx?$/i.test(lower)) {
+            rawText = await extractTextFromExcel(file);
           } else {
             rawText = await file.text();
           }
 
-          const extracted = parseRemisionLinesToItems(rawText);
+          const extracted = window.parseRemisionMotor(rawText), st = extracted.__stats || {};
+          if (extracted.length) logMsg('Remisión «' + baseTitle + '»: ' + extracted.length + ' marcas' + (st.tabla ? ' · ' + st.tabla + ' leídas por columnas' : '') + (st.modelo ? ' · ' + st.modelo + ' reconocidas del modelo' : '') +
+            (st.corregidas ? ' · ' + st.corregidas + ' corregidas (error de lectura)' : '') + (extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length ? ' · ' + extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length + ' no están en el modelo, revísalas' : '') + '.');
           const blk = createBlockFromExtractedItems(baseTitle, extracted);
           // el archivo original (PDF o foto) se guarda en la nube y queda vinculado a su remisión
           if (blk && /\.(pdf|png|jpe?g)$/i.test(lower) && window.__remDocGuardar) window.__remDocGuardar(blk, file);
@@ -3771,7 +3870,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const ta = document.getElementById('pasteRemisionTextarea');
       const text = ta ? ta.value : '';
       if (!text.trim()) return;
-      const extracted = parseRemisionLinesToItems(text);
+      const extracted = window.parseRemisionMotor(text);
       const blockTitle = `Envío Pegado ${String(window.remisionBlocks.length + 1).padStart(2, '0')}`;
       createBlockFromExtractedItems(blockTitle, extracted);
       ta.value = '';

@@ -1,14 +1,14 @@
 # V04.46: fases, etapas e hitos en la planeación de montaje (primer rango) con sus pasos (segundo rango); mover y reasignar
 import json
-src=open('pruebas/t28.py').read().split('def dnd(a, b):
+src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
+exec(src)
+def dnd(a, b):
     # arrastrar y soltar con los eventos del navegador (lo mismo que hace el mouse)
     pg.evaluate("""([a,b])=>{const s=document.querySelector(a), t=document.querySelector(b), dt=new DataTransfer();
       s.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:dt}));
       t.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));
       t.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
       s.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:dt}));}""", [a,b])
-with sync_playwright() as p:')[0]
-exec(src)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
     ctx=b.new_context(viewport={'width':1440,'height':900}, service_workers='block')
