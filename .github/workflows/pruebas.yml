@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      solo:
+        description: 'Correr solo estas pruebas (ej. "t57 t58"); vacío = todas'
+        required: false
+        default: ''
 concurrency:
   group: pruebas
   cancel-in-progress: true
@@ -21,14 +26,18 @@ jobs:
           pip install playwright openpyxl
           python -m playwright install --with-deps chromium
       - name: Correr pruebas
+        env:
+          SOLO: ${{ github.event.inputs.solo }}
         run: |
           python3 -m http.server 8766 >/dev/null 2>&1 &
           sleep 2
           fallas=0
-          for t in pruebas/t*.py; do
+          lista="pruebas/t*.py"
+          if [ -n "$SOLO" ]; then lista=""; for x in $SOLO; do case "$x" in t[0-9]*) lista="$lista pruebas/$x.py";; esac; done; fi
+          for t in $lista; do
             echo "::group::$t"
             if timeout 600 python3 "$t" > salida.txt 2>&1 && tail -1 salida.txt | grep -q "errors \[\]"; then
-              tail -3 salida.txt; echo "OK $t"
+              if [ -n "$SOLO" ]; then cat salida.txt; else tail -3 salida.txt; fi; echo "OK $t"
             else
               cat salida.txt; echo "::error::Falló $t"; fallas=$((fallas+1))
             fi

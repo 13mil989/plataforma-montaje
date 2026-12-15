@@ -2442,7 +2442,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <input type="color" id="manualPaintColor" value="#FACC15" style="width:1.25rem;height:1.125rem;border:none;padding:0;background:none;cursor:pointer;" />
 <span id="manualPaintHex">#FACC15</span>
 </label>
-<button type="button" class="btn-xs" onclick="paintCurrentSelectionManually()">🖌️ Aplicar</button>
+<button type="button" class="btn-xs" onclick="paintCurrentSelectionManually()" title="Pinta la selección solo en esta pestaña">🖌️ Aplicar</button>
+<button type="button" class="btn-xs" onclick="clearManualTabPaint(false)" title="Quita el color puesto a mano (a la selección; sin selección, a toda la pestaña)">↺</button>
 <span class="nvx-sep"></span>
 <button type="button" id="btnToggleLayersPanel" class="btn-xs" title="Mostrar u ocultar la lista de capas y ensambles" onclick="toggleRightSubPanel('panelIfcLayers')">🗂️ Capas IFC</button>
 <div class="vmz-layers-group" id="vmzLayersGroup">
@@ -6807,6 +6808,18 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       let selectionMode = 'assembly';
       let autoDimsEnabled = true;
       let ghostUnpaintedEnabled = false;
+      // (V04.41) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
+      window.__tabPaint = window.__tabPaint || {};
+      const tabPaintRgb = new Map();
+      function curPaintTab() { return window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor'; }
+      window.__curPaintTab = curPaintTab;
+      function manualTabPaint(id) {
+        const tab = curPaintTab(), m = window.__tabPaint[tab]; if (!m) return null;
+        let c = tabPaintRgb.get(tab); if (!c) { c = new Map(); tabPaintRgb.set(tab, c); }
+        if (c.has(id)) return c.get(id);
+        const hex = m[id], v = hex ? rgbOf(hex) : null; c.set(id, v); return v;
+      }
+      window.__tabPaintReset = function () { tabPaintRgb.clear(); };
       let viewerDark = document.documentElement.hasAttribute('data-dark');
       const ghostA = () => (viewerDark ? 0.2 : 0.14);   // opacidad del fantasma de rayos X (rayos_x.html: 0.14)
       const GHOST_RGB = [0x94 / 255, 0xa3 / 255, 0xb8 / 255];   // gris pizarra uniforme (rayos_x.html: 0x94a3b8)
@@ -7111,7 +7124,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           else if (layerState === 'ghost') ghost = true;
           else if (!hex && !(hasLayers && isIsolatedSolidElement(id))) {
             if (onlyPaintedEnabled && painted) hide = true;
-            else if (ghostUnpaintedEnabled) ghost = true;
+            else if (ghostUnpaintedEnabled && !window.__mtStageInModelo) ghost = true;   // el 👻 de la pestaña 1 no se arrastra a las pestañas del Modelo
           }
           const o = ov ? ov(id) : null;        // superposición de las pestañas 2, 4, 5, 7 y 8
           if (o && layerState !== 'hidden') {
@@ -7120,8 +7133,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               hide = false;
               if (o.rgb) rgb = o.rgb;
               if (o.alpha != null) { alpha = o.alpha; ghost = !!o.ghost; }
+              else if (o.rgb && layerState !== 'ghost') ghost = false;     // color sólido de la pestaña: nunca queda en fantasma
             }
           }
+          const mp = manualTabPaint(id);       // color aplicado a mano en esta pestaña (solo en ella)
+          if (mp && layerState !== 'hidden' && !manuallyHiddenExpressIds.has(id)) { rgb = mp; hide = false; ghost = false; alpha = null; }
           e.state = hide ? 0 : ghost ? 2 : 1;
           e.look = hide ? 'hide' : ghost ? GHOST_RGB : rgb || (whiteRest ? WHITE_RGB : 'native'); e.lookA = ghost ? gA : alpha !== null ? alpha : 1;
           for (let i = 0; i < e.ranges.length; i++) {
@@ -8867,6 +8883,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         currentDisplayMode = mode;
         stateDirty = true; needsRender = true;                // se aplica en el siguiente cuadro (flushState)
         if (window.__mtSyncGhostBtn) window.__mtSyncGhostBtn();
+        if (!window.__mtStageInModelo) document.getElementById('btnGhostOthers')?.classList.toggle('active-toggle', ghostUnpaintedEnabled);
       };
 
       window.switchViewerIfcSource = async function(mode) {
@@ -9218,6 +9235,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
+        stateOf: (id) => { const e = elems.find(x => x.id === Number(id)); return e ? { state: e.state, look: Array.isArray(e.look) ? e.look.map(v => Math.round(v * 255)) : e.look } : null; },   // 0 oculto · 1 sólido · 2 fantasma
         getDisplayMode: () => currentDisplayMode,
         getSelMode: () => selectionMode,
         getSelection: () => ({ raw: Array.from(selectedRawExpressIds), targets: Array.from(activeTargetIds) }),
@@ -9540,17 +9558,21 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.logMsg('Selecciona primero una o más piezas/ensambles en el visor 3D.', true);
           return;
         }
-        const hex = document.getElementById('manualPaintColor').value.toUpperCase();
-        activeTargetIds.forEach(id => {
-          window.ifcIndex.expressIdColorMap.set(Number(id), hex);
-          window.ifcIndex.expressIdColorInfoMap.set(Number(id), {
-            colorHex: hex,
-            mark: 'MANUAL',
-            blockName: 'Pintado Manual 3D'
-          });
-        });
-        window.updateGpuVertexColorsInstant('painted'); window.__mwSend?.('touch');
-        window.logMsg(`${activeTargetIds.size} elemento(s) pintado(s) manualmente con ${hex}.`);
+        const hex = document.getElementById('manualPaintColor').value.toUpperCase(), tab = curPaintTab();
+        // (V04.41) el color se guarda solo para la pestaña donde se aplica: no cambia las demás
+        const m = window.__tabPaint[tab] = window.__tabPaint[tab] || {};
+        activeTargetIds.forEach(id => { m[Number(id)] = hex; });
+        tabPaintRgb.delete(tab);
+        window.updateGpuVertexColorsInstant(currentDisplayMode); window.__mwSend?.('touch');
+        if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
+        window.logMsg(`${activeTargetIds.size} elemento(s) pintado(s) con ${hex} solo en esta pestaña.`);
+      };
+      // quitar el color puesto a mano (en la selección o en toda la pestaña)
+      window.clearManualTabPaint = function(all) {
+        const tab = curPaintTab(), m = window.__tabPaint[tab]; if (!m) return;
+        if (all || !activeTargetIds.size) delete window.__tabPaint[tab]; else activeTargetIds.forEach(id => { delete m[Number(id)]; });
+        tabPaintRgb.delete(tab); window.updateGpuVertexColorsInstant(currentDisplayMode); window.__mwSend?.('touch');
+        if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
       };
 
       function setMeasureTool(toolName) {
@@ -14840,7 +14862,7 @@ if (window.__mwSrc) {
         P.ligero = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) <= 4;   // celular o poca memoria
         P.dprMax = P.ligero ? 1.5 : 2;
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, P.dprMax));
-        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // (V04.41) sin sombras en los modelos
         renderer.shadowMap.autoUpdate = false;              // el sol no se mueve: la sombra se calcula solo cuando cambian las obras
         scene = new THREE.Scene(); scene.background = new THREE.Color(T().fondo);   // sin niebla: los modelos lejanos no se desvanecen
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
@@ -17876,7 +17898,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       Abrir una obra por segunda vez no vuelve a descargar el IFC ni la vista 3D. Se conservan los 6 modelos más recientes. ---------- */
+       Abrir la misma obra otra vez no vuelve a descargar el IFC. (V04.41) Solo se conserva el último modelo abierto: al cambiar de modelo se descarga de nuevo. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1';
     async function enCache(path, bajar) {
       var key = 'https://cache.plataforma.local/' + encodeURI(path), c = null;
@@ -17889,7 +17911,7 @@ self.onmessage = async (ev) => {
     async function podarCache(base) {
       try {
         var L = JSON.parse(lsGet('plat_cache_ifc') || '[]').filter(function (x) { return x !== base; }); L.unshift(base);
-        var sobran = L.slice(6); lsSet('plat_cache_ifc', JSON.stringify(L.slice(0, 6)));
+        var sobran = L.slice(1); lsSet('plat_cache_ifc', JSON.stringify(L.slice(0, 1)));
         if (!sobran.length || !window.caches) return;
         var c = await caches.open(CACHE_IFC), ks = await c.keys();
         for (var i = 0; i < ks.length; i++) if (sobran.some(function (b) { return ks[i].url.indexOf(encodeURI(b) + '/') >= 0; })) await c.delete(ks[i]);
