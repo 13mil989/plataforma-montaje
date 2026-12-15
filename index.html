@@ -2109,7 +2109,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     function source(key) {
       var keep = LIBS[key], src = window.__mwSrc;
       var page = (src.top + src.rest()).replace(/<script src="([^"]+)"[^>]*><\/script>/g, function (m, u) { return keep && keep.test(u) ? m : ''; })
-        .replace(/<script type="importmap">[\s\S]*?<\/script>/g, '');   // la ventana separada genera su propio mapa de librerías
+        .replace(/<script type="importmap">\{[\s\S]*?<\/script>/g, '');   // la ventana separada genera su propio mapa de librerías (solo el mapa ya escrito, que empieza con "{": no el texto de los programas que lo mencionan)
       return '<!DOCTYPE html>' + page.replace(/<head>/, function () { return '<head><script>window.__MW=' + JSON.stringify(key) + ';<\/script>'; }) + '</body></html>';
     }
     function fill(key, w) {
