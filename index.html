@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216034058" />
+  <meta name="plataforma-build" content="20261216035056" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.52</title>
+  <title>PLATAFORMA DE MONTAJE V04.53</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -13,6 +13,21 @@
     (function () {
       var MARCA = '__ruedaNorm', PASO = 60, TOPE = 100, VENT = 40, gastado = 0, t0 = 0;
       function sens() { try { var v = parseFloat(localStorage.getItem('plat_rueda_sens')); return v > 0 ? v : 1; } catch (e) { return 1; } }
+      // acerca o aleja la cámara hacia el punto P (bajo el cursor): un porcentaje fijo de la distancia a P por muesca; el centro de giro se mueve igual
+      window.__zoomHacia = function (camera, controls, P, deltaY, lim) {
+        if (!P || !deltaY) return; lim = lim || {};
+        var s = Math.pow(0.87, -deltaY / 60);                // muesca normal (60) hacia adelante: 13 % más cerca
+        var d = camera.position.distanceTo(P), min = lim.min || 0.1, max = lim.max || 1e6;
+        if (d * s < min) s = Math.min(1, min / Math.max(d, 1e-6)); if (d * s > max && s > 1) s = Math.max(1, max / Math.max(d, 1e-6));
+        if (s === 1) return;
+        // el centro de giro pasa a la profundidad del punto apuntado: después de acercarte, girar gira alrededor de lo que ves
+        var dir = camera.getWorldDirection(P.clone()), prof = P.clone().sub(camera.position).dot(dir);
+        if (prof > min * 0.5) controls.target.copy(camera.position).addScaledVector(dir, prof);
+        camera.position.sub(P).multiplyScalar(s).add(P);
+        controls.target.sub(P).multiplyScalar(s).add(P);
+        if (camera.isOrthographicCamera) { camera.zoom = camera.zoom / s; camera.updateProjectionMatrix(); }
+        controls.update();
+      };
       window.__ruedaSens = function (v) { try { if (v > 0) localStorage.setItem('plat_rueda_sens', String(v)); } catch (e) {} return sens(); };
       window.addEventListener('wheel', function (e) {
         if (e[MARCA] || !e.target || e.target.tagName !== 'CANVAS' || !e.cancelable) return;
@@ -2721,7 +2736,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.52 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.53 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7160,7 +7175,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       // (V04.42) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
       window.__tabPaint = window.__tabPaint || {};
       const tabPaintRgb = new Map();
-      // (V04.52) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
+      // (V04.53) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
       function curPaintTab() {
         const t = window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor';
         if (t !== 'montadas') return t;
@@ -8575,48 +8590,46 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         };
         controls.addEventListener('change', () => { needsRender = true; lastMove = performance.now(); });
 
-        let wheelHit = null;
-        // En todas las pestañas: la rueda acerca hacia la pieza bajo el cursor y cada paso es proporcional a la distancia a ESA pieza
-        // (antes el paso dependía de la distancia al centro de giro, que podía quedar muy lejos: un giro de rueda cruzaba toda la obra)
-        container.addEventListener('wheel', (e) => {
-          if (e.target !== renderer.domElement) return;
-          controls.zoomToCursor = true;
-          if (!e.__ruedaNorm && e.cancelable) return;          // el evento crudo lo convierte la normalización de la rueda
-          if (gpuBatches.length === 0 || e.deltaY >= 0) return;
+        // Rueda del ratón (solución de fondo): ya no la maneja OrbitControls. OrbitControls acerca una fracción de la distancia al
+        // centro de giro, que puede quedar muy lejos o atrás de la obra (y si el cursor está sobre el piso vacío no hay pieza que
+        // lo corrija): un giro cruzaba toda la obra. Ahora cada muesca acerca un porcentaje fijo hacia el PUNTO BAJO EL CURSOR
+        // (pieza, o si no hay pieza: la caja del modelo o el piso), y el centro de giro se mueve con la cámara.
+        let wheelHit = null, cajaModelo = null, cajaT = 0;
+        function cajaDelModelo() {
+          const now = performance.now(); if (cajaModelo && now - cajaT < 3000) return cajaModelo;
+          const b = new THREE.Box3(); expressIdBoxesMap.forEach((x) => { if (x && !x.isEmpty()) b.union(x); });
+          if (b.isEmpty() && modelGroup) b.setFromObject(modelGroup);
+          cajaModelo = b.isEmpty() ? null : b; cajaT = now; return cajaModelo;
+        }
+        function puntoBajoCursor(e) {
           const now = performance.now();
-          if (!wheelHit || now - wheelHit.t > 400 || Math.hypot(e.clientX - wheelHit.x, e.clientY - wheelHit.y) > 6) {
-            const rect = renderer.domElement.getBoundingClientRect();
-            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
-            const res = rayPick(raycaster.ray);
-            wheelHit = { x: e.clientX, y: e.clientY, t: now, p: res ? res.hit.point : null };
-          }
-          wheelHit.t = now;
-          if (!wheelHit.p) return;
-          const dir = camera.getWorldDirection(new THREE.Vector3()), depth = wheelHit.p.clone().sub(camera.position).dot(dir);
-          if (depth > 0.05 && e.deltaY < 0) controls.target.copy(camera.position).addScaledVector(dir, depth);
+          if (wheelHit && now - wheelHit.t < 350 && Math.hypot(e.clientX - wheelHit.x, e.clientY - wheelHit.y) < 4 && wheelHit.cam.distanceTo(camera.position) < 1e-6) { wheelHit.t = now; return wheelHit.p; }
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const ray = raycaster.ray, box = cajaDelModelo();
+          let p = null;
+          try { const res = gpuBatches.length ? rayPick(ray) : null; if (res) p = res.hit.point.clone(); } catch (x) {}
+          if (!p && box) p = ray.intersectBox(box, new THREE.Vector3());
+          if (!p) { const y0 = box ? box.min.y : 0, dy = ray.direction.y; if (Math.abs(dy) > 1e-4) { const t = (y0 - ray.origin.y) / dy; if (t > 0) p = ray.at(t, new THREE.Vector3()); } }
+          if (!p) { const d = box ? Math.max(1, box.getCenter(new THREE.Vector3()).distanceTo(camera.position)) : Math.max(1, camera.position.distanceTo(controls.target)); p = ray.at(d, new THREE.Vector3()); }
+          wheelHit = { x: e.clientX, y: e.clientY, t: now, p, cam: camera.position.clone() }; return p;
+        }
+        container.addEventListener('wheel', (e) => {
+          if (e.target !== renderer.domElement || !camera || !controls) return;
+          if (!e.__ruedaNorm) return;                        // el evento crudo lo convierte primero la normalización de la rueda
+          if (controls.enabled === false || controls.enableZoom === false) return;
+          e.stopPropagation();                               // OrbitControls ya no recibe la rueda
+          applyViewerActionCursor('zoom'); if (zoomCursorTimeout) clearTimeout(zoomCursorTimeout);
+          zoomCursorTimeout = setTimeout(() => applyViewerActionCursor(isPanningAction ? 'pan' : 'select'), 180);
+          const P = puntoBajoCursor(e), box = cajaDelModelo();
+          const diag = box ? Math.max(1, box.getSize(new THREE.Vector3()).length()) : 200;
+          window.__zoomHacia(camera, controls, P, e.deltaY, { min: 0.15, max: diag * 4 });
+          wheelHit.cam.copy(camera.position);
+          needsRender = true; lastMove = performance.now();
         }, { passive: true, capture: true });
         window.__vzDbg = () => ({ camera, controls, canvas: renderer.domElement });
 
-        renderer.domElement.addEventListener('wheel', (e) => {
-          applyViewerActionCursor('zoom');
-          if (zoomCursorTimeout) clearTimeout(zoomCursorTimeout);
-          zoomCursorTimeout = setTimeout(() => {
-            applyViewerActionCursor(isPanningAction ? 'pan' : 'select');
-          }, 180);
-
-          if (!isInitialized || !camera || !controls || gpuBatches.length === 0) return;
-          if (controls.zoomToCursor) return;
-          const distToTarget = camera.position.distanceTo(controls.target);
-          if (distToTarget < 26 && e.deltaY < 0) {
-            const rect = renderer.domElement.getBoundingClientRect();
-            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
-            const res = rayPick(raycaster.ray);
-            if (res) controls.target.lerp(res.hit.point, 0.16);
-          }
-        }, { passive: true });
 
         hemiLightMain = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05);
         scene.add(hemiLightMain);
@@ -14301,7 +14314,7 @@ if (window.__mwSrc) {
     setTimeout(function () { var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
     return r;
   };
-  // (V04.52) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
+  // (V04.53) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
   var subBar = document.getElementById('mtSubBar');
   if (subBar) subBar.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('button[data-sub]'); if (!b || b.classList.contains('on')) return;
@@ -14690,7 +14703,7 @@ if (window.__mwSrc) {
     const bar = document.createElement('div'); bar.id = 'ifcSubBar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Secciones del modelo IFC');
     bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
     const host = document.createElement('div'); host.id = 'cmpHost';
-    // (V04.52) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
+    // (V04.53) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
     const head = document.createElement('div'); head.id = 'ifcHead'; head.appendChild(bar);
     pane.insertBefore(host, pane.firstChild); pane.insertBefore(head, pane.firstChild);
     const carga = $('ifcCarga'); if (carga) head.appendChild(carga);
@@ -15223,6 +15236,19 @@ if (window.__mwSrc) {
       const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.0 : 0.85);
       anim(c, c.clone().add(new THREE.Vector3(d[0], d[1], d[2]).normalize().multiplyScalar(dist)));
     }
+    // rueda: acerca hacia el punto bajo el cursor (pieza, caja del modelo o piso), igual que el visor principal
+    $('visor').addEventListener('wheel', (e) => {
+      if (e.target !== $('vzCanvas') || !e.__ruedaNorm || !camera || !controls || controls.enabled === false) return;
+      e.stopPropagation();
+      const r = $('vzCanvas').getBoundingClientRect(); nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(nd, camera);
+      const M = V.parts && V.parts.M, box = new THREE.Box3().setFromObject(root), R = ray.ray;
+      let P = null; try { const h = M ? ray.intersectObjects(M.pick, false)[0] : null; if (h) P = h.point.clone(); } catch (x) {}
+      if (!P && !box.isEmpty()) P = R.intersectBox(box, new THREE.Vector3());
+      if (!P && Math.abs(R.direction.y) > 1e-4) { const t = ((box.isEmpty() ? 0 : box.min.y) - R.origin.y) / R.direction.y; if (t > 0) P = R.at(t, new THREE.Vector3()); }
+      if (!P) P = R.at(Math.max(1, camera.position.distanceTo(controls.target)), new THREE.Vector3());
+      window.__zoomHacia(camera, controls, P, e.deltaY, { min: 0.1, max: box.isEmpty() ? 5000 : Math.max(1, box.getSize(new THREE.Vector3()).length()) * 4 });
+    }, { passive: true, capture: true });
     function pick(x, y) {
       const r = $('vzCanvas').getBoundingClientRect(); nd.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(nd, camera); const M = V.parts && V.parts.M; if (!M) return;
@@ -15352,7 +15378,11 @@ if (window.__mwSrc) {
   .pt-b:focus-visible, .pt-card:focus-visible, .pt-in:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .pt-b.pri { background: var(--brand); border-color: var(--brand); color: #fff; } .pt-b.pri:hover:not(:disabled) { background: var(--brand2); }
   .pt-b.ghost { border-color: transparent; background: transparent; color: var(--mut); } .pt-b.ghost:hover { background: #f1f5f9; color: var(--ink); }
-  .pt-body { flex: 1; display: grid; grid-template-columns: 380px minmax(0, 1fr); min-height: 0; }
+  .pt-body { flex: 1; display: grid; grid-template-columns: var(--pt-side-w, 380px) minmax(0, 1fr); min-height: 0; position: relative; }
+  .pt-grip { position: absolute; z-index: 6; top: 0; bottom: 0; left: calc(var(--pt-side-w, 380px) - 4px); width: 8px; cursor: col-resize; touch-action: none; }
+  .pt-grip::after { content: ""; position: absolute; left: 2px; top: 50%; width: 4px; height: 48px; margin-top: -24px; border-radius: 2px; background: #7F9DB9; }
+  .pt-grip:hover, .pt-grip.drag { background: rgba(0, 84, 227, .25); }
+  #portal.modo-lista .pt-grip { display: none; }
   .pt-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--card); }
   .pt-intro { padding: 20px 20px 14px; }
   .pt-intro h1 { margin: 0; font-size: 22px; line-height: 1.15; letter-spacing: -.02em; }
@@ -15443,7 +15473,7 @@ if (window.__mwSrc) {
   .pt-note.on { display: block; } .pt-note b { display: block; color: #fff; font-size: 17px; margin-bottom: 6px; }
   @media (max-width: 900px) {
     .pt-body { grid-template-columns: 1fr; grid-template-rows: 46vh auto; overflow-y: auto; }
-    .pt-stage { order: -1; } .pt-side { border-right: 0; }
+    .pt-stage { order: -1; } .pt-side { border-right: 0; } .pt-grip { display: none; }
     .pt-detail { background: #fff; box-shadow: 0 -8px 40px rgba(15,23,42,.35); position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-width: 520px; margin: 0 auto; max-height: 62vh; overflow-y: auto; z-index: 5; }
     #pHud { display: none; } .pt-leg { font-size: 11px; gap: 8px; }
     .pt-un, .pt-head .pt-b span { display: none; } .pt-head { padding: 0 12px; gap: 8px; }
@@ -15567,6 +15597,30 @@ if (window.__mwSrc) {
       <label class="pt-inact"><input type="checkbox" id="pInact"> Mostrar obras desactivadas <span id="pInactN"></span></label>
       <div class="pt-list" id="pList"></div>
     </aside>
+    <div class="pt-grip" id="pGrip" role="separator" aria-orientation="vertical" aria-label="Ajustar el ancho del panel de obras" title="Arrastra para ajustar el ancho del panel · doble clic: ancho original"></div>
+    <script>
+    /* Panel de obras ajustable (como el de la pestaña 5): arrastrar el borde cambia el ancho; doble clic lo restablece; se recuerda en el equipo */
+    (function () {
+      var g = document.getElementById('pGrip'), body = g.parentNode, K = 'plat_portal_side_w';
+      function poner(px) { if (px) body.style.setProperty('--pt-side-w', px + 'px'); else body.style.removeProperty('--pt-side-w'); }
+      function limite(px) { return Math.round(Math.max(280, Math.min(px, body.clientWidth * 0.7 || px))); }
+      try { var v = parseFloat(localStorage.getItem(K)); if (v >= 280 && v <= 1600) poner(v); } catch (e) {}
+      g.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag');
+        var x0 = e.clientX, w0 = body.querySelector('.pt-side').getBoundingClientRect().width, w = w0;
+        function mov(ev) { w = limite(w0 + ev.clientX - x0); poner(w); }
+        function fin() { g.classList.remove('drag'); g.removeEventListener('pointermove', mov); g.removeEventListener('pointerup', fin); g.removeEventListener('pointercancel', fin);
+          try { localStorage.setItem(K, String(w)); } catch (x) {} }
+        g.addEventListener('pointermove', mov); g.addEventListener('pointerup', fin); g.addEventListener('pointercancel', fin);
+      });
+      g.addEventListener('dblclick', function () { poner(0); try { localStorage.removeItem(K); } catch (e) {} });
+      g.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+        var w = limite(body.querySelector('.pt-side').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20)); poner(w); try { localStorage.setItem(K, String(w)); } catch (x) {}
+      });
+      g.tabIndex = 0;
+    })();
+    </script>
     <section class="pt-stage" id="pView">
       <canvas id="pCanvas" aria-label="Vista 3D de tus obras: cada modelo IFC a escala sobre su lote"></canvas>
       <div class="pt-tags" id="pTags"></div>
@@ -20795,7 +20849,7 @@ self.onmessage = async (ev) => {
 <style>
   #tabPaneVisor .ifc-top-dz, #tabPaneVisor .ifc-top-kpis, #tabPaneVisor .ifc-top-actions, #ifcProgressWrap { display: none !important; }
   #tabPaneVisor .ifc-top-group { padding: 4px 6px; border: 0; background: transparent; box-shadow: none; }
-  /* (V04.52) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
+  /* (V04.53) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
   #ifcHead { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
   #ifcHead > #ifcSubBar { margin: 0; }
   #tabPaneVisor > #ifcHead ~ .ifc-top-group { display: none; }
@@ -20854,7 +20908,7 @@ self.onmessage = async (ev) => {
   box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC o .IFCZIP de tu equipo">📐 Cargar IFC</button>' +
     '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
   top.insertBefore(box, top.firstChild);
-  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.52) misma línea que Modelo / Versiones
+  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.53) misma línea que Modelo / Versiones
   $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
   // arrastrar un IFC sobre la pestaña también lo abre
   var pane = $('tabPaneVisor');

@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('dialog', lambda d: d.accept())
     ctx.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
     print('modelo cargado:', pg.evaluate("__mtViewerApi.hasModel()"))
-    for tab in ['ifc', 'montadas']:
+    for tab in ['montadas']:
         pg.evaluate("switchMainTab('%s')" % tab); pg.wait_for_timeout(1500)
         print('lienzo', pg.evaluate("(() => { const c = __vzDbg().canvas; return [c.offsetWidth, c.offsetHeight, c.isConnected]; })()"))
         box = pg.evaluate("(() => { const r = __vzDbg().canvas.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; })()")
@@ -16,11 +16,14 @@ with sync_playwright() as p:
         pg.evaluate("(() => { const {camera, controls} = __vzDbg(); const d = camera.getWorldDirection(new camera.position.constructor()); controls.target.copy(camera.position).addScaledVector(d, 3000); controls.update(); })()")
         pg.mouse.move(box[0], box[1]); pg.wait_for_timeout(200)
         res=[]
-        for dy in [-100, -300, -100]:
-            d0 = pg.evaluate("(() => { const {camera} = __vzDbg(); return camera.position.toArray(); })()")
-            pg.mouse.wheel(0, dy); pg.wait_for_timeout(400)
-            d1 = pg.evaluate("(() => { const {camera, controls} = __vzDbg(); return [camera.position.toArray(), camera.position.distanceTo(controls.target)]; })()")
-            mov = sum((a-b)**2 for a,b in zip(d0, d1[0]))**.5
-            res.append((dy, round(mov,2), round(d1[1],1)))
-        print(tab, 'muesca (delta, avance m, distancia al punto):', res)
+        for pos in ['centro', 'piso']:
+          if pos == 'piso': pg.mouse.move(box[0], box[1] + 250); pg.wait_for_timeout(150)
+          pg.evaluate("(() => { const {camera, controls} = __vzDbg(); const d = camera.getWorldDirection(new camera.position.constructor()); controls.target.copy(camera.position).addScaledVector(d, 3000); controls.update(); })()")
+          for dy in [-100, -300, 100]:
+              d0 = pg.evaluate("(() => { const {camera} = __vzDbg(); return camera.position.toArray(); })()")
+              pg.mouse.wheel(0, dy); pg.wait_for_timeout(400)
+              d1 = pg.evaluate("(() => { const {camera, controls} = __vzDbg(); return [camera.position.toArray(), camera.position.distanceTo(controls.target)]; })()")
+              mov = sum((a-b)**2 for a,b in zip(d0, d1[0]))**.5
+              res.append((pos, dy, round(mov,2), round(d1[1],1)))
+        print(tab, 'muesca (lugar, delta, avance m, distancia al centro de giro):'); [print('  ', r) for r in res]
     print('errors', errs)

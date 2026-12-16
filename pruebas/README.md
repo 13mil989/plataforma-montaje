@@ -59,4 +59,5 @@ En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la bas
 Las pruebas corren solas en cada publicación (Actions → «Pruebas»). Si alguna falla, la publicación queda marcada en rojo.
 En las pruebas automáticas los diálogos de confirmación se aceptan solos (igual que antes con las ventanas del navegador).
 | t76 | Rueda del ratón normalizada (100/300 px, líneas, ráfagas dan el mismo zoom) y velocidad del zoom ajustable |
-| t77 | Zoom del visor principal hacia la pieza bajo el cursor: el paso no depende del centro de giro lejano ni del ratón |
+| t77 | Zoom propio con la rueda: hacia la pieza, la caja del modelo o el piso bajo el cursor; mismo paso con cualquier ratón y centro de giro lejano |
+| t78 | Inicio: panel de obras ajustable arrastrando su borde, se recuerda, doble clic lo restablece |
