@@ -10,7 +10,7 @@ with sync_playwright() as p:
     r=pg.evaluate("""(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:Math.round(b.top),b:Math.round(b.bottom),l:Math.round(b.left),r:Math.round(b.right),h:Math.round(b.height)}};
       return {sub:q('#ifcSubBar'),carga:q('#ifcCarga'),grupo:q('#tabPaneVisor .ifc-top-group'),visor:q('#viewerStage'),padre:document.getElementById('ifcCarga').parentElement.id}})()""")
     print(r)
-    if r['padre']!='tabPaneVisor': errs.append('el botón de carga no se movió junto a la sub-barra')
+    if r['padre']!='ifcHead': errs.append('el botón de carga no se movió junto a la sub-barra')
     if abs(r['sub']['t']-r['carga']['t'])>14 or r['carga']['l']<r['sub']['r']: errs.append('«Cargar IFC» no quedó en la misma línea que Modelo / Versiones')
     if r['grupo']['h']!=0: errs.append('la fila vacía de arriba sigue ocupando espacio')
     if r['visor']['t']-r['sub']['t']>70: errs.append('el visor sigue empezando muy abajo: %d px' % (r['visor']['t']-r['sub']['t']))
