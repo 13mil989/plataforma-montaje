@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216054722" />
+  <meta name="plataforma-build" content="20261216060410" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.61</title>
+  <title>PLATAFORMA DE MONTAJE V04.62</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1582,22 +1582,22 @@
     /* el aviso «Traer el visor» nunca se asoma mientras el visor ya está en la pestaña */
 
     /* ===== V04.10 · ancho ajustable del panel derecho y leyenda de Montaje en su barra ===== */
-    .rn-wrap { position: absolute; z-index: 13; right: 16px; bottom: 16px; user-select: none; -webkit-user-select: none; touch-action: none; --rn-c: #8B7FB8; }
+    .rn-wrap { position: absolute; z-index: 13; user-select: none; -webkit-user-select: none; touch-action: none; }
     .rn-wrap[hidden] { display: none; }
-    .rn-wrap svg { display: block; filter: drop-shadow(0 3px 8px rgba(0,0,0,.35)); }
-    .rn-marco { position: absolute; right: -14px; top: -10px; width: 46%; height: 106%; border-radius: 10px; background: #5b6170; z-index: -1; cursor: move; }
-    .rn-x, .rn-menu { position: absolute; right: 3px; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; color: #f1f5f9; font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
-    .rn-x { top: 3px; } .rn-menu { bottom: 3px; background: #3f4450; }
-    .rn-aro { fill: var(--rn-c); stroke: rgba(0,0,0,.35); stroke-width: 1; }
-    .rn-s { fill: transparent; cursor: pointer; } .rn-s:hover, .rn-s.on { fill: rgba(255,255,255,.28); }
-    .rn-c { fill: #646a74; stroke: #2f3440; stroke-width: 1; } .rn-c:hover, .rn-c.on { fill: #808794; }
-    .rn-vacio { cursor: default; } .rn-vacio:hover { fill: transparent; }
-    .rn-l { stroke: #2f3440; stroke-width: 1; }
-    .rn-t { fill: #fff; font-weight: 700; text-anchor: middle; pointer-events: none; letter-spacing: .02em; font-family: system-ui, sans-serif; }
-    .rn-wrap.rn-centro .rn-aro { stroke: #F97316; stroke-width: 3; }
-    .rn-pop { position: absolute; z-index: 14; width: 240px; background: #fff; color: #0f172a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.3); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font: 12px system-ui, sans-serif; }
-    .rn-pop label { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .rn-pop select { max-width: 130px; } .rn-pop input[type=range] { width: 120px; }
-    .rn-pop-b { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; } .rn-pop-b button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    .rn-wrap svg { display: block; filter: drop-shadow(0 4px 12px rgba(0,0,0,.35)); }
+    .rn-aro { fill: #8B7FB8; stroke: rgba(0,0,0,.3); stroke-width: 1; }
+    .rn-s { fill: transparent; cursor: pointer; } .rn-s:hover { fill: rgba(255,255,255,.28); } .rn-s.rn-act { fill: rgba(255,255,255,.16); }
+    .rn-c { fill: #646a74; stroke: #2f3440; stroke-width: 1; } .rn-c:hover { fill: #808794; } .rn-c.rn-act { fill: #9a3b1f; }
+    .rn-vacio { fill: rgba(0,0,0,.08); }
+    .rn-l { stroke: rgba(47,52,64,.55); stroke-width: 1; pointer-events: none; }
+    .rn-t { fill: #fff; font: 700 10px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+    .rn-tc { font-size: 11px; } .rn-ic { font-size: 17px; text-anchor: middle; pointer-events: none; }
+    .rn-pop { position: absolute; z-index: 14; width: 250px; max-height: 320px; background: #fff; color: #0f172a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.3); padding: 10px; display: flex; flex-direction: column; gap: 4px; font: 12px system-ui, sans-serif; overflow: hidden; }
+    .rn-pop > button, .rn-lista button { text-align: left; border: 0; background: #f8fafc; border-radius: 6px; padding: 5px 8px; cursor: pointer; font: inherit; }
+    .rn-pop > button:hover, .rn-lista button:hover { background: #e2e8f0; } .rn-lista button.on { background: #fde7df; font-weight: 700; }
+    .rn-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; min-height: 0; flex: 1; }
+    .rn-pop input[type=search] { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .rn-pop-b { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; } .rn-pop-b button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
     .nav-piv { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #F97316; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; z-index: 12; display: none; }
     .nav-piv.on { display: block; }
     .side-grip { position: absolute; z-index: 14; top: calc(var(--vmz-h, 0px) + 0.125rem); bottom: 0.125rem; right: calc(var(--side-w) - 0.125rem); width: 0.5rem; cursor: col-resize; touch-action: none; }
@@ -2534,7 +2534,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <option value="right">Derecha</option>
 <option value="left">Izquierda</option>
 </select>
-<button type="button" id="btnRuedaNav" class="btn-xs" onclick="window.__ruedaNav && window.__ruedaNav()" title="Rueda de navegación (como la de Revit): mantén presionada una sección y arrastra · Shift+W · personalizable con ▾">◎ Rueda</button>
+<button type="button" id="btnRuedaNav" class="btn-xs" onclick="window.__ruedaNav && window.__ruedaNav()" title="Rueda de herramientas (como la de Revit): tecla N en la posición del ratón · centro: Pieza / Ensamble · clic derecho en un botón para cambiar su herramienta">◎ Rueda</button>
 <button type="button" class="btn-xs" onclick="setCameraPresetView('iso')">ISO</button>
 <button type="button" class="btn-xs" onclick="setCameraPresetView('top')">Planta</button>
 <button type="button" class="btn-xs" onclick="setCameraPresetView('front')">Frontal</button>
@@ -2800,7 +2800,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.61 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.62 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4880,7 +4880,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.61) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.62) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -8747,138 +8747,111 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         window.addEventListener('pointerup', finOrb); window.addEventListener('pointercancel', finOrb);
         window.__navPivote = () => orb && orb.on ? orb.P.toArray() : null;
 
-        // ---------- Rueda de navegación (inspirada en la de Revit), personalizable ----------
-        // Se mantiene presionada una sección y se arrastra el ratón: ZOOM, ÓRBITA, DESPLAZAR, MIRAR, SUBIR/BAJAR; REGRESAR vuelve a vistas
-        // anteriores; CENTRO fija el centro de giro con un clic en el modelo. Cada sección se puede cambiar (menú ▾), igual que el tamaño
-        // y la transparencia; se mueve arrastrando su marco y se recuerda en el equipo. Shift+W la muestra u oculta.
-        const RN = { hist: [], hi: -1, tmr: 0, centro: false };
-        const RN_ACC = { zoom: 'ZOOM', orbita: 'ÓRBITA', pan: 'DESPLAZAR', regresar: 'REGRESAR', centro: 'CENTRO', mirar: 'MIRAR', subir: 'SUBIR/BAJAR', encuadrar: 'ENCUADRAR', iso: 'VISTA ISO', planta: 'PLANTA', caminar: 'CAMINAR', nada: '—' };
-        const RN_CORTO = { encuadrar: 'TODO', pan: 'MOVER', subir: 'ALTURA', iso: 'ISO', regresar: 'ATRÁS', caminar: 'CAMINA', orbita: 'GIRO' };   // los lados tienen poco espacio
-        const RN_DEF = { slots: { cArr: 'zoom', cAba: 'regresar', aArr: 'orbita', aDer: 'centro', aAba: 'pan', aIzq: 'mirar' }, tam: 160, op: 0.92, on: false, x: null, y: 16, color: '#8B7FB8' };
-        let RC = (() => { try { return Object.assign({}, RN_DEF, JSON.parse(localStorage.getItem('plat_rueda_nav') || '{}')); } catch (e) { return Object.assign({}, RN_DEF); } })();
-        RC.slots = Object.assign({}, RN_DEF.slots, RC.slots || {});
-        const rnGuardar = () => { try { localStorage.setItem('plat_rueda_nav', JSON.stringify(RC)); } catch (e) {} };
-        // historial de vistas para REGRESAR: se anota al terminar cada movimiento
-        const rnFoto = () => ({ p: camera.position.toArray(), t: controls.target.toArray() });
-        function rnAnotar() {
-          clearTimeout(RN.tmr);
-          RN.tmr = setTimeout(() => {
-            const f = rnFoto(), u = RN.hist[RN.hi];
-            if (u && Math.hypot(u.p[0] - f.p[0], u.p[1] - f.p[1], u.p[2] - f.p[2]) + Math.hypot(u.t[0] - f.t[0], u.t[1] - f.t[1], u.t[2] - f.t[2]) < 1e-3) return;
-            RN.hist = RN.hist.slice(0, RN.hi + 1); RN.hist.push(f); if (RN.hist.length > 40) RN.hist.shift(); RN.hi = RN.hist.length - 1;
-          }, 450);
+        // ---------- Rueda de herramientas (inspirada en la rueda de Revit) ----------
+        // La tecla N la abre en la posición del ratón (o el botón ◎ Rueda, al centro del visor). Al centro: Pieza / Ensamble.
+        // Alrededor: 7 botones, cada uno con cualquier herramienta de la barra del visor (clic derecho sobre un botón para cambiarlo).
+        // Se cierra al elegir una herramienta, con Esc, con N otra vez o con un clic fuera.
+        const RD_DEF = ['nvxStdViewSel', 'btnClash', 'nvxCutBtn', 'nvxNavZoomWin', 'btnMeasureDist', 'btnGhostOthers', 'btnWalk3'];
+        let RD = (() => { try { const v = JSON.parse(localStorage.getItem('plat_rueda_herr') || 'null'); return Array.isArray(v) && v.length === 7 ? v : RD_DEF.slice(); } catch (e) { return RD_DEF.slice(); } })();
+        const rdGuardar = () => { try { localStorage.setItem('plat_rueda_herr', JSON.stringify(RD)); } catch (e) {} };
+        // todas las herramientas de la barra del visor (botones y listas), con su texto
+        function rdHerramientas() {
+          const out = [], vistos = new Set();
+          document.querySelectorAll('.viewer-toolbar button, .viewer-toolbar select').forEach((el) => {
+            if (el.id === 'btnRuedaNav' || el.closest('.rn-wrap')) return;
+            let t = el.tagName === 'SELECT' ? (el.options[0] ? el.options[0].text : el.title || '') : el.textContent;
+            t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t || t === '×' || t === '✕' || t.length > 34) return;
+            const key = el.id || ('txt:' + t); if (vistos.has(key)) return; vistos.add(key);
+            out.push({ key, t, el });
+          });
+          return out;
         }
-        controls.addEventListener('end', rnAnotar); container.addEventListener('wheel', rnAnotar, { passive: true }); window.addEventListener('pointerup', rnAnotar);
-        function rnIrA(i) {
-          if (i < 0 || i >= RN.hist.length) return; RN.hi = i; const f = RN.hist[i];
-          if (window.__v9AnimImpl) window.__v9AnimImpl(new THREE.Vector3().fromArray(f.t), new THREE.Vector3().fromArray(f.p));
-          else { controls.target.fromArray(f.t); camera.position.fromArray(f.p); controls.update(); }
-          needsRender = true;
+        function rdBuscar(key) {
+          if (!key) return null;
+          if (!key.startsWith('txt:')) { const el = document.getElementById(key); if (!el) return null; return { key, el, t: rdHerramientas().find((h) => h.key === key)?.t || el.textContent.trim() }; }
+          return rdHerramientas().find((h) => h.key === key) || null;
         }
-        // el arrastre de cada herramienta
-        const _rv = new THREE.Vector3(), _rv2 = new THREE.Vector3(), _rq = new THREE.Quaternion();
-        function rnArrastre(acc, dx, dy) {
-          const d = Math.max(0.05, camera.position.distanceTo(controls.target)), h = renderer.domElement.clientHeight || 600;
-          if (acc === 'zoom') window.__zoomHacia(camera, controls, controls.target.clone(), dy * 2.2, { min: 0.1, max: 1e6 });
-          else if (acc === 'orbita') {
-            const k = (2 * Math.PI / h) * 0.8, P = controls.target.clone();
-            if (dx) { girarAlrededor(P, _up, -dx * k); camera.lookAt(controls.target); }
-            if (dy) { const der = _rv.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), pol = Math.acos(Math.max(-1, Math.min(1, camera.getWorldDirection(_rv2).y)));
-              if (pol - (-dy * k) > 0.02 && pol - (-dy * k) < Math.PI - 0.02) girarAlrededor(P, der, -dy * k); }
-          } else if (acc === 'pan') {
-            const f = d * 2 * Math.tan((camera.fov || 45) * Math.PI / 360) / h, der = _rv.set(1, 0, 0).applyQuaternion(camera.quaternion), arr = _rv2.set(0, 1, 0).applyQuaternion(camera.quaternion);
-            const m = der.multiplyScalar(-dx * f).add(arr.multiplyScalar(dy * f)); camera.position.add(m); controls.target.add(m);
-          } else if (acc === 'mirar') {
-            const k = (Math.PI / h) * 0.7, dir = controls.target.clone().sub(camera.position);
-            _rq.setFromAxisAngle(_up, -dx * k); dir.applyQuaternion(_rq);
-            const der = _rv.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(); const nd = dir.clone().applyQuaternion(_rq.setFromAxisAngle(der, -dy * k));
-            if (Math.abs(nd.clone().normalize().y) < 0.98) dir.copy(nd);
-            controls.target.copy(camera.position).add(dir);
-          } else if (acc === 'subir') { const m = _rv.set(0, -dy * d * 0.004, 0); camera.position.add(m); controls.target.add(m); }
-          camera.lookAt(controls.target); controls.update(); needsRender = true; lastMove = performance.now();
-        }
-        function rnClic(acc) {
-          if (acc === 'regresar') rnIrA(RN.hi - 1);
-          else if (acc === 'encuadrar') window.fitCameraToModel();
-          else if (acc === 'iso') window.setCameraPresetView('iso');
-          else if (acc === 'planta') window.setCameraPresetView('top');
-          else if (acc === 'caminar') window.nvxSetNavTool && window.nvxSetNavTool('walk');
-          else if (acc === 'centro') { RN.centro = true; rn.classList.add('rn-centro'); if (window.logMsg) window.logMsg('Haz clic en el modelo para fijar el centro de giro.'); }
-          rnAnotar();
-        }
-        // CENTRO: el siguiente clic en el modelo es el nuevo centro de giro (la vista se acerca a él suavemente)
-        container.addEventListener('pointerdown', (e) => {
-          if (!RN.centro || e.target !== renderer.domElement || e.button !== 0) return;
-          e.stopPropagation(); e.preventDefault(); RN.centro = false; rn.classList.remove('rn-centro');
-          const P = puntoBajoCursor(e); if (!P) return;
-          const pos = camera.position.clone().sub(controls.target).add(P);
-          if (window.__v9AnimImpl) window.__v9AnimImpl(P.clone(), pos); else { controls.target.copy(P); camera.position.copy(pos); controls.update(); }
-          rnAnotar();
-        }, true);
-        // dibujo
-        const rn = document.createElement('div'); rn.className = 'rn-wrap'; rn.setAttribute('role', 'toolbar'); rn.setAttribute('aria-label', 'Rueda de navegación');
+        const rdIcono = (t) => { const m = String(t).match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*|[^\p{L}\p{N}\s]{1,2})\s*/u); return m ? [m[1], t.slice(m[0].length)] : ['', t]; };
+        const rn = document.createElement('div'); rn.className = 'rn-wrap'; rn.hidden = true; rn.setAttribute('role', 'menu'); rn.setAttribute('aria-label', 'Rueda de herramientas');
         container.appendChild(rn);
-        function rnPinta() {
-          const T = RC.tam, R = T / 2, r = R * 0.52, S = RC.slots, lab = (k) => RN_ACC[S[k]] || '';
-          const arco = (a0, a1) => { const p = (a, rr) => [R + rr * Math.sin(a), R - rr * Math.cos(a)], [x0, y0] = p(a0, R - 1), [x1, y1] = p(a1, R - 1), [x2, y2] = p(a1, r + 2), [x3, y3] = p(a0, r + 2);
-            return `M${x0},${y0} A${R - 1},${R - 1} 0 0 1 ${x1},${y1} L${x2},${y2} A${r + 2},${r + 2} 0 0 0 ${x3},${y3} Z`; };
-          const Q = Math.PI / 4, fs = Math.max(9, Math.round(T * 0.07)), tx = (a, rr) => [R + rr * Math.sin(a), R - rr * Math.cos(a) + fs * 0.35];
-          const sec = [['aArr', -Q, Q], ['aDer', Q, 3 * Q], ['aAba', 3 * Q, 5 * Q], ['aIzq', 5 * Q, 7 * Q]];
-          rn.style.setProperty('--rn-c', RC.color); rn.style.opacity = RC.op; rn.hidden = !RC.on;
-          rn.style.left = RC.x == null ? '' : RC.x + 'px'; rn.style.right = RC.x == null ? '16px' : ''; rn.style.bottom = RC.y + 'px';
-          rn.innerHTML = `<div class="rn-marco" title="Arrastra el marco para mover la rueda"><button type="button" class="rn-x" aria-label="Cerrar la rueda">✕</button><button type="button" class="rn-menu" aria-label="Personalizar la rueda" aria-haspopup="true">▾</button></div>
-            <svg width="${T}" height="${T}" viewBox="0 0 ${T} ${T}" aria-hidden="true">
-              <circle cx="${R}" cy="${R}" r="${R - 1}" class="rn-aro"/>
-              ${sec.map(([k, a0, a1]) => `<path d="${arco(a0, a1)}" class="rn-s${S[k] === 'nada' ? ' rn-vacio' : ''}" data-k="${k}"/>`).join('')}
-              ${sec.map(([k, a0, a1]) => { const lado = k === 'aDer' || k === 'aIzq', t = lado ? (RN_CORTO[S[k]] || lab(k)) : lab(k), f = lado ? Math.min(fs, Math.max(7, (R - r - 6) / (t.length * 0.62))) : fs;
-                const [x, y] = tx((a0 + a1) / 2, (R + r) / 2); return `<text x="${x}" y="${y - (fs - f) * 0.35}" class="rn-t" font-size="${f.toFixed(1)}">${t}</text>`; }).join('')}
-              <path d="M${R - r},${R} A${r},${r} 0 0 1 ${R + r},${R} Z" class="rn-s rn-c${S.cArr === 'nada' ? ' rn-vacio' : ''}" data-k="cArr"/>
-              <path d="M${R - r},${R} A${r},${r} 0 0 0 ${R + r},${R} Z" class="rn-s rn-c${S.cAba === 'nada' ? ' rn-vacio' : ''}" data-k="cAba"/>
-              <line x1="${R - r}" y1="${R}" x2="${R + r}" y2="${R}" class="rn-l"/>
-              <text x="${R}" y="${R - r * 0.42 + fs * 0.35}" class="rn-t" font-size="${fs}">${lab('cArr')}</text>
-              <text x="${R}" y="${R + r * 0.42 + fs * 0.35}" class="rn-t" font-size="${fs}">${lab('cAba')}</text>
-            </svg>`;
-          rn.querySelectorAll('[data-k]').forEach((el) => el.setAttribute('aria-label', RN_ACC[S[el.dataset.k]] || ''));
+        const RT = 210;                                            // tamaño de la rueda
+        function rdPinta() {
+          const R = RT / 2, r = R * 0.38, N = 7, paso = 2 * Math.PI / N, modo = selectionMode;
+          const p = (a, rr) => [R + rr * Math.sin(a), R - rr * Math.cos(a)];
+          let h = `<svg width="${RT}" height="${RT}" viewBox="0 0 ${RT} ${RT}" aria-hidden="true"><circle cx="${R}" cy="${R}" r="${R - 1}" class="rn-aro"/>`;
+          for (let i = 0; i < N; i++) {
+            const a0 = i * paso - paso / 2, a1 = a0 + paso, [x0, y0] = p(a0, R - 2), [x1, y1] = p(a1, R - 2), [x2, y2] = p(a1, r + 3), [x3, y3] = p(a0, r + 3);
+            const H = rdBuscar(RD[i]), [ic, tx] = H ? rdIcono(H.t) : ['＋', 'Asignar'], [cx, cy] = p(i * paso, (R + r) / 2 + 2);
+            const tx2 = tx.replace(/[()]/g, '').replace(/\s+/g, ' ').trim(), corto = tx2.length > 14 ? tx2.slice(0, 13) + '…' : tx2, act = H && H.el.classList && (H.el.classList.contains('active-toggle') || H.el.classList.contains('active-mode'));
+            h += `<path d="M${x0},${y0} A${R - 2},${R - 2} 0 0 1 ${x1},${y1} L${x2},${y2} A${r + 3},${r + 3} 0 0 0 ${x3},${y3} Z" class="rn-s${act ? ' rn-act' : ''}${H ? '' : ' rn-vacio'}" data-i="${i}"/>`;
+            h += `<text x="${cx}" y="${cy - 3}" class="rn-ic">${ic || '•'}</text><text x="${cx}" y="${cy + 12}" class="rn-t">${corto.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
+            const [lx0, ly0] = p(a0, r + 3), [lx1, ly1] = p(a0, R - 2); h += `<line x1="${lx0}" y1="${ly0}" x2="${lx1}" y2="${ly1}" class="rn-l"/>`;
+          }
+          h += `<path d="M${R - r},${R} A${r},${r} 0 0 1 ${R + r},${R} Z" class="rn-s rn-c${modo === 'part' ? ' rn-act' : ''}" data-m="part"/>`;
+          h += `<path d="M${R - r},${R} A${r},${r} 0 0 0 ${R + r},${R} Z" class="rn-s rn-c${modo !== 'part' ? ' rn-act' : ''}" data-m="assembly"/>`;
+          h += `<line x1="${R - r}" y1="${R}" x2="${R + r}" y2="${R}" class="rn-l"/><text x="${R}" y="${R - r * 0.42 + 4}" class="rn-t rn-tc">PIEZA</text><text x="${R}" y="${R + r * 0.42 + 4}" class="rn-t rn-tc">ENSAMBLE</text></svg>`;
+          rn.innerHTML = h;
+          rn.querySelectorAll('[data-i]').forEach((el) => { const H = rdBuscar(RD[+el.dataset.i]); el.setAttribute('aria-label', H ? H.t : 'Sin herramienta'); });
         }
-        // uso: presionar una sección y arrastrar; clic para las acciones de un toque
-        let rnD = null;
-        rn.addEventListener('pointerdown', (e) => {
-          const s = e.target.closest('[data-k]'), marco = e.target.closest('.rn-marco');
-          if (e.target.closest('.rn-x')) { RC.on = false; rnGuardar(); rnPinta(); return; }
-          if (e.target.closest('.rn-menu')) { rnMenu(); return; }
-          e.preventDefault(); e.stopPropagation();
-          if (marco || !s) { const r0 = rn.getBoundingClientRect(), c0 = container.getBoundingClientRect(); rnD = { mover: true, x: e.clientX, y: e.clientY, l: r0.left - c0.left, b: c0.bottom - r0.bottom, cw: c0.width, ch: c0.height, w: r0.width, h: r0.height }; }
-          else { const acc = RC.slots[s.dataset.k]; if (acc === 'nada') return; rnD = { acc, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mov: false, s }; s.classList.add('on'); }
-          try { rn.setPointerCapture(e.pointerId); } catch (x) {}
+        function rdAbrir(x, y) {
+          const c = container.getBoundingClientRect(); rdPinta(); rn.hidden = false;
+          const R = RT / 2, cx = Math.max(R, Math.min(c.width - R, (x == null ? c.width / 2 : x - c.left))), cy = Math.max(R, Math.min(c.height - R, (y == null ? c.height / 2 : y - c.top)));
+          rn.style.left = (cx - R) + 'px'; rn.style.top = (cy - R) + 'px';
+          const b = document.getElementById('btnRuedaNav'); if (b) b.classList.add('active-toggle');
+        }
+        function rdCerrar() { rn.hidden = true; const v = container.querySelector('.rn-pop'); if (v) v.remove(); const b = document.getElementById('btnRuedaNav'); if (b) b.classList.remove('active-toggle'); }
+        // usar una herramienta: el mismo efecto que su botón; las listas (Vistas…) muestran sus opciones junto a la rueda
+        function rdUsar(i) {
+          const H = rdBuscar(RD[i]); if (!H) { rdElegir(i); return; }
+          if (H.el.tagName === 'SELECT') { rdOpciones(H.el); return; }
+          rdCerrar(); H.el.click();
+        }
+        function rdPop(html) { const v = container.querySelector('.rn-pop'); if (v) v.remove(); const pop = document.createElement('div'); pop.className = 'rn-pop'; pop.innerHTML = html; container.appendChild(pop);
+          const r0 = rn.getBoundingClientRect(), c0 = container.getBoundingClientRect(), izq = r0.right - c0.left + 8 + 250 > c0.width;
+          pop.style.left = (izq ? Math.max(4, r0.left - c0.left - 258) : r0.right - c0.left + 8) + 'px'; pop.style.top = Math.max(4, Math.min(c0.height - 320, r0.top - c0.top)) + 'px'; return pop; }
+        function rdOpciones(sel) {
+          const ops = Array.from(sel.options).filter((o) => o.value !== '' || sel.selectedIndex === -1);
+          const pop = rdPop('<b>' + (sel.options[0] ? sel.options[0].text : '') + '</b>' + ops.map((o) => `<button type="button" data-v="${o.value.replace(/"/g, '&quot;')}">${o.text}</button>`).join(''));
+          pop.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); rdCerrar(); });
+        }
+        // personalizar: clic derecho en un botón de la rueda → lista con todas las herramientas de la barra
+        function rdElegir(i) {
+          const L = rdHerramientas();
+          const pop = rdPop(`<b>Botón ${i + 1} de la rueda</b><input type="search" placeholder="Buscar herramienta" aria-label="Buscar herramienta"><div class="rn-lista">` +
+            L.map((h) => `<button type="button" data-k="${h.key.replace(/"/g, '&quot;')}"${h.key === RD[i] ? ' class="on"' : ''}>${h.t.replace(/</g, '&lt;')}</button>`).join('') +
+            `</div><div class="rn-pop-b"><button type="button" data-a="def">Rueda como al inicio</button><button type="button" data-a="x">Cerrar</button></div>`);
+          const q = pop.querySelector('input'); q.focus();
+          q.addEventListener('input', () => { const t = q.value.toLowerCase(); pop.querySelectorAll('[data-k]').forEach((b) => { b.hidden = t && !b.textContent.toLowerCase().includes(t); }); });
+          pop.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-k]'), a = e.target.dataset && e.target.dataset.a;
+            if (b) { RD[i] = b.dataset.k; rdGuardar(); rdPinta(); pop.remove(); }
+            else if (a === 'def') { RD = RD_DEF.slice(); rdGuardar(); rdPinta(); pop.remove(); }
+            else if (a === 'x') pop.remove();
+          });
+        }
+        rn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+        rn.addEventListener('click', (e) => {
+          const m = e.target.closest('[data-m]'); if (m) { window.setSelectionMode(m.dataset.m); rdPinta(); return; }
+          const s = e.target.closest('[data-i]'); if (s) rdUsar(+s.dataset.i);
         });
-        rn.addEventListener('pointermove', (e) => {
-          if (!rnD) return;
-          if (rnD.mover) { RC.x = Math.max(0, Math.min(rnD.cw - rnD.w, rnD.l + e.clientX - rnD.x)); RC.y = Math.max(0, Math.min(rnD.ch - rnD.h, rnD.b - (e.clientY - rnD.y))); rn.style.left = RC.x + 'px'; rn.style.right = ''; rn.style.bottom = RC.y + 'px'; return; }
-          if (!rnD.mov && Math.hypot(e.clientX - rnD.x, e.clientY - rnD.y) < 3) return; rnD.mov = true;
-          const dx = e.clientX - rnD.lx, dy = e.clientY - rnD.ly; rnD.lx = e.clientX; rnD.ly = e.clientY;
-          if (['zoom', 'orbita', 'pan', 'mirar', 'subir'].includes(rnD.acc)) rnArrastre(rnD.acc, dx, dy);
-          else if (rnD.acc === 'regresar' && Math.abs(e.clientX - rnD.x) > 30) { rnIrA(RN.hi + (e.clientX > rnD.x ? 1 : -1)); rnD.x = e.clientX; }   // arrastrar a los lados recorre el historial
-        });
-        const rnFin = () => { if (!rnD) return; if (rnD.mover) rnGuardar(); else { rnD.s.classList.remove('on'); if (!rnD.mov) rnClic(rnD.acc); else rnAnotar(); } rnD = null; };
-        rn.addEventListener('pointerup', rnFin); rn.addEventListener('pointercancel', rnFin);
+        rn.addEventListener('contextmenu', (e) => { e.preventDefault(); const s = e.target.closest('[data-i]'); if (s) rdElegir(+s.dataset.i); });
         rn.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
-        function rnMenu() {
-          const v = document.querySelector('.rn-pop'); if (v) { v.remove(); return; }
-          const NOM = { cArr: 'Centro arriba', cAba: 'Centro abajo', aArr: 'Aro arriba', aDer: 'Aro derecha', aAba: 'Aro abajo', aIzq: 'Aro izquierda' };
-          const pop = document.createElement('div'); pop.className = 'rn-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Personalizar la rueda de navegación');
-          pop.innerHTML = '<b>Personalizar la rueda</b>' + Object.keys(NOM).map((k) => `<label>${NOM[k]}<select data-s="${k}">${Object.keys(RN_ACC).map((a) => `<option value="${a}"${RC.slots[k] === a ? ' selected' : ''}>${RN_ACC[a]}</option>`).join('')}</select></label>`).join('') +
-            `<label>Tamaño<input type="range" min="110" max="260" step="10" value="${RC.tam}" data-o="tam"></label><label>Transparencia<input type="range" min="0.35" max="1" step="0.05" value="${RC.op}" data-o="op"></label>` +
-            `<label>Color<input type="color" value="${RC.color}" data-o="color"></label><div class="rn-pop-b"><button type="button" data-a="def">Como al inicio</button><button type="button" data-a="ok">Listo</button></div>`;
-          container.appendChild(pop);
-          const r0 = rn.getBoundingClientRect(), c0 = container.getBoundingClientRect();
-          pop.style.left = Math.max(4, Math.min(c0.width - 250, r0.left - c0.left - 260)) + 'px'; pop.style.bottom = Math.max(4, c0.bottom - r0.bottom) + 'px';
-          pop.addEventListener('input', (e) => { const t = e.target; if (t.dataset.s) RC.slots[t.dataset.s] = t.value; if (t.dataset.o) RC[t.dataset.o] = t.dataset.o === 'color' ? t.value : Number(t.value); rnGuardar(); rnPinta(); });
-          pop.addEventListener('click', (e) => { const a = e.target.dataset && e.target.dataset.a; if (a === 'ok') pop.remove(); if (a === 'def') { RC = Object.assign({}, RN_DEF, { slots: Object.assign({}, RN_DEF.slots), on: true }); rnGuardar(); rnPinta(); pop.remove(); rnMenu(); } });
-        }
-        window.__ruedaNav = (on) => { RC.on = on == null ? !RC.on : !!on; rnGuardar(); rnPinta(); const b = document.getElementById('btnRuedaNav'); if (b) b.classList.toggle('active-toggle', RC.on); if (RC.on && RN.hi < 0) rnAnotar(); };
-        window.__ruedaNavDbg = () => ({ RC, hist: RN.hist.length, hi: RN.hi });
-        window.addEventListener('keydown', (e) => { if (e.shiftKey && (e.key === 'W' || e.key === 'w') && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') && !(e.target && e.target.isContentEditable)) { e.preventDefault(); window.__ruedaNav(); } });
-        rnPinta(); setTimeout(() => { const b = document.getElementById('btnRuedaNav'); if (b) b.classList.toggle('active-toggle', RC.on); }, 0);
+        let rdMouse = null;
+        container.addEventListener('pointermove', (e) => { rdMouse = [e.clientX, e.clientY]; }, { passive: true });
+        document.addEventListener('pointerdown', (e) => { if (!rn.hidden && !e.target.closest('.rn-wrap') && !e.target.closest('.rn-pop')) rdCerrar(); }, true);
+        window.addEventListener('keydown', (e) => {
+          if (/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable)) return;
+          if (e.key === 'Escape' && !rn.hidden) { rdCerrar(); return; }
+          if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (!container.offsetParent) return;                    // el visor no está a la vista
+            e.preventDefault();
+            if (!rn.hidden) { rdCerrar(); return; }
+            const c = container.getBoundingClientRect(), dentro = rdMouse && rdMouse[0] >= c.left && rdMouse[0] <= c.right && rdMouse[1] >= c.top && rdMouse[1] <= c.bottom;
+            rdAbrir(dentro ? rdMouse[0] : null, dentro ? rdMouse[1] : null);
+          }
+        });
+        window.__ruedaNav = (on) => { const abrir = on == null ? rn.hidden : !!on; if (abrir) rdAbrir(); else rdCerrar(); };
+        window.__ruedaNavDbg = () => ({ RD: RD.slice(), abierta: !rn.hidden });
 
 
         hemiLightMain = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05);
@@ -9273,7 +9246,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.61) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.62) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-2', GEO_MAX = 40;
@@ -16689,7 +16662,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.61) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.62) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19246,7 +19219,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.61) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.62) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23430,7 +23403,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.61) TEMA POR USUARIO =====================
+<!-- ===================== (V04.62) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>

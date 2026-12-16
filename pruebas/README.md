@@ -69,4 +69,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t84 | Inicio: navegación como el visor (rueda hacia el punto bajo el cursor, girar alrededor del punto del clic, rueda presionada desplaza) |
 | t85 | Copia local de todos los modelos abiertos: volver a abrir no descarga y se conservan los de otras obras; indicador en Espacio de trabajo |
 | t86 | Modelo ya procesado en el equipo: la segunda vez se cargan la malla y el índice sin triangular ni leer el IFC; mismos datos; Liberar lo borra |
-| t87 | Rueda de navegación tipo Revit: zoom, órbita y desplazar arrastrando, regresar a la vista anterior, personalizar una sección, se recuerda, Shift+W |
+| t87 | Rueda de herramientas tipo Revit: N la abre en el ratón, centro Pieza/Ensamble, 7 botones con herramientas de la barra (listas con sus opciones), clic derecho para cambiar, se recuerda, Esc |
