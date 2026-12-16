@@ -61,3 +61,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t76 | Rueda del ratón normalizada (100/300 px, líneas, ráfagas dan el mismo zoom) y velocidad del zoom ajustable |
 | t77 | Zoom propio con la rueda: hacia la pieza, la caja del modelo o el piso bajo el cursor; mismo paso con cualquier ratón y centro de giro lejano |
 | t78 | Inicio: panel de obras ajustable arrastrando su borde, se recuerda, doble clic lo restablece |
+| t79 | Navegación tipo Trimble Connect: girar alrededor del punto del clic (queda fijo en pantalla), clic selecciona, rueda presionada desplaza, doble clic centra la pieza |

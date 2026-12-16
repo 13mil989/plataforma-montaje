@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216035056" />
+  <meta name="plataforma-build" content="20261216040317" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.53</title>
+  <title>PLATAFORMA DE MONTAJE V04.54</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1581,6 +1581,8 @@
     /* el aviso «Traer el visor» nunca se asoma mientras el visor ya está en la pestaña */
 
     /* ===== V04.10 · ancho ajustable del panel derecho y leyenda de Montaje en su barra ===== */
+    .nav-piv { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #F97316; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; z-index: 12; display: none; }
+    .nav-piv.on { display: block; }
     .side-grip { position: absolute; z-index: 14; top: calc(var(--vmz-h, 0px) + 0.125rem); bottom: 0.125rem; right: calc(var(--side-w) - 0.125rem); width: 0.5rem; cursor: col-resize; touch-action: none; }
     .side-grip::after { content: ""; position: absolute; left: 0.125rem; top: 50%; width: 0.25rem; height: 3rem; margin-top: -1.5rem; border-radius: 0.125rem; background: #7F9DB9; }
     .side-grip:hover, .side-grip.drag { background: rgba(0, 84, 227, .25); }
@@ -2736,7 +2738,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.53 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.54 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7175,7 +7177,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       // (V04.42) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
       window.__tabPaint = window.__tabPaint || {};
       const tabPaintRgb = new Map();
-      // (V04.53) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
+      // (V04.54) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
       function curPaintTab() {
         const t = window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor';
         if (t !== 'montadas') return t;
@@ -8585,7 +8587,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         controls.panSpeed = 0.95;
         controls.mouseButtons = {
           LEFT: THREE.MOUSE.ROTATE,
-          MIDDLE: THREE.MOUSE.DOLLY,
+          MIDDLE: THREE.MOUSE.PAN,          // como Trimble Connect: rueda presionada desplaza
           RIGHT: THREE.MOUSE.PAN
         };
         controls.addEventListener('change', () => { needsRender = true; lastMove = performance.now(); });
@@ -8594,7 +8596,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         // centro de giro, que puede quedar muy lejos o atrás de la obra (y si el cursor está sobre el piso vacío no hay pieza que
         // lo corrija): un giro cruzaba toda la obra. Ahora cada muesca acerca un porcentaje fijo hacia el PUNTO BAJO EL CURSOR
         // (pieza, o si no hay pieza: la caja del modelo o el piso), y el centro de giro se mueve con la cámara.
-        let wheelHit = null, cajaModelo = null, cajaT = 0;
+        let wheelHit = null, cajaModelo = null, cajaT = 0, downPos = { x: 0, y: 0 };
         function cajaDelModelo() {
           const now = performance.now(); if (cajaModelo && now - cajaT < 3000) return cajaModelo;
           const b = new THREE.Box3(); expressIdBoxesMap.forEach((x) => { if (x && !x.isEmpty()) b.union(x); });
@@ -8630,6 +8632,55 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }, { passive: true, capture: true });
         window.__vzDbg = () => ({ camera, controls, canvas: renderer.domElement });
 
+        // ---------- Navegación tipo Trimble Connect ----------
+        // Clic izquierdo y arrastrar: gira alrededor del PUNTO DONDE HICISTE CLIC (pieza, caja del modelo o piso), que se queda
+        // fijo en pantalla y se marca con un punto; el clic sin arrastrar sigue seleccionando.
+        const pivDot = document.createElement('div'); pivDot.className = 'nav-piv'; container.appendChild(pivDot);
+        let orb = null;
+        const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+        function girarAlrededor(P, eje, ang) {
+          _q.setFromAxisAngle(eje, ang);
+          camera.position.sub(P).applyQuaternion(_q).add(P);
+          controls.target.sub(P).applyQuaternion(_q).add(P);
+        }
+        container.addEventListener('pointerdown', (e) => {
+          if (e.target !== renderer.domElement || e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+          if (!controls || controls.enabled === false || controls.mouseButtons.LEFT !== THREE.MOUSE.ROTATE) return;
+          if (!['select', 'orbit'].includes(navTool) || activeMeasureTool !== 'none' || nvxPenActive || (WK && WK.walk)) return;
+          const P = puntoBajoCursor(e); if (!P) return;
+          orb = { P: P.clone(), x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, on: false, id: e.pointerId };
+          controls.enableRotate = false;                       // el giro lo hace la plataforma, no OrbitControls
+        }, true);
+        window.addEventListener('pointermove', (e) => {
+          if (!orb || e.pointerId !== orb.id) return;
+          if (!orb.on) {
+            if (Math.hypot(e.clientX - orb.x, e.clientY - orb.y) < 4) return;
+            orb.on = true; applyViewerActionCursor('orbit');
+            // el centro de giro pasa a la profundidad del punto: si después se usa OrbitControls (teclado, táctil) no salta
+            const dir = camera.getWorldDirection(_vA), prof = _vB.copy(orb.P).sub(camera.position).dot(dir);
+            if (prof > 0.01) controls.target.copy(camera.position).addScaledVector(dir, prof);
+          }
+          const h = renderer.domElement.clientHeight || 600, k = (2 * Math.PI / h) * (controls.rotateSpeed || 1);
+          const dx = e.clientX - orb.lx, dy = e.clientY - orb.ly; orb.lx = e.clientX; orb.ly = e.clientY;
+          if (dx) girarAlrededor(orb.P, _up, -dx * k);
+          if (dy) {
+            const der = _vA.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), ang = -dy * k;
+            const fwd = camera.getWorldDirection(_vB), pol = Math.acos(Math.max(-1, Math.min(1, fwd.y)));    // 0 = mirando arriba, π = abajo
+            const nuevo = pol - ang; if (nuevo > 0.02 && nuevo < Math.PI - 0.02) girarAlrededor(orb.P, der, ang);
+          }
+          camera.lookAt(controls.target); controls.update();
+          const v = _vA.copy(orb.P).project(camera), r = renderer.domElement.getBoundingClientRect(), c = container.getBoundingClientRect();
+          pivDot.style.transform = 'translate(' + ((v.x + 1) / 2 * r.width + r.left - c.left).toFixed(1) + 'px,' + ((1 - v.y) / 2 * r.height + r.top - c.top).toFixed(1) + 'px)';
+          pivDot.classList.add('on'); needsRender = true; lastMove = performance.now();
+        });
+        const finOrb = (e) => {
+          if (!orb || (e && e.pointerId !== orb.id)) return;
+          const giro = orb.on; orb = null; controls.enableRotate = true; pivDot.classList.remove('on');
+          if (giro) { downPos = { x: -9999, y: -9999 }; applyViewerActionCursor('select'); }     // no se toma como clic de selección
+        };
+        window.addEventListener('pointerup', finOrb); window.addEventListener('pointercancel', finOrb);
+        window.__navPivote = () => orb && orb.on ? orb.P.toArray() : null;
+
 
         hemiLightMain = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05);
         scene.add(hemiLightMain);
@@ -8660,7 +8711,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         scene.add(manualMeasureGroup);
         scene.add(pointerAxes3DGroup);
 
-        let downPos = { x: 0, y: 0 };
         renderer.domElement.addEventListener('pointerdown', (e) => {
           downPos = { x: e.clientX, y: e.clientY };
           if (e.button === 2 || (e.button === 0 && e.shiftKey)) {
@@ -9555,12 +9605,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         selectedRawExpressIds = new Set([res.expressID]);
         refreshMultiSelectionFromSet();
 
-        const targetPt = res.hit.point.clone();
-        const dist = Math.max(camera.position.distanceTo(targetPt) * 0.25, 0.04);
-        const dir = camera.position.clone().sub(targetPt).normalize();
-        controls.target.copy(targetPt);
-        camera.position.copy(targetPt).addScaledVector(dir, dist);
-        controls.update();
+        // como Trimble Connect: doble clic centra la pieza y se acerca a verla completa, con una animación corta
+        const bx = expressIdBoxesMap.get(Number(res.expressID));
+        const targetPt = bx && !bx.isEmpty() ? bx.getCenter(new THREE.Vector3()) : res.hit.point.clone();
+        const tam = bx && !bx.isEmpty() ? bx.getSize(new THREE.Vector3()).length() : 2;
+        const fov = (camera.fov || 45) * Math.PI / 180, dist = Math.max(0.3, (tam / 2) / Math.tan(fov / 2) * 1.25);
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        if (window.__v9AnimImpl) window.__v9AnimImpl(targetPt, targetPt.clone().addScaledVector(dir, dist));
+        else { controls.target.copy(targetPt); camera.position.copy(targetPt).addScaledVector(dir, dist); controls.update(); }
       }
 
       function expandSelectionIds(rawSet) {
@@ -14314,7 +14366,7 @@ if (window.__mwSrc) {
     setTimeout(function () { var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
     return r;
   };
-  // (V04.53) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
+  // (V04.54) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
   var subBar = document.getElementById('mtSubBar');
   if (subBar) subBar.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('button[data-sub]'); if (!b || b.classList.contains('on')) return;
@@ -14703,7 +14755,7 @@ if (window.__mwSrc) {
     const bar = document.createElement('div'); bar.id = 'ifcSubBar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Secciones del modelo IFC');
     bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
     const host = document.createElement('div'); host.id = 'cmpHost';
-    // (V04.53) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
+    // (V04.54) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
     const head = document.createElement('div'); head.id = 'ifcHead'; head.appendChild(bar);
     pane.insertBefore(host, pane.firstChild); pane.insertBefore(head, pane.firstChild);
     const carga = $('ifcCarga'); if (carga) head.appendChild(carga);
@@ -20849,7 +20901,7 @@ self.onmessage = async (ev) => {
 <style>
   #tabPaneVisor .ifc-top-dz, #tabPaneVisor .ifc-top-kpis, #tabPaneVisor .ifc-top-actions, #ifcProgressWrap { display: none !important; }
   #tabPaneVisor .ifc-top-group { padding: 4px 6px; border: 0; background: transparent; box-shadow: none; }
-  /* (V04.53) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
+  /* (V04.54) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
   #ifcHead { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
   #ifcHead > #ifcSubBar { margin: 0; }
   #tabPaneVisor > #ifcHead ~ .ifc-top-group { display: none; }
@@ -20908,7 +20960,7 @@ self.onmessage = async (ev) => {
   box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC o .IFCZIP de tu equipo">📐 Cargar IFC</button>' +
     '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
   top.insertBefore(box, top.firstChild);
-  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.53) misma línea que Modelo / Versiones
+  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.54) misma línea que Modelo / Versiones
   $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
   // arrastrar un IFC sobre la pestaña también lo abre
   var pane = $('tabPaneVisor');
