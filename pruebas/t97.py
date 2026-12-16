@@ -38,5 +38,7 @@ with sync_playwright() as p:
     pg.click('#mtArmar button:has-text("① Proyecto")'); pg.wait_for_timeout(400)
     v=pg.evaluate("()=>{const a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y); return [3,22,30,45].map(i=>a.stateOf(ids[i]).state)}"); print('P1, fase suelta, maniobra suelta, sin asignar:', v)
     if v!=[1,1,1,0]: errs.append('en Proyecto todo lo asignado debe estar encendido y lo demás oculto')
+    c=pg.evaluate("()=>{const a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y); return [3,22,30].map(i=>JSON.stringify(a.stateOf(ids[i]).look))}"); print('colores:', c)
+    if len(set(c))!=1: errs.append('con un solo proyecto todo debe ir del color del proyecto')
     b.close()
 print('errors', errs)
