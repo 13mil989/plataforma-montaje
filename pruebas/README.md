@@ -67,3 +67,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t82 | 👻 Fantasma prende y apaga bien en la pestaña 1 y en cada sub-pestaña de Montaje, también al cambiar de pestaña |
 | t80 | 👻 Fantasma se activa y desactiva en cada sub-pestaña de Montaje con visor (Destajos, Partidas, Seguimiento, Incidencias, Almacén), dos rondas |
 | t84 | Inicio: navegación como el visor (rueda hacia el punto bajo el cursor, girar alrededor del punto del clic, rueda presionada desplaza) |
+| t85 | Copia local de todos los modelos abiertos: volver a abrir no descarga y se conservan los de otras obras; indicador en Espacio de trabajo |

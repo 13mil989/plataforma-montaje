@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216045317" />
+  <meta name="plataforma-build" content="20261216050110" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.56</title>
+  <title>PLATAFORMA DE MONTAJE V04.57</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2311,6 +2311,19 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               <button type="button" class="btn-xs" onclick="window.__uiScaleStep(0)" title="Volver al ajuste automático">Auto</button>
               <button type="button" class="btn-xs" onclick="window.__uiScaleStep(0.1)" title="Ampliar la interfaz">+</button>
             </div>
+            <div class="ws-grp">💾 Modelos guardados en este equipo</div>
+            <div class="ui-scale-row" style="align-items:center;gap:6px;flex-wrap:wrap">
+              <span id="cacheLbl" style="font-size:12px;opacity:.85">—</span>
+              <button type="button" class="btn-xs" id="cacheLibrar" title="Borra la copia local de los modelos: se vuelven a descargar la próxima vez que se abran">Liberar</button>
+            </div>
+            <script>(function () {
+              function gb(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB'; }
+              async function pinta() { var e = document.getElementById('cacheLbl'); if (!e || !window.__cacheIfcInfo) return; var i = await window.__cacheIfcInfo();
+                e.textContent = i.modelos + (i.modelos === 1 ? ' modelo · ' : ' modelos · ') + gb(i.bytes) + (i.cuota ? ' (caben ~' + gb(i.cuota) + ')' : ''); }
+              document.getElementById('wsBtn').addEventListener('click', function () { setTimeout(pinta, 0); });
+              document.getElementById('cacheLibrar').addEventListener('click', async function () {
+                if (!window.__borrarCacheIfc) return; await window.__borrarCacheIfc(); pinta(); if (window.__nube && window.__nube.toast) window.__nube.toast('Copia local borrada: la próxima vez los modelos se descargan de nuevo.'); });
+            })();</script>
             <div class="ws-grp">🖱 Velocidad del zoom <span id="ruedaLbl"></span></div>
             <div class="ui-scale-row">
               <button type="button" class="btn-xs" onclick="window.__ruedaPaso(-1)" title="Zoom más lento con la rueda del ratón">−</button>
@@ -2770,7 +2783,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.56 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.57 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -16370,8 +16383,8 @@ if (window.__mwSrc) {
       if (P.modo === 'lista') { P.pendiente = true; return; }      // en lista no se arma la escena 3D (ahorra batería y memoria en el celular)
       if (!P.built || !P.data) return; const gen = ++P.gen; P.pendiente = false;
       root.children.slice().forEach((c) => { root.remove(c); dispose(c); }); P.lots.clear(); $('pTags').innerHTML = '';
-      const list = visible(), cs = coords(list);
-      list.forEach((o, i) => {
+      const lst = visible(), cs = coords(lst);   // «lst»: «list» es la función que pinta la lista (antes quedaba tapada y fallaba al terminar de leer pesos)
+      lst.forEach((o, i) => {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
@@ -16400,10 +16413,10 @@ if (window.__mwSrc) {
           }).catch(() => { o._pvFail = true; o.preview = null; if (o.ifcRow && o.guardaPv && P.h.genPreview) enqueue(o); });
         }
       });
-      $('pHud').textContent = list.length + (list.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
+      $('pHud').textContent = lst.length + (lst.length === 1 ? ' obra' : ' obras') + ' · modelos IFC a escala real';
       $('pNote').classList.toggle('on', !P.data.obras.length);
       if (!P.data.obras.length) $('pNote').innerHTML = '<b>Aún no hay obras</b>' + (canCreate() ? 'Crea la primera con «＋ Nueva obra». Cuando subas su IFC, aparecerá aquí a escala.' : 'Cuando el administrador te asigne una obra, aparecerá aquí.');
-      P.order = list.map((o) => o.id); fwLimpiar(); P.gir.forEach((a, id) => sombraModelo(id, true)); P.gir.clear();
+      P.order = lst.map((o) => o.id); fwLimpiar(); P.gir.forEach((a, id) => sombraModelo(id, true)); P.gir.clear();
       root.updateMatrixWorld(true); mark(); if (!P.fitted) { fit(); P.fitted = true; }
       if (P.lay === 'line') cfEnter(); else cfExit();
       reshadow();
@@ -18924,25 +18937,47 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       Abrir la misma obra otra vez no vuelve a descargar el IFC. (V04.42) Solo se conserva el último modelo abierto: al cambiar de modelo se descarga de nuevo. ---------- */
-    var CACHE_IFC = 'plataforma-ifc-v1';
+       (V04.57) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
+    var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
       var key = 'https://cache.plataforma.local/' + encodeURI(path), c = null;
       try { c = window.caches ? await caches.open(CACHE_IFC) : null; } catch (e) { c = null; }
       if (c) { try { var hit = await c.match(key); if (hit) return await hit.blob(); } catch (e) {} }
       var b = await bajar();
-      if (c && b) { try { await c.put(key, new Response(b)); } catch (e) {} }
+      if (c && b) { try { await c.put(key, new Response(b)); } catch (e) { await liberarEspacio(0.5); try { await c.put(key, new Response(b)); } catch (x) {} } }
       return b;
+    }
+    // que el navegador no borre la copia por su cuenta cuando necesite espacio (se pide una vez; Chrome lo concede a sitios usados seguido)
+    try { if (navigator.storage && navigator.storage.persist && !lsGet('plat_cache_persist')) navigator.storage.persist().then(function (ok) { lsSet('plat_cache_persist', ok ? '1' : '0'); }); } catch (e) {}
+    async function borrarModelos(bases) {
+      if (!bases.length || !window.caches) return;
+      var c = await caches.open(CACHE_IFC), ks = await c.keys();
+      for (var i = 0; i < ks.length; i++) if (bases.some(function (b) { return ks[i].url.indexOf(encodeURI(b) + '/') >= 0; })) await c.delete(ks[i]);
+    }
+    // borra los modelos más viejos (por último uso) hasta que lo ocupado baje de «tope» del espacio que da el navegador
+    async function liberarEspacio(tope) {
+      try {
+        var L = JSON.parse(lsGet('plat_cache_ifc') || '[]'), est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null;
+        while (L.length > 1 && est && est.quota && est.usage > est.quota * tope) {
+          await borrarModelos([L.pop()]); lsSet('plat_cache_ifc', JSON.stringify(L)); est = await navigator.storage.estimate();
+        }
+      } catch (e) {}
     }
     async function podarCache(base) {
       try {
-        var L = JSON.parse(lsGet('plat_cache_ifc') || '[]').filter(function (x) { return x !== base; }); L.unshift(base);
-        var sobran = L.slice(1); lsSet('plat_cache_ifc', JSON.stringify(L.slice(0, 1)));
-        if (!sobran.length || !window.caches) return;
-        var c = await caches.open(CACHE_IFC), ks = await c.keys();
-        for (var i = 0; i < ks.length; i++) if (sobran.some(function (b) { return ks[i].url.indexOf(encodeURI(b) + '/') >= 0; })) await c.delete(ks[i]);
+        var L = JSON.parse(lsGet('plat_cache_ifc') || '[]').filter(function (x) { return x !== base; }); L.unshift(base);   // el recién abierto va primero
+        var sobran = L.slice(CACHE_MAX); L = L.slice(0, CACHE_MAX); lsSet('plat_cache_ifc', JSON.stringify(L));
+        await borrarModelos(sobran);
+        await liberarEspacio(0.8);
       } catch (e) {}
     }
+    window.__cacheIfcInfo = async function () {
+      var L = []; try { L = JSON.parse(lsGet('plat_cache_ifc') || '[]'); } catch (e) {}
+      var est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) {}
+      var bytes = 0; try { if (window.caches) { var c = await caches.open(CACHE_IFC), ks = await c.keys(); for (var i = 0; i < ks.length; i++) { var r = await c.match(ks[i]); var h = r && r.headers.get('content-length'); bytes += h ? +h : (r ? (await r.clone().blob()).size : 0); } } } catch (e) {}
+      return { modelos: L.length, bytes: bytes, cuota: est && est.quota || 0, usado: est && est.usage || 0 };
+    };
     window.__borrarCacheIfc = async function () { try { if (window.caches) await caches.delete(CACHE_IFC); lsSet('plat_cache_ifc', null); } catch (e) {} };
     async function bajarPartes(row, onProg) {                    // devuelve el IFC original (Blob), sea gzip o zstd
       var v = String(row.version || ''), zs = /^zst:/.test(v), n = parseInt(v.split(':')[1], 10) || 1, parts = [];
@@ -23085,7 +23120,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.56) TEMA POR USUARIO =====================
+<!-- ===================== (V04.57) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
