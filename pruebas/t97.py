@@ -25,5 +25,18 @@ with sync_playwright() as p:
     if n<30: errs.append('Pendientes debe seleccionar lo no asignado aunque esté oculto')
     pg.click('#mtArmar button:has-text("④ Maniobras")'); pg.wait_for_timeout(300); print('en maniobras:', st())
     if st()[1]==0: errs.append('en Maniobras sin aislar se mantiene la vista de siempre')
+    # V04.79: en Proyecto, lo que está en una fase sin proyecto o solo en una maniobra queda encendido (no fantasma)
+    pg.evaluate("""async()=>{ var M=montajeState, a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y);
+      window.__dlg.pedir = async function(){ return 'F suelta'; }; await mtFaseNueva('fase'); var F=M.fases[M.fases.length-1];
+      a.select(ids.slice(20,25)); [...new Map(a.getSelection().raw.map(r=>[r,1])).keys()];
+      mtArmarNivel(1); }"""); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{const a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y); a.select(ids.slice(20,25));}")
+    pg.select_option('#mtArmDest', label='→ F suelta'); pg.click('#mtArmar button:has-text("Asignar selección")'); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{const a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y); a.select(ids.slice(30,32)); mtArmarNivel(3); mtArmarModo('conjunto');}"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{const a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y); a.select(ids.slice(30,32));}")
+    pg.click('#mtArmar button:has-text("Asignar selección")'); pg.wait_for_timeout(300)
+    pg.click('#mtArmar button:has-text("① Proyecto")'); pg.wait_for_timeout(400)
+    v=pg.evaluate("()=>{const a=window.__mtViewerApi, ids=a.allIds().sort((x,y)=>x-y); return [3,22,30,45].map(i=>a.stateOf(ids[i]).state)}"); print('P1, fase suelta, maniobra suelta, sin asignar:', v)
+    if v!=[1,1,1,0]: errs.append('en Proyecto todo lo asignado debe estar encendido y lo demás oculto')
     b.close()
 print('errors', errs)

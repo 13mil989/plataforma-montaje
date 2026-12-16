@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216094430" />
+  <meta name="plataforma-build" content="20261216095303" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.78</title>
+  <title>PLATAFORMA DE MONTAJE V04.79</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2890,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.78 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.79 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7057,17 +7057,25 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var N = nivelActual(), pend = { rgb: rgb('#CBD5E1'), alpha: 1 };
       MT.aislarSet = aisladoOk() ? aislarIds() : null;
       MT.asigIds = null;
-      if (N < 3 && !MT.verSinAsig) { var A = new Set(); unidades().forEach(function (u, uid) { if (grupoDe(uid)) u.ids.forEach(function (i) { A.add(i); }); }); if (A.size) MT.asigIds = A; }
+      if (N < 3 && !MT.verSinAsig) { var A = new Set(); unidades().forEach(function (u) { u.ids.forEach(function (i) { A.add(i); }); }); if (A.size) MT.asigIds = A; }   // asignada = en algún grupo o en una maniobra
       if (N === 3) {
         if (!MT.aislar) return false;
         unidadesDe(MT.aislar).forEach(function (u) { if (!MT.seqOf.has(u.uid)) u.ids.forEach(function (i) { MT.ov.set(i, pend); }); });
         return false;
       }
+      // (V04.79) toda pieza asignada queda encendida: con el color de su grupo de este nivel; si no tiene grupo de este nivel
+      // (p. ej. en Proyecto, una fase que aún no está en ningún proyecto) con el color de su grupo de más arriba; si solo está en una maniobra, con el color de la secuencia
+      var cs = {}, col = function (f) { return cs[f.id] || (cs[f.id] = { rgb: rgb(faseColor(f)), alpha: 1 }); }, sinG = { rgb: rgb(MT.seqColor || '#F59E0B'), alpha: 1 };
       unidades().forEach(function (u, uid) {
-        var g = grupoDe(uid); if (!g) return;
-        var a = ancestroRango(g, N), f = a && a !== MT.aislar ? faseObj(a) : null;
-        var o = f ? { rgb: rgb(faseColor(f)), alpha: 1 } : (MT.aislar && g === MT.aislar ? pend : null);
-        if (o) u.ids.forEach(function (i) { MT.ov.set(i, o); });
+        var g = grupoDe(uid), o;
+        if (!g) o = sinG;
+        else if (MT.aislar && g === MT.aislar) o = pend;                  // de lo aislado, lo que falta bajar al siguiente nivel
+        else {
+          var a = ancestroRango(g, N), f = a && a !== MT.aislar ? faseObj(a) : null;
+          if (!f) { f = faseObj(g); while (f && padreValido(f) && padreValido(f).id !== MT.aislar) f = padreValido(f); }
+          o = f ? col(f) : pend;
+        }
+        u.ids.forEach(function (i) { MT.ov.set(i, o); });
       });
       return true;
     }
