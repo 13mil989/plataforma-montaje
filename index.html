@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261215180000" />
+  <meta name="plataforma-build" content="20261216030000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.48</title>
+  <title>PLATAFORMA DE MONTAJE V04.49</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2686,7 +2686,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.48 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.49 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -17759,6 +17759,7 @@ self.onmessage = async (ev) => {
   .acc-tabs { display: flex; flex-direction: column; gap: 3px; }
   .acc-t { all: unset; cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px dashed #cbd5e1; color: #64748b; }
   .acc-t.on { border: 1px solid #16a34a; background: #f0fdf4; color: #166534; font-weight: 600; } .acc-t.sub { margin-left: 14px; } .acc-t[disabled] { cursor: default; }
+  .acc-liga { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; font-size: 11px; color: #475569; } .acc-liga select { flex: 1 1 auto; min-width: 0; font-size: 12px; }
   .acc-u { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; align-items: center; padding: 5px 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; cursor: grab; font-size: 12px; }
   .acc-u span { display: flex; flex-direction: column; min-width: 0; } .acc-u small { color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acc-u select { font-size: 12px; width: auto; padding: 2px 4px; } .acc-u .cl-x { font-size: 18px; padding: 0 4px; color: #64748b; }
@@ -18138,7 +18139,7 @@ self.onmessage = async (ev) => {
     async function afterLogin(user) {
       if (window.__bootShow) window.__bootShow();          // la plataforma no se asoma mientras se prepara la pantalla de inicio
       S.user = user; S.sesionFin = false; $('cloudGate').classList.remove('on');
-      var r = await conCopia('perfil', S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso').eq('user_id', user.id).maybeSingle());
+      var r = await conCopia('perfil', S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso,contratista').eq('user_id', user.id).maybeSingle());
       if (r.error || !r.data) { gate('login', 'Tu cuenta no tiene perfil todavía. Intenta de nuevo en un momento. ' + (r.error ? errTxt(r.error) : ''), true); return; }
       S.perfil = r.data;
       if (S.perfil.activo === false) { S.cerrando = true; await S.sb.auth.signOut(); S.cerrando = false; gate('login', 'Tu cuenta está suspendida. Habla con el administrador.', true); return; }
@@ -19042,14 +19043,23 @@ self.onmessage = async (ev) => {
       if (S.perfil.rol !== 'admin') { B.innerHTML = ''; return; }
       S.accVista = S.accVista || 'pestanas';
       var R = await Promise.all([S.sb.from('perfiles_acceso').select('*').order('orden').order('creado_en'),
-        S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso').order('email'),
-        S.sb.from('obra_miembros').select('obra_id,user_id,rol'), loadObras()]);
+        S.sb.from('perfiles').select('user_id,email,nombre,rol,activo,perfil_acceso,contratista').order('email'),
+        S.sb.from('obra_miembros').select('obra_id,user_id,rol'), loadObras(),
+        S.accVista === 'usuarios' && window.__recursosCatalogo ? window.__recursosCatalogo().catch(function () { return []; }) : null]);
       var err = R[0].error || R[1].error || R[2].error; if (err) { B.innerHTML = '<p class="cl-msg err">' + esc(errTxt(err)) + '</p>'; return; }
       var PA = R[0].data, US = R[1].data, OM = R[2].data;
       if (S.accVista === 'obras') { var PU = {}; US.forEach(function (u) { PU[u.user_id] = u; }); await alinearPermisos(OM, PU); }
       S.perfilesAcceso = PA;
       var nomU = function (u) { return u.nombre || u.email.split('@')[0]; };
       var perfilDe = function (u) { return u.perfil_acceso || u.rol; };
+      // (V04.49) cuenta de contratista ligada a su nombre en Recursos: en su visor solo ve sus propios pendientes
+      var ligaHtml = function (u) {
+        if (u.rol !== 'contratista') return '';
+        var ns = {}; (window.__recursosLista ? window.__recursosLista() : []).forEach(function (x) { if (x.tipo === 'contratista' && x.activo !== false && x.nombre) ns[x.nombre] = 1; });
+        if (u.contratista) ns[u.contratista] = 1;
+        return '<label class="acc-liga">🔗 Contratista en Recursos<select data-ligar aria-label="Contratista en Recursos de ' + esc(nomU(u)) + '"><option value="">— sin ligar —</option>' +
+          Object.keys(ns).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (n) { return '<option value="' + esc(n) + '"' + (n === u.contratista ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>';
+      };
       var h = '<div class="acc-seg" role="tablist" aria-label="Secciones de accesos">' +
         [['pestanas', '🧩 Pestañas por puesto'], ['usuarios', '👤 Usuarios y puestos'], ['obras', '🏗️ Obras por usuario'], ['estatus', '📋 Obras y estatus']].map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '" aria-selected="' + (S.accVista === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
       if (S.accVista === 'pestanas') {
@@ -19082,9 +19092,10 @@ self.onmessage = async (ev) => {
           var us = US.filter(function (u) { return perfilDe(u) === pf.clave; });
           return '<div class="acc-col acc-drop" data-pf="' + esc(pf.clave) + '"><div class="acc-h"><b>' + esc(pf.nombre) + '</b><small>' + us.length + ' usuario(s)</small></div>' +
             us.map(function (u) { return '<div class="acc-u" draggable="true" data-u="' + esc(u.user_id) + '"><span><b>' + esc(nomU(u)) + '</b><small>' + esc(u.email) + (u.activo ? '' : ' · suspendido') + '</small></span>' +
-              '<select data-asig aria-label="Perfil de ' + esc(nomU(u)) + '">' + PA.map(function (x) { return '<option value="' + esc(x.clave) + '"' + (x.clave === pf.clave ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></div>'; }).join('') +
+              '<select data-asig aria-label="Perfil de ' + esc(nomU(u)) + '">' + PA.map(function (x) { return '<option value="' + esc(x.clave) + '"' + (x.clave === pf.clave ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select>' + ligaHtml(u) + '</div>'; }).join('') +
             (us.length ? '' : '<p class="cl-note">Arrastra usuarios aquí.</p>') + '</div>';
         }).join('') + '</div><p class="cl-note">Para crear la cuenta de un usuario nuevo usa <b>🔑 Administración</b>; después asígnale su perfil aquí.</p>';
+        h += '<p class="cl-note">🔗 <b>Contratista en Recursos</b>: liga la cuenta de cada contratista con su nombre en Recursos. Así en su visor solo ve sus propios pendientes de la obra (observaciones e incidencias).</p>';
       } else if (S.accVista === 'estatus') {
         var EST = [['planeacion', 'En planeación'], ['montaje', 'Activa en montaje'], ['detalles', 'En detalles'], ['terminada', 'Terminada']];
         h += '<p class="cl-note">Arrastra cada obra a la columna de su estatus, o cámbialo en su lista. «Visible» la muestra u oculta en la pantalla de inicio. Los cambios se guardan al momento.</p><div class="acc-cols acc-est">' + EST.map(function (e) {
@@ -19194,6 +19205,15 @@ self.onmessage = async (ev) => {
       }); });
       if (S.accFoco) { var fo = B.querySelector('[data-ob="' + S.accFoco + '"].acc-col'); S.accFoco = null; if (fo) { fo.scrollIntoView({ block: 'center' }); fo.classList.add('over'); setTimeout(function () { fo.classList.remove('over'); }, 1500); } }
       B.querySelectorAll('[data-asig]').forEach(function (sel) { sel.addEventListener('change', function () { asignarPerfil(sel.closest('[data-u]').dataset.u, sel.value); }); });
+      B.querySelectorAll('[data-ligar]').forEach(function (sel) {
+        sel.addEventListener('change', async function () {
+          var uid = sel.closest('[data-u]').dataset.u, u = US.filter(function (x) { return x.user_id === uid; })[0];
+          var r = await S.sb.rpc('ligar_contratista', { p_user: uid, p_contratista: sel.value || null });
+          if (r.error) { toast(errTxt(r.error), true); return otra(); }
+          if (u) u.contratista = sel.value || null;
+          toast(sel.value ? nomU(u) + ' quedó ligado a «' + sel.value + '»: en su visor solo verá sus pendientes.' : nomU(u) + ' ya no está ligado a un contratista.');
+        });
+      });
       B.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { darObra(sel.closest('[data-u]').dataset.u, sel.closest('[data-ob]').dataset.ob, sel.value); }); });
       B.querySelectorAll('[data-quita]').forEach(function (b) { b.addEventListener('click', function () { darObra(b.closest('[data-u]').dataset.u, b.closest('[data-ob]').dataset.ob, null); }); });
       B.querySelectorAll('[data-agrega]').forEach(function (sel) { sel.addEventListener('change', function () { if (sel.value) darObra(sel.value, sel.closest('[data-ob]').dataset.ob); }); });
@@ -22636,6 +22656,12 @@ self.onmessage = async (ev) => {
   var M, D = { obra: '', sg: { visitas: [], obs: [] }, ic: [], fotos: [], urls: {} };
   var obra = function () { return window.__obraVisor ? window.__obraVisor() : (window.__cloudObra ? window.__cloudObra() : null); };
   var enV9 = function () { var u = document.getElementById('v9ui'); return !!(u && u.classList.contains('on')); };
+  // (V04.49) una cuenta de contratista solo ve lo suyo: el nombre con el que el administrador la ligó en Accesos (Recursos)
+  function fijo() {
+    var p = N() && N().perfil && N().perfil(); if (!p || p.rol !== 'contratista') return null;
+    return { nombre: String(p.contratista || '').trim() };
+  }
+  var mismo = function (a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); };
 
   async function cargar(o) {
     var co = window.__cloudObra && window.__cloudObra(), local = co && co.id === o.id && window.__seguimiento && window.__incidencias;
@@ -22649,6 +22675,11 @@ self.onmessage = async (ev) => {
     D.obra = o.id;
     D.sg = { visitas: Array.isArray(sg && sg.visitas) ? sg.visitas : [], obs: (Array.isArray(sg && sg.obs) ? sg.obs : []).filter(function (x) { return TIPOS[x.tipo]; }) };
     D.ic = Array.isArray(ic) ? ic : [];
+    var fx = fijo();
+    if (fx) {   // lo de otros contratistas ni siquiera se guarda en el panel
+      D.sg.obs = fx.nombre ? D.sg.obs.filter(function (o) { return mismo(o.responsable, fx.nombre); }) : [];
+      D.ic = fx.nombre ? D.ic.filter(function (x) { return mismo(x.responsable, fx.nombre); }) : [];
+    }
     D.fotos = [];
     try {
       var f = await N().sb().from('seguimiento_fotos').select('id, modulo, obs, etapa, path, thumb_path, tomada_en').eq('obra_id', o.id).in('modulo', ['seguimiento', 'incidencias']).not('obs', 'is', null).order('tomada_en', { ascending: true }).limit(3000);
@@ -22737,9 +22768,16 @@ self.onmessage = async (ev) => {
     M.querySelector('.vp-sub').textContent = o.nombre + ' · observaciones de las visitas de supervisión e incidencias (solo consulta).';
     M.querySelector('.vp-l').innerHTML = '<p class="vp-vacio">Cargando…</p>';
     try { await cargar(o); } catch (e) { M.querySelector('.vp-l').innerHTML = '<p class="vp-vacio">No se pudieron leer los pendientes: ' + esc(n.errTxt ? n.errTxt(e) : (e.message || e)) + '</p>'; return; }
-    var rs = responsables(), sel = M.querySelector('#vpQuien'), prev = sel.value;
-    sel.innerHTML = '<option value="">Todos</option>' + rs.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
-    sel.value = rs.indexOf(prev) >= 0 ? prev : miNombre(rs);
+    var rs = responsables(), sel = M.querySelector('#vpQuien'), prev = sel.value, fx = fijo();
+    if (fx) {
+      sel.innerHTML = fx.nombre ? '<option value="">' + esc(fx.nombre) + '</option>' : '<option value="">—</option>'; sel.disabled = true; sel.title = 'Tu cuenta solo muestra tus pendientes';
+      M.querySelector('.vp-sub').textContent = o.nombre + (fx.nombre ? ' · tus pendientes como ' + fx.nombre + ': observaciones de las visitas e incidencias (solo consulta).' : '');
+      if (!fx.nombre) { M.querySelector('.vp-l').innerHTML = '<p class="vp-vacio">Tu cuenta todavía no está ligada a tu nombre de contratista. Pide al administrador que la ligue en Accesos › Usuarios y puestos; después verás aquí tus pendientes de la obra.</p>'; badge(); return; }
+    } else {
+      sel.disabled = false; sel.title = '';
+      sel.innerHTML = '<option value="">Todos</option>' + rs.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+      sel.value = rs.indexOf(prev) >= 0 ? prev : miNombre(rs);
+    }
     pinta(); badge();
     var con = D.sg.obs.map(function (o) { return o.id; }).concat(D.ic.map(function (x) { return x.id; }));
     await firmar(D.fotos.filter(function (f) { return con.indexOf(f.obs) >= 0; }).slice(0, 300));

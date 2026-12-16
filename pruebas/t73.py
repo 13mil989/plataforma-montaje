@@ -1,4 +1,4 @@
-# V04.48: el contratista ve en su visor (y en la pestaña 9) las observaciones de las visitas y las incidencias de la obra, solo consulta, sin notas de planeación ni dinero
+# V04.48 y V04.49: el contratista ve en su visor (y en la pestaña 9) las observaciones de las visitas y las incidencias de la obra, solo consulta, sin notas de planeación ni dinero
 import json
 src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
 exec(src)
@@ -63,5 +63,21 @@ with sync_playwright() as p:
     sel=pg.evaluate("window.__mtViewerApi.getSelection().raw")
     print('seleccionadas:', sel, '· panel abierto:', pg.evaluate("document.getElementById('vpM').classList.contains('on')"))
     if cols[0] not in [int(x) for x in sel]: errs.append('«Ver en el modelo» no marcó la pieza')
+    # ---------- (V04.49) cuenta de contratista: solo ve lo suyo, con el filtro bloqueado ----------
+    OTRA.update(datos)
+    pg.evaluate("var q=__nube.perfil(); q.rol='contratista'; q.contratista='Grúas Apoyo'; window.__obraVisor = function () { return { id: 'o9', nombre: 'Nave Apizaco' }; }")
+    pg.evaluate("window.__pendientesAbrir()"); pg.wait_for_timeout(1800)
+    t=pg.inner_text('#vpM'); print('como contratista:', ' | '.join(x for x in t.split('\n') if x.strip())[:400])
+    if 'Faltan 20 tornillos' not in t or 'Falta torque' in t or 'INC-001' in t or 'Montajes del Centro' in t: errs.append('el contratista ve pendientes de otros contratistas')
+    if pg.is_enabled('#vpQuien'): errs.append('el filtro debe quedar bloqueado para el contratista')
+    pg.check('#vpTodas'); pg.wait_for_timeout(300)
+    if 'Soldadura incompleta' in pg.inner_text('#vpM') or 'INC-002' in pg.inner_text('#vpM'): errs.append('lo atendido de otros contratistas no debe verse')
+    pg.uncheck('#vpTodas'); pg.click('#vpM [data-x]'); pg.wait_for_timeout(200)
+    pg.evaluate("__nube.perfil().contratista=null"); pg.evaluate("window.__pendientesAbrir()"); pg.wait_for_timeout(1500)
+    t=pg.inner_text('#vpM'); print('sin ligar:', ' '.join(t.split())[:300])
+    if 'no está ligada' not in t or 'Faltan 20 tornillos' in t: errs.append('una cuenta de contratista sin ligar no debe ver pendientes')
+    pg.click('#vpM [data-x]'); pg.evaluate("var q=__nube.perfil(); q.rol='admin'"); pg.wait_for_timeout(200)
+    pg.evaluate("window.__pendientesAbrir()"); pg.wait_for_timeout(1500)
+    if not pg.is_enabled('#vpQuien') or 'Montajes del Centro' not in pg.inner_text('#vpM'): errs.append('el administrador debe conservar el filtro completo')
     b.close()
 print('errors', errs)
