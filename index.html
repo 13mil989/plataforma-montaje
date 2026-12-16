@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216030000" />
+  <meta name="plataforma-build" content="20261216050000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.49</title>
+  <title>PLATAFORMA DE MONTAJE V04.50</title>
 
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
@@ -2686,7 +2686,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.49 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.50 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7125,7 +7125,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       // (V04.42) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
       window.__tabPaint = window.__tabPaint || {};
       const tabPaintRgb = new Map();
-      function curPaintTab() { return window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor'; }
+      // (V04.50) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
+      function curPaintTab() {
+        const t = window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor';
+        if (t !== 'montadas') return t;
+        const b = document.querySelector('#mtSubBar button.on'), sub = b && b.dataset.sub;
+        return sub && sub !== 'mont' ? 'montadas:' + sub : 'montadas';
+      }
       window.__curPaintTab = curPaintTab;
       function manualTabPaint(id) {
         const tab = curPaintTab(), m = window.__tabPaint[tab]; if (!m) return null;
@@ -14257,6 +14263,14 @@ if (window.__mwSrc) {
     setTimeout(function () { var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
     return r;
   };
+  // (V04.50) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
+  var subBar = document.getElementById('mtSubBar');
+  if (subBar) subBar.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('button[data-sub]'); if (!b || b.classList.contains('on')) return;
+    var antes = tab(); if (modeloListo) guardar(antes);
+    pausa = true;   // que el guardado periódico no copie lo de la sub-pestaña que se deja en la que se abre
+    setTimeout(function () { pausa = false; var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
+  }, true);
   setInterval(function () { if (!document.hidden) guardar(); }, 2000);
   window.addEventListener('pagehide', function () { guardar(); if (subirT) { clearTimeout(subirT); subir(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) guardar(); });
@@ -14305,7 +14319,7 @@ if (window.__mwSrc) {
   if (window.__MW) return;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var PEST = { visor: 'Visor IFC', montadas: 'Montaje', secuencia: 'Planeación', suministro: 'Suministro', comparativo: 'Simulador', patio: 'Patio' };
+  var PEST = { visor: 'Visor IFC', montadas: 'Montaje', 'montadas:destajos': 'Montaje › Destajos', 'montadas:partidas': 'Montaje › Partidas', 'montadas:seguimiento': 'Montaje › Seguimiento de obra', 'montadas:incidencias': 'Montaje › Incidencias', 'montadas:almacen': 'Montaje › Almacén', 'montadas:album': 'Montaje › Álbum', secuencia: 'Planeación', suministro: 'Suministro', comparativo: 'Simulador', patio: 'Patio' };
   var V = { mias: [], otras: [] };
   function N() { return window.__nube || {}; }
   function sb() { try { var n = N(); return n.sb && n.usuario && n.usuario() ? n.sb() : null; } catch (e) { return null; } }
@@ -14465,7 +14479,7 @@ if (window.__mwSrc) {
   if (window.__MW) return;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var PEST = { visor: 'Visor IFC', montadas: 'Montaje', secuencia: 'Planeación', suministro: 'Suministro', comparativo: 'Simulador', patio: 'Patio' };
+  var PEST = { visor: 'Visor IFC', montadas: 'Montaje', 'montadas:destajos': 'Montaje › Destajos', 'montadas:partidas': 'Montaje › Partidas', 'montadas:seguimiento': 'Montaje › Seguimiento de obra', 'montadas:incidencias': 'Montaje › Incidencias', 'montadas:almacen': 'Montaje › Almacén', 'montadas:album': 'Montaje › Álbum', secuencia: 'Planeación', suministro: 'Suministro', comparativo: 'Simulador', patio: 'Patio' };
   var C = { lista: [], obra: '', timer: 0, resp: null };
   function N() { return window.__nube || {}; }
   function sb() { try { var n = N(); return n.sb && n.usuario && n.usuario() ? n.sb() : null; } catch (e) { return null; } }
