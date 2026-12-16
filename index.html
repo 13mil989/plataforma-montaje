@@ -2,10 +2,35 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216050000" />
+  <meta name="plataforma-build" content="20261216033000" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.50</title>
+  <title>PLATAFORMA DE MONTAJE V04.51</title>
 
+  <script>
+    // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
+    // (líneas, páginas, 100, 120, 240 o 300 px por muesca, o ráfagas de pasos chicos). Antes de que lo vea cualquier visor
+    // (OrbitControls, portal, comparar, 360°) el giro se convierte a una escala común y se limita por tiempo.
+    (function () {
+      var MARCA = '__ruedaNorm', PASO = 60, TOPE = 100, VENT = 40, gastado = 0, t0 = 0;
+      function sens() { try { var v = parseFloat(localStorage.getItem('plat_rueda_sens')); return v > 0 ? v : 1; } catch (e) { return 1; } }
+      window.__ruedaSens = function (v) { try { if (v > 0) localStorage.setItem('plat_rueda_sens', String(v)); } catch (e) {} return sens(); };
+      window.addEventListener('wheel', function (e) {
+        if (e[MARCA] || !e.target || e.target.tagName !== 'CANVAS' || !e.cancelable) return;
+        if (e.ctrlKey) return;                          // pellizco del touchpad: tal cual
+        var k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+        var dy = e.deltaY * k, dx = e.deltaX * k; if (!dy && !dx) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        var ahora = performance.now(); if (ahora - t0 > VENT) { t0 = ahora; gastado = 0; }
+        // una muesca (≈100 px) vale PASO; los pasos chicos suman igual; en cada ventana de tiempo no pasa de TOPE
+        var n = Math.sign(dy) * Math.min(Math.abs(dy), 100) / 100 * PASO * sens();
+        var queda = Math.max(0, TOPE * sens() - gastado); n = Math.sign(n) * Math.min(Math.abs(n), queda); gastado += Math.abs(n);
+        if (!n && !dx) return;
+        var ev = new WheelEvent('wheel', { deltaY: n, deltaX: Math.sign(dx) * Math.min(Math.abs(dx), 100) / 100 * PASO, deltaMode: 0, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY,
+          ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, buttons: e.buttons, bubbles: true, cancelable: true, composed: true });
+        ev[MARCA] = true; e.target.dispatchEvent(ev);
+      }, { capture: true, passive: false });
+    })();
+  </script>
   <script>
     // Diálogos propios de la plataforma (en lugar de las ventanas del navegador): mismo estilo en todas las pestañas.
     // window.__dlg.confirmar(texto) → Promise<boolean> · pedir(texto, valor) → Promise<string|null> · aviso(texto) → Promise
@@ -2237,6 +2262,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               <button type="button" class="btn-xs" onclick="window.__uiScaleStep(0)" title="Volver al ajuste automático">Auto</button>
               <button type="button" class="btn-xs" onclick="window.__uiScaleStep(0.1)" title="Ampliar la interfaz">+</button>
             </div>
+            <div class="ws-grp">🖱 Velocidad del zoom <span id="ruedaLbl"></span></div>
+            <div class="ui-scale-row">
+              <button type="button" class="btn-xs" onclick="window.__ruedaPaso(-1)" title="Zoom más lento con la rueda del ratón">−</button>
+              <button type="button" class="btn-xs" onclick="window.__ruedaPaso(0)" title="Velocidad normal">Normal</button>
+              <button type="button" class="btn-xs" onclick="window.__ruedaPaso(1)" title="Zoom más rápido con la rueda del ratón">+</button>
+            </div>
+            <script>(function () { var N = [0.35, 0.5, 0.7, 1, 1.4, 2];
+              function lbl() { var e = document.getElementById('ruedaLbl'); if (e) e.textContent = Math.round(window.__ruedaSens() * 100) + '%'; }
+              window.__ruedaPaso = function (d) { var v = window.__ruedaSens(), i = N.indexOf(v); if (i < 0) i = 3; i = d === 0 ? 3 : Math.max(0, Math.min(N.length - 1, i + d)); window.__ruedaSens(N[i]); lbl(); };
+              lbl(); })();</script>
             <div class="ws-sep"></div>
       <div class="th-wrap" id="themeWrap">
       <button type="button" class="btn-xs" id="themeBtn" aria-haspopup="true" aria-expanded="false" onclick="window.__themeToggle(event)" title="Cambiar el estilo visual de las ventanas">🎨 Tema visual: <b id="themeCurrent">Windows XP (original)</b> ▾</button>
@@ -2686,7 +2721,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.50 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.51 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7125,7 +7160,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       // (V04.42) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
       window.__tabPaint = window.__tabPaint || {};
       const tabPaintRgb = new Map();
-      // (V04.50) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
+      // (V04.51) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
       function curPaintTab() {
         const t = window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor';
         if (t !== 'montadas') return t;
@@ -14263,7 +14298,7 @@ if (window.__mwSrc) {
     setTimeout(function () { var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
     return r;
   };
-  // (V04.50) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
+  // (V04.51) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
   var subBar = document.getElementById('mtSubBar');
   if (subBar) subBar.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('button[data-sub]'); if (!b || b.classList.contains('on')) return;
@@ -14652,7 +14687,7 @@ if (window.__mwSrc) {
     const bar = document.createElement('div'); bar.id = 'ifcSubBar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Secciones del modelo IFC');
     bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
     const host = document.createElement('div'); host.id = 'cmpHost';
-    // (V04.50) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
+    // (V04.51) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
     const head = document.createElement('div'); head.id = 'ifcHead'; head.appendChild(bar);
     pane.insertBefore(host, pane.firstChild); pane.insertBefore(head, pane.firstChild);
     const carga = $('ifcCarga'); if (carga) head.appendChild(carga);
@@ -15703,7 +15738,7 @@ if (window.__mwSrc) {
         cv.addEventListener('wheel', (e) => {
           if (!CF.on) return; e.preventDefault();
           CF.rueda = (CF.rueda || 0) + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
-          if (Math.abs(CF.rueda) > 60) { cfTo(CF.tgt + Math.sign(CF.rueda)); CF.rueda = 0; }
+          if (Math.abs(CF.rueda) > 50) { cfTo(CF.tgt + Math.sign(CF.rueda)); CF.rueda = 0; }
         }, { passive: false });
         cv.addEventListener('pointerup', (e) => {
           lpFin(); if (P.lpHecho) { P.lpHecho = false; down = null; return; }
@@ -20757,7 +20792,7 @@ self.onmessage = async (ev) => {
 <style>
   #tabPaneVisor .ifc-top-dz, #tabPaneVisor .ifc-top-kpis, #tabPaneVisor .ifc-top-actions, #ifcProgressWrap { display: none !important; }
   #tabPaneVisor .ifc-top-group { padding: 4px 6px; border: 0; background: transparent; box-shadow: none; }
-  /* (V04.50) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
+  /* (V04.51) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
   #ifcHead { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
   #ifcHead > #ifcSubBar { margin: 0; }
   #tabPaneVisor > #ifcHead ~ .ifc-top-group { display: none; }
@@ -20816,7 +20851,7 @@ self.onmessage = async (ev) => {
   box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC o .IFCZIP de tu equipo">📐 Cargar IFC</button>' +
     '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
   top.insertBefore(box, top.firstChild);
-  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.50) misma línea que Modelo / Versiones
+  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.51) misma línea que Modelo / Versiones
   $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
   // arrastrar un IFC sobre la pestaña también lo abre
   var pane = $('tabPaneVisor');
