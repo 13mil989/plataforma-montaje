@@ -2,9 +2,18 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216100329" />
+  <meta name="plataforma-build" content="20261216225717" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.81</title>
+  <!-- (V04.82) instalable como app: Android (APK o Chrome) e iPhone (Safari › Agregar a pantalla de inicio) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#8E3B1F" />
+  <link rel="icon" type="image/png" href="app/favicon-48.png" />
+  <link rel="apple-touch-icon" href="app/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Montaje" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PLATAFORMA DE MONTAJE V04.82</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2890,7 +2899,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.81 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.82 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -16830,6 +16839,7 @@ if (window.__mwSrc) {
     <button type="button" class="pt-b ghost" id="pRec" hidden title="Recursos de la empresa: contratistas y personal, grúas, genies y unidades de reparto, con sus costos; validación de partidas" onclick="window.__recursosAbrir && window.__recursosAbrir()">🧰 <span>Recursos</span></button>
     <button type="button" class="pt-b ghost" id="pInf" hidden title="Informe global rápido de la semana: peso, montaje, suministro, proyección, nómina y recursos, obras entregadas">📈 <span>Informe</span></button>
     <button type="button" class="pt-b ghost" id="pAdmin" hidden>🔑 <span>Administración</span></button>
+    <button type="button" class="pt-b ghost" id="pApp" title="Instalar la plataforma como app en el teléfono (Android o iPhone)">📱 <span>App</span></button>
     <button type="button" class="pt-b ghost" id="pCuenta">🔒 <span>Mi cuenta</span></button>
     <div class="pt-user"><div class="pt-av" id="pAv">?</div><div class="pt-un"><b id="pName"></b><span id="pType"></span></div></div>
     <button type="button" class="pt-b" id="pSalir">Salir</button>
@@ -17854,6 +17864,8 @@ if (window.__mwSrc) {
     $('pBack').addEventListener('click', () => api.hide());
     $('pAdmin').addEventListener('click', () => P.h.onTab && P.h.onTab('usuarios'));
     $('pCuenta').addEventListener('click', () => P.h.onTab && P.h.onTab('cuenta'));
+    $('pApp').addEventListener('click', () => window.__instalarApp());
+    if (window.__enApp && window.__enApp()) $('pApp').hidden = true;
     $('pSalir').addEventListener('click', () => P.h.onLogout && P.h.onLogout());
     document.querySelectorAll('#portal [data-lay]').forEach((b) => b.addEventListener('click', () => {
       P.lay = b.dataset.lay; document.querySelectorAll('#portal [data-lay]').forEach((x) => x.classList.toggle('on', x === b)); build(); fit();
@@ -26772,5 +26784,48 @@ self.onmessage = async (ev) => {
     });
   })();
 </script>
+<script>
+/* (V04.82) Instalar como app.
+   Android: APK propia (carpeta android/, la compila GitHub Actions) o «Instalar app» de Chrome.
+   iPhone/iPad: Apple solo deja instalar apps de la App Store; la forma sin tienda es Safari › Compartir › «Agregar a pantalla de inicio»,
+   que abre la plataforma a pantalla completa, sin el navegador. */
+(function () {
+  var APK = 'https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje.apk';
+  var aviso = null;                                   // evento de Chrome para instalar desde el navegador
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); aviso = e; });
+  window.__enApp = function () {
+    return /PlataformaMontajeApp/.test(navigator.userAgent) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  };
+  function cerrar() { var m = document.getElementById('appInst'); if (m) m.remove(); }
+  if (window.__enApp()) { var bA = document.getElementById('pApp'); if (bA) bA.hidden = true; }
+  window.__instalarApp = function () {
+    cerrar();
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/.test(ua);
+    var pasoA = '<h4>🤖 Android</h4><a class="ai-b" href="' + APK + '">⬇ Descargar app (APK)</a>' +
+      '<ol><li>Descarga el archivo <b>PlataformaMontaje.apk</b>.</li><li>Ábrelo. Si el teléfono lo pide, permite <b>«Instalar apps desconocidas»</b> para Chrome (o tu navegador) y vuelve.</li>' +
+      '<li>Toca <b>Instalar</b> y abre <b>Plataforma de Montaje</b> desde el menú de apps.</li></ol>' +
+      (aviso ? '<p class="ai-o">O sin APK: <button type="button" class="ai-c" id="aiChrome">Instalar desde Chrome</button></p>' : '<p class="ai-o">Sin APK también puedes: menú ⋮ de Chrome › <b>Instalar app</b>.</p>');
+    var pasoI = '<h4>🍎 iPhone / iPad</h4><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadro con la flecha ⬆).</li>' +
+      '<li>Elige <b>«Agregar a pantalla de inicio»</b> y toca <b>Agregar</b>.</li><li>Ábrela desde el ícono <b>Montaje</b>: se abre a pantalla completa, sin el navegador.</li></ol>' +
+      '<p class="ai-o">Apple no permite instalar archivos de app fuera de la App Store; esta es la forma directa en iPhone.</p>';
+    var cuerpo = and ? pasoA : ios ? pasoI : pasoA + pasoI + '<p class="ai-o">Abre esta página en el teléfono: <b>' + location.href.split('#')[0].split('?')[0] + '</b></p>';
+    var m = document.createElement('div'); m.id = 'appInst'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Instalar la app');
+    m.innerHTML = '<div class="ai-c0"><div class="ai-h"><img src="app/icon-192.png" alt=""><div><b>Plataforma de Montaje</b><span>Instálala en tu teléfono y ábrela sin el navegador</span></div><button type="button" class="ai-x" aria-label="Cerrar">✕</button></div>' + cuerpo + '</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.ai-x')) cerrar(); });
+    var ch = m.querySelector('#aiChrome'); if (ch) ch.addEventListener('click', function () { aviso.prompt(); aviso.userChoice.finally(function () { aviso = null; cerrar(); }); });
+  };
+})();
+</script>
+<style>
+  #appInst { position: fixed; inset: 0; z-index: 2147483500; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #appInst .ai-c0 { background: #fff; color: #0f172a; border-radius: 16px; max-width: 480px; width: 100%; max-height: 92vh; overflow: auto; padding: 18px 20px; font: 15px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  #appInst .ai-h { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; } #appInst .ai-h img { width: 52px; height: 52px; border-radius: 12px; }
+  #appInst .ai-h b { display: block; font-size: 17px; } #appInst .ai-h span { color: #64748b; font-size: 13px; } #appInst .ai-h div { flex: 1; }
+  #appInst .ai-x { border: 0; background: none; font-size: 20px; cursor: pointer; color: #64748b; }
+  #appInst h4 { margin: 14px 0 6px; font-size: 15px; } #appInst ol { margin: 6px 0; padding-left: 22px; } #appInst li { margin: 4px 0; }
+  #appInst .ai-b { display: block; text-align: center; background: #8E3B1F; color: #fff; text-decoration: none; font-weight: 700; padding: 12px; border-radius: 10px; font-size: 16px; }
+  #appInst .ai-o { color: #475569; font-size: 13px; } #appInst .ai-c { border: 1px solid #8E3B1F; color: #8E3B1F; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+</style>
 </body>
 </html>

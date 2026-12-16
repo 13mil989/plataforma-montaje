@@ -1,0 +1,506 @@
+package io.github.mil989.montaje;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Plataforma de Montaje para Android.
+ * Abre la plataforma web a pantalla completa (sin navegador) y le agrega lo que un WebView no trae solo:
+ * selector de archivos (IFC, fotos y cámara), descargas a la carpeta Descargas, ventanas separadas y reportes
+ * (con imprimir / guardar como PDF), ubicación GPS y el botón Atrás.
+ */
+public class MainActivity extends Activity {
+
+    static final String INICIO = "https://13mil989.github.io/plataforma-montaje/";
+    static final String HOST = "13mil989.github.io";
+    static final String RUTA = "/plataforma-montaje";
+    static final int VERSION_PUENTE = 1;          // sube cuando cambie lo que la app le ofrece a la página
+
+    private static final int REQ_ARCHIVO = 10;
+    private static final int REQ_PERM_UBIC = 11;
+    private static final int REQ_PERM_CAMARA = 12;
+
+    private FrameLayout raiz;
+    private WebView web;
+    private final List<Ventana> ventanas = new ArrayList<>();
+
+    private ValueCallback<Uri[]> archivoCb;
+    private Uri fotoUri;
+    private WebChromeClient.FileChooserParams archivoParams;
+
+    private String ubicOrigen;
+    private GeolocationPermissions.Callback ubicCb;
+
+    private long ultimoAtras = 0;
+
+    /** Script que corre antes que la página: guarda las descargas que la plataforma arma en memoria (blob:/data:). */
+    static final String SCRIPT_DESCARGAS =
+        "(function(){if(window.__appDl)return;window.__appDl=1;" +
+        "var M=new Map(),oc=URL.createObjectURL.bind(URL);" +
+        "URL.createObjectURL=function(o){var u=oc(o);try{if(o instanceof Blob){M.set(u,o);setTimeout(function(){M.delete(u)},180000);}}catch(e){}return u;};" +
+        "function guardar(h,n){var p=M.has(h)?Promise.resolve(M.get(h)):fetch(h).then(function(r){return r.blob()});" +
+        "p.then(function(b){var fr=new FileReader();fr.onload=function(){var s=String(fr.result),i=s.indexOf(',');" +
+        "AndroidApp.guardarArchivo(s.slice(i+1),n||'archivo',b.type||'');};fr.readAsDataURL(b);})" +
+        ".catch(function(e){alert('No se pudo guardar el archivo: '+e);});}" +
+        "function maneja(a){var h=a.href||'';if(a.hasAttribute('download')&&(h.indexOf('blob:')===0||h.indexOf('data:')===0)){guardar(h,a.getAttribute('download'));return true;}return false;}" +
+        "var ck=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(maneja(this))return;return ck.apply(this,arguments);};" +
+        "document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[download]');if(a&&maneja(a)){e.preventDefault();e.stopPropagation();}},true);" +
+        "})();";
+
+    // ------------------------------------------------------------------ ciclo de vida
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        raiz = new FrameLayout(this);
+        raiz.setBackgroundColor(Color.WHITE);
+        web = nuevoWeb(false);
+        raiz.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(raiz);
+
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(web, SCRIPT_DESCARGAS, Collections.singleton("https://" + HOST));
+        }
+
+        if (estado != null) web.restoreState(estado);
+        else web.loadUrl(urlDe(getIntent()));
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        Uri u = intent.getData();
+        if (u != null && esPlataforma(u)) web.loadUrl(u.toString());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle s) {
+        super.onSaveInstanceState(s);
+        web.saveState(s);
+    }
+
+    @Override
+    protected void onPause() { super.onPause(); web.onPause(); CookieManager.getInstance().flush(); }
+
+    @Override
+    protected void onResume() { super.onResume(); web.onResume(); }
+
+    private String urlDe(Intent i) {
+        Uri u = i != null ? i.getData() : null;
+        return u != null && esPlataforma(u) ? u.toString() : INICIO;
+    }
+
+    static boolean esPlataforma(Uri u) {
+        return u != null && "https".equals(u.getScheme()) && HOST.equalsIgnoreCase(u.getHost())
+            && u.getPath() != null && u.getPath().startsWith(RUTA);
+    }
+
+    // ------------------------------------------------------------------ WebView
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private WebView nuevoWeb(boolean hija) {
+        WebView w = new WebView(this);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setSupportMultipleWindows(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setGeolocationEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setTextZoom(100);                                  // que el tamaño de letra del sistema no desacomode la plataforma
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setBuiltInZoomControls(hija);
+        s.setDisplayZoomControls(false);
+        s.setUserAgentString(s.getUserAgentString() + " PlataformaMontajeApp/" + VERSION_PUENTE);
+        w.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        w.addJavascriptInterface(new Puente(w), "AndroidApp");
+        w.setWebViewClient(new Cliente(hija));
+        w.setWebChromeClient(new Cromo());
+        w.setDownloadListener((url, ua, disp, mime, largo) -> descargarUrl(url, ua, disp, mime));
+        return w;
+    }
+
+    private class Cliente extends WebViewClient {
+        final boolean hija;
+        Cliente(boolean hija) { this.hija = hija; }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+            return decidir(v, req.getUrl());
+        }
+
+        boolean decidir(WebView v, Uri u) {
+            String esq = u.getScheme() == null ? "" : u.getScheme();
+            if (esq.equals("about") || esq.equals("blob") || esq.equals("data") || esq.equals("javascript")) return false;
+            if (esPlataforma(u)) {
+                if (hija) { cerrarVentana(v); web.loadUrl(u.toString()); return true; }
+                return false;
+            }
+            // archivos de la obra (enlaces firmados), mapas, correo, teléfono, WhatsApp…: en la app que corresponda
+            abrirFuera(u);
+            if (hija) cerrarVentana(v);
+            return true;
+        }
+
+        @Override
+        public void onPageFinished(WebView v, String url) {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) v.evaluateJavascript(SCRIPT_DESCARGAS, null);
+            if (hija) v.evaluateJavascript("window.print=function(){AndroidApp.imprimir()};", null);
+            CookieManager.getInstance().flush();
+        }
+
+        @Override
+        public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+            if (!req.isForMainFrame() || hija) return;
+            String html = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>" +
+                "<body style='font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;color:#333;text-align:center'>" +
+                "<div style='font-size:56px'>📶</div><h2>Sin conexión</h2><p>No se pudo abrir la Plataforma de Montaje.<br>Revisa la señal e inténtalo de nuevo.</p>" +
+                "<button onclick=\"location.href='" + INICIO + "'\" style='font-size:18px;padding:12px 28px;border:0;border-radius:10px;background:#8E3B1F;color:#fff'>Reintentar</button></body>";
+            v.loadDataWithBaseURL(INICIO, html, "text/html", "utf-8", INICIO);
+        }
+    }
+
+    private class Cromo extends WebChromeClient {
+        @Override
+        public boolean onCreateWindow(WebView v, boolean dialogo, boolean gesto, android.os.Message msg) {
+            WebView hija = nuevoWeb(true);
+            abrirVentana(hija);
+            WebView.WebViewTransport t = (WebView.WebViewTransport) msg.obj;
+            t.setWebView(hija);
+            msg.sendToTarget();
+            return true;
+        }
+
+        @Override
+        public void onCloseWindow(WebView v) { cerrarVentana(v); }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origen, GeolocationPermissions.Callback cb) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { cb.invoke(origen, true, false); return; }
+            ubicOrigen = origen; ubicCb = cb;
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERM_UBIC);
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+            if (archivoCb != null) archivoCb.onReceiveValue(null);
+            archivoCb = cb; archivoParams = p;
+            if (pideImagen(p) && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_PERM_CAMARA);   // al responder se abre el selector
+                return true;
+            }
+            abrirSelector();
+            return true;
+        }
+    }
+
+    // ------------------------------------------------------------------ ventanas separadas y reportes
+    private class Ventana {
+        final WebView w; final LinearLayout caja;
+        Ventana(WebView w, LinearLayout caja) { this.w = w; this.caja = caja; }
+    }
+
+    private void abrirVentana(WebView hija) {
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setBackgroundColor(Color.WHITE);
+        LinearLayout barra = new LinearLayout(this);
+        barra.setBackgroundColor(Color.parseColor("#8E3B1F"));
+        barra.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = dp(8);
+        barra.setPadding(pad, pad, pad, pad);
+        TextView cerrar = boton("✕  Cerrar");
+        cerrar.setOnClickListener(x -> cerrarVentana(hija));
+        TextView esp = new TextView(this);
+        TextView imprimir = boton("🖨  Imprimir / PDF");
+        imprimir.setOnClickListener(x -> imprimir(hija));
+        barra.addView(cerrar);
+        barra.addView(esp, new LinearLayout.LayoutParams(0, 1, 1f));
+        barra.addView(imprimir);
+        caja.addView(barra, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        caja.addView(hija, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        raiz.addView(caja, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ventanas.add(new Ventana(hija, caja));
+    }
+
+    private TextView boton(String txt) {
+        TextView b = new TextView(this);
+        b.setText(txt);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(16);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(dp(10), dp(6), dp(10), dp(6));
+        return b;
+    }
+
+    private void cerrarVentana(WebView w) {
+        for (int i = ventanas.size() - 1; i >= 0; i--) {
+            Ventana v = ventanas.get(i);
+            if (v.w == w) {
+                raiz.removeView(v.caja);
+                ventanas.remove(i);
+                v.w.destroy();
+                return;
+            }
+        }
+    }
+
+    private void imprimir(WebView w) {
+        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+        String nombre = "Plataforma de Montaje";
+        if (w.getTitle() != null && !w.getTitle().isEmpty()) nombre = w.getTitle();
+        pm.print(nombre, w.createPrintDocumentAdapter(nombre), new PrintAttributes.Builder().build());
+    }
+
+    // ------------------------------------------------------------------ puente con la página
+    private class Puente {
+        final WebView w;
+        Puente(WebView w) { this.w = w; }
+
+        @JavascriptInterface
+        public int version() { return VERSION_PUENTE; }
+
+        @JavascriptInterface
+        public void imprimir() { runOnUiThread(() -> MainActivity.this.imprimir(w)); }
+
+        @JavascriptInterface
+        public void guardarArchivo(String base64, String nombre, String mime) {
+            try {
+                byte[] datos = Base64.decode(base64, Base64.DEFAULT);
+                Uri u = guardarEnDescargas(datos, nombre, mime);
+                runOnUiThread(() -> avisoGuardado(u, nombre, mime));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "No se pudo guardar: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }
+    }
+
+    private Uri guardarEnDescargas(byte[] datos, String nombre, String mime) throws Exception {
+        if (nombre == null || nombre.trim().isEmpty()) nombre = "archivo";
+        nombre = nombre.replaceAll("[\\\\/:*?\"<>|]", "_");
+        if (mime == null || mime.isEmpty()) {
+            String ext = MimeTypeMap.getFileExtensionFromUrl(nombre.replace(' ', '_'));
+            mime = ext != null ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.toLowerCase()) : null;
+            if (mime == null) mime = "application/octet-stream";
+        }
+        ContentResolver cr = getContentResolver();
+        ContentValues cv = new ContentValues();
+        cv.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre);
+        cv.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Plataforma de Montaje");
+        Uri u = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+        if (u == null) throw new Exception("sin acceso a Descargas");
+        try (OutputStream os = cr.openOutputStream(u)) {
+            if (os == null) throw new Exception("sin acceso a Descargas");
+            os.write(datos);
+        }
+        return u;
+    }
+
+    private void avisoGuardado(Uri u, String nombre, String mime) {
+        Toast.makeText(this, "Guardado en Descargas › Plataforma de Montaje:\n" + nombre, Toast.LENGTH_LONG).show();
+        // PDF, imágenes, Excel y Word se abren con su app; el resto (IFC, CSV…) queda en Descargas
+        String m = mime == null ? "" : mime;
+        if (m.startsWith("image/") || m.equals("application/pdf") || m.contains("spreadsheet") || m.contains("excel") || m.contains("word")) {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(u, m);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { startActivity(i); } catch (ActivityNotFoundException ignored) { }
+        }
+    }
+
+    private void descargarUrl(String url, String ua, String disp, String mime) {
+        Uri u = Uri.parse(url);
+        String esq = u.getScheme() == null ? "" : u.getScheme();
+        if (esq.equals("blob") || esq.equals("data")) {        // por si el script de descargas no alcanzó a correr
+            web.evaluateJavascript("(function(){var a=document.createElement('a');a.href=" + jsTexto(url) + ";a.download='archivo';a.click();})();", null);
+            return;
+        }
+        try {
+            String nombre = URLUtil.guessFileName(url, disp, mime);
+            DownloadManager.Request r = new DownloadManager.Request(u);
+            r.setMimeType(mime);
+            r.addRequestHeader("User-Agent", ua);
+            String ck = CookieManager.getInstance().getCookie(url);
+            if (ck != null) r.addRequestHeader("Cookie", ck);
+            r.setTitle(nombre);
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Plataforma de Montaje/" + nombre);
+            ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
+            Toast.makeText(this, "Descargando " + nombre + "…", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            abrirFuera(u);
+        }
+    }
+
+    private static String jsTexto(String s) {
+        return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'";
+    }
+
+    private void abrirFuera(Uri u) {
+        try {
+            Intent i = "intent".equals(u.getScheme()) ? Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "No hay una app para abrir este enlace.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ------------------------------------------------------------------ selector de archivos y cámara
+    private static boolean pideImagen(WebChromeClient.FileChooserParams p) {
+        if (p == null) return false;
+        for (String t : p.getAcceptTypes()) if (t != null && t.startsWith("image")) return true;
+        return p.isCaptureEnabled();
+    }
+
+    private void abrirSelector() {
+        WebChromeClient.FileChooserParams p = archivoParams;
+        // tipos aceptados: los MIME se respetan; extensiones como .ifc no tienen MIME en Android, así que se muestra todo
+        ArrayList<String> mimes = new ArrayList<>();
+        boolean todo = false;
+        if (p != null) for (String t : p.getAcceptTypes()) {
+            if (t == null) continue;
+            for (String x : t.split(",")) {
+                x = x.trim().toLowerCase();
+                if (x.isEmpty()) continue;
+                if (x.contains("/")) mimes.add(x);
+                else {
+                    String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(x.replace(".", ""));
+                    if (m != null) mimes.add(m); else todo = true;
+                }
+            }
+        }
+        Intent elegir = new Intent(Intent.ACTION_GET_CONTENT);
+        elegir.addCategory(Intent.CATEGORY_OPENABLE);
+        elegir.setType("*/*");
+        if (!todo && !mimes.isEmpty()) elegir.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+        if (p != null && p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) elegir.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+
+        ArrayList<Intent> extras = new ArrayList<>();
+        fotoUri = null;
+        if (pideImagen(p) && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            try {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Images.Media.DISPLAY_NAME, "obra_" + System.currentTimeMillis() + ".jpg");
+                cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Plataforma de Montaje");
+                fotoUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                if (fotoUri != null) {
+                    Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    cam.putExtra(MediaStore.EXTRA_OUTPUT, fotoUri);
+                    cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    extras.add(cam);
+                }
+            } catch (Exception ignored) { fotoUri = null; }
+        }
+        Intent sel = Intent.createChooser(elegir, "Elegir archivo");
+        if (!extras.isEmpty()) sel.putExtra(Intent.EXTRA_INITIAL_INTENTS, extras.toArray(new Intent[0]));
+        try {
+            startActivityForResult(sel, REQ_ARCHIVO);
+        } catch (ActivityNotFoundException e) {
+            if (archivoCb != null) archivoCb.onReceiveValue(null);
+            archivoCb = null;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_ARCHIVO || archivoCb == null) return;
+        Uri[] r = null;
+        if (res == RESULT_OK) {
+            if (data != null && data.getClipData() != null) {
+                int n = data.getClipData().getItemCount();
+                r = new Uri[n];
+                for (int i = 0; i < n; i++) r[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data != null && data.getData() != null) {
+                r = new Uri[]{data.getData()};
+            } else if (fotoUri != null) {
+                r = new Uri[]{fotoUri};                         // foto recién tomada con la cámara
+            }
+        } else if (fotoUri != null) {
+            try { getContentResolver().delete(fotoUri, null, null); } catch (Exception ignored) { }
+        }
+        archivoCb.onReceiveValue(r);
+        archivoCb = null;
+        fotoUri = null;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_PERM_UBIC && ubicCb != null) {
+            ubicCb.invoke(ubicOrigen, ok, false);
+            ubicCb = null;
+        } else if (req == REQ_PERM_CAMARA && archivoCb != null) {
+            abrirSelector();                                     // con o sin cámara, se abre el selector
+        }
+    }
+
+    // ------------------------------------------------------------------ botón Atrás
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (!ventanas.isEmpty()) { cerrarVentana(ventanas.get(ventanas.size() - 1).w); return; }
+        if (web.canGoBack()) { web.goBack(); return; }
+        long ahora = System.currentTimeMillis();
+        if (ahora - ultimoAtras < 2000) { super.onBackPressed(); return; }
+        ultimoAtras = ahora;
+        Toast.makeText(this, "Toca Atrás otra vez para salir", Toast.LENGTH_SHORT).show();
+    }
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+}

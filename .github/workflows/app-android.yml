@@ -1,0 +1,60 @@
+# Compila la app Android (APK) de la Plataforma de Montaje y la publica en
+#   https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje.apk
+# La app solo es la «ventana» a la plataforma: la plataforma se sigue actualizando sola en la web;
+# el APK solo se vuelve a compilar cuando cambia la carpeta android/.
+name: App Android
+on:
+  push:
+    branches: [main, master]
+    paths: ['android/**', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: app-android
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Llave de firma (si el repositorio tiene los secretos)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/firma.jks"; echo "KS_FILE=$RUNNER_TEMP/firma.jks" >> "$GITHUB_ENV"; echo "Firma: llave del repositorio"; else echo "Firma: llave de pruebas del proyecto"; fi
+      - name: Compilar APK
+        working-directory: android
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          [ -z "$KS_PASS" ] && unset KS_PASS; [ -z "$KS_ALIAS" ] && unset KS_ALIAS
+          set -o pipefail
+          gradle --no-daemon assembleRelease 2>&1 | tee "$RUNNER_TEMP/compilacion.log"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/PlataformaMontaje.apk"
+          ls -la "$RUNNER_TEMP/PlataformaMontaje.apk"
+      - name: Publicar en «Releases»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view app-android >/dev/null 2>&1 || gh release create app-android --title "App Android · Plataforma de Montaje" --notes "Descarga PlataformaMontaje.apk desde el teléfono e instálala (permite instalar apps de esta fuente)." --latest=false
+          gh release upload app-android "$RUNNER_TEMP/PlataformaMontaje.apk" --clobber
+          gh release edit app-android --notes "Versión 1.0.${{ github.run_number }} · $(date -u +%Y-%m-%d). Descarga PlataformaMontaje.apk desde el teléfono e instálala (permite instalar apps de esta fuente)."
+      - name: Guardar el registro de la compilación (rama apk-registro)
+        if: always()
+        run: |
+          mkdir -p /tmp/reg && cp "$RUNNER_TEMP/compilacion.log" /tmp/reg/ 2>/dev/null || echo "sin registro" > /tmp/reg/compilacion.log
+          echo "${{ job.status }} · run ${{ github.run_number }} · ${{ github.sha }}" > /tmp/reg/estado.txt
+          cd /tmp/reg && git init -q && git checkout -q -b apk-registro && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "registro ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-registro

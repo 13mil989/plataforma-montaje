@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+// Firma: si el repositorio tiene los secretos ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS, se usa esa llave (recomendado);
+// si no, la llave de pruebas de este proyecto (debug.keystore), que es la misma en cada compilación para que la app se actualice sin desinstalar.
+def ksFile = System.getenv('KS_FILE') ? file(System.getenv('KS_FILE')) : file('debug.keystore')
+def ksPass = System.getenv('KS_PASS') ?: 'android'
+def ksAlias = System.getenv('KS_ALIAS') ?: 'androiddebugkey'
+
+android {
+    namespace 'io.github.mil989.montaje'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.mil989.montaje'
+        minSdk 29
+        targetSdk 34
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName System.getenv('VERSION_NAME') ?: '1.0'
+    }
+    signingConfigs {
+        firma { storeFile ksFile; storePassword ksPass; keyAlias ksAlias; keyPassword ksPass }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.firma }
+        debug { signingConfig signingConfigs.firma }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
