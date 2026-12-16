@@ -30,6 +30,13 @@ with sync_playwright() as p:
     pg.evaluate("mtAnimGo(MT_LEN())"); pg.wait_for_timeout(300)
     vis=pg.evaluate("""()=>{const M=montajeState,a=window.__mtViewerApi; return M.seq.map(s=>a.stateOf(s.items[0].ids[0]).state)}"""); print('al 100 %:', vis)
     if 0 in vis: errs.append('al 100 % debería estar todo encendido')
+    # V04.81: piezas que están solo en el proyecto (sin fase) no forman un paso
+    pg.evaluate("()=>{const M=montajeState, P=M.fases[0], a=window.__mtViewerApi, en=new Set(M.seq.flatMap(x=>x.items.map(u=>u.uid))); let n=0; a.allIds().forEach(i=>{ if(n>=3) return; a.select([i]); }); }")
+    pg.evaluate("""()=>{const M=montajeState, P=M.fases[0]; M.asig.set('suelta',{u:{uid:'suelta',kind:'a',key:999999,ids:[999999],mark:'S',weightKg:1},g:P.id}); mtInvalidate();}""")
+    for v in ['fase','etapa']:
+        pg.select_option('#mtAnimPor', v); pg.wait_for_timeout(200); L=[x['label'] for x in pg.evaluate("mtAnimSerie()")]; print(v, L)
+        if any('P1' in x for x in L): errs.append('el proyecto no debe ser un paso al animar por %s'%v)
+    pg.evaluate("()=>{montajeState.asig.delete('suelta'); mtInvalidate();}")
     # V04.78: sin «Proyecto» en Animar por; inicio con modelo fantasma
     ops=pg.evaluate("[...document.querySelectorAll('#mtAnimPor option')].map(o=>o.value)"); print('opciones:', ops)
     if 'proyecto' in ops: errs.append('quitar la opción Proyecto')

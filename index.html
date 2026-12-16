@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216095801" />
+  <meta name="plataforma-build" content="20261216100329" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.80</title>
+  <title>PLATAFORMA DE MONTAJE V04.81</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2890,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.80 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.81 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -6231,6 +6231,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         P.A.forEach(function (r) {
           if (!r.ref || r.tipo === 'paso' || rangoDe(r.ref) > r0) return;
           var propias = rangoDe(r.ref) < r0;            // grupo de más arriba sin subgrupos de este nivel: sus piezas directas van como un paso, en su lugar
+          if (propias && rangoDe(r.ref) === 0) return;   // (V04.81) el proyecto nunca es un paso: lo que aún no está en una fase no se anima
           var ids = [], w = 0, n = 0; (propias ? (function () { var o = []; unidades().forEach(function (u, uid) { if (grupoDe(uid) === r.ref.id) o.push(u); }); return o; })() : unidadesDe(r.ref.id)).forEach(function (u) { if (usadas.has(u.uid)) return; usadas.add(u.uid); ids = ids.concat(u.ids); w += u.weightKg || 0; n++; });
           if (n) paso(ids, w, n, FASE_T[r.ref.tipo].i + ' ' + r.n, fmtDay(r.ES), faseColor(r.ref), r.key);
         });
