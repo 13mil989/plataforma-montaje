@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216033000" />
+  <meta name="plataforma-build" content="20261216034058" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.51</title>
+  <title>PLATAFORMA DE MONTAJE V04.52</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2721,7 +2721,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.51 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.52 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7160,7 +7160,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       // (V04.42) colores puestos a mano, uno por pestaña: { visor: {id: '#hex'}, montadas: {...}, ... }
       window.__tabPaint = window.__tabPaint || {};
       const tabPaintRgb = new Map();
-      // (V04.51) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
+      // (V04.52) cada sub-pestaña de 5 Montaje (Destajos, Partidas, Seguimiento, Incidencias, Almacén…) es un visor aparte: su propia clave
       function curPaintTab() {
         const t = window.__mtStageInModelo ? ((window.montajeState && window.montajeState.tab) || 'visor') : 'visor';
         if (t !== 'montadas') return t;
@@ -8575,12 +8575,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         };
         controls.addEventListener('change', () => { needsRender = true; lastMove = performance.now(); });
 
-        // Pestaña 7 (modelo + patio, vista muy amplia): la rueda acerca hacia la pieza bajo el cursor y el giro toma esa profundidad
         let wheelHit = null;
+        // En todas las pestañas: la rueda acerca hacia la pieza bajo el cursor y cada paso es proporcional a la distancia a ESA pieza
+        // (antes el paso dependía de la distancia al centro de giro, que podía quedar muy lejos: un giro de rueda cruzaba toda la obra)
         container.addEventListener('wheel', (e) => {
-          const patio = !!(window.montajeState && window.montajeState.view === 'patio') && e.target === renderer.domElement;
-          controls.zoomToCursor = patio || document.body.classList.contains('modo-v9');      // pestaña 9: la rueda acerca hacia donde apuntas
-          if (!patio || e.deltaY >= 0 || gpuBatches.length === 0) return;
+          if (e.target !== renderer.domElement) return;
+          controls.zoomToCursor = true;
+          if (!e.__ruedaNorm && e.cancelable) return;          // el evento crudo lo convierte la normalización de la rueda
+          if (gpuBatches.length === 0 || e.deltaY >= 0) return;
           const now = performance.now();
           if (!wheelHit || now - wheelHit.t > 400 || Math.hypot(e.clientX - wheelHit.x, e.clientY - wheelHit.y) > 6) {
             const rect = renderer.domElement.getBoundingClientRect();
@@ -8592,8 +8594,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           wheelHit.t = now;
           if (!wheelHit.p) return;
           const dir = camera.getWorldDirection(new THREE.Vector3()), depth = wheelHit.p.clone().sub(camera.position).dot(dir);
-          if (depth > 0.05) controls.target.copy(camera.position).addScaledVector(dir, depth);
+          if (depth > 0.05 && e.deltaY < 0) controls.target.copy(camera.position).addScaledVector(dir, depth);
         }, { passive: true, capture: true });
+        window.__vzDbg = () => ({ camera, controls, canvas: renderer.domElement });
 
         renderer.domElement.addEventListener('wheel', (e) => {
           applyViewerActionCursor('zoom');
@@ -14298,7 +14301,7 @@ if (window.__mwSrc) {
     setTimeout(function () { var t = tab(); if (modeloListo && t !== antes && t !== tabActual) retomar(t, true); else tabActual = t; }, 60);
     return r;
   };
-  // (V04.51) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
+  // (V04.52) al cambiar de sub-pestaña en 5 Montaje: cada una guarda y retoma lo suyo (ocultos, capas, colores, rayos X, cámara)
   var subBar = document.getElementById('mtSubBar');
   if (subBar) subBar.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('button[data-sub]'); if (!b || b.classList.contains('on')) return;
@@ -14687,7 +14690,7 @@ if (window.__mwSrc) {
     const bar = document.createElement('div'); bar.id = 'ifcSubBar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Secciones del modelo IFC');
     bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
     const host = document.createElement('div'); host.id = 'cmpHost';
-    // (V04.51) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
+    // (V04.52) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
     const head = document.createElement('div'); head.id = 'ifcHead'; head.appendChild(bar);
     pane.insertBefore(host, pane.firstChild); pane.insertBefore(head, pane.firstChild);
     const carga = $('ifcCarga'); if (carga) head.appendChild(carga);
@@ -20792,7 +20795,7 @@ self.onmessage = async (ev) => {
 <style>
   #tabPaneVisor .ifc-top-dz, #tabPaneVisor .ifc-top-kpis, #tabPaneVisor .ifc-top-actions, #ifcProgressWrap { display: none !important; }
   #tabPaneVisor .ifc-top-group { padding: 4px 6px; border: 0; background: transparent; box-shadow: none; }
-  /* (V04.51) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
+  /* (V04.52) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
   #ifcHead { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
   #ifcHead > #ifcSubBar { margin: 0; }
   #tabPaneVisor > #ifcHead ~ .ifc-top-group { display: none; }
@@ -20851,7 +20854,7 @@ self.onmessage = async (ev) => {
   box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC o .IFCZIP de tu equipo">📐 Cargar IFC</button>' +
     '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
   top.insertBefore(box, top.firstChild);
-  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.51) misma línea que Modelo / Versiones
+  (function junto() { var h = $('ifcHead'); if (h) { if (box.parentElement !== h) h.appendChild(box); } else setTimeout(junto, 300); })();   // (V04.52) misma línea que Modelo / Versiones
   $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
   // arrastrar un IFC sobre la pestaña también lo abre
   var pane = $('tabPaneVisor');
