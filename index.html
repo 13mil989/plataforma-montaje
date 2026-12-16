@@ -14652,6 +14652,7 @@ if (window.__mwSrc) {
     bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
     const host = document.createElement('div'); host.id = 'cmpHost';
     pane.insertBefore(host, pane.firstChild); pane.insertBefore(bar, pane.firstChild);
+    const carga = $('ifcCarga'); if (carga) bar.after(carga);
     bar.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       const on = b.dataset.sub === 'cmp';
       bar.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
@@ -20753,6 +20754,10 @@ self.onmessage = async (ev) => {
 <style>
   #tabPaneVisor .ifc-top-dz, #tabPaneVisor .ifc-top-kpis, #tabPaneVisor .ifc-top-actions, #ifcProgressWrap { display: none !important; }
   #tabPaneVisor .ifc-top-group { padding: 4px 6px; border: 0; background: transparent; box-shadow: none; }
+  /* (V04.50) Modelo / Versiones y Cargar IFC en una sola línea: más alto para el visor */
+  #tabPaneVisor > #ifcSubBar { display: inline-flex; vertical-align: middle; margin: 0 10px 4px 0; }
+  #tabPaneVisor > #ifcCarga { vertical-align: middle; margin: 0 0 4px; }
+  #tabPaneVisor > #ifcCarga ~ .ifc-top-group { display: none; }
   #ifcCarga { display: inline-flex; align-items: center; gap: 8px; position: relative; flex-wrap: wrap; }
   #ifcCarga .ic-grp { display: inline-flex; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,.12); }
   #ifcCarga .ic-btn { all: unset; cursor: pointer; padding: 7px 14px; background: var(--t-pri-bg, #9a3b1f); color: var(--t-pri-text, #fff); font: 600 13px/1.2 Inter, system-ui, sans-serif; }
@@ -20808,6 +20813,7 @@ self.onmessage = async (ev) => {
   box.innerHTML = '<span class="ic-grp"><button type="button" class="ic-btn" id="icCargar" title="Abrir un archivo .IFC o .IFCZIP de tu equipo">📐 Cargar IFC</button>' +
     '<button type="button" class="ic-btn ic-car" id="icVer" aria-haspopup="true" aria-expanded="false" aria-label="Versiones del IFC de la obra" hidden>▾</button></span><span class="ic-nom" id="icNom"></span>';
   top.insertBefore(box, top.firstChild);
+  (function junto() { var sb = $('ifcSubBar'); if (sb) sb.after(box); else setTimeout(junto, 300); })();   // (V04.50) misma línea que Modelo / Versiones
   $('icCargar').addEventListener('click', function () { var i = $('ifcFileInput'); if (i) i.click(); });
   // arrastrar un IFC sobre la pestaña también lo abre
   var pane = $('tabPaneVisor');

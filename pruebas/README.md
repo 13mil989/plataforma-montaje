@@ -47,6 +47,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t73 | Pendientes de la obra en el visor del contratista y en la pestaña 9: observaciones de visitas e incidencias, solo consulta (el contratista solo ve lo suyo), sin notas de planeación ni dinero |
 | t74 | El administrador liga la cuenta de un contratista con su nombre en Recursos (Accesos › Usuarios y puestos) |
 | t75 | Cada sub-pestaña de 5 Montaje (Montaje, Destajos, Partidas…) guarda y retoma sus propias piezas apagadas, colores y cámara |
+| t76 | En la pestaña 1, «Modelo / Versiones» y «Cargar IFC» quedan en una sola línea y el visor gana alto |
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
