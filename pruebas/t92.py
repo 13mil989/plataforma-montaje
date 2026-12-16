@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ var M=montajeState; M.fases.length=0; M.seq.length=0; M.asig.clear(); M.mounted.clear(); mtInvalidate(); }")
     A="window.__mtViewerApi"
     # unidades del modelo (ensambles) con sus ids
-    pg.click('#mtArmar button:has-text("① Fases")'); pg.wait_for_timeout(300)
+    pg.click('#mtArmar button:has-text("② Fases")'); pg.wait_for_timeout(300)
     pg.click('#mtArmar button:has-text("🎯 Pendientes")'); pg.wait_for_timeout(300)
     tot=pg.evaluate(A+".getSelection().raw.length"); print('piezas del modelo:', tot)
     # la mitad de las piezas → Fase A, el resto → Fase B
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     E2=pg.evaluate("mtArmarEstado()")
     if sorted(map(tuple,E2['asig']))!=sorted(map(tuple,pg.evaluate("mtArmarEstado()")['asig'])) or len(E2['asig'])!=len(j['asig']): errs.append('no se recupera la asignación')
     # quitar Fase A completa: sus etapas suben, piezas de etapas quedan con su etapa
-    pg.click('#mtArmar button:has-text("① Fases")'); pg.wait_for_timeout(300)
+    pg.click('#mtArmar button:has-text("② Fases")'); pg.wait_for_timeout(300)
     if pg.evaluate("mtArmarEstado().aislar")!='': errs.append('el nivel 1 debe mostrar todo el modelo')
     b.close()
 print('errors', errs)
