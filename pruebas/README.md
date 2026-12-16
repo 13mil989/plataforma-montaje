@@ -79,3 +79,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t94.py — V04.72: nivel Proyecto (mayor grado): Proyecto → Fase → Etapa → Maniobra en el armado (①–④), la lista y el Gantt; una fase previa entra completa al proyecto; mover/borrar por niveles
 - t95.py — V04.73: animar por maniobra, etapa, fase, proyecto, día, semana o mes (fase sin etapas = su propio paso)
 - t96.py — V04.75: lista de planeación sin botones ＋ de grupos; condensar / expandir grupos (y todo), se recuerda en el equipo
+- t97.py — V04.76: en Proyecto/Fases/Etapas lo no asignado se oculta; «👻 Ver sin asignar» lo muestra en fantasma; Pendientes selecciona aunque esté oculto

@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216090921" />
+  <meta name="plataforma-build" content="20261216091258" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.75</title>
+  <title>PLATAFORMA DE MONTAJE V04.76</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2890,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.75 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.76 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -6240,7 +6240,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
     /* ---------- superposición de color en la GPU ---------- */
     function rebuildOverlay() {
-      var api = API(); MT.ov = new Map(); MT.aislarSet = null; if (!api) return;
+      var api = API(); MT.ov = new Map(); MT.aislarSet = null; MT.asigIds = null; if (!api) return;
       var cache = {}; var rgb = function (hex) { return cache[hex] || (cache[hex] = api.hexToRgb(hex)); };
       // (V04.03) el resto del modelo vuelve a verse como fantasma de rayos X; sin la casilla, gris sólido como antes
       var dk = document.documentElement.hasAttribute('data-dark');
@@ -6276,6 +6276,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       if (MT.view === 'color') return null;
       if (MT.view === 'patio') return window.__p4Override ? window.__p4Override(id) : null;
       if (MT.aislarSet && MT.view === 'seq' && !MT.aislarSet.has(id)) return MT.hideOv;     // (V04.70) aislar fase o etapa
+      if (MT.asigIds && MT.view === 'seq' && !MT.asigIds.has(id)) return MT.hideOv;         // (V04.76) lo no asignado no se muestra
       var o = MT.ov.get(id); if (o) return o;
       if (MT.view === 'anim') return MT.hideOv;
       if (MT.view === 'cmp') return (MT.cmp.base || !MT.cmp.ready) ? MT.grayOv : MT.hideOv;
@@ -7037,9 +7038,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     MT.aislarSet = null;
     function aisladoOk() { return MT.aislar && MT.view === 'seq' && MT.tab === 'secuencia' && MT.source === 'plan'; }
     // colores: nivel 0 por proyecto, 1 por fase, 2 por etapa, 3 por maniobra (lo de siempre); lo que falta asignar en gris claro
+    /* (V04.76) en Proyecto, Fases y Etapas solo se ve lo asignado: lo que no tiene ningún grupo se oculta (no queda de fantasma).
+       La casilla «Ver sin asignar» lo vuelve a mostrar en fantasma para poder seleccionarlo. Si todavía no hay nada asignado, se ve todo. */
+    try { MT.verSinAsig = localStorage.getItem('plat_ver_sin_asig') === '1'; } catch (e) { MT.verSinAsig = false; }
+    MT.asigIds = null;
+    window.mtVerSinAsignar = function (v) { MT.verSinAsig = !!v; try { localStorage.setItem('plat_ver_sin_asig', v ? '1' : '0'); } catch (e) {} applyView(); renderArmar(); };
     function overlayArmado(rgb) {
       var N = nivelActual(), pend = { rgb: rgb('#CBD5E1'), alpha: 1 };
       MT.aislarSet = aisladoOk() ? aislarIds() : null;
+      MT.asigIds = null;
+      if (N < 3 && !MT.verSinAsig) { var A = new Set(); unidades().forEach(function (u, uid) { if (grupoDe(uid)) u.ids.forEach(function (i) { A.add(i); }); }); if (A.size) MT.asigIds = A; }
       if (N === 3) {
         if (!MT.aislar) return false;
         unidadesDe(MT.aislar).forEach(function (u) { if (!MT.seqOf.has(u.uid)) u.ids.forEach(function (i) { MT.ov.set(i, pend); }); });
@@ -7171,7 +7179,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         '<select id="mtArmDest" title="A dónde va la selección">' + dst + '</select>' +
         '<button type="button" class="btn-xs btn-success" onclick="mtArmarAsignar()" title="Asigna las piezas seleccionadas">➕ Asignar selección</button>' +
         '<button type="button" class="btn-xs" onclick="mtArmarQuitar()" title="Quita las piezas seleccionadas de su ' + ['proyecto', 'fase', 'etapa', 'maniobra'][N] + '">➖ Quitar</button>' +
-        '<button type="button" class="btn-xs" onclick="mtArmarPendientes()" title="Selecciona lo que falta por asignar en este nivel">🎯 Pendientes' + (nPend != null ? ' (' + nPend + ')' : '') + '</button>';
+        '<button type="button" class="btn-xs" onclick="mtArmarPendientes()" title="Selecciona lo que falta por asignar en este nivel">🎯 Pendientes' + (nPend != null ? ' (' + nPend + ')' : '') + '</button>' +
+        (N < 3 ? '<label class="mt-chk" title="Muestra en fantasma las piezas que no tienen ningún grupo, para poder seleccionarlas"><input type="checkbox" id="mtVerSinAsig"' + (MT.verSinAsig ? ' checked' : '') + ' onchange="mtVerSinAsignar(this.checked)"> 👻 Ver sin asignar</label>' : '');
     }
     window.mtArmarEstado = function () { return { nivel: nivelActual(), aislar: MT.aislar, modo: MT.manModo, pendientes: pendientes().length, asig: Array.from(MT.asig.entries()).map(function (e) { return [e[0], e[1].g]; }) }; };
     function renderSeqList() {
