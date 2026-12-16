@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216041822" />
+  <meta name="plataforma-build" content="20261216045317" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.55</title>
+  <title>PLATAFORMA DE MONTAJE V04.56</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -31,9 +31,10 @@
       window.__ruedaSens = function (v) { try { if (v > 0) localStorage.setItem('plat_rueda_sens', String(v)); } catch (e) {} return sens(); };
       window.addEventListener('wheel', function (e) {
         if (e[MARCA] || !e.target || e.target.tagName !== 'CANVAS' || !e.cancelable) return;
-        if (e.ctrlKey) return;                          // pellizco del touchpad: tal cual
+        // touchpad: deslizar con dos dedos llega como rueda (se trata igual); pellizcar llega como rueda con Ctrl y saltos chicos:
+        // se amplifica para que un pellizco acerque lo mismo que unas muescas, y el navegador ya no hace zoom de la página
         var k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
-        var dy = e.deltaY * k, dx = e.deltaX * k; if (!dy && !dx) return;
+        var dy = e.deltaY * k * (e.ctrlKey ? 4 : 1), dx = e.deltaX * k; if (!dy && !dx) return;
         e.preventDefault(); e.stopImmediatePropagation();
         var ahora = performance.now(); if (ahora - t0 > VENT) { t0 = ahora; gastado = 0; }
         // una muesca (≈100 px) vale PASO; los pasos chicos suman igual; en cada ventana de tiempo no pasa de TOPE
@@ -41,7 +42,7 @@
         var queda = Math.max(0, TOPE * sens() - gastado); n = Math.sign(n) * Math.min(Math.abs(n), queda); gastado += Math.abs(n);
         if (!n && !dx) return;
         var ev = new WheelEvent('wheel', { deltaY: n, deltaX: Math.sign(dx) * Math.min(Math.abs(dx), 100) / 100 * PASO, deltaMode: 0, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY,
-          ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, buttons: e.buttons, bubbles: true, cancelable: true, composed: true });
+          ctrlKey: false, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, buttons: e.buttons, bubbles: true, cancelable: true, composed: true });
         ev[MARCA] = true; e.target.dispatchEvent(ev);
       }, { capture: true, passive: false });
     })();
@@ -2769,7 +2770,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.55 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.56 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -8693,7 +8694,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           }
           const h = renderer.domElement.clientHeight || 600, k = (2 * Math.PI / h) * (controls.rotateSpeed || 1);
           const dx = e.clientX - orb.lx, dy = e.clientY - orb.ly; orb.lx = e.clientX; orb.ly = e.clientY;
-          if (dx) girarAlrededor(orb.P, _up, -dx * k);
+          if (dx) { girarAlrededor(orb.P, _up, -dx * k); camera.lookAt(controls.target); }
           if (dy) {
             const der = _vA.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), ang = -dy * k;
             const fwd = camera.getWorldDirection(_vB), pol = Math.acos(Math.max(-1, Math.min(1, fwd.y)));    // 0 = mirando arriba, π = abajo
@@ -15810,24 +15811,7 @@ if (window.__mwSrc) {
         camera = new THREE.PerspectiveCamera(42, 1, 0.3, 12000);
         controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.addEventListener('start', () => { P.moved = true; P.vuelo = null; });
         controls.zoomToCursor = true; controls.zoomSpeed = 1.6; controls.minDistance = 0.5; controls.maxDistance = 9000; controls.dampingFactor = 0.1;
-        // el zoom no se frena al acercarse: si la cámara ya está muy cerca del centro de giro, ese centro se adelanta y se sigue avanzando
-        cv.addEventListener('wheel', (e) => {
-          if (CF.on || e.deltaY >= 0) return;
-          const dist = camera.position.distanceTo(controls.target), lim = Math.max(6, (P.Lref || 60) * 0.12);
-          let dentro = false; P.lots.forEach((g) => { const bx = g.userData.box; if (bx && g.visible && bx.containsPoint(camera.position)) dentro = true; });
-          // el zoom avanza según lo que está bajo el cursor: si el centro de giro quedó en la obra anterior (más cerca o más lejos),
-          // se recoloca a la distancia de la obra o del terreno que se apunta, sin mover la vista. Así el segundo zoom funciona como el primero.
-          if (!dentro) {
-            const r = cv.getBoundingClientRect(), rz = P.rzZoom || (P.rzZoom = new THREE.Raycaster()), hp = new THREE.Vector3();
-            rz.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-            let dHit = Infinity;
-            P.lots.forEach((g) => { const bx = g.userData.box; if (bx && g.visible && rz.ray.intersectBox(bx, hp)) dHit = Math.min(dHit, hp.distanceTo(camera.position)); });
-            if (!isFinite(dHit) && rz.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp)) dHit = hp.distanceTo(camera.position);
-            const vd = camera.getWorldDirection(new THREE.Vector3()), want = dHit * Math.max(0.2, rz.ray.direction.dot(vd));
-            if (isFinite(want) && want > 2 && (want > dist * 1.25 || want < dist * 0.6)) { controls.target.copy(camera.position).addScaledVector(vd, want); P.vuelo = null; return; }
-          }
-          if (dist < lim && !dentro) { const dir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize(); controls.target.addScaledVector(dir, lim * 0.9); if (controls.target.y < 0.5) controls.target.y = 0.5; }
-        }, { passive: true });
+        controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // como Trimble Connect y el visor
         controls.addEventListener('change', redraw);
         P.hemi = new THREE.HemisphereLight(T().cielo, T().tierra, T().luz); scene.add(P.hemi);
         const sun = new THREE.DirectionalLight(0xfff6e5, 1.6); sun.position.set(260, 420, 180); sun.castShadow = true;
@@ -15853,6 +15837,57 @@ if (window.__mwSrc) {
           return best || cand[0][1];
         };
         let down = null;
+        // ---------- navegación como el visor (tipo Trimble Connect) ----------
+        // punto bajo el cursor: la pieza de la obra, si no la caja de la obra, si no el terreno
+        const ptBajo = (e) => {
+          const r = cv.getBoundingClientRect(); nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+          ray.setFromCamera(nd, camera);
+          const hp = new THREE.Vector3(), cand = [];
+          P.lots.forEach((g) => { const bx = g.userData.box; if (bx && g.visible && ray.ray.intersectBox(bx, hp)) cand.push([hp.distanceTo(ray.ray.origin), hp.clone(), g]); });
+          cand.sort((x, y) => x[0] - y[0]);
+          for (const [, caja, g] of cand) { const h = ray.intersectObject(g, true)[0]; if (h) return h.point.clone(); if (caja) return caja; }
+          if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hp)) return hp.clone();
+          return ray.ray.at(Math.max(10, camera.position.distanceTo(controls.target)), new THREE.Vector3());
+        };
+        // rueda: acerca un porcentaje fijo hacia el punto bajo el cursor (en «En línea» la rueda sigue cambiando de modelo)
+        $('pView').addEventListener('wheel', (e) => {
+          if (e.target !== cv || CF.on || !e.__ruedaNorm || controls.enabled === false) return;
+          e.stopPropagation(); P.vuelo = null; P.moved = true;
+          window.__zoomHacia(camera, controls, ptBajo(e), e.deltaY, { min: 1, max: 9000 }); redraw();
+        }, { passive: true, capture: true });
+        // clic izquierdo y arrastrar: gira alrededor del punto donde se hizo clic (se queda fijo en pantalla y se marca)
+        const pivDot = document.createElement('div'); pivDot.className = 'nav-piv'; $('pView').appendChild(pivDot);
+        let orb = null; const _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+        const girar = (Pp, eje, ang) => { _q.setFromAxisAngle(eje, ang); camera.position.sub(Pp).applyQuaternion(_q).add(Pp); controls.target.sub(Pp).applyQuaternion(_q).add(Pp); };
+        $('pView').addEventListener('pointerdown', (e) => {
+          if (e.target !== cv || e.button !== 0 || CF.on || controls.enabled === false || e.pointerType === 'touch' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+          orb = { P: ptBajo(e), x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, on: false, id: e.pointerId };
+          controls.enableRotate = false;
+        }, true);
+        window.addEventListener('pointermove', (e) => {
+          if (!orb || e.pointerId !== orb.id) return;
+          if (!orb.on) {
+            if (Math.hypot(e.clientX - orb.x, e.clientY - orb.y) < 4) return;
+            orb.on = true; P.vuelo = null; P.moved = true; cv.style.cursor = 'grabbing';
+            const dir = camera.getWorldDirection(_a), prof = _b.copy(orb.P).sub(camera.position).dot(dir);
+            if (prof > 0.5) controls.target.copy(camera.position).addScaledVector(dir, prof);
+          }
+          const k = (2 * Math.PI / (cv.clientHeight || 600)) * (controls.rotateSpeed || 1), dx = e.clientX - orb.lx, dy = e.clientY - orb.ly;
+          orb.lx = e.clientX; orb.ly = e.clientY;
+          if (dx) { girar(orb.P, _up, -dx * k); camera.lookAt(controls.target); }
+          if (dy) {
+            const der = _a.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), ang = -dy * k;
+            const pol = Math.acos(Math.max(-1, Math.min(1, -camera.getWorldDirection(_b).y)));      // 0 = desde arriba; ≤ 0.49π (no bajo el terreno)
+            const nuevo = pol + ang; if (nuevo > 0.03 && nuevo < controls.maxPolarAngle) girar(orb.P, der, ang);
+          }
+          camera.lookAt(controls.target); controls.update();
+          const v = _a.copy(orb.P).project(camera);
+          pivDot.style.transform = 'translate(' + ((v.x + 1) / 2 * cv.clientWidth).toFixed(1) + 'px,' + ((1 - v.y) / 2 * cv.clientHeight).toFixed(1) + 'px)';
+          pivDot.classList.add('on'); redraw();
+        });
+        const finOrb = (e) => { if (!orb || (e && e.pointerId !== orb.id)) return; const g = orb.on; orb = null; controls.enableRotate = true; pivDot.classList.remove('on'); if (g) { down = null; cv.style.cursor = ''; } };
+        window.addEventListener('pointerup', finOrb, true); window.addEventListener('pointercancel', finOrb, true);
+        P.navPivote = () => orb && orb.on ? orb.P.toArray() : null;
         let lp = null;                                         // dedo: mantener presionado ~0.5 s sobre una obra = viajar a ella y que gire
         const lpFin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
         cv.addEventListener('pointerdown', (e) => {
@@ -17293,6 +17328,7 @@ if (window.__mwSrc) {
       abrirObra(id) { if (P.h && P.h.onOpen) P.h.onOpen(id); },
       _scr(id) { const g = P.lots.get(id); if (!g) return null; const v = g.position.clone(); v.y = (P.pv.get(id) ? P.pv.get(id).size.y / 2 : 2); v.project(camera); return [(v.x + 1) / 2 * P.vw, (1 - v.y) / 2 * P.vh]; },
       _dist(id) { const g = P.lots.get(id); return g ? Math.round(camera.position.distanceTo(g.position)) : null; },
+      _nav() { return { piv: P.navPivote ? P.navPivote() : null, cam: camera.position.toArray(), tgt: controls.target.toArray(), proj: (p) => { const v = new THREE.Vector3(...p).project(camera); return [(v.x + 1) / 2 * P.vw, (1 - v.y) / 2 * P.vh]; } }; },
       _info() { return renderer ? { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, frames: renderer.info.render.frame } : null; },
     };
     window.__portal = api;
@@ -23049,7 +23085,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.55) TEMA POR USUARIO =====================
+<!-- ===================== (V04.56) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>

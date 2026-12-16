@@ -22,6 +22,12 @@ with sync_playwright() as p:
         for x in d:
             pg.evaluate("([d, m]) => document.getElementById('cvT').dispatchEvent(new WheelEvent('wheel', {deltaY: d, deltaMode: m, bubbles: true, cancelable: true, clientX: 50, clientY: 50}))", [x, m]); pg.wait_for_timeout(15 if len(d) > 3 else 60)
         print(k, '→ total', round(sum(pg.evaluate("window.__rec")),1))
+    # pellizco del touchpad (Ctrl + rueda con saltos chicos): se convierte igual y no hace zoom de la página
+    pg.evaluate("window.__rec = []")
+    res = []
+    for x in [-6]*8:
+        res.append(pg.evaluate("(d) => { const ev = new WheelEvent('wheel', {deltaY: d, ctrlKey: true, bubbles: true, cancelable: true, clientX: 50, clientY: 50}); document.getElementById('cvT').dispatchEvent(ev); return ev.defaultPrevented; }", x)); pg.wait_for_timeout(20)
+    print('pellizco 8 x -6 → total', round(sum(pg.evaluate("window.__rec")),1), '· página protegida', all(res))
     pg.evaluate("window.__ruedaPaso(-1); window.__ruedaPaso(-1)")
     pg.evaluate("window.__rec = []")
     for x in [100,100,100]:

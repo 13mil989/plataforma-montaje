@@ -47,7 +47,7 @@ python3 pruebas/t44.py             # cada prueba imprime lo que revisó y termin
 | t73 | Pendientes de la obra en el visor del contratista y en la pestaña 9: observaciones de visitas e incidencias, solo consulta (el contratista solo ve lo suyo), sin notas de planeación ni dinero |
 | t74 | El administrador liga la cuenta de un contratista con su nombre en Recursos (Accesos › Usuarios y puestos) |
 | t75 | Cada sub-pestaña de 5 Montaje (Montaje, Destajos, Partidas…) guarda y retoma sus propias piezas apagadas, colores y cámara |
-| t76 | En la pestaña 1, «Modelo / Versiones» y «Cargar IFC» quedan en una sola línea y el visor gana alto |
+| t76 | Rueda del ratón normalizada (100/300 px, líneas, ráfagas) y pellizco del touchpad dan el mismo zoom; velocidad del zoom ajustable |
 | t56 | Juego oculto: activación, catálogo, ciudad con todas las obras, velocidad y turbo, topes y charcos a alta velocidad, choque con obras, llegada, recién llegado a una ronda y reinicio para todos |
 | t50 | Sin conexión: borrador en el equipo, aviso, guardado al volver la señal y recuperación al reabrir |
 
@@ -58,7 +58,7 @@ En Administración → Almacenamiento, «🩺 Revisión de salud» revisa la bas
 ## En GitHub
 Las pruebas corren solas en cada publicación (Actions → «Pruebas»). Si alguna falla, la publicación queda marcada en rojo.
 En las pruebas automáticas los diálogos de confirmación se aceptan solos (igual que antes con las ventanas del navegador).
-| t76 | Rueda del ratón normalizada (100/300 px, líneas, ráfagas dan el mismo zoom) y velocidad del zoom ajustable |
+| t76 | Rueda del ratón normalizada (100/300 px, líneas, ráfagas) y pellizco del touchpad dan el mismo zoom; velocidad del zoom ajustable |
 | t77 | Zoom propio con la rueda: hacia la pieza, la caja del modelo o el piso bajo el cursor; mismo paso con cualquier ratón y centro de giro lejano |
 | t78 | Inicio: panel de obras ajustable arrastrando su borde, se recuerda, doble clic lo restablece |
 | t79 | Navegación tipo Trimble Connect: girar alrededor del punto del clic (queda fijo en pantalla), clic selecciona, rueda presionada desplaza, doble clic centra la pieza |
@@ -66,3 +66,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t81 | Sin renglón propio para las sub-pestañas: en la pestaña 1 van en la barra del visor y en la 5 al inicio de la barra de la sub-pestaña activa |
 | t82 | 👻 Fantasma prende y apaga bien en la pestaña 1 y en cada sub-pestaña de Montaje, también al cambiar de pestaña |
 | t80 | 👻 Fantasma se activa y desactiva en cada sub-pestaña de Montaje con visor (Destajos, Partidas, Seguimiento, Incidencias, Almacén), dos rondas |
+| t84 | Inicio: navegación como el visor (rueda hacia el punto bajo el cursor, girar alrededor del punto del clic, rueda presionada desplaza) |
