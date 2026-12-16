@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216050110" />
+  <meta name="plataforma-build" content="20261216052207" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.57</title>
+  <title>PLATAFORMA DE MONTAJE V04.58</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2319,7 +2319,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <script>(function () {
               function gb(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB'; }
               async function pinta() { var e = document.getElementById('cacheLbl'); if (!e || !window.__cacheIfcInfo) return; var i = await window.__cacheIfcInfo();
-                e.textContent = i.modelos + (i.modelos === 1 ? ' modelo · ' : ' modelos · ') + gb(i.bytes) + (i.cuota ? ' (caben ~' + gb(i.cuota) + ')' : ''); }
+                e.textContent = i.modelos + (i.modelos === 1 ? ' modelo' : ' modelos') + (i.procesados ? ' (' + i.procesados + ' ya procesados)' : '') + ' · ' + gb(i.bytes) + (i.cuota ? ' · caben ~' + gb(i.cuota) : ''); }
               document.getElementById('wsBtn').addEventListener('click', function () { setTimeout(pinta, 0); });
               document.getElementById('cacheLibrar').addEventListener('click', async function () {
                 if (!window.__borrarCacheIfc) return; await window.__borrarCacheIfc(); pinta(); if (window.__nube && window.__nube.toast) window.__nube.toast('Copia local borrada: la próxima vez los modelos se descargan de nuevo.'); });
@@ -2783,7 +2783,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.57 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.58 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4430,6 +4430,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       return m ? parseInt(m[1], 10) : null;
     }
 
+    window.__indexStepSrc = function () { return indexStepModelChunked.toString(); };   // firma para la copia local del índice
     async function indexStepModelChunked(ifcText) {
       window.ifcIndex.assemblies.clear();
       window.ifcIndex.parts.clear();
@@ -4862,7 +4863,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          await indexStepModelChunked(window.rawIfcText);
+          // (V04.58) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          let idxOk = false;
+          try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
+          if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
 
           let totalAsmKg = 0;
           window.ifcIndex.assemblies.forEach(a => { totalAsmKg += Number(a.weightKg) || 0; });
@@ -9096,6 +9100,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       function adoptModelFromMain(painted) {
         const M = window.opener && window.opener.__mwModel && window.opener.__mwModel();
         if (!M) return;                                       // la principal aún lo está leyendo: avisará al terminar
+        adoptarMalla(M, painted);
+      }
+      function adoptarMalla(M, painted) {
         initViewer(); window.resizeViewerCanvas();
         window.clearSelection(); window.clear3DViewer();
         currentDisplayMode = painted ? 'painted' : 'original';
@@ -9106,6 +9113,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           elems.push(e); elemById.set(e.id, e); expressIdRanges.set(e.id, e.ranges); expressIdBoxesMap.set(e.id, e.box);
         });
         modelVersion++; builtIfcVer = M.ver;
+        if (!window.__MW) window.__mwSend?.('model');
         window.applyModelOffsetFromInputs(); syncHighlightTransformWithModel();
         document.getElementById('viewerPlaceholder').style.display = 'none'; document.getElementById('viewerHudTop').textContent = '';
         window.updateGpuVertexColorsInstant(currentDisplayMode); window.fitCameraToModel(); window.renderIfcLayersPanel();
@@ -9114,6 +9122,83 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (window.__mtOnModelBuilt) window.__mtOnModelBuilt();
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
+
+      /* ---------- (V04.58) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+         Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
+         no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
+      const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-1', GEO_MAX = 40;
+      let geoDbP = null;
+      function geoDb() {
+        if (geoDbP) return geoDbP;
+        geoDbP = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('sin IndexedDB')); const r = indexedDB.open(GEO_DB, 1);
+          r.onupgradeneeded = () => r.result.createObjectStore(GEO_ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        geoDbP.catch(() => { geoDbP = null; }); return geoDbP;
+      }
+      const geoOp = (modo, fn) => geoDb().then((db) => new Promise((res, rej) => { const tx = db.transaction(GEO_ST, modo), st = tx.objectStore(GEO_ST); let v; const q = fn(st); if (q) q.onsuccess = () => { v = q.result; }; tx.oncomplete = () => res(v); tx.onerror = tx.onabort = () => rej(tx.error); }));
+      const geoLru = () => { try { return JSON.parse(localStorage.getItem('plat_geo_lru') || '[]'); } catch (e) { return []; } };
+      const geoLruSet = (L) => { try { localStorage.setItem('plat_geo_lru', JSON.stringify(L)); } catch (e) {} };
+      // la copia vale solo para el mismo código que la generó: si cambia cómo se lee el IFC o cómo se arma la malla, se vuelve a procesar
+      let firmaCodigo = null;
+      function firmaDelCodigo() {
+        if (firmaCodigo) return firmaCodigo;
+        const t = [buildMalla, adoptarMalla, window.__indexStepSrc ? window.__indexStepSrc() : '', document.getElementById('geoWorkerSrc'), document.getElementById('pvComputeSrc')]
+          .map((x) => (typeof x === 'function' ? x.toString() : x && x.textContent != null ? x.textContent : String(x || ''))).join('|');
+        let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (firmaCodigo = (h >>> 0).toString(36));
+      }
+      async function geoHuella(bytes) {
+        if (!(window.crypto && crypto.subtle)) return null;
+        const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)); let s = GEO_FMT + ':' + firmaDelCodigo() + ':'; for (let i = 0; i < h.length; i++) s += h[i].toString(16).padStart(2, '0'); return s;
+      }
+      async function geoLeer(clave) {
+        if (!clave) return null;
+        try { const v = await geoOp('readonly', (st) => st.get(clave)); if (!v || v.fmt !== GEO_FMT) return null; geoLruSet([clave].concat(geoLru().filter((k) => k !== clave))); return v; } catch (e) { return null; }
+      }
+      async function geoGuardar(clave, pv) {
+        try {
+          const M = window.__mwModel && window.__mwModel(); if (!clave || !M) return;
+          const bytes = M.batches.reduce((a, b) => a + b.pos.byteLength + b.nrm.byteLength + b.slots.byteLength, 0);
+          if (pv && !(pv.buf && pv.buf.byteLength)) pv = null;          // la vista previa ya se mandó a la nube (búfer transferido)
+          const rec = { fmt: GEO_FMT, t: Date.now(), bytes, off: M.off, slots: M.slots, pv: pv || null,
+            elems: M.elems.map((e) => ({ id: e.id, box: { min: { x: e.box.min.x, y: e.box.min.y, z: e.box.min.z }, max: { x: e.box.max.x, y: e.box.max.y, z: e.box.max.z } }, ranges: e.ranges })),
+            batches: M.batches.map((b) => ({ pos: b.pos, nrm: b.nrm, slots: b.slots, ranges: b.ranges, detail: b.detail, sph: b.sph, shared: {} })) };
+          let L = [clave].concat(geoLru().filter((k) => k !== clave)), sobran = L.slice(GEO_MAX); L = L.slice(0, GEO_MAX);
+          for (const k of sobran) { await geoOp('readwrite', (st) => st.delete(k)); await geoOp('readwrite', (st) => st.delete(k + ':idx')); }
+          try { await geoOp('readwrite', (st) => st.put(rec, clave)); }
+          catch (e) { while (L.length > 1) { const k0 = L.pop(); await geoOp('readwrite', (st) => { st.delete(k0 + ':idx'); return st.delete(k0); }); try { await geoOp('readwrite', (st) => st.put(rec, clave)); break; } catch (x) {} } }
+          geoLruSet(L);
+          const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null;     // sin pasar del 80 % del espacio del navegador
+          while (est && est.quota && L.length > 1) { const u = (await navigator.storage.estimate()).usage; if (u <= est.quota * 0.8) break; const k1 = L.pop(); await geoOp('readwrite', (st) => { st.delete(k1 + ':idx'); return st.delete(k1); }); geoLruSet(L); }
+        } catch (e) { console.warn('[malla local] no se guardó:', e); }
+      }
+      // el índice del IFC se guarda junto con la malla, con la misma huella
+      const IDX_KEYS = ['assemblies', 'parts', 'otherElements', 'types', 'typeOf', 'extraProps', 'parentOf', 'kidsOf', 'matProps', 'matOf', 'classOf', 'markToExpressIds', 'expressIdToCadLayer', 'cadLayersSet'];
+      let huellaDe = { ver: -1, h: null };
+      async function huellaActual(txt, ver) {
+        if (huellaDe.ver === ver && huellaDe.h) return huellaDe.h;
+        const h = txt && txt.length > 2000 ? await geoHuella(new TextEncoder().encode(txt)) : null; huellaDe = { ver, h }; return h;
+      }
+      window.__geoCache = {
+        indice: async (txt, ver) => {
+          const h = await huellaActual(txt, ver); if (!h) return false;
+          let v = null; try { v = await geoOp('readonly', (st) => st.get(h + ':idx')); } catch (e) { v = null; }
+          if (!v || v.fmt !== GEO_FMT || !v.idx) return false;
+          IDX_KEYS.forEach((k) => { if (v.idx[k] instanceof Map || v.idx[k] instanceof Set) window.ifcIndex[k] = v.idx[k]; });
+          window.__indiceDesdeCache = true; return true;
+        },
+        guardarIndice: (ver) => {
+          window.__indiceDesdeCache = false;
+          setTimeout(async () => {
+            try {
+              if (huellaDe.ver !== ver || !huellaDe.h || (window.__ifcVer || 0) !== ver) return;
+              const idx = {}; IDX_KEYS.forEach((k) => { idx[k] = window.ifcIndex[k]; });
+              await geoOp('readwrite', (st) => st.put({ fmt: GEO_FMT, t: Date.now(), idx }, huellaDe.h + ':idx'));
+            } catch (e) { console.warn('[índice local] no se guardó:', e); }
+          }, 2500);
+        },
+        info: async () => { let n = 0, b = 0; try { const v = await geoOp('readonly', (st) => st.getAll()); (v || []).forEach((r) => { if (r && r.idx) return; n++; b += r.bytes || 0; }); } catch (e) {} return { modelos: n, bytes: b }; },
+        borrar: async () => { try { await geoOp('readwrite', (st) => st.clear()); } catch (e) {} geoLruSet([]); }
+      };
 
       // Hilo de triangulación (web-ifc en un Web Worker). Si no se puede crear, se usa el camino anterior en la página.
       let geoW = null;
@@ -9146,7 +9231,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           w.postMessage({ ifc: bytes.buffer, skipPv }, [bytes.buffer]);
         });
       }
-      window.buildBatchedGpuModelFromString = async function(ifcString, titleLabel = 'Modelo IFC', isPaintedVersion = false) {
+      window.buildBatchedGpuModelFromString = buildMalla;
+      async function buildMalla(ifcString, titleLabel = 'Modelo IFC', isPaintedVersion = false) {
         const hud = document.getElementById('viewerHudTop');
         const ph = document.getElementById('viewerPlaceholder');
         const ver = window.__ifcVer || 0;
@@ -9170,6 +9256,25 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         currentDisplayMode = isPaintedVersion ? 'painted' : 'original';
         hud.textContent = 'TRIANGULANDO MALLA ÚNICA...';
         const token = ++buildToken;
+
+        // ¿ya está procesado en este equipo? → la malla se carga directo, sin triangular
+        let huella = null;
+        try {
+          const txt = window.rawIfcText || ifcString;
+          if (txt && txt.length > 2000) { window.setProgressBar(6, 'Buscando el modelo ya procesado en este equipo…', true); huella = await huellaActual(txt, window.__ifcVer || 0); }
+          const R = huella ? await geoLeer(huella) : null;
+          if (token !== buildToken) return;
+          if (R) {
+            window.setProgressBar(60, 'Abriendo el modelo ya procesado en este equipo…', true); await window.yieldToBrowser();
+            if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; } else window.__ifcPreview = R.pv ? { ver, n: R.pv.n, buffer: R.pv.buf } : null;
+            adoptarMalla({ ver, elems: R.elems, off: R.off, slots: R.slots, batches: R.batches }, isPaintedVersion);
+            if (selectedRawExpressIds.size > 0) refreshMultiSelectionFromSet();
+            if (plantModeActive) buildPlantOvergrowthScenario();
+            window.__geoDesdeCache = true; return;
+          }
+        } catch (e) { console.warn('[malla local] no se pudo leer:', e); }
+        window.__geoDesdeCache = false;
+        let pvGuardar = null;
 
         try {
           const api = await ensureIfcApi();
@@ -9264,7 +9369,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           await window.yieldToBrowser(); if (token !== buildToken) return;
           expressIdBoxesMap.forEach(box => box.translate(modelCenterOffset));
           if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; }
-          else if (W) window.__ifcPreview = W.pv ? { ver, n: W.pv.n, buffer: W.pv.buf } : null;
+          else if (W) { window.__ifcPreview = W.pv ? { ver, n: W.pv.n, buffer: W.pv.buf } : null; pvGuardar = W.pv ? { n: W.pv.n, buf: W.pv.buf } : null; }
           else try {
             const pvc = window.__pvCompute || (window.__pvCompute = new Function(document.getElementById('pvComputeSrc').textContent + '\nreturn pvCompute;')());
             const r = pvc(rawPieces.map(p => ({ id: p.expressID, pos: p.pos })), [modelCenterOffset.x, modelCenterOffset.y, modelCenterOffset.z]);
@@ -9317,11 +9422,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (typeof window.__mtOnModelBuilt === 'function') window.__mtOnModelBuilt();
           if (plantModeActive) buildPlantOvergrowthScenario();
           if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
+          if (huella) setTimeout(() => { if (builtIfcVer === ver) geoGuardar(huella, pvGuardar); }, 1500);   // en segundo plano, ya con el modelo a la vista
         } catch (err) {
           hud.textContent = 'Error cargando malla 3D';
           window.logMsg(`Error en visor 3D GPU: ${err.message}`, true);
         }
-      };
+      }
 
       function getEffectiveLayerStateForElement(expressID) {
         if (manuallyHiddenExpressIds.has(Number(expressID))) return 'hidden';
@@ -18937,7 +19043,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.57) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.58) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -18976,9 +19082,10 @@ self.onmessage = async (ev) => {
       var L = []; try { L = JSON.parse(lsGet('plat_cache_ifc') || '[]'); } catch (e) {}
       var est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) {}
       var bytes = 0; try { if (window.caches) { var c = await caches.open(CACHE_IFC), ks = await c.keys(); for (var i = 0; i < ks.length; i++) { var r = await c.match(ks[i]); var h = r && r.headers.get('content-length'); bytes += h ? +h : (r ? (await r.clone().blob()).size : 0); } } } catch (e) {}
-      return { modelos: L.length, bytes: bytes, cuota: est && est.quota || 0, usado: est && est.usage || 0 };
+      var g = window.__geoCache ? await window.__geoCache.info() : { modelos: 0, bytes: 0 };
+      return { modelos: L.length, bytes: bytes + g.bytes, procesados: g.modelos, cuota: est && est.quota || 0, usado: est && est.usage || 0 };
     };
-    window.__borrarCacheIfc = async function () { try { if (window.caches) await caches.delete(CACHE_IFC); lsSet('plat_cache_ifc', null); } catch (e) {} };
+    window.__borrarCacheIfc = async function () { try { if (window.caches) await caches.delete(CACHE_IFC); lsSet('plat_cache_ifc', null); } catch (e) {} try { if (window.__geoCache) await window.__geoCache.borrar(); } catch (e) {} };
     async function bajarPartes(row, onProg) {                    // devuelve el IFC original (Blob), sea gzip o zstd
       var v = String(row.version || ''), zs = /^zst:/.test(v), n = parseInt(v.split(':')[1], 10) || 1, parts = [];
       for (var i = 0; i < n; i++) {
@@ -23120,7 +23227,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.57) TEMA POR USUARIO =====================
+<!-- ===================== (V04.58) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
