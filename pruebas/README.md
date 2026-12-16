@@ -77,3 +77,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t92.py — V04.70: armar la planeación por niveles (① fases en todo el modelo, ② aislar fase → etapas, ③ aislar etapa → maniobras individuales o en conjunto), aislar oculta lo demás, hitos con piezas sin maniobra
 - t93.py — V04.71: Gantt a pantalla completa; reasignar fase/etapa/maniobra arrastrando renglones (dentro, antes, nivel superior), borrar con 🗑 y Supr, mover fase con todas sus etapas
 - t94.py — V04.72: nivel Proyecto (mayor grado): Proyecto → Fase → Etapa → Maniobra en el armado (①–④), la lista y el Gantt; una fase previa entra completa al proyecto; mover/borrar por niveles
+- t95.py — V04.73: animar por maniobra, etapa, fase, proyecto, día, semana o mes (fase sin etapas = su propio paso)

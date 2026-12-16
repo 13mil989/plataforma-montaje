@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216084458" />
+  <meta name="plataforma-build" content="20261216085646" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.72</title>
+  <title>PLATAFORMA DE MONTAJE V04.73</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2888,7 +2888,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.72 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.73 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3158,6 +3158,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <button type="button" class="btn-success btn-xs" id="mtBtnPlay" onclick="mtAnimPlay()" title="El modelo se apaga y las piezas se encienden paso a paso">▶ Reproducir</button>
                 <button type="button" class="btn-xs" onclick="mtAnimStep(1)">Sig. ▶</button>
                 <button type="button" class="btn-xs" onclick="mtAnimGo(MT_LEN())">⏭ 100%</button>
+              </div>
+              <div class="mt-sec">
+                <label class="mt-chk" title="Qué enciende cada paso de la animación">Animar por
+                  <select id="mtAnimPor" onchange="mtAnimPor(this.value)">
+                    <option value="maniobra">🔩 Maniobra</option><option value="etapa">🧱 Etapa</option><option value="fase">🏁 Fase</option><option value="proyecto">🏗️ Proyecto</option>
+                    <option value="day">📅 Día</option><option value="week">📅 Semana</option><option value="month">📅 Mes</option>
+                  </select>
+                </label>
               </div>
               <div class="mt-sec" style="flex:1;min-width:14.375rem;">
                 <input type="range" id="mtAnimRange" min="0" max="0" value="0" oninput="mtAnimGo(parseInt(this.value, 10))" style="flex:1;min-width:7.5rem;" />
@@ -6197,7 +6205,37 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }
       MT.serCache[kind] = out; return out;
     }
-    function seriesLen() { return getSeries(MT.source).length; }
+    /* (V04.73) tipo de animación: cada paso de la animación puede ser una maniobra, una etapa, una fase, un proyecto,
+       o todo lo programado en un día, semana o mes (con las fechas del Gantt) */
+    try { MT.animPor = localStorage.getItem('plat_anim_por') || 'maniobra'; } catch (e) { MT.animPor = 'maniobra'; }
+    var ANIM_POR = { maniobra: 'Maniobra', etapa: 'Etapa', fase: 'Fase', proyecto: 'Proyecto', day: 'Día', week: 'Semana', month: 'Mes' };
+    function animSeries() {
+      var por = MT.animPor || 'maniobra';
+      if (MT.source !== 'plan' || por === 'maniobra' || !ANIM_POR[por]) return getSeries(MT.source);
+      var ck = 'anim:' + por; if (MT.serCache[ck]) return MT.serCache[ck];
+      var out = [], P = programa(), usadas = new Set(), base = getSeries('plan');
+      var paso = function (ids, w, n, label, date, color, ref) { out.push({ label: label, date: date || '', ids: ids, weightKg: w, count: n, color: color, ref: ref }); };
+      if (por === 'day' || por === 'week' || por === 'month') {
+        var g = new Map();
+        P.A.forEach(function (r) { if (r.tipo !== 'paso') return; var pe = periodOf(fmtDay(r.ES), por), e = g.get(pe.key); if (!e) { e = { pe: pe, ids: [], w: 0, n: 0, d: fmtDay(r.ES), c: base[r.k] && base[r.k].color }; g.set(pe.key, e); }
+          r.ref.items.forEach(function (u) { e.ids = e.ids.concat(u.ids); e.w += u.weightKg || 0; e.n++; }); });
+        Array.from(g.keys()).sort().forEach(function (k) { var e = g.get(k); paso(e.ids, e.w, e.n, e.pe.label + ' · ' + e.n + ' pzs', e.d, e.c, k); });
+      } else {
+        var r0 = { proyecto: 0, fase: 1, etapa: 2 }[por];
+        P.A.forEach(function (r) {
+          if (!r.ref || r.tipo === 'paso' || rangoDe(r.ref) > r0) return;
+          var propias = rangoDe(r.ref) < r0;            // grupo de más arriba sin subgrupos de este nivel: sus piezas directas van como un paso, en su lugar
+          var ids = [], w = 0, n = 0; (propias ? (function () { var o = []; unidades().forEach(function (u, uid) { if (grupoDe(uid) === r.ref.id) o.push(u); }); return o; })() : unidadesDe(r.ref.id)).forEach(function (u) { if (usadas.has(u.uid)) return; usadas.add(u.uid); ids = ids.concat(u.ids); w += u.weightKg || 0; n++; });
+          if (n) paso(ids, w, n, FASE_T[r.ref.tipo].i + ' ' + r.n, fmtDay(r.ES), faseColor(r.ref), r.key);
+        });
+        var ids2 = [], w2 = 0, n2 = 0; MT.seq.forEach(function (st) { st.items.forEach(function (u) { if (usadas.has(u.uid)) return; ids2 = ids2.concat(u.ids); w2 += u.weightKg || 0; n2++; }); });
+        if (n2) paso(ids2, w2, n2, 'Sin ' + ANIM_POR[por].toLowerCase() + ' · ' + n2 + ' pzs', '', '#94A3B8', 'sin');
+      }
+      MT.serCache[ck] = out; return out;
+    }
+    window.mtAnimPor = function (v) { MT.animPor = ANIM_POR[v] ? v : 'maniobra'; try { localStorage.setItem('plat_anim_por', MT.animPor); } catch (e) {} mtAnimPause(); MT.animStep = 0; if (MT.view === 'anim') applyView(); renderAll(); var sl = $('mtAnimPor'); if (sl) sl.value = MT.animPor; status('Animación por ' + ANIM_POR[MT.animPor].toLowerCase() + ': ' + animSeries().length + ' pasos.'); };
+    window.mtAnimSerie = function () { return animSeries().map(function (x) { return { label: x.label, n: x.count, date: x.date }; }); };
+    function seriesLen() { return animSeries().length; }
     window.MT_LEN = seriesLen;
     function setViewState(v) { MT.view = v; if (MT.tab) MT.viewByTab[MT.tab] = v; }
 
@@ -6223,7 +6261,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (MT.view === 'mont') MT.mounted.forEach(function (m) { var o = { rgb: rgb(m.color), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
       } else if (MT.view === 'anim') {
         // Modelo apagado: solo se ven los pasos ya encendidos; el paso actual con su propio color
-        var ser = getSeries(MT.source), cur = { rgb: rgb(MT.curColor), alpha: 1 };
+        var ser = animSeries(), cur = { rgb: rgb(MT.curColor), alpha: 1 };
         for (var k = 0; k < MT.animStep && k < ser.length; k++) {
           var oo = (k === MT.animStep - 1) ? cur : { rgb: rgb(ser[k].color || MT.seqColor), alpha: 1 };
           ser[k].ids.forEach(function (i) { MT.ov.set(i, oo); });
@@ -6369,14 +6407,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       setAll('mt-kpi-steps', String(ser.length)); setAll('mt-kpi-pieces', String(pcs)); setAll('mt-kpi-seqweight', (sw / 1000).toFixed(2) + ' t');
       setAll('mt-badge-mounted', MT.mounted.size + ' montadas'); setAll('mt-badge-seq', ser.length + ' pasos');
       setAll('tab-counter-montadas', String(MT.mounted.size)); setAll('tab-counter-secuencia', String(MT.seq.length));
-      var rg = $('mtAnimRange'); if (rg) { rg.max = String(ser.length); rg.value = String(MT.animStep); }
-      var al = $('mtAnimLbl'); if (al) al.textContent = MT.animStep + ' / ' + ser.length + (ser.length ? ' · ⏱ Total: ' + fmtDur(ser.length * (parseInt($('mtAnimSpeed').value, 10) || 700) / 1000) : '');
+      var aser = animSeries();
+      var rg = $('mtAnimRange'); if (rg) { rg.max = String(aser.length); rg.value = String(MT.animStep); }
+      var al = $('mtAnimLbl'); if (al) al.textContent = MT.animStep + ' / ' + aser.length + (aser.length ? ' · ⏱ Total: ' + fmtDur(aser.length * (parseInt($('mtAnimSpeed').value, 10) || 700) / 1000) : '');
       var banner = $('mtModeBanner');
       if (banner) {
         var show = MT.mode === 'sequence' && MT.tab === 'secuencia' && MT.source === 'plan';
         banner.style.display = show ? 'block' : 'none';
         banner.innerHTML = '🔢 Modo secuencia · siguiente paso: <b>#' + (MT.seq.length + 1) + '</b> · Ctrl+clic: agrupar · Alt+clic: quitar · Esc: salir';
       }
+      var aps = $('mtAnimPor'); if (aps && aps.value !== MT.animPor) aps.value = MT.animPor;
       updateViewButtons(); window.mtRenderMounted(); renderArmar(); renderSeqList(); renderGroups(); renderSupply();
       if (MT.tab === 'comparativo') cmpRender();
     }
@@ -7242,7 +7282,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     /* ---------- animación: el modelo se apaga y solo se ven las piezas que se encienden ---------- */
     function mtAnimPause() { if (MT.playTimer) { clearInterval(MT.playTimer); MT.playTimer = null; updateViewButtons(); } }
     window.mtAnimGo = function (n, keepPlaying) {
-      var ser = getSeries(MT.source);
+      var ser = animSeries();
       if (!ser.length) { status(MT.source === 'plan' ? 'Primero asigna números de secuencia a las piezas.' : MT.source === 'rem' ? 'No hay remisiones ligadas al modelo (carga remisiones y pinta el IFC).' : 'Aún no hay piezas montadas.', true); return; }
       if (!keepPlaying) mtAnimPause();
       if (MT.mode === 'sequence') { MT.mode = 'select'; var a = $('mtModeSelect'), b = $('mtModeSeq'); if (a) a.classList.add('active-mode'); if (b) b.classList.remove('active-mode'); }
