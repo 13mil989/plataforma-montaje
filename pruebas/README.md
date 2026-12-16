@@ -65,3 +65,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t83 | Tema «Windows 10 · vidrio con degradado»: aparece en 🎨, degradado fijo con paneles de vidrio, el visor 3D sin teñir (claro y oscuro), se guarda por usuario en la nube y se trae al volver a entrar |
 | t81 | Sin renglón propio para las sub-pestañas: en la pestaña 1 van en la barra del visor y en la 5 al inicio de la barra de la sub-pestaña activa |
 | t82 | 👻 Fantasma prende y apaga bien en la pestaña 1 y en cada sub-pestaña de Montaje, también al cambiar de pestaña |
+| t80 | 👻 Fantasma se activa y desactiva en cada sub-pestaña de Montaje con visor (Destajos, Partidas, Seguimiento, Incidencias, Almacén), dos rondas |
