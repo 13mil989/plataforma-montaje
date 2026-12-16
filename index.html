@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216091936" />
+  <meta name="plataforma-build" content="20261216094430" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.77</title>
+  <title>PLATAFORMA DE MONTAJE V04.78</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2890,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.77 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.78 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3161,10 +3161,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               <div class="mt-sec">
                 <label class="mt-chk" title="Qué enciende cada paso de la animación">Animar por
                   <select id="mtAnimPor" onchange="mtAnimPor(this.value)">
-                    <option value="maniobra">🔩 Maniobra</option><option value="etapa">🧱 Etapa</option><option value="fase">🏁 Fase</option><option value="proyecto">🏗️ Proyecto</option>
+                    <option value="maniobra">🔩 Maniobra</option><option value="etapa">🧱 Etapa</option><option value="fase">🏁 Fase</option>
                     <option value="day">📅 Día</option><option value="week">📅 Semana</option><option value="month">📅 Mes</option>
                   </select>
                 </label>
+                <label class="mt-chk" title="Marcado: la animación arranca con todo el modelo planeado en fantasma gris muy tenue y se van encendiendo los grupos. Sin marcar: arranca en blanco y solo aparece lo que se enciende."><input type="checkbox" id="mtAnimFant" onchange="mtAnimFantasma(this.checked)"> 👻 Inicio modelo fantasma</label>
               </div>
               <div class="mt-sec" style="flex:1;min-width:14.375rem;">
                 <input type="range" id="mtAnimRange" min="0" max="0" value="0" oninput="mtAnimGo(parseInt(this.value, 10))" style="flex:1;min-width:7.5rem;" />
@@ -6209,6 +6210,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
        o todo lo programado en un día, semana o mes (con las fechas del Gantt) */
     try { MT.animPor = localStorage.getItem('plat_anim_por') || 'maniobra'; } catch (e) { MT.animPor = 'maniobra'; }
     var ANIM_POR = { maniobra: 'Maniobra', etapa: 'Etapa', fase: 'Fase', proyecto: 'Proyecto', day: 'Día', week: 'Semana', month: 'Mes' };
+    if (MT.animPor === 'proyecto') MT.animPor = 'fase';      // (V04.78) ya no se ofrece animar por proyecto
+    // (V04.78) inicio con modelo fantasma: todo lo planeado se ve en gris muy tenue y se va encendiendo; sin la casilla, arranca en blanco
+    try { MT.animFant = localStorage.getItem('plat_anim_fant') === '1'; } catch (e) { MT.animFant = false; }
+    MT.animTodo = null; MT.fantOv = { rgb: [0.62, 0.66, 0.72], alpha: 0.08 };   // gris muy tenue (más tenue que el fantasma de rayos X)
+    window.mtAnimFantasma = function (v) { MT.animFant = !!v; try { localStorage.setItem('plat_anim_fant', v ? '1' : '0'); } catch (e) {} if (MT.view === 'anim') applyView(); };
     function animSeries() {
       var por = MT.animPor || 'maniobra';
       if (MT.source !== 'plan' || por === 'maniobra' || !ANIM_POR[por]) return getSeries(MT.source);
@@ -6262,6 +6268,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       } else if (MT.view === 'anim') {
         // Modelo apagado: solo se ven los pasos ya encendidos; el paso actual con su propio color
         var ser = animSeries(), cur = { rgb: rgb(MT.curColor), alpha: 1 };
+        MT.animTodo = null;
+        if (MT.animFant) { MT.animTodo = new Set(); ser.forEach(function (x) { x.ids.forEach(function (i) { MT.animTodo.add(i); }); }); }
         for (var k = 0; k < MT.animStep && k < ser.length; k++) {
           var oo = (k === MT.animStep - 1) ? cur : { rgb: rgb(ser[k].color || MT.seqColor), alpha: 1 };
           ser[k].ids.forEach(function (i) { MT.ov.set(i, oo); });
@@ -6279,7 +6287,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       if (MT.aislarSet && MT.view === 'seq' && !MT.aislarSet.has(id)) return MT.hideOv;     // (V04.70) aislar fase o etapa
       if (MT.asigIds && MT.view === 'seq' && !MT.asigIds.has(id)) return MT.hideOv;         // (V04.76) lo no asignado no se muestra
       var o = MT.ov.get(id); if (o) return o;
-      if (MT.view === 'anim') return MT.hideOv;
+      if (MT.view === 'anim') return MT.animTodo && MT.animTodo.has(id) ? MT.fantOv : MT.hideOv;
       if (MT.view === 'cmp') return (MT.cmp.base || !MT.cmp.ready) ? MT.grayOv : MT.hideOv;
       if (MT.view === 'seq' || MT.view === 'supply' || MT.view === 'mont' || (MT.view === 'mounted' && (MT.restGray || MT.xray))) return MT.grayOv;
       return null;
@@ -6418,6 +6426,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         banner.innerHTML = '🔢 Modo secuencia · siguiente paso: <b>#' + (MT.seq.length + 1) + '</b> · Ctrl+clic: agrupar · Alt+clic: quitar · Esc: salir';
       }
       var aps = $('mtAnimPor'); if (aps && aps.value !== MT.animPor) aps.value = MT.animPor;
+      var afc = $('mtAnimFant'); if (afc && afc.checked !== !!MT.animFant) afc.checked = !!MT.animFant;
       updateViewButtons(); window.mtRenderMounted(); renderArmar(); renderSeqList(); renderGroups(); renderSupply();
       if (MT.tab === 'comparativo') cmpRender();
     }

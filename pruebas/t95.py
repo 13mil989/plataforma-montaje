@@ -15,9 +15,9 @@ with sync_playwright() as p:
       ['2027-01-04','2027-01-05','2027-01-06','2027-01-12','2027-01-13'].forEach(function(d,i){S[i].date=d;}); mtInvalidate(); }""")
     n=lambda: pg.evaluate("mtAnimSerie()")
     res={}
-    for v in ['maniobra','etapa','fase','proyecto','week','day']:
+    for v in ['maniobra','etapa','fase','week','day']:
         pg.select_option('#mtAnimPor', v); pg.wait_for_timeout(250); res[v]=n(); print(v, [(x['label'], x['n']) for x in res[v]])
-    if len(res['maniobra'])!=5 or len(res['etapa'])!=3 or len(res['fase'])!=2 or len(res['proyecto'])!=1 or len(res['week'])!=2 or len(res['day'])!=5:
+    if len(res['maniobra'])!=5 or len(res['etapa'])!=3 or len(res['fase'])!=2 or len(res['week'])!=2 or len(res['day'])!=5:
         errs.append('número de pasos por tipo de animación incorrecto')
     if 'F2' not in res['etapa'][-1]['label']: errs.append('F2 (sin etapas) debería ser su propio paso al animar por etapa')
     # reproducir por fase: el paso 1 enciende F1 (3 maniobras) y apaga lo demás
@@ -30,5 +30,18 @@ with sync_playwright() as p:
     pg.evaluate("mtAnimGo(MT_LEN())"); pg.wait_for_timeout(300)
     vis=pg.evaluate("""()=>{const M=montajeState,a=window.__mtViewerApi; return M.seq.map(s=>a.stateOf(s.items[0].ids[0]).state)}"""); print('al 100 %:', vis)
     if 0 in vis: errs.append('al 100 % debería estar todo encendido')
+    # V04.78: sin «Proyecto» en Animar por; inicio con modelo fantasma
+    ops=pg.evaluate("[...document.querySelectorAll('#mtAnimPor option')].map(o=>o.value)"); print('opciones:', ops)
+    if 'proyecto' in ops: errs.append('quitar la opción Proyecto')
+    look=lambda: pg.evaluate("""()=>{const M=montajeState,a=window.__mtViewerApi; return M.seq.map(s=>{const x=a.stateOf(s.items[0].ids[0]); return x.state})}""")
+    pg.uncheck('#mtAnimFant'); pg.evaluate("mtAnimGo(0)"); pg.wait_for_timeout(300); v0=look(); print('en blanco:', v0)
+    if any(v0): errs.append('sin la casilla el paso 0 debe estar en blanco')
+    pg.check('#mtAnimFant'); pg.wait_for_timeout(300); v1=look(); a1=pg.evaluate("()=>{const a=window.__mtViewerApi; return a.stateOf(montajeState.seq[0].items[0].ids[0]).look}"); print('con fantasma:', v1, a1)
+    if 0 in v1: errs.append('con la casilla todo lo planeado debe verse en fantasma tenue')
+    otro=pg.evaluate("()=>{const a=window.__mtViewerApi, M=montajeState, s=new Set(M.seq.flatMap(x=>x.items.flatMap(u=>u.ids))); const f=a.allIds().find(i=>!s.has(i)); return f==null?null:a.stateOf(f).state}"); print('pieza sin planear:', otro)
+    if otro not in (None,0): errs.append('lo que no está planeado no se muestra')
+    pg.evaluate("mtAnimGo(1)"); pg.wait_for_timeout(300); v2=look(); print('paso 1 por fase con fantasma:', v2)
+    if v2[0]!=1 or v2[3]==0: errs.append('al encender F1, F2 debe seguir en fantasma')
+    pg.uncheck('#mtAnimFant')
     b.close()
 print('errors', errs)
