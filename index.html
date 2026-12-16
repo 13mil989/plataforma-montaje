@@ -19211,7 +19211,7 @@ self.onmessage = async (ev) => {
           var r = await S.sb.rpc('ligar_contratista', { p_user: uid, p_contratista: sel.value || null });
           if (r.error) { toast(errTxt(r.error), true); return otra(); }
           if (u) u.contratista = sel.value || null;
-          toast(sel.value ? nomU(u) + ' quedó ligado a «' + sel.value + '»: en su visor solo verá sus pendientes.' : nomU(u) + ' ya no está ligado a un contratista.');
+          toast(sel.value ? 'La cuenta de ' + nomU(u) + ' quedó ligada a «' + sel.value + '»: en su visor solo verá sus pendientes.' : 'La cuenta de ' + nomU(u) + ' ya no está ligada a un contratista.');
         });
       });
       B.querySelectorAll('[data-rolo]').forEach(function (sel) { sel.addEventListener('change', function () { darObra(sel.closest('[data-u]').dataset.u, sel.closest('[data-ob]').dataset.ob, sel.value); }); });
