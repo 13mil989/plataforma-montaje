@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216064937" />
+  <meta name="plataforma-build" content="20261216070056" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.64</title>
+  <title>PLATAFORMA DE MONTAJE V04.65</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -834,6 +834,8 @@
     .med-lista li b { font-size: 13px; } .med-lista li span { grid-column: 1; font-size: 11px; } .med-lista li span i { font-style: normal; font-weight: 600; margin-right: 6px; }
     .med-lista li button { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; cursor: pointer; } .med-vacio { color: #94a3b8; border-style: dashed !important; display: block !important; }
     .med-todo { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; padding: 4px; cursor: pointer; }
+    .med-pt { position: absolute; z-index: 12; width: 10px; height: 10px; margin: -7px 0 0 -7px; border-radius: 50%; background: #7C3AED; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(15,23,42,.55); cursor: grab; display: none; touch-action: none; }
+    .med-pt:hover { transform: scale(1.3); } .med-pt.drag { cursor: grabbing; transform: scale(1.4); background: #6D28D9; }
     .med-marca { position: absolute; z-index: 12; width: 10px; height: 10px; margin: -6px 0 0 -6px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(15,23,42,.8); pointer-events: none; display: none; }
     .med-marca[data-t=vertice] { background: transparent; }
     .med-marca[data-t=medio] { border: 0; box-shadow: none; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #fff; filter: drop-shadow(0 0 1px #0f172a); margin: -8px 0 0 -7px; }
@@ -2819,7 +2821,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.64 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.65 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4899,7 +4901,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.64) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.65) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -7811,40 +7813,27 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
       }
 
+      // (V04.65) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
+      // su tamaño en pantalla es fijo. Sustituye al puntero de 3 ejes.
       function createThreeAxesPointerHelper() {
-        const grp = new THREE.Group();
-        grp.visible = false;
-
-        const axisLen = 0.22;
-        const xGeom = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(axisLen, 0, 0)
-        ]);
-        const yGeom = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(0, axisLen, 0)
-        ]);
-        const zGeom = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(0, 0, axisLen)
-        ]);
-
-        const xLine = new THREE.Line(xGeom, new THREE.LineBasicMaterial({ color: 0xef4444, depthTest: false }));
-        const yLine = new THREE.Line(yGeom, new THREE.LineBasicMaterial({ color: 0x22c55e, depthTest: false }));
-        const zLine = new THREE.Line(zGeom, new THREE.LineBasicMaterial({ color: 0x3b82f6, depthTest: false }));
-
-        xLine.renderOrder = 1002;
-        yLine.renderOrder = 1002;
-        zLine.renderOrder = 1002;
-
-        const hub = new THREE.Mesh(
-          new THREE.SphereGeometry(0.025, 10, 10),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15, depthTest: false })
-        );
-        hub.renderOrder = 1003;
-
-        grp.add(xLine, yLine, zLine, hub);
+        const grp = new THREE.Group(); grp.visible = false;
+        const mat = new THREE.MeshBasicMaterial({ color: 0x16A34A, depthTest: false, transparent: true, opacity: 0.95 });
+        const punta = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 18), mat); punta.position.y = 0.5; punta.rotation.x = Math.PI;   // la punta toca el punto
+        const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 10), mat); asta.position.y = 1.5;
+        const borde = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.12, 18), new THREE.MeshBasicMaterial({ color: 0x052e16, depthTest: false, transparent: true, opacity: 0.5, side: THREE.BackSide }));
+        borde.position.y = 0.5; borde.rotation.x = Math.PI;
+        [borde, punta, asta].forEach((m, i) => { m.renderOrder = 1002 + i; grp.add(m); });
+        grp.userData.flecha = true;
         return grp;
+      }
+      // coloca la flecha en el punto, apuntando hacia la cara (normal del triángulo) y del tamaño de ~26 px
+      function orientarFlecha(g, p, hit) {
+        if (!g) return; g.position.copy(p);
+        const n = hit && hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+        if (n.dot(camera.position.clone().sub(p)) < 0) n.negate();             // siempre del lado que se ve
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n.normalize());
+        const h = renderer.domElement.clientHeight || 600, k = 2 * Math.tan((camera.fov || 45) * Math.PI / 360) * Math.max(0.01, camera.position.distanceTo(p)) / h;
+        g.scale.setScalar(k * 13); g.visible = true;
       }
 
       function disposeGroupTree(grp) {
@@ -8918,8 +8907,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           const res = pickPieceAtClientPoint(e.clientX, e.clientY);
           if (res && res.hit) {
             const snapped = snapPointToNearestVertexInBatch(res.hit);
-            pointerAxes3DGroup.position.copy(snapped);
-            pointerAxes3DGroup.visible = true;
+            orientarFlecha(pointerAxes3DGroup, snapped, res.hit);
             needsRender = true;
           } else {
             pointerAxes3DGroup.visible = false;
@@ -9266,7 +9254,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.64) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.65) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-2', GEO_MAX = 40;
@@ -10373,7 +10361,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
       };
 
-      /* ---------- (V04.64) Medir como Trimble Connect ----------
+      /* ---------- (V04.65) Medir como Trimble Connect ----------
          Punto a punto con ajuste a vértice, punto medio, arista o cara (se indica junto al cursor), línea de vista previa con la
          distancia mientras se elige el segundo punto, y al terminar la distancia total con sus componentes X (rojo), Y (verde)
          y Z vertical (azul). Panel con el modo, el ajuste, las unidades y la lista de medidas (borrar una o todas). */
@@ -10411,9 +10399,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }
       function medPunto(p, color) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), new THREE.MeshBasicMaterial({ color, depthTest: false })); s.position.copy(p); s.renderOrder = 1000; return s; }
       // agrega una medida punto a punto terminada
-      function medAgregar(a, b) {
-        const id = ++MED.n, G = new THREE.Group(); G.userData.med = { id, a: a.toArray(), b: b.toArray() };
-        G.add(medLinea(a, b, 0xF59E0B), medPunto(a, 0xF59E0B), medPunto(b, 0xF59E0B));
+      function medAgregar(a, b) { medAgregarId(a, b, null); }
+      function medAgregarId(a, b, idFijo) {
+        const id = idFijo || ++MED.n, G = new THREE.Group(); G.userData.med = { id, a: a.toArray(), b: b.toArray() };
+        G.add(medLinea(a, b, 0xF59E0B));
         const d = a.distanceTo(b), dx = Math.abs(b.x - a.x), dy = Math.abs(b.z - a.z), dz = Math.abs(b.y - a.y);
         completedManualMeasures.push({ pos: a.clone().lerp(b, 0.5), text: medTxt(d), isManual: true, medId: id, color: '#B45309' });
         if (MED.xyz) {
@@ -10426,6 +10415,39 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
         manualMeasureGroup.add(G); medLista(); needsRender = true; if (MED.hint) MED.hint.style.display = 'none';
       }
+      // puntos de las cotas: pequeños, morados, se pueden arrastrar después de fijarse (se vuelven a ajustar a vértice, medio o arista)
+      function medPuntos() {
+        const C = medCont(); if (!C || !camera || !renderer) return;
+        const L = manualMeasureGroup ? manualMeasureGroup.children.filter((c) => c.userData.med) : [], vivos = new Set();
+        const r = renderer.domElement.getBoundingClientRect(), c = C.getBoundingClientRect(), v = new THREE.Vector3();
+        L.forEach((g) => { ['a', 'b'].forEach((k) => {
+          const key = g.userData.med.id + k; vivos.add(key);
+          let el = C.querySelector('.med-pt[data-key="' + key + '"]');
+          if (!el) { el = document.createElement('div'); el.className = 'med-pt'; el.dataset.key = key; el.dataset.id = g.userData.med.id; el.dataset.e = k; el.title = 'Arrastra para mover este punto de la cota'; C.appendChild(el); }
+          v.fromArray(g.userData.med[k]).project(camera);
+          if (v.z > 1 || r.width <= 0) { el.style.display = 'none'; return; }
+          el.style.display = 'block'; el.style.left = ((v.x + 1) / 2 * r.width + r.left - c.left).toFixed(1) + 'px'; el.style.top = ((1 - v.y) / 2 * r.height + r.top - c.top).toFixed(1) + 'px';
+        }); });
+        C.querySelectorAll('.med-pt').forEach((el) => { if (!vivos.has(el.dataset.key)) el.remove(); });
+      }
+      document.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest && e.target.closest('.med-pt'); if (!el) return;
+        e.preventDefault(); e.stopPropagation(); MED.drag = { id: +el.dataset.id, e: el.dataset.e, el };
+        el.classList.add('drag'); try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      }, true);
+      document.addEventListener('pointermove', (e) => {
+        const D = MED.drag; if (!D) return;
+        const g = manualMeasureGroup.children.find((c) => c.userData.med && c.userData.med.id === D.id); if (!g) return;
+        const res = pickPieceAtClientPoint(e.clientX, e.clientY); if (!res || !res.hit) return;
+        const sn = snapTrimble(res.hit); medMarca(sn); orientarFlecha(pointerAxes3DGroup, sn.p, res.hit);
+        const m = g.userData.med, a = new THREE.Vector3().fromArray(D.e === 'a' ? sn.p.toArray() : m.a), b = new THREE.Vector3().fromArray(D.e === 'b' ? sn.p.toArray() : m.b);
+        if (a.distanceTo(b) < 1e-6) return;
+        manualMeasureGroup.remove(g);
+        for (let i = completedManualMeasures.length - 1; i >= 0; i--) if (completedManualMeasures[i].medId === D.id) completedManualMeasures.splice(i, 1);
+        medAgregarId(a, b, D.id);
+      });
+      const medSoltar = () => { if (!MED.drag) return; MED.drag.el.classList.remove('drag'); MED.drag = null; medMarca(null); if (pointerAxes3DGroup && activeMeasureTool !== 'distance') pointerAxes3DGroup.visible = false; medLista(); };
+      document.addEventListener('pointerup', medSoltar); document.addEventListener('pointercancel', medSoltar);
       function medBorrar(id) {
         manualMeasureGroup.children.slice().forEach((c) => { if (c.userData.med && (id == null || c.userData.med.id === id)) manualMeasureGroup.remove(c); });
         for (let i = completedManualMeasures.length - 1; i >= 0; i--) if (completedManualMeasures[i].medId != null && (id == null || completedManualMeasures[i].medId === id)) completedManualMeasures.splice(i, 1);
@@ -10438,7 +10460,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const res = pickPieceAtClientPoint(e.clientX, e.clientY), hint = MED.hint || (MED.hint = Object.assign(document.createElement('div'), { className: 'med-hint' }));
         if (!hint.parentNode) medCont().appendChild(hint);
         if (!res || !res.hit) { hint.style.display = 'none'; medMarca(null); if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false; needsRender = true; return; }
-        const s = snapTrimble(res.hit); if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false;
+        const s = snapTrimble(res.hit); orientarFlecha(pointerAxes3DGroup, s.p, res.hit);
         medMarca(s);
         const c = medCont().getBoundingClientRect(); let t = MED_TIPO[s.tipo];
         if (pendingMeasurePoints.length === 1) {
@@ -10519,7 +10541,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
       function handleManualMeasurePoint(worldPt) {
         if (activeMeasureTool === 'distance') {                 // punto a punto (como Trimble): con componentes X · Y · Z
-          if (!pendingMeasurePoints.length) { pendingMeasurePoints.push(worldPt.clone()); const s = medPunto(worldPt, 0xF59E0B); s.userData.medPend = true; manualMeasureGroup.add(s); }
+          if (!pendingMeasurePoints.length) { pendingMeasurePoints.push(worldPt.clone()); const s = medPunto(worldPt, 0x7C3AED); s.userData.medPend = true; manualMeasureGroup.add(s); }
           else { const a = pendingMeasurePoints[0]; manualMeasureGroup.children.slice().forEach((c) => { if (c.userData.medPend) manualMeasureGroup.remove(c); }); medQuitarPrevia(); pendingMeasurePoints = []; if (a.distanceTo(worldPt) > 1e-6) medAgregar(a, worldPt); }
           medLista(); needsRender = true; return;
         }
@@ -10573,6 +10595,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       };
 
       function updateProjectedDimensionOverlay() {
+        medPuntos();
         const overlay = document.getElementById('autoDimLabelsContainer');
         if (!overlay || !camera || !renderer) return;
 
@@ -16820,7 +16843,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.64) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.65) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19377,7 +19400,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.64) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.65) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23561,7 +23584,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.64) TEMA POR USUARIO =====================
+<!-- ===================== (V04.65) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
