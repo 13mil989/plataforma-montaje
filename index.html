@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216070056" />
+  <meta name="plataforma-build" content="20261216071032" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.65</title>
+  <title>PLATAFORMA DE MONTAJE V04.66</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -795,9 +795,11 @@
     #ifcCanvasContainer.cursor-zoom {
       cursor: zoom-in !important;
     }
+    /* (V04.66) cota: puntero de flecha normal en rojo (la punta es el punto que se toma); antes era el puntero de 3 ejes */
     #ifcCanvasContainer.cursor-axes3d,
-    #ifcCanvasContainer.measure-cursor {
-      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><line x1='16' y1='16' x2='28' y2='16' stroke='%23ef4444' stroke-width='2.2'/><polygon points='28,16 24,13.5 24,18.5' fill='%23ef4444'/><line x1='16' y1='16' x2='16' y2='4' stroke='%2322c55e' stroke-width='2.2'/><polygon points='16,4 13.5,8 18.5,8' fill='%2322c55e'/><line x1='16' y1='16' x2='6' y2='26' stroke='%233b82f6' stroke-width='2.2'/><polygon points='6,26 7,21.5 10.5,25' fill='%233b82f6'/><circle cx='16' cy='16' r='2.5' fill='%23facc15' stroke='%23111827' stroke-width='1'/></svg>") 16 16, crosshair !important;
+    #ifcCanvasContainer.measure-cursor,
+    #ifcCanvasContainer.measure-cursor canvas {
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M2 1 L2 19 L6.6 14.6 L9.7 22 L12.8 20.7 L9.8 13.6 L16.2 13.6 Z' fill='%23DC2626' stroke='white' stroke-width='1.3' stroke-linejoin='round'/></svg>") 2 1, crosshair !important;
     }
 
     .dim-labels-overlay {
@@ -835,6 +837,7 @@
     .med-lista li button { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; cursor: pointer; } .med-vacio { color: #94a3b8; border-style: dashed !important; display: block !important; }
     .med-todo { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; padding: 4px; cursor: pointer; }
     .med-pt { position: absolute; z-index: 12; width: 10px; height: 10px; margin: -7px 0 0 -7px; border-radius: 50%; background: #7C3AED; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(15,23,42,.55); cursor: grab; display: none; touch-action: none; }
+    .med-pt.med-pend { pointer-events: none; }
     .med-pt:hover { transform: scale(1.3); } .med-pt.drag { cursor: grabbing; transform: scale(1.4); background: #6D28D9; }
     .med-marca { position: absolute; z-index: 12; width: 10px; height: 10px; margin: -6px 0 0 -6px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(15,23,42,.8); pointer-events: none; display: none; }
     .med-marca[data-t=vertice] { background: transparent; }
@@ -2821,7 +2824,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.65 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.66 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4901,7 +4904,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.65) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.66) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -7813,7 +7816,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
       }
 
-      // (V04.65) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
+      // (V04.66) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
       // su tamaño en pantalla es fijo. Sustituye al puntero de 3 ejes.
       function createThreeAxesPointerHelper() {
         const grp = new THREE.Group(); grp.visible = false;
@@ -8907,7 +8910,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           const res = pickPieceAtClientPoint(e.clientX, e.clientY);
           if (res && res.hit) {
             const snapped = snapPointToNearestVertexInBatch(res.hit);
-            orientarFlecha(pointerAxes3DGroup, snapped, res.hit);
+            pointerAxes3DGroup.visible = false;
             needsRender = true;
           } else {
             pointerAxes3DGroup.visible = false;
@@ -9254,7 +9257,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.65) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.66) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-2', GEO_MAX = 40;
@@ -10361,7 +10364,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
       };
 
-      /* ---------- (V04.65) Medir como Trimble Connect ----------
+      /* ---------- (V04.66) Medir como Trimble Connect ----------
          Punto a punto con ajuste a vértice, punto medio, arista o cara (se indica junto al cursor), línea de vista previa con la
          distancia mientras se elige el segundo punto, y al terminar la distancia total con sus componentes X (rojo), Y (verde)
          y Z vertical (azul). Panel con el modo, el ajuste, las unidades y la lista de medidas (borrar una o todas). */
@@ -10428,6 +10431,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (v.z > 1 || r.width <= 0) { el.style.display = 'none'; return; }
           el.style.display = 'block'; el.style.left = ((v.x + 1) / 2 * r.width + r.left - c.left).toFixed(1) + 'px'; el.style.top = ((1 - v.y) / 2 * r.height + r.top - c.top).toFixed(1) + 'px';
         }); });
+        if (activeMeasureTool !== 'none') pendingMeasurePoints.forEach((pp, i) => {          // puntos ya tomados de la cota o el ángulo en curso
+          const key = 'pend' + i; vivos.add(key); let el = C.querySelector('.med-pt[data-key="' + key + '"]');
+          if (!el) { el = document.createElement('div'); el.className = 'med-pt med-pend'; el.dataset.key = key; C.appendChild(el); }
+          v.copy(pp).project(camera);
+          if (v.z > 1) el.style.display = 'none'; else { el.style.display = 'block'; el.style.left = ((v.x + 1) / 2 * r.width + r.left - c.left).toFixed(1) + 'px'; el.style.top = ((1 - v.y) / 2 * r.height + r.top - c.top).toFixed(1) + 'px'; }
+        });
         C.querySelectorAll('.med-pt').forEach((el) => { if (!vivos.has(el.dataset.key)) el.remove(); });
       }
       document.addEventListener('pointerdown', (e) => {
@@ -10439,7 +10448,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const D = MED.drag; if (!D) return;
         const g = manualMeasureGroup.children.find((c) => c.userData.med && c.userData.med.id === D.id); if (!g) return;
         const res = pickPieceAtClientPoint(e.clientX, e.clientY); if (!res || !res.hit) return;
-        const sn = snapTrimble(res.hit); medMarca(sn); orientarFlecha(pointerAxes3DGroup, sn.p, res.hit);
+        const sn = snapTrimble(res.hit); medMarca(sn);
         const m = g.userData.med, a = new THREE.Vector3().fromArray(D.e === 'a' ? sn.p.toArray() : m.a), b = new THREE.Vector3().fromArray(D.e === 'b' ? sn.p.toArray() : m.b);
         if (a.distanceTo(b) < 1e-6) return;
         manualMeasureGroup.remove(g);
@@ -10460,7 +10469,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const res = pickPieceAtClientPoint(e.clientX, e.clientY), hint = MED.hint || (MED.hint = Object.assign(document.createElement('div'), { className: 'med-hint' }));
         if (!hint.parentNode) medCont().appendChild(hint);
         if (!res || !res.hit) { hint.style.display = 'none'; medMarca(null); if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false; needsRender = true; return; }
-        const s = snapTrimble(res.hit); orientarFlecha(pointerAxes3DGroup, s.p, res.hit);
+        const s = snapTrimble(res.hit); if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false;
         medMarca(s);
         const c = medCont().getBoundingClientRect(); let t = MED_TIPO[s.tipo];
         if (pendingMeasurePoints.length === 1) {
@@ -10541,19 +10550,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
       function handleManualMeasurePoint(worldPt) {
         if (activeMeasureTool === 'distance') {                 // punto a punto (como Trimble): con componentes X · Y · Z
-          if (!pendingMeasurePoints.length) { pendingMeasurePoints.push(worldPt.clone()); const s = medPunto(worldPt, 0x7C3AED); s.userData.medPend = true; manualMeasureGroup.add(s); }
+          if (!pendingMeasurePoints.length) { pendingMeasurePoints.push(worldPt.clone()); }
           else { const a = pendingMeasurePoints[0]; manualMeasureGroup.children.slice().forEach((c) => { if (c.userData.medPend) manualMeasureGroup.remove(c); }); medQuitarPrevia(); pendingMeasurePoints = []; if (a.distanceTo(worldPt) > 1e-6) medAgregar(a, worldPt); }
           medLista(); needsRender = true; return;
         }
-        pendingMeasurePoints.push(worldPt.clone());
-
-        const sphere = new THREE.Mesh(
-          new THREE.SphereGeometry(0.045, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0x34d399, depthTest: false })
-        );
-        sphere.position.copy(worldPt);
-        sphere.renderOrder = 1000;
-        manualMeasureGroup.add(sphere);
+        pendingMeasurePoints.push(worldPt.clone());          // (V04.66) los puntos se marcan con puntos morados pequeños (medPuntos), no con esferas
 
         if (activeMeasureTool === 'distance' && pendingMeasurePoints.length === 2) {
           const [pA, pB] = pendingMeasurePoints;
@@ -16843,7 +16844,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.65) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.66) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19400,7 +19401,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.65) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.66) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23584,7 +23585,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.65) TEMA POR USUARIO =====================
+<!-- ===================== (V04.66) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>

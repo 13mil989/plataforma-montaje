@@ -25,6 +25,8 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/t88b.png', clip={'x': a[0]-90, 'y': a[1]-70, 'width': 180, 'height': 140})
     print('aviso de ajuste:', pg.evaluate("document.querySelector('.med-hint') && document.querySelector('.med-hint').textContent"))
     pg.mouse.click(a[0], a[1]); pg.wait_for_timeout(300)
+    print('primer punto (morado pequeño):', pg.evaluate("(() => { const e = document.querySelector('.med-pt.med-pend'); if (!e || e.style.display === 'none') return null; const r = e.getBoundingClientRect(); return [Math.round(r.width), getComputedStyle(e).backgroundColor]; })()"))
+    print('puntero rojo:', pg.evaluate("(() => { const c = getComputedStyle(document.getElementById('ifcCanvasContainer')).cursor; return c.includes('DC2626') && !c.includes('ef4444'); })()"))
     pg.mouse.move(bb[0], bb[1], steps=5); pg.wait_for_timeout(300); print('vista previa:', pg.evaluate("document.querySelector('.med-hint').textContent"))
     pg.mouse.click(bb[0], bb[1]); pg.wait_for_timeout(500)
     print('etiquetas:', pg.evaluate("[...document.querySelectorAll('#autoDimLabelsContainer .dim-tag-pill')].filter(e => e.style.display !== 'none').map(e => e.textContent)"))
