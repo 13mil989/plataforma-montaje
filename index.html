@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216075027" />
+  <meta name="plataforma-build" content="20261216080405" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.69</title>
+  <title>PLATAFORMA DE MONTAJE V04.70</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1507,6 +1507,7 @@
     #mtGanttM .gt-bar.g { top: 4px; height: 16px; border-width: 2px; }
     #mtGanttM .gt-bar span { display: block; height: 100%; }
     #mtGanttM .gt-hito { position: absolute; top: 5px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; }
+    .mt-armar { flex-wrap: wrap; gap: 6px; } .mt-armar select { max-width: 15rem; }
     .mt-fase.sub { margin-left: 0.9rem; background: #F5F3FF; }
     .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
     #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
@@ -2876,7 +2877,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.69 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.70 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3109,6 +3110,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             </div>
 
             <div class="mt-bar">
+              <div class="mt-sec mt-armar" id="mtArmar"></div>
+            </div>
+            <div class="mt-bar">
               <div class="mt-sec">
                 <span class="mt-sec-t">Agrupar por</span>
                 <select id="mtGroupBy" onchange="mtSetGroupBy(this.value)" title="Agrupa los pasos según su fecha planeada">
@@ -3132,10 +3136,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <input type="color" id="mtSeqColor" value="#F59E0B" title="Color de las piezas con número de secuencia (planeada)" onchange="mtSetSeqColor(this.value)" />
                 <label class="mt-chk"><input type="checkbox" id="mtChkLabels" checked onchange="mtSetLabels(this.checked)" /> números 3D</label>
                 <label class="mt-chk" title="El resto del modelo se ve como fantasma translúcido (rayos X); sin marcar, en gris sólido"><input type="checkbox" class="mt-xray-chk" checked onchange="mtSetXray(this.checked)" /> 👻 rayos X</label>
-              </div>
-              <div class="mt-sec">
-                <button type="button" class="btn-xs" onclick="mtSeqFromSelection()" title="Numera la selección actual como UN solo paso (grupo)">➕ Selección = 1 paso</button>
-                
               </div>
             </div>
 
@@ -3167,6 +3167,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             </div>
 
             <div class="mt-hint">
+              <b>Armar por niveles:</b> ① selecciona piezas en todo el modelo y asígnalas a fases · ② aísla una fase y repártela en etapas · ③ aísla una etapa y arma las maniobras, un ensamble por maniobra (Individual) o varios juntos (En conjunto). «🎯 Pendientes» selecciona lo que falta por asignar.<br>
               <b>Planeación de suministro:</b> el modelo arranca en gris. Con «🔢 Asignar secuencia», cada clic asigna el siguiente número ·
               <b>Ctrl + clic</b> agrupa en el mismo paso · <b>Alt + clic</b> quita · <b>Esc</b> sale. Asigna una fecha a cada paso en la lista.
               Agrupa por día, semana del año o mes y cambia el color de cada grupo; «📄 Lista a suministro» exporta las piezas a solicitar. Al reproducir, <b>el modelo se apaga</b> y solo se ven las piezas que se encienden.
@@ -6091,6 +6092,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       mounted: new Map(),      // uid -> {uid, kind, key, ids, mark, weightKg, color, date}
       seq: [],                 // [{ items: [unit] }]  (varios items = grupo que se monta como un solo elemento)
       seqOf: new Map(),        // uid -> índice de paso
+      asig: new Map(),         // (V04.70) uid -> { u, g }: fase o etapa de cada pieza (antes de tener maniobra)
       ov: new Map(), grayOv: null, hideOv: { hide: true }, labelEls: [], restored: false, stageHome: null
     };
 
@@ -6190,7 +6192,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
     /* ---------- superposición de color en la GPU ---------- */
     function rebuildOverlay() {
-      var api = API(); MT.ov = new Map(); if (!api) return;
+      var api = API(); MT.ov = new Map(); MT.aislarSet = null; if (!api) return;
       var cache = {}; var rgb = function (hex) { return cache[hex] || (cache[hex] = api.hexToRgb(hex)); };
       // (V04.03) el resto del modelo vuelve a verse como fantasma de rayos X; sin la casilla, gris sólido como antes
       var dk = document.documentElement.hasAttribute('data-dark');
@@ -6200,6 +6202,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       if (MT.view === 'mounted') {
         MT.mounted.forEach(function (m) { var o = { rgb: rgb(m.color), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
       } else if (MT.view === 'seq') {
+        if (MT.source === 'plan' && MT.tab === 'secuencia' && overlayArmado(rgb)) return;
         getSeries(MT.source).forEach(function (st) {
           var o = { rgb: rgb(st.color || MT.seqColor), alpha: 1 };
           st.ids.forEach(function (i) { MT.ov.set(i, o); });
@@ -6224,6 +6227,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       for (var ci = 0; ci < window.__capasColor.length; ci++) { var cr = window.__capasColor[ci](id); if (cr !== undefined) return cr; }
       if (MT.view === 'color') return null;
       if (MT.view === 'patio') return window.__p4Override ? window.__p4Override(id) : null;
+      if (MT.aislarSet && MT.view === 'seq' && !MT.aislarSet.has(id)) return MT.hideOv;     // (V04.70) aislar fase o etapa
       var o = MT.ov.get(id); if (o) return o;
       if (MT.view === 'anim') return MT.hideOv;
       if (MT.view === 'cmp') return (MT.cmp.base || !MT.cmp.ready) ? MT.grayOv : MT.hideOv;
@@ -6253,10 +6257,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       host.innerHTML = ''; MT.labelEls = []; lastSig = null;
       var api = API(); if (!api || !api.hasModel() || !MT.labels) return;
       if (MT.source !== 'plan' || !(MT.view === 'seq' || (MT.mode === 'sequence' && MT.view !== 'anim'))) return;
+      if (MT.view === 'seq' && MT.tab === 'secuencia' && nivelActual() < 3) return;       // en fases y etapas no van números de maniobra
       var count = 0;
       MT.seq.forEach(function (st, k) {
         st.items.forEach(function (u) {
           if (count >= 700) return;
+          if (MT.aislarSet && !MT.aislarSet.has(u.ids[0])) return;
           if (!u.wc) u.wc = api.worldCenter(u.ids);
           if (!u.wc) return;
           var el = document.createElement('div');
@@ -6291,6 +6297,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         version: 1, ifc: window.ifcFileName || '', savedAt: new Date().toISOString(),
         mountColor: MT.mountColor, seqColor: MT.seqColor, groupBy: MT.groupBy, mGroupBy: MT.mGroupBy, groupColors: MT.groupColors, supply: MT.supply,
         mounted: Array.from(MT.mounted.values()).map(function (m) { var o = strip(m); o.color = m.color; o.date = m.date; return o; }),
+        asig: Array.from(MT.asig.values()).filter(function (a) { return a.g; }).map(function (a) { var o = strip(a.u); o.g = a.g; return o; }),
         seq: MT.seq.map(function (st) { var o = { id: pasoId(st), date: st.date || '', items: st.items.map(strip) }; if (st.fase) o.fase = st.fase; if (st.fin) o.fin = st.fin; if (st.dur) o.dur = st.dur; if (st.nombre) o.nombre = st.nombre; if (st.pred && st.pred.length) o.pred = st.pred; return o; }),
         fases: (MT.fases || []).map(function (f) { var o = { id: f.id, nombre: f.nombre, tipo: f.tipo, color: f.color }; ['padre', 'ini', 'fin', 'dur'].forEach(function (k) { if (f[k]) o[k] = f[k]; }); if (f.pred && f.pred.length) o.pred = f.pred; return o; })
       };
@@ -6311,6 +6318,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       MT.fases = (Array.isArray(data.fases) ? data.fases : []).filter(function (f) { return f && f.id; }).map(function (f) { var o = { id: String(f.id), nombre: String(f.nombre || 'Fase'), tipo: FASE_T[f.tipo] ? f.tipo : 'fase', color: f.color || '' };
         ['padre', 'ini', 'fin'].forEach(function (k) { if (f[k]) o[k] = String(f[k]); }); if (f.dur) o.dur = Number(f.dur) || 0; if (Array.isArray(f.pred)) o.pred = f.pred.filter(function (p) { return p && p.id; }); return o; });
       MT.seq.forEach(function (st) { if (st.fase && !faseDe(st)) st.fase = ''; });
+      MT.asig = new Map(); (Array.isArray(data.asig) ? data.asig : []).filter(okU).forEach(function (a) { if (a.g && MT.fases.some(function (f) { return f.id === a.g; })) { var u = cl(a); MT.asig.set(u.uid, { u: u, g: String(a.g) }); } });
+      if (MT.aislar && !MT.fases.some(function (f) { return f.id === MT.aislar; })) MT.aislar = '';
       MT.groupBy = data.groupBy || 'none'; MT.groupColors = data.groupColors || {}; MT.supply = data.supply || null; rebuildSuppSet();
       var gsel = $('mtGroupBy'); if (gsel) gsel.value = MT.groupBy;
       MT.mGroupBy = data.mGroupBy || 'none'; var msel = $('mtMGroupBy'); if (msel) msel.value = MT.mGroupBy;
@@ -6357,7 +6366,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         banner.style.display = show ? 'block' : 'none';
         banner.innerHTML = '🔢 Modo secuencia · siguiente paso: <b>#' + (MT.seq.length + 1) + '</b> · Ctrl+clic: agrupar · Alt+clic: quitar · Esc: salir';
       }
-      updateViewButtons(); window.mtRenderMounted(); renderSeqList(); renderGroups(); renderSupply();
+      updateViewButtons(); window.mtRenderMounted(); renderArmar(); renderSeqList(); renderGroups(); renderSupply();
       if (MT.tab === 'comparativo') cmpRender();
     }
     /* periodo (día / semana ISO / mes) de una fecha de montaje */
@@ -6440,7 +6449,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     var FASE_PAL = ['#6366F1', '#0891B2', '#16A34A', '#D97706', '#DB2777', '#7C3AED', '#DC2626', '#65A30D', '#EA580C', '#2563EB'];
     function faseDe(st) { return st && st.fase ? (MT.fases || []).find(function (f) { return f.id === st.fase; }) || null : null; }
     function faseColor(f) { if (!f.color) f.color = FASE_PAL[MT.fases.indexOf(f) % FASE_PAL.length]; return f.color; }
-    function faseNueva() { var st = MT.seq[MT.activeStep] || MT.seq[MT.seq.length - 1]; return (st && faseDe(st)) ? st.fase : ''; }
+    function faseNueva() { if (MT.nivel === 3 && faseObj(MT.aislar)) return MT.aislar; var st = MT.seq[MT.activeStep] || MT.seq[MT.seq.length - 1]; return (st && faseDe(st)) ? st.fase : ''; }
     function fasesCambio() { invalidate(); reindexSeq(); persist(); applyView(); renderAll(); }
     function fasePasos(id) { var r = []; MT.seq.forEach(function (st, k) { if ((st.fase || '') === (id || '') || (id === '' && !faseDe(st))) r.push(k); }); return r; }
     // lista «3-8, 12» → índices de paso (base 0)
@@ -6474,6 +6483,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var f = MT.fases.find(function (x) { return x.id === id; }); if (!f) return;
       MT.fases = MT.fases.filter(function (x) { return x.id !== id; }); MT.seq.forEach(function (st) { if (st.fase === id) st.fase = ''; });
       MT.fases.forEach(function (x) { if (x.padre === id) x.padre = ''; });       // sus etapas quedan como grupos de primer nivel
+      MT.asig.forEach(function (a, uid) { if (a.g === id) { if (f.padre && faseObj(f.padre)) a.g = f.padre; else MT.asig.delete(uid); } });   // sus piezas suben a la fase o quedan sin asignar
+      if (MT.aislar === id) MT.aislar = '';
       status(FASE_T[f.tipo].n + ' «' + f.nombre + '» quitada; sus pasos quedaron sin fase.'); fasesCambio();
     };
     window.mtSetStepFase = function (k, id) { var st = MT.seq[k]; if (!st) return; st.fase = id && MT.fases.some(function (f) { return f.id === id; }) ? id : ''; fasesCambio(); };
@@ -6513,6 +6524,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var kg = 0, fe = []; ks.forEach(function (k) { MT.seq[k].items.forEach(function (u) { kg += u.weightKg; }); if (MT.seq[k].date) fe.push(MT.seq[k].date); }); fe.sort();
       var rango = fe.length ? (fe[0] === fe[fe.length - 1] ? fe[0] : fe[0] + ' → ' + fe[fe.length - 1]) : 'sin fechas';
       if (!f) return '<div class="mt-fase sin" data-fase="">' + '<b style="flex:1">Sin fase</b><span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span></div>';
+      kg = 0; unidadesDe(f.id).forEach(function (u) { kg += u.weightKg || 0; });       // (V04.70) peso de todas sus piezas, tengan o no maniobra
       var c = faseColor(f), pr = faseHead.P && faseHead.P.M['f:' + f.id], sub = f.tipo === 'etapa' && f.padre;
       var HI = { cumplido: '<b class="mt-hi ok" title="Hito cumplido">◆ ' + esc(pr && pr.real || '') + '</b>', atrasado: '<b class="mt-hi tarde" title="Hito atrasado: ya pasó su fecha y faltan piezas por montar">◆ atrasado</b>', pendiente: '<b class="mt-hi" title="Hito pendiente">◇</b>' };
       var plan = pr ? '<span class="mt-step-w" title="Programación (con predecesoras)">' + fmtDay(pr.ES) + ' → ' + fmtDay(Math.max(pr.ES, pr.EF - 1)) + (pr.crit ? ' · <b style="color:#b91c1c">crítica</b>' : '') + '</span>' + HI[pr.hito] : '';
@@ -6522,8 +6534,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         '<span>' + FASE_T[f.tipo].i + '</span><input type="text" value="' + esc(f.nombre) + '" onchange="mtFaseRename(\'' + f.id + '\', this.value)" aria-label="Nombre de la fase" />' +
         '<select onchange="mtFaseTipo(\'' + f.id + '\', this.value)" aria-label="Tipo">' + Object.keys(FASE_T).map(function (t) { return '<option value="' + t + '"' + (t === f.tipo ? ' selected' : '') + '>' + FASE_T[t].n + '</option>'; }).join('') + '</select>' +
         '<input type="color" value="' + esc(c) + '" onchange="mtFaseColor(\'' + f.id + '\', this.value)" title="Color" style="width:1.4rem;height:1.1rem;padding:0;border:0;background:none" />' +
-        '<span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span>' + plan + extra +
-        '<span class="mt-step-btns"><button type="button" class="btn-xs" title="Meter pasos por número (ej. 3-8, 12)" onclick="mtFaseAsignar(\'' + f.id + '\')">＋ Pasos</button>' +
+        '<span class="mt-step-w">' + ks.length + ' maniobras · ' + unidadesDe(f.id).length + ' piezas · ' + (kg / 1000).toFixed(2) + ' t</span>' + plan + extra +
+        '<span class="mt-step-btns"><button type="button" class="btn-xs" title="Aislar en el modelo para ' + (sub ? 'armar sus maniobras' : 'repartirla en etapas') + '" onclick="mtFaseAislar(\'' + f.id + '\')">👁 Aislar</button><button type="button" class="btn-xs" title="Meter pasos por número (ej. 3-8, 12)" onclick="mtFaseAsignar(\'' + f.id + '\')">＋ Pasos</button>' +
         '<button type="button" class="btn-xs" title="Seleccionar sus piezas en el modelo" onclick="mtFaseSelect(\'' + f.id + '\')">🎯</button>' +
         '<button type="button" class="btn-xs" title="Subir la fase" onclick="mtFaseMove(\'' + f.id + '\',-1)">▲</button><button type="button" class="btn-xs" title="Bajar la fase" onclick="mtFaseMove(\'' + f.id + '\',1)">▼</button>' +
         '<button type="button" class="btn-xs btn-danger" title="Quitar la fase (sus pasos quedan sin fase)" onclick="mtFaseDelete(\'' + f.id + '\')">×</button></span></div>';
@@ -6556,7 +6568,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     // árbol del plan en orden (WBS): fase → sus pasos → sus etapas → pasos de cada etapa; al final, los pasos sin fase
     function planArbol() {
       var out = [], idsF = {}; (MT.fases || []).forEach(function (f) { idsF[f.id] = f; });
-      var pasosDe = function (fid, nivel, padre) { MT.seq.forEach(function (st, k) { if ((st.fase || '') === fid) out.push({ key: 'p:' + pasoId(st), tipo: 'paso', ref: st, k: k, nivel: nivel, padre: padre, n: st.nombre || ('Paso ' + (k + 1)) }); }); };
+      var pasosDe = function (fid, nivel, padre) { MT.seq.forEach(function (st, k) { if ((st.fase || '') === fid) out.push({ key: 'p:' + pasoId(st), tipo: 'paso', ref: st, k: k, nivel: nivel, padre: padre, n: st.nombre || ('Maniobra ' + (k + 1)) }); }); };
       var nodo = function (f, nivel, padre) {
         var key = 'f:' + f.id; out.push({ key: key, tipo: f.tipo, ref: f, nivel: nivel, padre: padre, n: f.nombre });
         pasosDe(f.id, nivel + 1, key);
@@ -6564,7 +6576,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       };
       (MT.fases || []).forEach(function (f) { if (f.tipo === 'etapa' && f.padre && idsF[f.padre]) return; nodo(f, 0, null); });
       var sin = MT.seq.filter(function (st) { return !st.fase || !idsF[st.fase]; });
-      if (sin.length) { out.push({ key: 'sin', tipo: 'sin', ref: null, nivel: 0, padre: null, n: 'Sin fase' }); MT.seq.forEach(function (st, k) { if (!st.fase || !idsF[st.fase]) out.push({ key: 'p:' + pasoId(st), tipo: 'paso', ref: st, k: k, nivel: 1, padre: 'sin', n: st.nombre || ('Paso ' + (k + 1)) }); }); }
+      if (sin.length) { out.push({ key: 'sin', tipo: 'sin', ref: null, nivel: 0, padre: null, n: 'Sin fase' }); MT.seq.forEach(function (st, k) { if (!st.fase || !idsF[st.fase]) out.push({ key: 'p:' + pasoId(st), tipo: 'paso', ref: st, k: k, nivel: 1, padre: 'sin', n: st.nombre || ('Maniobra ' + (k + 1)) }); }); }
       var hijos = {}; out.forEach(function (r) { if (r.padre) (hijos[r.padre] = hijos[r.padre] || []).push(r.key); });
       out.forEach(function (r, i) { r.num = i + 1; r.hijos = hijos[r.key] || []; });
       return out;
@@ -6631,7 +6643,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       A.forEach(function (r) { if (hoja(r)) { r.holgura = r.LF - r.EF; r.crit = r.holgura <= 0; } });
       for (var i = A.length - 1; i >= 0; i--) { var r = A[i]; if (!hoja(r)) { r.crit = r.hijos.some(function (k) { return M[k].crit; }); r.holgura = Math.min.apply(null, hojasDe(r).map(function (h) { return h.holgura; }).concat([fin - r.EF])); } }
       // avance e hitos: se cumple cuando todas sus piezas están montadas (fecha = la última montada)
-      var piezas = function (r) { var us = []; hojasDe(r).forEach(function (h) { if (h.tipo === 'paso') us = us.concat(h.ref.items); }); return us; };
+      var piezas = function (r) {
+        if (r.tipo === 'paso') return r.ref.items;
+        if (r.ref) return unidadesDe(r.ref.id);              // (V04.70) también las piezas de la fase o etapa que aún no tienen maniobra
+        var us = []; hojasDe(r).forEach(function (h) { if (h.tipo === 'paso') us = us.concat(h.ref.items); }); return us; };
       A.forEach(function (r) {
         var us = piezas(r), kg = 0, kgm = 0, ult = '', todas = us.length > 0;
         us.forEach(function (u) { kg += u.weightKg || 0; var m = MT.mounted.get(u.uid); if (m) { kgm += u.weightKg || 0; if ((m.date || '') > ult) ult = m.date || ''; } else todas = false; });
@@ -6810,6 +6825,159 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       };
       bar.addEventListener('pointermove', mov); bar.addEventListener('pointerup', fin); bar.addEventListener('pointercancel', fin);
     }
+    /* ---------- (V04.70) armar la planeación por niveles ----------
+       1) Fases: se seleccionan piezas en todo el modelo y se asignan a una fase.
+       2) Etapas: se aísla una fase (lo demás se oculta) y sus piezas se reparten en etapas.
+       3) Maniobras: se aísla una etapa y se arman las maniobras (pasos): un ensamble por maniobra (individual) o varios juntos (conjunto).
+       MT.asig guarda a qué fase o etapa pertenece cada pieza aunque todavía no tenga maniobra. */
+    MT.asig = MT.asig || new Map();       // uid -> { u: unidad, g: id de fase o etapa }
+    MT.nivel = 0; MT.aislar = ''; MT.manModo = 'conjunto';
+    function faseObj(id) { return id ? (MT.fases || []).find(function (f) { return f.id === id; }) || null : null; }
+    function grupoDe(uid) {
+      var k = MT.seqOf.get(uid); if (k != null && MT.seq[k] && faseObj(MT.seq[k].fase)) return MT.seq[k].fase;
+      var a = MT.asig.get(uid); return a && faseObj(a.g) ? a.g : '';
+    }
+    function faseSup(gid) { var f = faseObj(gid); return f && f.tipo === 'etapa' && faseObj(f.padre) ? f.padre : gid; }
+    function enGrupo(uid, gid) { var g = grupoDe(uid); return !!g && (g === gid || faseSup(g) === gid); }
+    function unidades() {             // todas las piezas conocidas por la planeación (asignadas o en maniobras)
+      var m = new Map(); MT.asig.forEach(function (a, uid) { m.set(uid, a.u); });
+      MT.seq.forEach(function (st) { st.items.forEach(function (u) { m.set(u.uid, u); }); }); return m;
+    }
+    function unidadesDe(gid) { var out = []; unidades().forEach(function (u, uid) { if (enGrupo(uid, gid)) out.push(u); }); return out; }
+    function nivelActual() { return MT.nivel || (MT.fases.length ? 3 : 1); }
+    // pendientes del nivel: piezas aún sin fase (1), sin etapa dentro de la fase aislada (2), sin maniobra dentro de lo aislado (3)
+    function pendientes() {
+      var N = nivelActual(), out = [];
+      if (N === 2) { if (!MT.aislar) return out; unidades().forEach(function (u, uid) { if (grupoDe(uid) === MT.aislar && !MT.seqOf.has(uid)) out.push(u); }); }
+      else if (N === 3) { unidades().forEach(function (u, uid) { if (!MT.seqOf.has(uid) && (!MT.aislar || enGrupo(uid, MT.aislar))) out.push(u); }); }
+      return out;
+    }
+    function aislarIds() {
+      if (!MT.aislar) return null; var s = new Set();
+      unidadesDe(MT.aislar).forEach(function (u) { u.ids.forEach(function (i) { s.add(i); }); }); return s;
+    }
+    MT.aislarSet = null;
+    function aisladoOk() { return MT.aislar && MT.view === 'seq' && MT.tab === 'secuencia' && MT.source === 'plan'; }
+    // colores del armado: nivel 1 por fase, nivel 2 por etapa, nivel 3 por maniobra (lo de siempre); lo que falta asignar en gris claro
+    function overlayArmado(rgb) {
+      var N = nivelActual(), pend = { rgb: rgb('#CBD5E1'), alpha: 1 };
+      MT.aislarSet = aisladoOk() ? aislarIds() : null;
+      if (N === 3) {
+        if (!MT.aislar) return false;
+        unidadesDe(MT.aislar).forEach(function (u) { if (!MT.seqOf.has(u.uid)) u.ids.forEach(function (i) { MT.ov.set(i, pend); }); });
+        return false;                       // los pasos se pintan como siempre
+      }
+      unidades().forEach(function (u, uid) {
+        var g = grupoDe(uid); if (!g) return;
+        var f = N === 1 ? faseObj(faseSup(g)) : (g !== MT.aislar ? faseObj(g) : null);
+        var o = f ? { rgb: rgb(faseColor(f)), alpha: 1 } : (N === 2 && g === MT.aislar ? pend : null);
+        if (o) u.ids.forEach(function (i) { MT.ov.set(i, o); });
+      });
+      return true;
+    }
+    function moverA(us, gid) {          // asigna piezas a una fase o etapa; si estaban en una maniobra de otro grupo, salen de ella
+      var salen = 0;
+      us.forEach(function (u) {
+        MT.asig.set(u.uid, { u: u, g: gid });
+        var k = MT.seqOf.get(u.uid);
+        if (k != null && MT.seq[k] && MT.seq[k].fase !== gid && !(faseObj(MT.seq[k].fase) && faseSup(MT.seq[k].fase) === gid)) {
+          var st = MT.seq[k], j = st.items.findIndex(function (x) { return x.uid === u.uid; }); if (j >= 0) { st.items.splice(j, 1); salen++; }
+        }
+      });
+      MT.seq = MT.seq.filter(function (st) { return st.items.length; });
+      return salen;
+    }
+    window.mtArmarNivel = function (n) {
+      n = Math.max(1, Math.min(3, +n || 1)); MT.nivel = n;
+      var a = faseObj(MT.aislar);
+      if (n === 1) MT.aislar = '';
+      else if (n === 2) MT.aislar = a ? faseSup(a.id) : ((MT.fases.find(function (f) { return f.tipo !== 'etapa' || !faseObj(f.padre); }) || {}).id || '');
+      else if (n === 3 && a && a.tipo !== 'etapa' && hijosDe(a.id).length) MT.aislar = hijosDe(a.id)[0].id;
+      if (MT.mode === 'sequence' && n < 3) window.mtSetMode('select');
+      if (MT.view !== 'seq') window.mtSetView('seq');
+      changed(); var api = API(); if (api && MT.aislar) { api.select([]); }
+    };
+    window.mtArmarAislar = function (gid) {
+      MT.aislar = faseObj(gid) ? gid : '';
+      if (MT.nivel === 2 && MT.aislar) MT.aislar = faseSup(MT.aislar);
+      changed();
+      var api = API(), s = aislarIds(); if (api && s && s.size) { api.select(Array.from(s)); api.focus(); api.select([]); }
+    };
+    // botón «👁 Aislar» de la lista: fase → nivel 2 (repartir en etapas); etapa → nivel 3 (armar maniobras)
+    window.mtFaseAislar = function (id) { var f = faseObj(id); if (!f) return; MT.nivel = f.tipo === 'etapa' && faseObj(f.padre) ? 3 : 2; window.mtArmarAislar(id); };
+    window.mtArmarModo = function (m) { MT.manModo = m === 'individual' ? 'individual' : 'conjunto'; renderArmar(); };
+    window.mtArmarPendientes = function () {
+      var api = API(); if (!api) return; var N = nivelActual(), ids = [];
+      if (N === 1) { var tom = new Set(); unidades().forEach(function (u, uid) { if (grupoDe(uid)) u.ids.forEach(function (i) { tom.add(i); }); }); ids = api.allIds().filter(function (i) { return !tom.has(i); }); }
+      else pendientes().forEach(function (u) { ids = ids.concat(u.ids); });
+      if (!ids.length) { status(N === 1 ? 'Todas las piezas ya tienen fase.' : N === 2 ? 'Todas las piezas de esta fase ya tienen etapa.' : 'Todas las piezas ya tienen maniobra.'); api.select([]); return; }
+      api.select(ids); status(ids.length + ' pieza(s) pendientes seleccionadas.');
+    };
+    window.mtArmarAsignar = async function () {
+      var N = nivelActual(), dest = ($('mtArmDest') || {}).value || 'nuevo', us = unitsFromSelection();
+      if (MT.aislar) us = us.filter(function (u) { return enGrupo(u.uid, MT.aislar) || (N === 1); });
+      if (!us.length) { status(MT.aislar ? 'Selecciona piezas de lo aislado.' : 'Selecciona piezas en el modelo.', true); return; }
+      if (N === 3) {
+        var gid = MT.aislar || faseNueva();
+        if (dest !== 'nuevo') {
+          var st = MT.seq.find(function (s) { return s.id === dest; }); if (!st) return;
+          var nu = us.filter(function (u) { return !MT.seqOf.has(u.uid); }); nu.forEach(function (u) { st.items.push(u); if (gid) MT.asig.set(u.uid, { u: u, g: gid }); });
+          status(nu.length + ' pieza(s) agregadas a «' + (st.nombre || 'Maniobra ' + (MT.seq.indexOf(st) + 1)) + '».'); changed(); return;
+        }
+        var libres = us.filter(function (u) { return !MT.seqOf.has(u.uid); });
+        if (!libres.length) { status('Esas piezas ya tienen maniobra.', true); return; }
+        var grupos = MT.manModo === 'individual' ? libres.map(function (u) { return [u]; }) : [libres];
+        grupos.forEach(function (g) { var s = { date: '', items: g, fase: gid }; pasoId(s); MT.seq.push(s); g.forEach(function (u) { if (gid) MT.asig.set(u.uid, { u: u, g: gid }); }); });
+        MT.activeStep = MT.seq.length - 1;
+        status(grupos.length === 1 ? 'Maniobra #' + MT.seq.length + ' con ' + libres.length + ' ensamble(s) en conjunto.' : grupos.length + ' maniobras individuales creadas (#' + (MT.seq.length - grupos.length + 1) + '–#' + MT.seq.length + ').');
+        changed(); var api = API(); if (api) api.select([]); return;
+      }
+      var gid2 = dest;
+      if (dest === 'nuevo') {
+        var tipo = N === 1 ? 'fase' : 'etapa', cuenta = MT.fases.filter(function (f) { return f.tipo === tipo; }).length + 1;
+        var nombre = await window.__dlg.pedir('Nombre de la ' + tipo + (N === 2 ? ' de «' + (faseObj(MT.aislar) || {}).nombre + '»' : '') + ':', (tipo === 'fase' ? 'Fase ' : 'Etapa ') + cuenta); if (nombre == null) return;
+        var f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nombre: String(nombre).trim() || (tipo === 'fase' ? 'Fase ' : 'Etapa ') + cuenta, tipo: tipo, color: '' };
+        if (N === 2) { if (!MT.aislar) { status('Aísla primero una fase.', true); return; } f.padre = MT.aislar; var i = MT.fases.indexOf(faseObj(MT.aislar)); MT.fases.splice(i + 1 + hijosDe(MT.aislar).length, 0, f); }
+        else MT.fases.push(f);
+        faseColor(f); gid2 = f.id;
+        if (MT.groupBy !== 'fase') { MT.groupBy = 'fase'; var gs = $('mtGroupBy'); if (gs) gs.value = 'fase'; }
+      }
+      var fo = faseObj(gid2); if (!fo) return;
+      var sal = moverA(us, gid2);
+      status(us.length + ' pieza(s) → ' + fo.tipo + ' «' + fo.nombre + '»' + (sal ? ' · ' + sal + ' salieron de su maniobra anterior' : '') + '.');
+      var api2 = API(); if (api2) api2.select([]);
+      fasesCambio();
+    };
+    window.mtArmarQuitar = function () {     // quita la selección de su fase/etapa (nivel 1 y 2) o de su maniobra (nivel 3)
+      var N = nivelActual(), us = unitsFromSelection(); if (!us.length) { status('Selecciona piezas.', true); return; }
+      if (N === 3) { us.forEach(function (u) { var k = MT.seqOf.get(u.uid); if (k != null) { var st = MT.seq[k], j = st.items.findIndex(function (x) { return x.uid === u.uid; }); if (j >= 0) st.items.splice(j, 1); } }); MT.seq = MT.seq.filter(function (st) { return st.items.length; }); }
+      else us.forEach(function (u) { var g = grupoDe(u.uid); if (N === 2 && g && faseObj(g).tipo === 'etapa' && faseObj(g).padre) MT.asig.set(u.uid, { u: u, g: faseObj(g).padre }); else MT.asig.delete(u.uid); });
+      status(us.length + ' pieza(s) quitadas.'); fasesCambio();
+    };
+    function renderArmar() {
+      var box = $('mtArmar'); if (!box) return;
+      var N = nivelActual(), opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+      var tops = MT.fases.filter(function (f) { return !(f.tipo === 'etapa' && faseObj(f.padre)); });
+      var ais = '';
+      if (N === 1) ais = opt('', 'Todo el modelo', true);
+      else if (N === 2) ais = (tops.length ? '' : opt('', '(crea fases en el nivel 1)', true)) + tops.map(function (f) { return opt(f.id, (f.tipo === 'hito' ? '🚩 ' : '🏁 ') + f.nombre, f.id === MT.aislar); }).join('');
+      else { ais = opt('', 'Todo el modelo', !MT.aislar); tops.forEach(function (f) { var et = hijosDe(f.id); ais += et.length ? '<optgroup label="' + esc(f.nombre) + '">' + opt(f.id, '🏁 ' + f.nombre + ' (completa)', f.id === MT.aislar) + et.map(function (e) { return opt(e.id, '🧱 ' + e.nombre, e.id === MT.aislar); }).join('') + '</optgroup>' : opt(f.id, '🏁 ' + f.nombre, f.id === MT.aislar); }); }
+      var dst;
+      if (N === 1) dst = opt('nuevo', '＋ Nueva fase…', true) + tops.map(function (f) { return opt(f.id, '→ ' + f.nombre); }).join('');
+      else if (N === 2) dst = opt('nuevo', '＋ Nueva etapa…', true) + hijosDe(MT.aislar).map(function (e) { return opt(e.id, '→ ' + e.nombre); }).join('');
+      else { dst = opt('nuevo', MT.manModo === 'individual' ? '＋ Una maniobra por ensamble' : '＋ Nueva maniobra (en conjunto)', true); MT.seq.forEach(function (st, k) { if (!MT.aislar || enGrupo((st.items[0] || {}).uid, MT.aislar)) dst += opt(pasoId(st), '→ ' + (st.nombre || 'Maniobra ' + (k + 1))); }); }
+      var nPend = N === 1 ? null : pendientes().length;
+      var nb = function (n, t, tt) { return '<button type="button" class="' + (N === n ? 'active-mode' : '') + '" onclick="mtArmarNivel(' + n + ')" title="' + tt + '">' + t + '</button>'; };
+      box.innerHTML = '<span class="mt-sec-t">Armar</span><div class="mode-switch-pill">' +
+        nb(1, '① Fases', 'Selecciona piezas en todo el modelo y asígnalas a una fase') + nb(2, '② Etapas', 'Aísla una fase y reparte sus piezas en etapas') + nb(3, '③ Maniobras', 'Aísla una etapa y arma las maniobras (pasos de montaje)') + '</div>' +
+        '<label class="mt-chk" title="Solo se ve lo aislado; lo demás se oculta y no se puede seleccionar">👁 Aislar <select id="mtArmAis" onchange="mtArmarAislar(this.value)"' + (N === 1 ? ' disabled' : '') + '>' + ais + '</select></label>' +
+        (N === 3 ? '<div class="mode-switch-pill" title="Cómo se arman las maniobras con lo seleccionado"><button type="button" class="' + (MT.manModo === 'individual' ? 'active-mode' : '') + '" onclick="mtArmarModo(\'individual\')">Individual</button><button type="button" class="' + (MT.manModo === 'conjunto' ? 'active-mode' : '') + '" onclick="mtArmarModo(\'conjunto\')">En conjunto</button></div>' : '') +
+        '<select id="mtArmDest" title="A dónde va la selección">' + dst + '</select>' +
+        '<button type="button" class="btn-xs btn-success" onclick="mtArmarAsignar()" title="Asigna las piezas seleccionadas">➕ Asignar selección</button>' +
+        '<button type="button" class="btn-xs" onclick="mtArmarQuitar()" title="Quita las piezas seleccionadas de su ' + (N === 1 ? 'fase' : N === 2 ? 'etapa' : 'maniobra') + '">➖ Quitar</button>' +
+        '<button type="button" class="btn-xs" onclick="mtArmarPendientes()" title="Selecciona lo que falta por asignar en este nivel">🎯 Pendientes' + (nPend != null ? ' (' + nPend + ')' : '') + '</button>';
+    }
+    window.mtArmarEstado = function () { return { nivel: nivelActual(), aislar: MT.aislar, modo: MT.manModo, pendientes: pendientes().length, asig: Array.from(MT.asig.entries()).map(function (e) { return [e[0], e[1].g]; }) }; };
     function renderSeqList() {
       var box = $('mtSeqList'); if (!box) return;
       var tt = $('mtSeqTitle'), dr = $('mtDatesRow');

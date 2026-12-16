@@ -23,16 +23,16 @@ with sync_playwright() as p:
     # Etapa 2 empieza cuando termina Etapa 1 (+1 día); el paso 2 depende del paso 1 (FC); el paso 5 CC+1 del paso 4
     def setp(n, txt):
         k=[r for r in pg.evaluate("mtPrograma()")['filas'] if r['n']==n][0]['key']; pg.evaluate("([k,t])=>mtPlanSet(k,'pred',t)", [k, txt]); pg.wait_for_timeout(150)
-    setp('Paso 2', str(num('Paso 1'))); setp('Etapa 2', '%dFC+1' % num('Etapa 1')); setp('Paso 5', '%dCC+1' % num('Paso 4'))
+    setp('Maniobra 2', str(num('Maniobra 1'))); setp('Etapa 2', '%dFC+1' % num('Etapa 1')); setp('Maniobra 5', '%dCC+1' % num('Maniobra 4'))
     P=pg.evaluate("mtPrograma()"); R={r['n']:r for r in P['filas']}
-    for n in ['Paso 1','Paso 2','Etapa 1','Paso 3','Paso 4','Paso 5','Etapa 2','Fase 2']: print(' ', n, R[n]['ini'], R[n]['fin'], R[n]['dur'], 'crit' if R[n]['crit'] else 'holg %s'%R[n]['holgura'])
+    for n in ['Maniobra 1','Maniobra 2','Etapa 1','Maniobra 3','Maniobra 4','Maniobra 5','Etapa 2','Fase 2']: print(' ', n, R[n]['ini'], R[n]['fin'], R[n]['dur'], 'crit' if R[n]['crit'] else 'holg %s'%R[n]['holgura'])
     # paso1 04-06, paso2 07-08, etapa1 04-08; etapa2 empieza 10: paso3 10-13, paso4 10-10, paso5 11-12; fin 13
-    esp={'Paso 1':('2027-01-04','2027-01-06'),'Paso 2':('2027-01-07','2027-01-08'),'Paso 3':('2027-01-10','2027-01-13'),'Paso 4':('2027-01-10','2027-01-10'),'Paso 5':('2027-01-11','2027-01-12'),'Fase 2':('2027-01-10','2027-01-13')}
+    esp={'Maniobra 1':('2027-01-04','2027-01-06'),'Maniobra 2':('2027-01-07','2027-01-08'),'Maniobra 3':('2027-01-10','2027-01-13'),'Maniobra 4':('2027-01-10','2027-01-10'),'Maniobra 5':('2027-01-11','2027-01-12'),'Fase 2':('2027-01-10','2027-01-13')}
     for n,(a,z) in esp.items():
         if (R[n]['ini'],R[n]['fin'])!=(a,z): errs.append('fechas de %s: %s-%s, esperaba %s-%s'%(n,R[n]['ini'],R[n]['fin'],a,z))
-    if not (R['Paso 1']['crit'] and R['Paso 2']['crit'] and R['Paso 3']['crit']): errs.append('la ruta crítica debería ser Paso 1 → Paso 2 → Paso 3')
-    if R['Paso 4']['crit'] or R['Paso 5']['crit']: errs.append('pasos 4 y 5 tienen holgura, no son críticos')
-    if R['Paso 4']['holgura']!=1: errs.append('holgura del paso 4 = %s, esperaba 1'%R['Paso 4']['holgura'])
+    if not (R['Maniobra 1']['crit'] and R['Maniobra 2']['crit'] and R['Maniobra 3']['crit']): errs.append('la ruta crítica debería ser Paso 1 → Paso 2 → Paso 3')
+    if R['Maniobra 4']['crit'] or R['Maniobra 5']['crit']: errs.append('pasos 4 y 5 tienen holgura, no son críticos')
+    if R['Maniobra 4']['holgura']!=1: errs.append('holgura del paso 4 = %s, esperaba 1'%R['Maniobra 4']['holgura'])
     # Gantt: tabla, barras, flechas, críticas
     pg.evaluate("mtGantt()"); pg.wait_for_timeout(400)
     g=pg.evaluate("""()=>{const M=document.getElementById('mtGanttM'); return {filas:M.querySelectorAll('.gp-tabla .gp-r[data-key]').length, barras:M.querySelectorAll('.gp-area .gt-bar').length, crit:M.querySelectorAll('.gp-bar.crit').length, fl:M.querySelectorAll('.gp-fl').length, flc:M.querySelectorAll('.gp-fl.crit').length, top:M.querySelector('.gt-top').innerText}}""")
@@ -41,19 +41,19 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/t91_gantt.png')
     # arrastrar la barra del paso 4 dos días (dentro de su holgura) y alargar el paso 1 un día con el borde
     def bar(n): return pg.evaluate("(n)=>{const k=mtPrograma().filas.find(r=>r.n===n).key; const b=document.querySelector('#mtGanttM .gp-area .gt-bar[data-key=\"'+k+'\"]'); const cu=document.querySelector('#mtGanttM .gp-cuerpo'), tb=document.querySelector('#mtGanttM .gp-tabla'); cu.scrollLeft=Math.max(0,b.offsetLeft-150); cu.scrollTop=Math.max(0,b.offsetTop-100); const r=b.getBoundingClientRect(); return [r.left,r.top,r.width,r.height]}", n)
-    x,y,w,h=bar('Paso 4'); pg.mouse.move(x+w/2,y+h/2); pg.mouse.down(); pg.mouse.move(x+w/2+30,y+h/2,steps=4); pg.mouse.move(x+w/2+52,y+h/2,steps=4); pg.mouse.up(); pg.wait_for_timeout(400)
-    R=pg.evaluate("mtPrograma()"); R={r['n']:r for r in R['filas']}; print('paso 4 tras arrastrar:', R['Paso 4']['ini'], 'paso 5:', R['Paso 5']['ini'])
-    if R['Paso 4']['ini']!='2027-01-12' or R['Paso 5']['ini']!='2027-01-13': errs.append('mover la barra no movió el paso 4 (y su sucesor)')
-    x,y,w,h=bar('Paso 1'); pg.mouse.move(x+w-2,y+h/2); pg.mouse.down(); pg.mouse.move(x+w+26,y+h/2,steps=5); pg.mouse.up(); pg.wait_for_timeout(400)
-    R=pg.evaluate("mtPrograma()"); R={r['n']:r for r in R['filas']}; print('paso 1 tras alargar:', R['Paso 1']['dur'], R['Paso 2']['ini'], R['Paso 3']['ini'])
-    if R['Paso 1']['dur']!=4 or R['Paso 2']['ini']!='2027-01-08' or R['Paso 3']['ini']!='2027-01-11': errs.append('alargar el paso 1 no empujó a sus sucesoras')
+    x,y,w,h=bar('Maniobra 4'); pg.mouse.move(x+w/2,y+h/2); pg.mouse.down(); pg.mouse.move(x+w/2+30,y+h/2,steps=4); pg.mouse.move(x+w/2+52,y+h/2,steps=4); pg.mouse.up(); pg.wait_for_timeout(400)
+    R=pg.evaluate("mtPrograma()"); R={r['n']:r for r in R['filas']}; print('paso 4 tras arrastrar:', R['Maniobra 4']['ini'], 'paso 5:', R['Maniobra 5']['ini'])
+    if R['Maniobra 4']['ini']!='2027-01-12' or R['Maniobra 5']['ini']!='2027-01-13': errs.append('mover la barra no movió el paso 4 (y su sucesor)')
+    x,y,w,h=bar('Maniobra 1'); pg.mouse.move(x+w-2,y+h/2); pg.mouse.down(); pg.mouse.move(x+w+26,y+h/2,steps=5); pg.mouse.up(); pg.wait_for_timeout(400)
+    R=pg.evaluate("mtPrograma()"); R={r['n']:r for r in R['filas']}; print('paso 1 tras alargar:', R['Maniobra 1']['dur'], R['Maniobra 2']['ini'], R['Maniobra 3']['ini'])
+    if R['Maniobra 1']['dur']!=4 or R['Maniobra 2']['ini']!='2027-01-08' or R['Maniobra 3']['ini']!='2027-01-11': errs.append('alargar el paso 1 no empujó a sus sucesoras')
     # ligar con el punto: Paso 2 → Paso 4 (FC)
     pg.evaluate("(n)=>{}", 0)
-    k2=pg.evaluate("mtPrograma().filas.find(r=>r.n==='Paso 2').key"); x,y,w,h=bar('Paso 2')
+    k2=pg.evaluate("mtPrograma().filas.find(r=>r.n==='Maniobra 2').key"); x,y,w,h=bar('Maniobra 2')
     lg=pg.evaluate("(k)=>{const r=document.querySelector('#mtGanttM .gp-area .gt-bar[data-key=\"'+k+'\"] .gp-liga').getBoundingClientRect(); return [r.left+4,r.top+4]}", k2)
-    x4,y4,w4,h4=bar('Paso 4'); lg=pg.evaluate("(k)=>{const r=document.querySelector('#mtGanttM .gp-area .gt-bar[data-key=\"'+k+'\"] .gp-liga').getBoundingClientRect(); return [r.left+4,r.top+4]}", k2)
+    x4,y4,w4,h4=bar('Maniobra 4'); lg=pg.evaluate("(k)=>{const r=document.querySelector('#mtGanttM .gp-area .gt-bar[data-key=\"'+k+'\"] .gp-liga').getBoundingClientRect(); return [r.left+4,r.top+4]}", k2)
     pg.mouse.move(lg[0],lg[1]); pg.mouse.down(); pg.mouse.move(x4+w4/2, y4+h4/2, steps=8); pg.mouse.up(); pg.wait_for_timeout(400)
-    pr=pg.evaluate("mtPrograma().filas.find(r=>r.n==='Paso 4').pred"); print('pred paso 4:', pr)
+    pr=pg.evaluate("mtPrograma().filas.find(r=>r.n==='Maniobra 4').pred"); print('pred paso 4:', pr)
     if not any(p['id']==k2 for p in pr): errs.append('arrastrar el punto no creó la dependencia')
     # hitos: montar todas las piezas de la Etapa 1 → hito cumplido
     pg.evaluate("""()=>{var S=montajeState.seq; [0,1].forEach(function(i){S[i].items.forEach(function(u){montajeState.mounted.set(u.uid,{date:'2027-01-09'});});});}""")
