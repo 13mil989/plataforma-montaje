@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216080405" />
+  <meta name="plataforma-build" content="20261216083608" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.70</title>
+  <title>PLATAFORMA DE MONTAJE V04.71</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1489,7 +1489,7 @@
     .mt-fase select, .mt-fase-sel { font-size: 0.625rem; padding: 0; max-width: 7.5rem; }
     .mt-fase .mt-step-w { font-weight: 600; }
     /* (V04.46) Gantt de la planeación */
-    #mtGanttM { position: fixed; inset: 0; z-index: 9000; background: rgba(15,23,42,.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 10px; }
+    #mtGanttM { position: fixed; inset: 0; z-index: 2147483300; background: rgba(15,23,42,.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 10px; }
     #mtGanttM[hidden] { display: none; }
     #mtGanttM .gt-c { background: #fff; color: #0f172a; border-radius: 12px; width: min(1200px, 100%); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15,23,42,.3); font: 12px/1.35 Inter, system-ui, sans-serif; --gt-et: 230px; }
     #mtGanttM .gt-top { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
@@ -1545,6 +1545,17 @@
     #mtGanttM .gp-hito.cumplido { background: #16a34a; border-color: #15803d; } #mtGanttM .gp-hito.atrasado { background: #fecaca; border-color: #dc2626; }
     #mtGanttM .gp-svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
     #mtGanttM .gp-fl { fill: none; stroke: #475569; stroke-width: 1.2; pointer-events: stroke; cursor: pointer; marker-end: none; } #mtGanttM .gp-fl.crit { stroke: #dc2626; stroke-width: 1.6; } #mtGanttM .gp-fl.liga { stroke: #2563eb; stroke-dasharray: 4 3; }
+    #mtGanttM.full { padding: 0; } #mtGanttM.full .gt-c.gp, #mtGanttM:fullscreen .gt-c.gp { width: 100vw; height: 100vh; max-height: none; border-radius: 0; }
+    #mtGanttM:fullscreen { padding: 0; background: #fff; }
+    #mtGanttM .gp-cuerpo { flex: 1 1 auto; }
+    #mtGanttM .gp-r { grid-template-columns: 40px 230px 112px 112px 46px 110px 70px 74px 30px !important; }
+    #mtGanttM .gp-asa { font-style: normal; cursor: grab; color: #94a3b8; padding: 0 4px 0 0; user-select: none; } #mtGanttM .gp-asa:hover { color: #0f172a; }
+    #mtGanttM .gp-r.sel { background: #dbeafe !important; } #mtGanttM .gp-r.arrastrando { opacity: .45; }
+    #mtGanttM .gp-r.drop-in { background: #dcfce7 !important; box-shadow: inset 0 0 0 2px #16a34a; } #mtGanttM .gp-r.drop-antes { box-shadow: inset 0 3px 0 #2563eb; }
+    #mtGanttM .gp-del { border: 0; background: none; cursor: pointer; opacity: .35; padding: 0; } #mtGanttM .gp-r:hover .gp-del { opacity: .9; }
+    #mtGanttM .gp-bote { flex: none !important; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 3px 10px; color: #94a3b8 !important; display: none; }
+    #mtGanttM.arrastrando .gp-bote { display: inline-block; } #mtGanttM .gp-bote.on { background: #fee2e2; border-color: #dc2626; color: #b91c1c !important; }
+    #mtGanttM .gp-sum { height: 10px !important; } #mtGanttM .gp-sum::after, #mtGanttM .gp-sum::before { top: 4px !important; }
     #mtGanttM .gp-pie { padding: 6px 14px; color: #64748b; font-size: 11px; border-top: 1px solid #e2e8f0; }
     #mtGanttM .gt-hoyl { position: absolute; top: 0; bottom: 0; width: 2px; background: #dc2626; opacity: .75; pointer-events: none; }
     .mt-fase.drop, .mt-step.drop { outline: 2px dashed #4F46E5; outline-offset: -2px; background: #E0E7FF; }
@@ -2877,7 +2888,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.70 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.71 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -6671,7 +6682,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     function esLinaje(A, a, b) { var M = {}; A.forEach(function (r) { M[r.key] = r; }); var sube = function (x, y) { for (var z = M[x]; z; z = z.padre ? M[z.padre] : null) if (z.key === y) return true; return false; }; return sube(a, b) || sube(b, a); }
     function refDe(key) { if (!key) return null; if (key.indexOf('p:') === 0) { var id = key.slice(2); return MT.seq.find(function (st) { return st.id === id; }) || null; } if (key.indexOf('f:') === 0) { var fid = key.slice(2); return (MT.fases || []).find(function (f) { return f.id === fid; }) || null; } return null; }
     function fijaIni(r, d) { if (r.tipo === 'paso') r.ref.date = fmtDay(d); else r.ref.ini = fmtDay(d); }
-    function planCambio() { invalidate(); persist(); renderAll(); if ($('mtGanttM') && !$('mtGanttM').hidden) window.mtGantt(); }
+    function planCambio() { invalidate(); reindexSeq(); persist(); applyView(); renderAll(); if ($('mtGanttM') && !$('mtGanttM').hidden) window.mtGantt(); }
     // edición desde el Gantt o desde la tabla
     window.mtPlanSet = function (key, campo, v) {
       var P = programa(), r = P.M[key]; if (!r || !r.ref) return;
@@ -6700,8 +6711,110 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       status('Etapa «' + e.nombre + '» creada dentro de «' + f.nombre + '». Mete pasos con «＋ Pasos» o arrastrándolos.'); fasesCambio();
     };
 
+    /* ---------- (V04.71) Gantt: reubicar y borrar por arrastre ----------
+       Arrastra un renglón (⠿) sobre otro:
+         · al centro de una fase o etapa → entra DENTRO de ella (maniobra a etapa/fase, etapa a otra fase, fase sin etapas se vuelve etapa);
+         · al borde superior de un renglón → queda ANTES de él, al mismo nivel (sirve para reordenar o para subir de nivel);
+         · al encabezado de la tabla → nivel superior (una etapa se vuelve fase; una maniobra queda sin fase).
+       Arrastrar a la 🗑 (o tecla Supr con el renglón marcado) lo borra; lo que tenía adentro sube un nivel. */
+    function nivelSuperior(f) { return !f || !(f.tipo === 'etapa' && faseObj(f.padre)); }
+    function moverEnArreglo(arr, x, antesDe) { var i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); var j = antesDe ? arr.indexOf(antesDe) : -1; if (j < 0) arr.push(x); else arr.splice(j, 0, x); }
+    function pasoAGrupo(st, gid) {
+      st.fase = gid && faseObj(gid) ? gid : '';
+      st.items.forEach(function (u) { if (st.fase) MT.asig.set(u.uid, { u: u, g: st.fase }); else MT.asig.delete(u.uid); });
+    }
+    window.mtPlanReubicar = function (src, dst, modo) {
+      if (!src || src === dst) return false;
+      var P = programa(), rs = P.M[src], rd = dst ? P.M[dst] : null; if (!rs || !rs.ref) return false;
+      var no = function (m) { status(m, true); return false; };
+      if (rs.tipo === 'paso') {
+        var st = rs.ref;
+        if (!rd || rd.tipo === 'sin') { pasoAGrupo(st, ''); moverEnArreglo(MT.seq, st, null); }
+        else if (rd.tipo === 'paso') { pasoAGrupo(st, rd.ref.fase || ''); moverEnArreglo(MT.seq, st, rd.ref); }
+        else if (modo === 'antes') { pasoAGrupo(st, nivelSuperior(rd.ref) ? '' : rd.ref.padre); var sig = MT.seq.find(function (x) { return x !== st && enGrupo((x.items[0] || {}).uid, rd.ref.id); }); moverEnArreglo(MT.seq, st, sig || null); }
+        else {   // dentro: va al final de las maniobras de ese grupo
+          pasoAGrupo(st, rd.ref.id); var resto = MT.seq.filter(function (x) { return x !== st; }), idx = -1;
+          resto.forEach(function (x, i) { if (enGrupo((x.items[0] || {}).uid, rd.ref.id)) idx = i; });
+          if (idx < 0) { var sig2 = null, vio = false; programa().A.forEach(function (r) { if (r.ref === rd.ref) vio = true; else if (vio && !sig2 && r.tipo === 'paso' && r.ref !== st) sig2 = r.ref; }); moverEnArreglo(MT.seq, st, sig2); }
+          else moverEnArreglo(MT.seq, st, resto[idx + 1] || null);
+        }
+      } else {
+        var f = rs.ref, tieneEt = hijosDe(f.id).length > 0;
+        if (rd && rd.tipo === 'paso') { rd = rd.padre ? P.M[rd.padre] : null; modo = 'dentro'; if (rd && rd.tipo === 'sin') rd = null; }
+        if (rd && rd.ref && (rd.ref.id === f.id || rd.ref.padre === f.id) && modo === 'dentro') return no('No se puede meter un grupo dentro de sí mismo.');
+        if (!rd) { f.padre = ''; if (f.tipo === 'etapa') f.tipo = 'fase'; moverEnArreglo(MT.fases, f, null); }
+        else if (modo === 'dentro') {
+          var d = rd.ref;
+          if (!nivelSuperior(d)) return no('Dentro de una etapa solo van maniobras. Suéltalo en el borde superior para dejarlo al mismo nivel.');
+          if (tieneEt) return no('«' + f.nombre + '» tiene etapas: una fase con etapas no puede ir dentro de otra (solo hay Fase → Etapa → Maniobra).');
+          f.tipo = 'etapa'; f.padre = d.id;
+          var hs = hijosDe(d.id).filter(function (x) { return x !== f; }), ult = hs.length ? hs[hs.length - 1] : d, i2 = MT.fases.indexOf(ult);
+          moverEnArreglo(MT.fases, f, MT.fases[i2 + 1] && MT.fases[i2 + 1] !== f ? MT.fases[i2 + 1] : (MT.fases[i2 + 2] || null));
+        } else {    // antes: mismo nivel que el destino
+          var dd = rd.ref;
+          if (nivelSuperior(dd)) { f.padre = ''; if (f.tipo === 'etapa') f.tipo = 'fase'; }
+          else { if (tieneEt) return no('«' + f.nombre + '» tiene etapas y no puede bajar a nivel de etapa.'); f.tipo = 'etapa'; f.padre = dd.padre; }
+          moverEnArreglo(MT.fases, f, dd);
+        }
+      }
+      reindexSeq(); planCambio(); return true;
+    };
+    window.mtPlanBorrar = async function (key, sinPreguntar) {
+      var P = programa(), r = P.M[key]; if (!r || !r.ref) return false;
+      var que = r.tipo === 'paso' ? 'la maniobra «' + r.n + '»' : (r.tipo === 'etapa' ? 'la etapa' : r.tipo === 'hito' ? 'el hito' : 'la fase') + ' «' + r.n + '»';
+      var dest = r.tipo === 'paso' ? 'Sus piezas quedan en su etapa o fase, sin maniobra.' : 'Lo que tiene adentro sube un nivel (' + (r.ref.padre && faseObj(r.ref.padre) ? 'a «' + faseObj(r.ref.padre).nombre + '»' : 'queda sin fase') + ').';
+      if (!sinPreguntar && !(await window.__dlg.confirmar('¿Borrar ' + que + '? ' + dest))) return false;
+      if (r.tipo === 'paso') { var k = MT.seq.indexOf(r.ref); if (k >= 0) MT.seq.splice(k, 1); }
+      else {
+        var f = r.ref, sube = f.padre && faseObj(f.padre) ? f.padre : '';
+        MT.seq.forEach(function (st) { if (st.fase === f.id) pasoAGrupo(st, sube); });
+        window.mtFaseDelete(f.id);
+      }
+      if (GT.sel === key) GT.sel = '';
+      reindexSeq(); planCambio(); return true;
+    };
+    window.mtGanttPantalla = function () {
+      var M = $('mtGanttM'); if (!M) return;
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      if (M.requestFullscreen) M.requestFullscreen().catch(function () { M.classList.toggle('full'); });
+      else M.classList.toggle('full');
+    };
+    function ganttFilaDrag(M) {
+      var src = '', zona = null;
+      var limpiar = function () { M.querySelectorAll('.gp-r.drop-in, .gp-r.drop-antes, .gp-h.drop-in').forEach(function (n) { n.classList.remove('drop-in', 'drop-antes'); }); var b = M.querySelector('.gp-bote'); if (b) b.classList.remove('on'); };
+      M.addEventListener('dragstart', function (e) {
+        var h = e.target.closest && e.target.closest('.gp-asa'); if (!h) return;
+        src = h.closest('.gp-r').dataset.key; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', src); } catch (x) {}
+        h.closest('.gp-r').classList.add('arrastrando'); M.classList.add('arrastrando');
+      });
+      M.addEventListener('dragover', function (e) {
+        if (!src) return; var bote = e.target.closest('.gp-bote'), fila = e.target.closest('.gp-tabla .gp-r'); limpiar();
+        if (bote) { bote.classList.add('on'); zona = { borrar: true }; e.preventDefault(); return; }
+        if (!fila) { zona = null; return; }
+        e.preventDefault();
+        if (fila.classList.contains('gp-h')) { fila.classList.add('drop-in'); zona = { dst: '', modo: 'arriba' }; return; }
+        var rc = fila.getBoundingClientRect(), arriba = e.clientY < rc.top + rc.height * 0.35, k = fila.dataset.key;
+        var esGrupo = fila.classList.contains('grupo');
+        var modo = esGrupo && !arriba ? 'dentro' : 'antes';
+        fila.classList.add(modo === 'dentro' ? 'drop-in' : 'drop-antes'); zona = { dst: k, modo: modo };
+      });
+      M.addEventListener('drop', function (e) {
+        if (!src) return; e.preventDefault(); var s = src, z = zona; src = ''; limpiar();
+        if (!z) return;
+        if (z.borrar) window.mtPlanBorrar(s); else window.mtPlanReubicar(s, z.dst, z.modo);
+      });
+      M.addEventListener('dragend', function () { src = ''; zona = null; limpiar(); M.classList.remove('arrastrando'); M.querySelectorAll('.arrastrando').forEach(function (n) { n.classList.remove('arrastrando'); }); });
+      M.addEventListener('click', function (e) {
+        var x = e.target.closest('.gp-del'); if (x) { e.stopPropagation(); window.mtPlanBorrar(x.closest('.gp-r').dataset.key); return; }
+        var f = e.target.closest('.gp-tabla .gp-r[data-key]'); if (f && !e.target.closest('input,button,select')) { GT.sel = f.dataset.key; M.querySelectorAll('.gp-r.sel').forEach(function (n) { n.classList.remove('sel'); }); f.classList.add('sel'); }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (M.hidden || !GT.sel || (e.key !== 'Delete' && e.key !== 'Supr') || (e.target.closest && e.target.closest('input,select,textarea'))) return;
+        e.preventDefault(); window.mtPlanBorrar(GT.sel);
+      });
+    }
     /* ---------- Gantt como Project: tabla (nombre, inicio, fin, días, predecesoras, avance, hito) + barras que se arrastran ---------- */
-    var GT = { zoom: 'dia', crit: true, plegadas: {} };
+    var GT = { zoom: 'dia', crit: true, plegadas: {}, sel: '' };
     var ZOOM_PX = { dia: 26, semana: 9, mes: 3 };
     function ganttDatos() {     // compatibilidad: filas con d0/d1 y avance
       var P = programa();
@@ -6728,8 +6841,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var tabla = vis.map(function (r) {
         var res = r.hijos.length > 0, edit = !!r.ref, sangria = 6 + r.nivel * 16;
         var ic = r.tipo === 'fase' ? '🏁' : r.tipo === 'etapa' ? '🧱' : r.tipo === 'hito' ? '🚩' : r.tipo === 'sin' ? '·' : '▫';
-        return '<div class="gp-r' + (res ? ' res' : '') + (GT.crit && r.crit ? ' crit' : '') + '" data-key="' + esc(r.key) + '">' +
-          '<span class="gp-n">' + r.num + '</span>' +
+        var grupo = r.tipo !== 'paso' && r.tipo !== 'sin';
+        return '<div class="gp-r' + (res ? ' res' : '') + (grupo ? ' grupo' : '') + (GT.sel === r.key ? ' sel' : '') + (GT.crit && r.crit ? ' crit' : '') + '" data-key="' + esc(r.key) + '">' +
+          '<span class="gp-n">' + (edit ? '<i class="gp-asa" draggable="true" title="Arrastra para reubicar: al centro de una fase o etapa = dentro; al borde superior = antes, mismo nivel; al encabezado = nivel superior; a la 🗑 = borrar">⠿</i>' : '') + r.num + '</span>' +
           '<span class="gp-nom" style="padding-left:' + sangria + 'px">' + (res ? '<button type="button" class="gp-pl" data-pl="' + esc(r.key) + '" aria-label="Plegar o desplegar">' + (GT.plegadas[r.key] ? '▸' : '▾') + '</button>' : '<i class="gp-pl0"></i>') + ic + ' ' +
             (edit ? '<input type="text" value="' + esc(r.n) + '" data-f="nombre" aria-label="Nombre">' : '<b>' + esc(r.n) + '</b>') + '</span>' +
           '<span><input type="date" value="' + fmtDay(r.ES) + '" data-f="ini" aria-label="Inicio"' + (edit ? '' : ' disabled') + '></span>' +
@@ -6737,7 +6851,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           '<span><input type="number" min="0" value="' + r.dur + '" data-f="dur" aria-label="Días"' + (edit && !res ? '' : ' disabled') + '></span>' +
           '<span><input type="text" value="' + esc(predTexto(r, A)) + '" data-f="pred" title="Números de renglón: 3 · 5CC+2 · 7FF-1 (FC, CC, FF, CF y días de desfase)" aria-label="Predecesoras"' + (edit ? '' : ' disabled') + '></span>' +
           '<span class="gp-av">' + (r.kg ? Math.round(r.av * 100) + ' %' : '—') + '</span>' +
-          '<span class="gp-hi ' + r.hito + '" title="' + HITO[r.hito][1] + (r.real ? ' el ' + r.real : ' · plan ' + fmtDay(r.EF - 1)) + '">' + HITO[r.hito][0] + (r.real ? ' ' + f2(dayNum(r.real)) : '') + '</span></div>';
+          '<span class="gp-hi ' + r.hito + '" title="' + HITO[r.hito][1] + (r.real ? ' el ' + r.real : ' · plan ' + fmtDay(r.EF - 1)) + '">' + HITO[r.hito][0] + (r.real ? ' ' + f2(dayNum(r.real)) : '') + '</span>' +
+          '<span>' + (edit ? '<button type="button" class="gp-del" title="Borrar (lo que tiene adentro sube un nivel)" aria-label="Borrar">🗑</button>' : '') + '</span></div>';
       }).join('');
       var barras = vis.map(function (r) {
         var res = r.hijos.length > 0, c = colRes(r), top = y[r.key] * H, cls = (GT.crit && r.crit ? ' crit' : '');
@@ -6763,8 +6878,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var M = $('mtGanttM');
       if (!M) {
         M = document.createElement('div'); M.id = 'mtGanttM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Diagrama de Gantt'); document.body.appendChild(M);
-        M.addEventListener('click', ganttClic); M.addEventListener('change', ganttCambio); M.addEventListener('pointerdown', ganttArrastre); M.addEventListener('dblclick', ganttDoble);
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M && !M.hidden && !e.target.closest('#mtGanttM input')) M.hidden = true; });
+        M.addEventListener('click', ganttClic); M.addEventListener('change', ganttCambio); M.addEventListener('pointerdown', ganttArrastre); M.addEventListener('dblclick', ganttDoble); ganttFilaDrag(M);
+        M.classList.add('full');                                     // (V04.71) ocupa toda la ventana; ⛶ lo pasa a pantalla completa del monitor
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M && !M.hidden && !document.fullscreenElement && !e.target.closest('#mtGanttM input')) M.hidden = true; });
       }
       var sc0 = M.querySelector('.gp-cuerpo'), scX = sc0 && M.__zoom === GT.zoom ? sc0.scrollLeft : null, scY = sc0 ? sc0.scrollTop : 0; M.__zoom = GT.zoom;
       M.hidden = false;
@@ -6772,11 +6888,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       M.innerHTML = '<div class="gt-c gp"><div class="gt-top"><b>📊 Gantt de la planeación</b><span>' + esc(fmtDay(P.ini)) + ' → ' + esc(fmtDay(P.fin - 1)) + ' · ' + (P.fin - P.ini) + ' días · ' + nCrit + ' tareas en ruta crítica · ' + nCum + ' hitos cumplidos' + (P.ciclo ? ' · ⚠ hay predecesoras en círculo' : '') + '</span>' +
         '<span class="gp-zoom">' + ['dia', 'semana', 'mes'].map(function (z) { return '<button type="button" class="btn-xs' + (GT.zoom === z ? ' active-mode' : '') + '" data-zoom="' + z + '">' + { dia: 'Días', semana: 'Semanas', mes: 'Meses' }[z] + '</button>'; }).join('') + '</span>' +
         '<label class="gp-chk"><input type="checkbox" data-o="crit"' + (GT.crit ? ' checked' : '') + '> Ruta crítica</label>' +
-        '<button type="button" class="btn-xs" data-a="hoy">Hoy</button><button type="button" class="btn-xs" data-a="fase">＋ Fase</button><button type="button" class="btn-xs" onclick="window.print()">🖨</button><button type="button" class="btn-xs" data-gx="1">✕ Cerrar</button></div>' +
-        (A.length ? '<div class="gp-cuerpo"><div class="gp-tabla"><div class="gp-r gp-h"><span class="gp-n">#</span><span class="gp-nom">Fase / etapa / paso</span><span>Inicio</span><span>Fin</span><span>Días</span><span title="Números de renglón: 3 · 5CC+2 · 7FF-1">Predecesoras</span><span>Montado</span><span>Hito</span></div>' + tabla + '</div>' +
+        '<button type="button" class="btn-xs" data-a="hoy">Hoy</button><button type="button" class="btn-xs" data-a="fase">＋ Fase</button><button type="button" class="btn-xs" onclick="window.print()">🖨</button><button type="button" class="btn-xs" onclick="mtGanttPantalla()" title="Pantalla completa (Esc para salir)">⛶ Pantalla completa</button><span class="gp-bote" title="Suelta aquí un renglón para borrarlo">🗑 Suelta aquí para borrar</span><button type="button" class="btn-xs" data-gx="1">✕ Cerrar</button></div>' +
+        (A.length ? '<div class="gp-cuerpo"><div class="gp-tabla"><div class="gp-r gp-h"><span class="gp-n">#</span><span class="gp-nom">Fase / etapa / paso</span><span>Inicio</span><span>Fin</span><span>Días</span><span title="Números de renglón: 3 · 5CC+2 · 7FF-1">Predecesoras</span><span>Montado</span><span>Hito</span><span></span></div>' + tabla + '</div>' +
           '<div class="gp-tl"><div class="gp-esc" style="width:' + W + 'px"><div class="gp-e1">' + cab1 + '</div><div class="gp-e2">' + cab2 + '</div></div><div class="gp-area" style="width:' + W + 'px;height:' + vis.length * H + 'px">' + fondo + barras +
           '<svg class="gp-svg" width="' + W + '" height="' + vis.length * H + '">' + flechas + '</svg></div></div></div>' +
-          '<div class="gp-pie">Arrastra una barra para moverla · su borde derecho para cambiar la duración · el punto ● a otra barra para ligarlas (Fin → Comienzo) · doble clic en una flecha para quitarla · Predecesoras: 3, 5CC+2, 7FF-1 (número de renglón, tipo y días)</div>'
+          '<div class="gp-pie">⠿ Arrastra un renglón para reasignarlo: al centro de una fase o etapa = adentro · al borde de arriba = antes, mismo nivel · al encabezado = nivel superior · a la 🗑 o tecla Supr = borrar<br>Arrastra una barra para moverla (en fases y etapas se mueve todo lo de adentro) · su borde derecho para cambiar la duración · el punto ● a otra barra para ligarlas (Fin → Comienzo) · doble clic en una flecha para quitarla · Predecesoras: 3, 5CC+2, 7FF-1 (número de renglón, tipo y días)</div>'
           : '<p style="padding:1rem">Todavía no hay fases ni pasos en la planeación.</p>') + '</div>';
       var cu = M.querySelector('.gp-cuerpo');
       if (cu) { cu.scrollLeft = scX != null ? scX : Math.max(0, x(Math.max(P.ini, Math.min(hoy, P.fin))) - 200); cu.scrollTop = scY; }

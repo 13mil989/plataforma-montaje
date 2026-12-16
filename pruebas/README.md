@@ -75,3 +75,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t90 | Selección por ventana como AutoCAD con ensambles: izquierda→derecha solo completos dentro, derecha→izquierda todo lo que toca (modelo nave_ensambles.ifc) |
 - t91.py — V04.69: planeación tipo Project (Fase → Etapa → Paso), predecesoras FC/CC/FF/CF con desfase, ruta crítica, arrastrar/alargar/ligar en el Gantt, hitos cumplidos al montar
 - t92.py — V04.70: armar la planeación por niveles (① fases en todo el modelo, ② aislar fase → etapas, ③ aislar etapa → maniobras individuales o en conjunto), aislar oculta lo demás, hitos con piezas sin maniobra
+- t93.py — V04.71: Gantt a pantalla completa; reasignar fase/etapa/maniobra arrastrando renglones (dentro, antes, nivel superior), borrar con 🗑 y Supr, mover fase con todas sus etapas
