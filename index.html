@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216073447" />
+  <meta name="plataforma-build" content="20261216075027" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.68</title>
+  <title>PLATAFORMA DE MONTAJE V04.69</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1507,6 +1507,44 @@
     #mtGanttM .gt-bar.g { top: 4px; height: 16px; border-width: 2px; }
     #mtGanttM .gt-bar span { display: block; height: 100%; }
     #mtGanttM .gt-hito { position: absolute; top: 5px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; }
+    .mt-fase.sub { margin-left: 0.9rem; background: #F5F3FF; }
+    .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
+    #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
+    #mtGanttM .gp-zoom { flex: none !important; display: inline-flex; gap: 2px; } #mtGanttM .gp-chk { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+    #mtGanttM .gp-cuerpo { display: flex; overflow: auto; min-height: 0; flex: 1; position: relative; }
+    #mtGanttM .gp-tabla { flex: none; position: sticky; left: 0; z-index: 4; background: #fff; border-right: 2px solid #cbd5e1; align-self: flex-start; }
+    #mtGanttM .gp-r { display: grid; grid-template-columns: 28px 230px 112px 112px 46px 110px 70px 74px; height: 24px; align-items: center; border-bottom: 1px solid #f1f5f9; font-size: 11.5px; }
+    #mtGanttM .gp-r.res { background: #f8fafc; font-weight: 600; } #mtGanttM .gp-r.crit .gp-n { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+    #mtGanttM .gp-h { position: sticky; top: 0; z-index: 3; height: 40px; background: #fff; font-weight: 700; color: #334155; border-bottom: 1px solid #cbd5e1; }
+    #mtGanttM .gp-r > span { padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #mtGanttM .gp-n { text-align: right; color: #64748b; } #mtGanttM .gp-nom { display: flex; align-items: center; gap: 3px; }
+    #mtGanttM .gp-r input { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid transparent; background: transparent; padding: 1px 2px; border-radius: 3px; min-width: 0; }
+    #mtGanttM .gp-r input:hover:not(:disabled), #mtGanttM .gp-r input:focus { border-color: #94a3b8; background: #fff; } #mtGanttM .gp-r input:disabled { color: #475569; }
+    #mtGanttM .gp-pl { border: 0; background: none; cursor: pointer; width: 14px; padding: 0; font-size: 10px; } #mtGanttM .gp-pl0 { display: inline-block; width: 14px; }
+    #mtGanttM .gp-av { text-align: right; } #mtGanttM .gp-hi { color: #94a3b8; } #mtGanttM .gp-hi.cumplido { color: #15803d; font-weight: 700; } #mtGanttM .gp-hi.atrasado { color: #b91c1c; font-weight: 700; }
+    #mtGanttM .gp-tl { flex: none; }
+    #mtGanttM .gp-esc { position: sticky; top: 0; z-index: 3; background: #fff; height: 40px; border-bottom: 1px solid #cbd5e1; }
+    #mtGanttM .gp-e1, #mtGanttM .gp-e2 { position: relative; height: 20px; } #mtGanttM .gp-e1 { border-bottom: 1px solid #e2e8f0; }
+    #mtGanttM .gp-m, #mtGanttM .gp-d { position: absolute; top: 0; height: 20px; line-height: 20px; border-left: 1px solid #e2e8f0; font-size: 10.5px; text-align: center; color: #334155; overflow: hidden; white-space: nowrap; }
+    #mtGanttM .gp-m { font-weight: 700; text-align: left; padding-left: 4px; box-sizing: border-box; } #mtGanttM .gp-d.fs { color: #94a3b8; }
+    #mtGanttM .gp-area { position: relative; background-image: repeating-linear-gradient(#fff 0 23px, #f1f5f9 23px 24px); }
+    #mtGanttM .gp-fs { position: absolute; top: 0; bottom: 0; background: #f8fafc; }
+    #mtGanttM .gp-bar { height: 13px; border: 1px solid; border-radius: 3px; overflow: visible; cursor: grab; box-sizing: border-box; }
+    #mtGanttM .gp-bar > span { display: block; height: 100%; border-radius: 2px 0 0 2px; opacity: .85; }
+    #mtGanttM .gp-bar.crit, #mtGanttM .gp-sum.crit { box-shadow: 0 0 0 2px #dc2626; }
+    #mtGanttM .gp-fin { position: absolute; right: -3px; top: -1px; bottom: -1px; width: 7px; cursor: ew-resize; }
+    #mtGanttM .gp-liga { position: absolute; right: -14px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #334155; cursor: crosshair; opacity: 0; }
+    #mtGanttM .gp-bar:hover .gp-liga { opacity: .8; }
+    #mtGanttM .gp-sum { height: 7px; background: #334155; border: 0; border-radius: 0; cursor: grab; box-sizing: border-box; }
+    #mtGanttM .gp-sum::before, #mtGanttM .gp-sum::after { content: ''; position: absolute; top: 0; border: 5px solid transparent; border-top: 6px solid #334155; }
+    #mtGanttM .gp-sum::before { left: 0; border-left-color: #334155; } #mtGanttM .gp-sum::after { right: 0; border-right-color: #334155; }
+    #mtGanttM .gp-sum > span { display: block; height: 100%; background: #16a34a; }
+    #mtGanttM .gp-ms { width: 12px; height: 12px; transform: rotate(45deg); border-radius: 2px; cursor: grab; }
+    #mtGanttM .gp-hito { position: absolute; width: 11px; height: 11px; transform: rotate(45deg); border: 2px solid #94a3b8; background: #fff; box-sizing: border-box; pointer-events: auto; }
+    #mtGanttM .gp-hito.cumplido { background: #16a34a; border-color: #15803d; } #mtGanttM .gp-hito.atrasado { background: #fecaca; border-color: #dc2626; }
+    #mtGanttM .gp-svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+    #mtGanttM .gp-fl { fill: none; stroke: #475569; stroke-width: 1.2; pointer-events: stroke; cursor: pointer; marker-end: none; } #mtGanttM .gp-fl.crit { stroke: #dc2626; stroke-width: 1.6; } #mtGanttM .gp-fl.liga { stroke: #2563eb; stroke-dasharray: 4 3; }
+    #mtGanttM .gp-pie { padding: 6px 14px; color: #64748b; font-size: 11px; border-top: 1px solid #e2e8f0; }
     #mtGanttM .gt-hoyl { position: absolute; top: 0; bottom: 0; width: 2px; background: #dc2626; opacity: .75; pointer-events: none; }
     .mt-fase.drop, .mt-step.drop { outline: 2px dashed #4F46E5; outline-offset: -2px; background: #E0E7FF; }
     .mt-step[draggable="true"] { cursor: grab; }
@@ -2838,7 +2876,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.68 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.69 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -6253,8 +6291,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         version: 1, ifc: window.ifcFileName || '', savedAt: new Date().toISOString(),
         mountColor: MT.mountColor, seqColor: MT.seqColor, groupBy: MT.groupBy, mGroupBy: MT.mGroupBy, groupColors: MT.groupColors, supply: MT.supply,
         mounted: Array.from(MT.mounted.values()).map(function (m) { var o = strip(m); o.color = m.color; o.date = m.date; return o; }),
-        seq: MT.seq.map(function (st) { var o = { date: st.date || '', items: st.items.map(strip) }; if (st.fase) o.fase = st.fase; return o; }),
-        fases: (MT.fases || []).map(function (f) { return { id: f.id, nombre: f.nombre, tipo: f.tipo, color: f.color }; })
+        seq: MT.seq.map(function (st) { var o = { id: pasoId(st), date: st.date || '', items: st.items.map(strip) }; if (st.fase) o.fase = st.fase; if (st.fin) o.fin = st.fin; if (st.dur) o.dur = st.dur; if (st.nombre) o.nombre = st.nombre; if (st.pred && st.pred.length) o.pred = st.pred; return o; }),
+        fases: (MT.fases || []).map(function (f) { var o = { id: f.id, nombre: f.nombre, tipo: f.tipo, color: f.color }; ['padre', 'ini', 'fin', 'dur'].forEach(function (k) { if (f[k]) o[k] = f[k]; }); if (f.pred && f.pred.length) o.pred = f.pred; return o; })
       };
     }
     function persist() { if (window.__mwChanged) window.__mwChanged(); }   // avisa a las demás ventanas (el trabajo se guarda con «Guardar proyecto»)
@@ -6266,9 +6304,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       data.mounted.filter(okU).forEach(function (m) { var u = cl(m); u.color = m.color || '#16A34A'; u.date = m.date || ''; MT.mounted.set(u.uid, u); });
       MT.seq = data.seq.map(function (st) {
         var arr = Array.isArray(st) ? st : (st && st.items) || [];
-        return { date: (!Array.isArray(st) && st && st.date) || '', items: arr.filter(okU).map(cl), fase: (!Array.isArray(st) && st && st.fase) || '' };
+        var o = { date: (!Array.isArray(st) && st && st.date) || '', items: arr.filter(okU).map(cl), fase: (!Array.isArray(st) && st && st.fase) || '' };
+        if (!Array.isArray(st) && st) { if (st.id) o.id = String(st.id); if (st.fin) o.fin = st.fin; if (st.dur) o.dur = Number(st.dur) || 0; if (st.nombre) o.nombre = String(st.nombre); if (Array.isArray(st.pred)) o.pred = st.pred.filter(function (p) { return p && p.id; }); }
+        return o;
       }).filter(function (st) { return st.items.length; });
-      MT.fases = (Array.isArray(data.fases) ? data.fases : []).filter(function (f) { return f && f.id; }).map(function (f) { return { id: String(f.id), nombre: String(f.nombre || 'Fase'), tipo: FASE_T[f.tipo] ? f.tipo : 'fase', color: f.color || '' }; });
+      MT.fases = (Array.isArray(data.fases) ? data.fases : []).filter(function (f) { return f && f.id; }).map(function (f) { var o = { id: String(f.id), nombre: String(f.nombre || 'Fase'), tipo: FASE_T[f.tipo] ? f.tipo : 'fase', color: f.color || '' };
+        ['padre', 'ini', 'fin'].forEach(function (k) { if (f[k]) o[k] = String(f[k]); }); if (f.dur) o.dur = Number(f.dur) || 0; if (Array.isArray(f.pred)) o.pred = f.pred.filter(function (p) { return p && p.id; }); return o; });
       MT.seq.forEach(function (st) { if (st.fase && !faseDe(st)) st.fase = ''; });
       MT.groupBy = data.groupBy || 'none'; MT.groupColors = data.groupColors || {}; MT.supply = data.supply || null; rebuildSuppSet();
       var gsel = $('mtGroupBy'); if (gsel) gsel.value = MT.groupBy;
@@ -6432,6 +6473,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     window.mtFaseDelete = function (id) {
       var f = MT.fases.find(function (x) { return x.id === id; }); if (!f) return;
       MT.fases = MT.fases.filter(function (x) { return x.id !== id; }); MT.seq.forEach(function (st) { if (st.fase === id) st.fase = ''; });
+      MT.fases.forEach(function (x) { if (x.padre === id) x.padre = ''; });       // sus etapas quedan como grupos de primer nivel
       status(FASE_T[f.tipo].n + ' «' + f.nombre + '» quitada; sus pasos quedaron sin fase.'); fasesCambio();
     };
     window.mtSetStepFase = function (k, id) { var st = MT.seq[k]; if (!st) return; st.fase = id && MT.fases.some(function (f) { return f.id === id; }) ? id : ''; fasesCambio(); };
@@ -6471,12 +6513,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var kg = 0, fe = []; ks.forEach(function (k) { MT.seq[k].items.forEach(function (u) { kg += u.weightKg; }); if (MT.seq[k].date) fe.push(MT.seq[k].date); }); fe.sort();
       var rango = fe.length ? (fe[0] === fe[fe.length - 1] ? fe[0] : fe[0] + ' → ' + fe[fe.length - 1]) : 'sin fechas';
       if (!f) return '<div class="mt-fase sin" data-fase="">' + '<b style="flex:1">Sin fase</b><span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span></div>';
-      var c = faseColor(f);
-      return '<div class="mt-fase" data-fase="' + esc(f.id) + '" draggable="true" style="border-left-color:' + esc(c) + '" title="Arrastra la fase para cambiar su orden; suelta pasos aquí para meterlos">' +
+      var c = faseColor(f), pr = faseHead.P && faseHead.P.M['f:' + f.id], sub = f.tipo === 'etapa' && f.padre;
+      var HI = { cumplido: '<b class="mt-hi ok" title="Hito cumplido">◆ ' + esc(pr && pr.real || '') + '</b>', atrasado: '<b class="mt-hi tarde" title="Hito atrasado: ya pasó su fecha y faltan piezas por montar">◆ atrasado</b>', pendiente: '<b class="mt-hi" title="Hito pendiente">◇</b>' };
+      var plan = pr ? '<span class="mt-step-w" title="Programación (con predecesoras)">' + fmtDay(pr.ES) + ' → ' + fmtDay(Math.max(pr.ES, pr.EF - 1)) + (pr.crit ? ' · <b style="color:#b91c1c">crítica</b>' : '') + '</span>' + HI[pr.hito] : '';
+      var extra = f.tipo === 'fase' ? '<button type="button" class="btn-xs" title="Nueva etapa dentro de esta fase" onclick="mtPlanEtapa(\'' + f.id + '\')">＋ Etapa</button>' : '';
+      if (f.tipo === 'etapa') extra = '<select onchange="mtPlanSet(\'f:' + f.id + '\', \'padre\', this.value)" title="Fase a la que pertenece" aria-label="Fase de la etapa"><option value="">(sin fase)</option>' + MT.fases.filter(function (x) { return x.tipo === 'fase'; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === f.padre ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select>';
+      return '<div class="mt-fase' + (sub ? ' sub' : '') + '" data-fase="' + esc(f.id) + '" draggable="true" style="border-left-color:' + esc(c) + '" title="Arrastra la fase para cambiar su orden; suelta pasos aquí para meterlos">' +
         '<span>' + FASE_T[f.tipo].i + '</span><input type="text" value="' + esc(f.nombre) + '" onchange="mtFaseRename(\'' + f.id + '\', this.value)" aria-label="Nombre de la fase" />' +
         '<select onchange="mtFaseTipo(\'' + f.id + '\', this.value)" aria-label="Tipo">' + Object.keys(FASE_T).map(function (t) { return '<option value="' + t + '"' + (t === f.tipo ? ' selected' : '') + '>' + FASE_T[t].n + '</option>'; }).join('') + '</select>' +
         '<input type="color" value="' + esc(c) + '" onchange="mtFaseColor(\'' + f.id + '\', this.value)" title="Color" style="width:1.4rem;height:1.1rem;padding:0;border:0;background:none" />' +
-        '<span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t · ' + esc(rango) + '</span>' +
+        '<span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span>' + plan + extra +
         '<span class="mt-step-btns"><button type="button" class="btn-xs" title="Meter pasos por número (ej. 3-8, 12)" onclick="mtFaseAsignar(\'' + f.id + '\')">＋ Pasos</button>' +
         '<button type="button" class="btn-xs" title="Seleccionar sus piezas en el modelo" onclick="mtFaseSelect(\'' + f.id + '\')">🎯</button>' +
         '<button type="button" class="btn-xs" title="Subir la fase" onclick="mtFaseMove(\'' + f.id + '\',-1)">▲</button><button type="button" class="btn-xs" title="Bajar la fase" onclick="mtFaseMove(\'' + f.id + '\',1)">▼</button>' +
@@ -6500,63 +6546,270 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         var k = +m[2]; if (t.classList.contains('mt-fase')) window.mtStepDrop(k, { fase: t.dataset.fase || '' }); else window.mtStepDrop(k, { paso: +t.dataset.k });
       });
     }
-    /* ---------- (V04.46) diagrama de Gantt de la planeación: fases, etapas e hitos con sus pasos, avance de montaje y la fecha de hoy ---------- */
-    function ganttDatos() {
-      var dia = dayNum, t0 = new Date(), hoy = dayNum(t0.getFullYear() + '-' + (t0.getMonth() + 1) + '-' + t0.getDate()), filas = [], min = Infinity, max = -Infinity;
-      var paso = function (st, k, sig) {
-        var d0 = dia(st.date), kg = 0, kgm = 0;
-        st.items.forEach(function (u) { kg += u.weightKg || 0; if (MT.mounted.has(u.uid)) kgm += u.weightKg || 0; });
-        var d1 = d0 == null ? null : Math.max(d0 + 1, sig != null && sig > d0 ? sig : d0 + 7);
-        if (d0 != null) { min = Math.min(min, d0); max = Math.max(max, d1); }
-        return { tipo: 'paso', k: k, n: 'Paso ' + (k + 1), d0: d0, d1: d1, kg: kg, av: kg ? kgm / kg : 0, color: st.color || '#D97706', fecha: st.date || '' };
+    /* ---------- (V04.69) planeación como MS Project: Modelo → Fases → Etapas → Pasos ----------
+       Cada fase, etapa y paso tiene fechas, duración y predecesoras (FC, CC, FF, CF con desfase en días). Las fases y etapas con hijos
+       son tareas resumen (sus fechas salen de sus hijos). La programación respeta las predecesoras (empuja hacia adelante), calcula
+       la ruta crítica (holgura 0) y los hitos: cada fase, etapa y paso es un hito que se cumple cuando todas sus piezas están montadas. */
+    var PRED_T = { FC: 'Fin → Comienzo', CC: 'Comienzo → Comienzo', FF: 'Fin → Fin', CF: 'Comienzo → Fin' };
+    function pasoId(st) { if (!st.id) st.id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return st.id; }
+    function hijosDe(fid) { return (MT.fases || []).filter(function (f) { return f.tipo === 'etapa' && (f.padre || '') === fid && fid; }); }
+    // árbol del plan en orden (WBS): fase → sus pasos → sus etapas → pasos de cada etapa; al final, los pasos sin fase
+    function planArbol() {
+      var out = [], idsF = {}; (MT.fases || []).forEach(function (f) { idsF[f.id] = f; });
+      var pasosDe = function (fid, nivel, padre) { MT.seq.forEach(function (st, k) { if ((st.fase || '') === fid) out.push({ key: 'p:' + pasoId(st), tipo: 'paso', ref: st, k: k, nivel: nivel, padre: padre, n: st.nombre || ('Paso ' + (k + 1)) }); }); };
+      var nodo = function (f, nivel, padre) {
+        var key = 'f:' + f.id; out.push({ key: key, tipo: f.tipo, ref: f, nivel: nivel, padre: padre, n: f.nombre });
+        pasosDe(f.id, nivel + 1, key);
+        hijosDe(f.id).forEach(function (e) { nodo(e, nivel + 1, key); });
       };
-      var grupo = function (f, ks) {
-        var ps = ks.map(function (k, i) {
-          var sig = null; for (var j = i + 1; j < ks.length && sig == null; j++) sig = dia(MT.seq[ks[j]].date);
-          return paso(MT.seq[k], k, sig);
+      (MT.fases || []).forEach(function (f) { if (f.tipo === 'etapa' && f.padre && idsF[f.padre]) return; nodo(f, 0, null); });
+      var sin = MT.seq.filter(function (st) { return !st.fase || !idsF[st.fase]; });
+      if (sin.length) { out.push({ key: 'sin', tipo: 'sin', ref: null, nivel: 0, padre: null, n: 'Sin fase' }); MT.seq.forEach(function (st, k) { if (!st.fase || !idsF[st.fase]) out.push({ key: 'p:' + pasoId(st), tipo: 'paso', ref: st, k: k, nivel: 1, padre: 'sin', n: st.nombre || ('Paso ' + (k + 1)) }); }); }
+      var hijos = {}; out.forEach(function (r) { if (r.padre) (hijos[r.padre] = hijos[r.padre] || []).push(r.key); });
+      out.forEach(function (r, i) { r.num = i + 1; r.hijos = hijos[r.key] || []; });
+      return out;
+    }
+    var hoyNum = function () { var t = new Date(); return dayNum(t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate()); };
+    function inicioMan(r) { if (!r.ref) return null; return dayNum(r.tipo === 'paso' ? (r.ref.date || '') : (r.ref.ini || '')); }
+    function durMan(r) {
+      if (r.tipo === 'hito') return 0;
+      var a = inicioMan(r), b = r.ref ? dayNum(r.ref.fin || '') : null;
+      if (a != null && b != null && b >= a) return b - a + 1;
+      return r.ref && r.ref.dur > 0 ? r.ref.dur : 1;
+    }
+    // programación con predecesoras + ruta crítica (método del camino crítico)
+    function programa() {
+      var A = planArbol(), M = {}, hoy = hoyNum();
+      A.forEach(function (r) { M[r.key] = r; });
+      var base = null; A.forEach(function (r) { var a = inicioMan(r); if (a != null && (base == null || a < base)) base = a; }); if (base == null) base = hoy;
+      var hoja = function (r) { return !r.hijos.length && r.tipo !== 'sin'; };
+      var hojasDe = function (r, acc) { acc = acc || []; if (hoja(r)) acc.push(r); else r.hijos.forEach(function (k) { hojasDe(M[k], acc); }); return acc; };
+      A.forEach(function (r) { r.dur = durMan(r); r.ES = inicioMan(r); if (r.ES == null) r.ES = base; r.EF = r.ES + r.dur; });
+      var linaje = function (a, b) { for (var x = M[a]; x; x = x.padre ? M[x.padre] : null) if (x.key === b) return true; return false; };
+      var preds = function (r) { return (r.ref && Array.isArray(r.ref.pred) ? r.ref.pred : []).filter(function (p) { return M[p.id] && !linaje(r.key, p.id) && !linaje(p.id, r.key); }); };   // una tarea no depende de su propia fase o etapa
+      var resumen = function () { for (var i = A.length - 1; i >= 0; i--) { var r = A[i]; if (hoja(r) || !r.hijos.length) continue; var es = Infinity, ef = -Infinity; r.hijos.forEach(function (k) { es = Math.min(es, M[k].ES); ef = Math.max(ef, M[k].EF); }); r.ES = es; r.EF = ef; r.dur = ef - es; } };
+      var req = function (r, dur) {      // inicio mínimo que exigen las predecesoras de r
+        var m = -Infinity; preds(r).forEach(function (p) { var q = M[p.id], lag = Number(p.lag) || 0, t = p.t || 'FC';
+          var v = t === 'CC' ? q.ES + lag : t === 'FF' ? q.EF + lag - dur : t === 'CF' ? q.ES + lag - dur : q.EF + lag; if (v > m) m = v; });
+        return m;
+      };
+      var ciclo = false;
+      for (var it = 0; it < 80; it++) {
+        resumen(); var cambio = false;
+        A.forEach(function (r) {
+          if (!hoja(r)) return;
+          var lim = inicioMan(r); lim = lim == null ? base : lim;
+          for (var x = r; x; x = x.padre ? M[x.padre] : null) { var q = req(x, x === r ? r.dur : (x.EF - x.ES)); if (q > lim) lim = q; }   // las predecesoras de su fase o etapa también la detienen
+          if (lim !== r.ES) { r.ES = lim; r.EF = lim + r.dur; cambio = true; }
         });
-        var con = ps.filter(function (p) { return p.d0 != null; }), kg = 0, kgm = 0; ps.forEach(function (p) { kg += p.kg; kgm += p.kg * p.av; });
-        filas.push({ tipo: f ? f.tipo : 'sin', n: f ? f.nombre : 'Sin fase', color: f ? faseColor(f) : '#94A3B8', d0: con.length ? Math.min.apply(null, con.map(function (p) { return p.d0; })) : null,
-          d1: con.length ? Math.max.apply(null, con.map(function (p) { return p.d1; })) : null, kg: kg, av: kg ? kgm / kg : 0, pasos: ps.length });
-        ps.forEach(function (p) { filas.push(p); });
-      };
-      if (MT.fases.length) { MT.fases.forEach(function (f) { var ks = fasePasos(f.id); if (ks.length) grupo(f, ks); else filas.push({ tipo: f.tipo, n: f.nombre, color: faseColor(f), d0: null, d1: null, kg: 0, av: 0, pasos: 0 }); }); var sf = fasePasos(''); if (sf.length) grupo(null, sf); }
-      else grupo(null, MT.seq.map(function (s, k) { return k; }));
-      if (!isFinite(min)) { min = hoy - 7; max = hoy + 28; }
-      min = Math.min(min, hoy); max = Math.max(max, hoy + 1);
-      var lun = function (d) { var w = (new Date(d * 864e5).getUTCDay() + 6) % 7; return d - w; };
-      min = lun(min); max = lun(max) + 7;
-      return { filas: filas, min: min, max: max, hoy: hoy };
+        if (!cambio) break; if (it === 79) ciclo = true;
+      }
+      resumen();
+      var fin = -Infinity; A.forEach(function (r) { if (r.EF > fin) fin = r.EF; });
+      // hacia atrás: el último inicio/fin sin atrasar el final del proyecto
+      A.forEach(function (r) { r.LF = fin; });
+      var sucs = {}; A.forEach(function (r) { preds(r).forEach(function (p) { (sucs[p.id] = sucs[p.id] || []).push({ s: r, t: p.t || 'FC', lag: Number(p.lag) || 0 }); }); });
+      var lsDe = function (r) { if (hoja(r)) return r.LF - r.dur; var m = Infinity; hojasDe(r).forEach(function (h) { m = Math.min(m, h.LF - h.dur); }); return m; };
+      var lfDe = function (r) { if (hoja(r)) return r.LF; var m = -Infinity; hojasDe(r).forEach(function (h) { m = Math.max(m, h.LF); }); return m; };
+      for (var jt = 0; jt < 80; jt++) {
+        var cam = false;
+        A.forEach(function (r) {
+          if (!hoja(r)) return;
+          var lim = fin;
+          for (var x = r; x; x = x.padre ? M[x.padre] : null) {
+            (sucs[x.key] || []).forEach(function (o) {
+              var sLS = lsDe(o.s), sLF = lfDe(o.s), b;
+              if (o.t === 'CC') b = sLS - o.lag + (x === r ? r.dur : (x.EF - x.ES)); else if (o.t === 'FF') b = sLF - o.lag; else if (o.t === 'CF') b = sLF - o.lag + (x === r ? r.dur : (x.EF - x.ES)); else b = sLS - o.lag;
+              if (x !== r) b -= (x.EF - r.EF);                // la tarea resumen termina después que esta hoja
+              if (b < lim) lim = b;
+            });
+          }
+          if (lim !== r.LF) { r.LF = lim; cam = true; }
+        });
+        if (!cam) break;
+      }
+      A.forEach(function (r) { if (hoja(r)) { r.holgura = r.LF - r.EF; r.crit = r.holgura <= 0; } });
+      for (var i = A.length - 1; i >= 0; i--) { var r = A[i]; if (!hoja(r)) { r.crit = r.hijos.some(function (k) { return M[k].crit; }); r.holgura = Math.min.apply(null, hojasDe(r).map(function (h) { return h.holgura; }).concat([fin - r.EF])); } }
+      // avance e hitos: se cumple cuando todas sus piezas están montadas (fecha = la última montada)
+      var piezas = function (r) { var us = []; hojasDe(r).forEach(function (h) { if (h.tipo === 'paso') us = us.concat(h.ref.items); }); return us; };
+      A.forEach(function (r) {
+        var us = piezas(r), kg = 0, kgm = 0, ult = '', todas = us.length > 0;
+        us.forEach(function (u) { kg += u.weightKg || 0; var m = MT.mounted.get(u.uid); if (m) { kgm += u.weightKg || 0; if ((m.date || '') > ult) ult = m.date || ''; } else todas = false; });
+        r.kg = kg; r.av = kg ? kgm / kg : (us.length ? 0 : 0); r.real = todas ? ult : '';
+        r.hito = todas ? 'cumplido' : (r.EF <= hoy ? 'atrasado' : 'pendiente');
+      });
+      return { A: A, M: M, ini: base, fin: fin, hoy: hoy, ciclo: ciclo };
+    }
+    window.mtPrograma = function () { var P = programa(); return { ini: fmtDay(P.ini), fin: fmtDay(P.fin - 1), ciclo: P.ciclo, filas: P.A.map(function (r) { return { num: r.num, key: r.key, tipo: r.tipo, n: r.n, nivel: r.nivel, ini: fmtDay(r.ES), fin: fmtDay(r.EF - 1), dur: r.dur, crit: !!r.crit, holgura: r.holgura, av: r.av, hito: r.hito, real: r.real, pred: (r.ref && r.ref.pred) || [] }; }) }; };
+    // predecesoras en texto como en Project: «3», «3FC+2», «5CC-1», «7FF» separadas por coma (números de renglón)
+    function predTexto(r, A) { var p = (r.ref && r.ref.pred) || []; return p.map(function (x) { var q = A.find(function (y) { return y.key === x.id; }); if (!q) return ''; return q.num + ((x.t || 'FC') !== 'FC' || x.lag ? (x.t || 'FC') : '') + (x.lag ? (x.lag > 0 ? '+' : '') + x.lag : ''); }).filter(Boolean).join(', '); }
+    function predLeer(txt, r, A) {
+      var out = [], malos = [];
+      String(txt || '').split(/[,;]+/).forEach(function (s) {
+        s = s.trim().toUpperCase(); if (!s) return; var m = /^(\d+)\s*(FC|CC|FF|CF|FS|SS|SF)?\s*([+-]\s*\d+)?\s*(D|DÍAS|DIAS)?$/.exec(s); if (!m) { malos.push(s); return; }
+        var q = A[+m[1] - 1]; if (!q || q.key === r.key || q.tipo === 'sin' || esLinaje(A, r.key, q.key)) { malos.push(s); return; }
+        var t = { FS: 'FC', SS: 'CC', SF: 'CF' }[m[2]] || m[2] || 'FC';
+        out.push({ id: q.key, t: t, lag: m[3] ? parseInt(m[3].replace(/\s/g, ''), 10) : 0 });
+      });
+      return { pred: out, malos: malos };
+    }
+    function esLinaje(A, a, b) { var M = {}; A.forEach(function (r) { M[r.key] = r; }); var sube = function (x, y) { for (var z = M[x]; z; z = z.padre ? M[z.padre] : null) if (z.key === y) return true; return false; }; return sube(a, b) || sube(b, a); }
+    function refDe(key) { if (!key) return null; if (key.indexOf('p:') === 0) { var id = key.slice(2); return MT.seq.find(function (st) { return st.id === id; }) || null; } if (key.indexOf('f:') === 0) { var fid = key.slice(2); return (MT.fases || []).find(function (f) { return f.id === fid; }) || null; } return null; }
+    function fijaIni(r, d) { if (r.tipo === 'paso') r.ref.date = fmtDay(d); else r.ref.ini = fmtDay(d); }
+    function planCambio() { invalidate(); persist(); renderAll(); if ($('mtGanttM') && !$('mtGanttM').hidden) window.mtGantt(); }
+    // edición desde el Gantt o desde la tabla
+    window.mtPlanSet = function (key, campo, v) {
+      var P = programa(), r = P.M[key]; if (!r || !r.ref) return;
+      if (campo === 'nombre') { if (r.tipo === 'paso') r.ref.nombre = String(v || '').trim(); else r.ref.nombre = String(v || '').trim() || r.ref.nombre; }
+      else if (campo === 'ini') { var d = dayNum(v); if (d == null) return; var dur = r.dur; if (r.hijos.length) return mtPlanMover(key, d - r.ES); fijaIni(r, d); r.ref.fin = fmtDay(d + Math.max(1, dur) - 1); }
+      else if (campo === 'fin') { var f = dayNum(v); if (f == null || r.hijos.length) return; if (inicioMan(r) == null) fijaIni(r, r.ES); if (f < r.ES) f = r.ES; r.ref.fin = fmtDay(f); r.ref.dur = f - r.ES + 1; }
+      else if (campo === 'dur') { var n = Math.max(r.tipo === 'hito' ? 0 : 1, parseInt(v, 10) || 1); if (r.hijos.length) return; if (inicioMan(r) == null) fijaIni(r, r.ES); r.ref.dur = n; r.ref.fin = fmtDay(r.ES + n - 1); }
+      else if (campo === 'pred') { var R = predLeer(v, r, P.A); r.ref.pred = R.pred; if (R.malos.length) status('No reconocí: ' + R.malos.join(', ') + ' (usa el número de renglón, ej. 3, 5FC+2, 7CC).', true); }
+      else if (campo === 'padre' && r.tipo === 'etapa') r.ref.padre = v || '';
+      planCambio();
+    };
+    // mover una tarea (las resumen mueven a todos sus hijos)
+    window.mtPlanMover = function (key, dias) {
+      if (!dias) return; var P = programa(), r = P.M[key]; if (!r) return;
+      var mueve = function (x) { if (x.hijos.length) { x.hijos.forEach(function (k) { mueve(P.M[k]); }); return; } if (!x.ref) return; var d = x.ES + dias; fijaIni(x, d); x.ref.fin = fmtDay(d + Math.max(1, x.dur) - 1); };
+      mueve(r); planCambio();
+    };
+    window.mtPlanLigar = function (de, a, t) { var P = programa(), r = P.M[a]; if (!r || !r.ref || de === a || !P.M[de]) return;
+      if (esLinaje(P.A, de, a)) { status('Una tarea no puede depender de su propia fase o etapa.', true); return; } r.ref.pred = (r.ref.pred || []).filter(function (p) { return p.id !== de; }).concat([{ id: de, t: t || 'FC', lag: 0 }]); planCambio(); };
+    window.mtPlanQuitarLiga = function (de, a) { var r = refDe(a); if (!r) return; r.pred = (r.pred || []).filter(function (p) { return p.id !== de; }); planCambio(); };
+    window.mtPlanEtapa = async function (fid) {
+      var f = (MT.fases || []).find(function (x) { return x.id === fid; }); if (!f) return;
+      var n = hijosDe(fid).length + 1, nombre = await window.__dlg.pedir('Nombre de la etapa de «' + f.nombre + '»:', 'Etapa ' + n); if (nombre == null) return;
+      var e = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nombre: String(nombre).trim() || 'Etapa ' + n, tipo: 'etapa', color: '', padre: fid };
+      var i = MT.fases.indexOf(f); MT.fases.splice(i + 1 + hijosDe(fid).length, 0, e); faseColor(e);
+      status('Etapa «' + e.nombre + '» creada dentro de «' + f.nombre + '». Mete pasos con «＋ Pasos» o arrastrándolos.'); fasesCambio();
+    };
+
+    /* ---------- Gantt como Project: tabla (nombre, inicio, fin, días, predecesoras, avance, hito) + barras que se arrastran ---------- */
+    var GT = { zoom: 'dia', crit: true, plegadas: {} };
+    var ZOOM_PX = { dia: 26, semana: 9, mes: 3 };
+    function ganttDatos() {     // compatibilidad: filas con d0/d1 y avance
+      var P = programa();
+      return { filas: P.A.map(function (r) { return { tipo: r.tipo === 'paso' ? 'paso' : (r.tipo === 'sin' ? 'sin' : r.tipo), n: r.n, k: r.k, d0: r.ES, d1: r.EF, kg: r.kg, av: r.av, color: r.ref ? (r.tipo === 'paso' ? (r.ref.color || '#D97706') : faseColor(r.ref)) : '#94A3B8', crit: r.crit, key: r.key }; }), min: P.ini, max: P.fin, hoy: P.hoy };
     }
     window.mtGanttDatos = function () { var g = ganttDatos(); return { filas: g.filas.map(function (r) { var o = Object.assign({}, r); delete o.color; return o; }), min: g.min, max: g.max, hoy: g.hoy }; };
     window.mtGantt = function () {
-      var g = ganttDatos(), sem = (g.max - g.min) / 7, ancho = Math.max(26, Math.min(70, Math.floor(820 / Math.max(1, sem))));
-      var x = function (d) { return (d - g.min) / 7 * ancho; }, W = sem * ancho;
-      var f2 = function (d) { var t = new Date(d * 864e5); return t.getUTCDate() + '/' + (t.getUTCMonth() + 1); };
-      var cab = ''; for (var d = g.min; d < g.max; d += 7) { var w = isoWeek(d); cab += '<div class="gt-sem" style="left:' + x(d) + 'px;width:' + ancho + 'px" title="Semana del ' + f2(d) + '">S' + pad2(w.w) + '<small>' + f2(d) + '</small></div>'; }
-      var hoyL = '<i class="gt-hoyl" style="left:' + x(g.hoy) + 'px" title="Hoy"></i>';
-      var filas = g.filas.map(function (r) {
-        var esG = r.tipo !== 'paso', barra = '';
-        if (r.d0 != null) {
-          if (r.tipo === 'hito') barra = '<div class="gt-hito" style="left:' + (x(r.d1) - 7) + 'px;background:' + esc(r.color) + '" title="' + esc(r.n) + ' · ' + f2(r.d1 - 1) + '"></div>';
-          else barra = '<div class="gt-bar' + (esG ? ' g' : '') + '" style="left:' + x(r.d0) + 'px;width:' + Math.max(4, x(r.d1) - x(r.d0)) + 'px;border-color:' + esc(r.color) + ';background:' + esc(r.color) + '33" title="' + esc(r.n) + ' · ' + f2(r.d0) + ' a ' + f2(r.d1 - 1) + ' · ' + Math.round(r.av * 100) + ' % montado">' +
-            '<span style="width:' + Math.round(r.av * 100) + '%;background:' + esc(r.color) + '"></span></div>';
-        }
-        var et = esG ? (FASE_T[r.tipo] ? FASE_T[r.tipo].i + ' ' : '') + '<b>' + esc(r.n) + '</b>' : '<span onclick="mtSelectStep(' + r.k + ')" class="gt-lk" title="Ir al paso">' + esc(r.n) + (r.fecha ? ' · ' + esc(r.fecha) : ' · sin fecha') + '</span>';
-        return '<div class="gt-fila' + (esG ? ' g' : '') + '"><div class="gt-et">' + et + '<small>' + (r.kg ? (r.kg / 1000).toFixed(1) + ' t · ' + Math.round(r.av * 100) + ' %' : (esG && !r.pasos ? 'sin pasos' : '')) + '</small></div><div class="gt-tl" style="width:' + W + 'px">' + barra + hoyL + '</div></div>';
+      var P = programa(), A = P.A, px = ZOOM_PX[GT.zoom] || 26, hoy = P.hoy;
+      var lun = function (d) { return d - (new Date(d * 864e5).getUTCDay() + 6) % 7; };
+      var min = lun(Math.min(P.ini, hoy) - 3), max = lun(Math.max(P.fin, hoy + 1)) + 21, W = (max - min) * px, x = function (d) { return (d - min) * px; };
+      var f2 = function (d) { var t = new Date(d * 864e5); return pad2(t.getUTCDate()) + '/' + pad2(t.getUTCMonth() + 1); };
+      var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      // encabezado de la escala: meses arriba; días o semanas abajo
+      var cab1 = '', cab2 = '', d;
+      for (d = min; d < max;) { var t = new Date(d * 864e5), sig = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / 864e5, f = Math.min(max, sig); cab1 += '<div class="gp-m" style="left:' + x(d) + 'px;width:' + (f - d) * px + 'px">' + MES[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + '</div>'; d = f; }
+      if (GT.zoom === 'dia') for (d = min; d < max; d++) { var dw = new Date(d * 864e5).getUTCDay(); cab2 += '<div class="gp-d' + (dw === 0 || dw === 6 ? ' fs' : '') + '" style="left:' + x(d) + 'px;width:' + px + 'px">' + new Date(d * 864e5).getUTCDate() + '</div>'; }
+      else for (d = min; d < max; d += 7) cab2 += '<div class="gp-d" style="left:' + x(d) + 'px;width:' + 7 * px + 'px">' + (GT.zoom === 'semana' ? 'S' + pad2(isoWeek(d).w) : f2(d)) + '</div>';
+      var fondo = ''; if (GT.zoom === 'dia') for (d = min; d < max; d++) { var w2 = new Date(d * 864e5).getUTCDay(); if (w2 === 0 || w2 === 6) fondo += '<i class="gp-fs" style="left:' + x(d) + 'px;width:' + px + 'px"></i>'; }
+      // renglones visibles (las resumen se pueden plegar)
+      var oculto = {}, vis = A.filter(function (r) { var p = r.padre; while (p) { if (GT.plegadas[p]) return false; p = P.M[p].padre; } return true; });
+      var y = {}; vis.forEach(function (r, i) { y[r.key] = i; });
+      var H = 24, colRes = function (r) { return r.tipo === 'paso' ? (r.ref.color || '#D97706') : r.ref ? faseColor(r.ref) : '#94A3B8'; };
+      var HITO = { cumplido: ['◆', 'Hito cumplido'], atrasado: ['◆', 'Hito atrasado'], pendiente: ['◇', 'Hito pendiente'] };
+      var tabla = vis.map(function (r) {
+        var res = r.hijos.length > 0, edit = !!r.ref, sangria = 6 + r.nivel * 16;
+        var ic = r.tipo === 'fase' ? '🏁' : r.tipo === 'etapa' ? '🧱' : r.tipo === 'hito' ? '🚩' : r.tipo === 'sin' ? '·' : '▫';
+        return '<div class="gp-r' + (res ? ' res' : '') + (GT.crit && r.crit ? ' crit' : '') + '" data-key="' + esc(r.key) + '">' +
+          '<span class="gp-n">' + r.num + '</span>' +
+          '<span class="gp-nom" style="padding-left:' + sangria + 'px">' + (res ? '<button type="button" class="gp-pl" data-pl="' + esc(r.key) + '" aria-label="Plegar o desplegar">' + (GT.plegadas[r.key] ? '▸' : '▾') + '</button>' : '<i class="gp-pl0"></i>') + ic + ' ' +
+            (edit ? '<input type="text" value="' + esc(r.n) + '" data-f="nombre" aria-label="Nombre">' : '<b>' + esc(r.n) + '</b>') + '</span>' +
+          '<span><input type="date" value="' + fmtDay(r.ES) + '" data-f="ini" aria-label="Inicio"' + (edit ? '' : ' disabled') + '></span>' +
+          '<span><input type="date" value="' + fmtDay(Math.max(r.ES, r.EF - 1)) + '" data-f="fin" aria-label="Fin"' + (edit && !res && r.tipo !== 'hito' ? '' : ' disabled') + '></span>' +
+          '<span><input type="number" min="0" value="' + r.dur + '" data-f="dur" aria-label="Días"' + (edit && !res ? '' : ' disabled') + '></span>' +
+          '<span><input type="text" value="' + esc(predTexto(r, A)) + '" data-f="pred" title="Números de renglón: 3 · 5CC+2 · 7FF-1 (FC, CC, FF, CF y días de desfase)" aria-label="Predecesoras"' + (edit ? '' : ' disabled') + '></span>' +
+          '<span class="gp-av">' + (r.kg ? Math.round(r.av * 100) + ' %' : '—') + '</span>' +
+          '<span class="gp-hi ' + r.hito + '" title="' + HITO[r.hito][1] + (r.real ? ' el ' + r.real : ' · plan ' + fmtDay(r.EF - 1)) + '">' + HITO[r.hito][0] + (r.real ? ' ' + f2(dayNum(r.real)) : '') + '</span></div>';
       }).join('');
+      var barras = vis.map(function (r) {
+        var res = r.hijos.length > 0, c = colRes(r), top = y[r.key] * H, cls = (GT.crit && r.crit ? ' crit' : '');
+        var tip = r.num + ' · ' + r.n + ' · ' + f2(r.ES) + ' – ' + f2(r.EF - 1) + ' · ' + r.dur + ' día(s)' + (r.holgura > 0 ? ' · holgura ' + r.holgura + ' d' : ' · ruta crítica') + (r.kg ? ' · ' + Math.round(r.av * 100) + ' % montado' : '');
+        var h = '';
+        if (r.tipo === 'hito' || r.dur === 0) h = '<div class="gt-bar gp-ms' + cls + '" data-key="' + esc(r.key) + '" style="left:' + (x(r.ES) - 7) + 'px;top:' + (top + 5) + 'px;background:' + esc(c) + '" title="' + esc(tip) + '"></div>';
+        else if (res) h = '<div class="gt-bar gp-sum' + cls + '" data-key="' + esc(r.key) + '" style="left:' + x(r.ES) + 'px;width:' + Math.max(4, (r.EF - r.ES) * px) + 'px;top:' + (top + 8) + 'px" title="' + esc(tip) + '"><span style="width:' + Math.round(r.av * 100) + '%"></span></div>';
+        else h = '<div class="gt-bar gp-bar' + cls + '" data-key="' + esc(r.key) + '" style="left:' + x(r.ES) + 'px;width:' + Math.max(6, (r.EF - r.ES) * px) + 'px;top:' + (top + 5) + 'px;border-color:' + esc(c) + ';background:' + esc(c) + '55" title="' + esc(tip) + '"><span style="width:' + Math.round(r.av * 100) + '%;background:' + esc(c) + '"></span><i class="gp-fin" data-act="fin" title="Arrastra para cambiar la duración"></i><i class="gp-liga" data-act="liga" title="Arrastra a otra barra para ligarla (Fin → Comienzo)"></i></div>';
+        // hito de fase o etapa (rombo al final; verde si se cumplió)
+        if (res && r.tipo !== 'sin') h += '<div class="gp-hito ' + r.hito + '" style="left:' + (x(r.real ? dayNum(r.real) + 1 : r.EF) - 6) + 'px;top:' + (top + 6) + 'px" title="' + esc(HITO[r.hito][1] + ' · ' + r.n + (r.real ? ' · ' + r.real : ' · plan ' + fmtDay(r.EF - 1))) + '"></div>';
+        h += '<i class="gt-hoyl" style="left:' + x(hoy) + 'px;top:' + top + 'px;height:' + H + 'px"></i>';
+        return h;
+      }).join('');
+      // flechas de dependencias
+      var flechas = '';
+      vis.forEach(function (r) { ((r.ref && r.ref.pred) || []).forEach(function (p) {
+        var q = P.M[p.id]; if (!q || y[q.key] == null) return; var t = p.t || 'FC';
+        var x1 = t === 'CC' || t === 'CF' ? x(q.ES) : x(q.EF), y1 = y[q.key] * H + H / 2, x2 = t === 'FF' || t === 'CF' ? x(r.EF) : x(r.ES), y2 = y[r.key] * H + H / 2;
+        var crit = GT.crit && q.crit && r.crit, mx = t === 'FF' || t === 'CF' ? Math.max(x1, x2) + 10 : x1 + 8;
+        var d2 = 'M' + x1 + ',' + y1 + ' H' + mx + ' V' + (y2 + (y2 > y1 ? -6 : 6)) + ' H' + (x2 + (t === 'FF' || t === 'CF' ? 6 : -6)) + ' V' + y2 + ' H' + x2;
+        flechas += '<path d="' + d2 + '" class="gp-fl' + (crit ? ' crit' : '') + '" data-de="' + esc(q.key) + '" data-a="' + esc(r.key) + '"><title>' + esc(q.num + ' → ' + r.num + ' (' + PRED_T[t] + (p.lag ? (p.lag > 0 ? ' +' : ' ') + p.lag + ' d' : '') + ') · doble clic para quitar') + '</title></path>';
+      }); });
       var M = $('mtGanttM');
       if (!M) {
-        M = document.createElement('div'); M.id = 'mtGanttM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Diagrama de Gantt');
-        document.body.appendChild(M);
-        M.addEventListener('click', function (e) { if (e.target === M || (e.target.closest && e.target.closest('[data-gx]'))) M.hidden = true; });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M && !M.hidden) M.hidden = true; });
+        M = document.createElement('div'); M.id = 'mtGanttM'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Diagrama de Gantt'); document.body.appendChild(M);
+        M.addEventListener('click', ganttClic); M.addEventListener('change', ganttCambio); M.addEventListener('pointerdown', ganttArrastre); M.addEventListener('dblclick', ganttDoble);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M && !M.hidden && !e.target.closest('#mtGanttM input')) M.hidden = true; });
       }
+      var sc0 = M.querySelector('.gp-cuerpo'), scX = sc0 && M.__zoom === GT.zoom ? sc0.scrollLeft : null, scY = sc0 ? sc0.scrollTop : 0; M.__zoom = GT.zoom;
       M.hidden = false;
-      M.innerHTML = '<div class="gt-c"><div class="gt-top"><b>📊 Gantt de la planeación</b><span>' + g.filas.filter(function (r) { return r.tipo !== 'paso'; }).length + ' grupos · ' + MT.seq.length + ' pasos · la barra rellena es lo montado</span>' +
-        '<button type="button" class="btn-xs" onclick="window.print()">🖨 Imprimir</button><button type="button" class="btn-xs" data-gx="1">✕ Cerrar</button></div>' +
-        (MT.seq.length ? '<div class="gt-sc"><div class="gt-fila gt-h"><div class="gt-et">Fase / paso</div><div class="gt-tl" style="width:' + W + 'px">' + cab + hoyL + '</div></div>' + filas + '</div>' : '<p style="padding:1rem">Todavía no hay pasos en la planeación.</p>') + '</div>';
+      var nCrit = A.filter(function (r) { return r.crit && !r.hijos.length && r.tipo !== 'sin'; }).length, nCum = A.filter(function (r) { return r.hito === 'cumplido' && r.tipo !== 'paso'; }).length;
+      M.innerHTML = '<div class="gt-c gp"><div class="gt-top"><b>📊 Gantt de la planeación</b><span>' + esc(fmtDay(P.ini)) + ' → ' + esc(fmtDay(P.fin - 1)) + ' · ' + (P.fin - P.ini) + ' días · ' + nCrit + ' tareas en ruta crítica · ' + nCum + ' hitos cumplidos' + (P.ciclo ? ' · ⚠ hay predecesoras en círculo' : '') + '</span>' +
+        '<span class="gp-zoom">' + ['dia', 'semana', 'mes'].map(function (z) { return '<button type="button" class="btn-xs' + (GT.zoom === z ? ' active-mode' : '') + '" data-zoom="' + z + '">' + { dia: 'Días', semana: 'Semanas', mes: 'Meses' }[z] + '</button>'; }).join('') + '</span>' +
+        '<label class="gp-chk"><input type="checkbox" data-o="crit"' + (GT.crit ? ' checked' : '') + '> Ruta crítica</label>' +
+        '<button type="button" class="btn-xs" data-a="hoy">Hoy</button><button type="button" class="btn-xs" data-a="fase">＋ Fase</button><button type="button" class="btn-xs" onclick="window.print()">🖨</button><button type="button" class="btn-xs" data-gx="1">✕ Cerrar</button></div>' +
+        (A.length ? '<div class="gp-cuerpo"><div class="gp-tabla"><div class="gp-r gp-h"><span class="gp-n">#</span><span class="gp-nom">Fase / etapa / paso</span><span>Inicio</span><span>Fin</span><span>Días</span><span title="Números de renglón: 3 · 5CC+2 · 7FF-1">Predecesoras</span><span>Montado</span><span>Hito</span></div>' + tabla + '</div>' +
+          '<div class="gp-tl"><div class="gp-esc" style="width:' + W + 'px"><div class="gp-e1">' + cab1 + '</div><div class="gp-e2">' + cab2 + '</div></div><div class="gp-area" style="width:' + W + 'px;height:' + vis.length * H + 'px">' + fondo + barras +
+          '<svg class="gp-svg" width="' + W + '" height="' + vis.length * H + '">' + flechas + '</svg></div></div></div>' +
+          '<div class="gp-pie">Arrastra una barra para moverla · su borde derecho para cambiar la duración · el punto ● a otra barra para ligarlas (Fin → Comienzo) · doble clic en una flecha para quitarla · Predecesoras: 3, 5CC+2, 7FF-1 (número de renglón, tipo y días)</div>'
+          : '<p style="padding:1rem">Todavía no hay fases ni pasos en la planeación.</p>') + '</div>';
+      var cu = M.querySelector('.gp-cuerpo');
+      if (cu) { cu.scrollLeft = scX != null ? scX : Math.max(0, x(Math.max(P.ini, Math.min(hoy, P.fin))) - 200); cu.scrollTop = scY; }
+      M.__x = { min: min, px: px, H: H, vis: vis.map(function (r) { return r.key; }) };
     };
+    function ganttClic(e) {
+      var M = $('mtGanttM');
+      if (e.target === M || (e.target.closest && e.target.closest('[data-gx]'))) { M.hidden = true; return; }
+      var z = e.target.closest('[data-zoom]'); if (z) { GT.zoom = z.dataset.zoom; window.mtGantt(); return; }
+      var pl = e.target.closest('[data-pl]'); if (pl) { GT.plegadas[pl.dataset.pl] = !GT.plegadas[pl.dataset.pl]; window.mtGantt(); return; }
+      var a = e.target.closest('[data-a]'); if (!a) return;
+      if (a.dataset.a === 'hoy') { var cu = M.querySelector('.gp-cuerpo'); if (cu) cu.scrollLeft = Math.max(0, (hoyNum() - M.__x.min) * M.__x.px - 200); }
+      if (a.dataset.a === 'fase') { M.hidden = true; window.mtFaseNueva('fase').then(function () { window.mtGantt(); }); }
+    }
+    function ganttCambio(e) {
+      var t = e.target;
+      if (t.dataset.o === 'crit') { GT.crit = t.checked; window.mtGantt(); return; }
+      var fila = t.closest('.gp-r[data-key]'); if (!fila || !t.dataset.f) return;
+      window.mtPlanSet(fila.dataset.key, t.dataset.f, t.value);
+    }
+    function ganttDoble(e) { var f = e.target.closest('.gp-fl'); if (f) window.mtPlanQuitarLiga(f.dataset.de, f.dataset.a); }
+    function ganttArrastre(e) {
+      var bar = e.target.closest('.gp-area .gt-bar[data-key]'); if (!bar || e.button !== 0) return;
+      var M = $('mtGanttM'), X = M.__x, act = e.target.dataset.act || 'mover', key = bar.dataset.key, x0 = e.clientX, l0 = bar.offsetLeft, w0 = bar.offsetWidth;
+      if (act === 'mover' && (bar.classList.contains('gp-ms'))) act = 'mover';
+      e.preventDefault(); bar.setPointerCapture(e.pointerId);
+      var linea = null, area = M.querySelector('.gp-area');
+      if (act === 'liga') { linea = document.createElementNS('http://www.w3.org/2000/svg', 'line'); linea.setAttribute('class', 'gp-fl liga'); var sv = M.querySelector('.gp-svg'); sv.appendChild(linea);
+        var ra = area.getBoundingClientRect(); linea.setAttribute('x1', l0 + w0); linea.setAttribute('y1', bar.offsetTop + 6); }
+      var mov = function (ev) {
+        var dx = ev.clientX - x0;
+        if (act === 'mover') bar.style.left = (l0 + Math.round(dx / X.px) * X.px) + 'px';
+        else if (act === 'fin') bar.style.width = Math.max(X.px, w0 + Math.round(dx / X.px) * X.px) + 'px';
+        else if (linea) { var ra2 = area.getBoundingClientRect(); linea.setAttribute('x2', ev.clientX - ra2.left); linea.setAttribute('y2', ev.clientY - ra2.top); }
+      };
+      var fin = function (ev) {
+        bar.removeEventListener('pointermove', mov); bar.removeEventListener('pointerup', fin); bar.removeEventListener('pointercancel', fin);
+        var dias = Math.round((ev.clientX - x0) / X.px);
+        if (act === 'mover' && dias) window.mtPlanMover(key, dias);
+        else if (act === 'fin' && dias) { var P = programa(), r = P.M[key]; window.mtPlanSet(key, 'dur', Math.max(1, r.dur + dias)); }
+        else if (act === 'liga') {
+          if (linea) linea.remove();
+          var el = document.elementsFromPoint(ev.clientX, ev.clientY).find(function (n) { return n.classList && n.classList.contains('gt-bar') && n.dataset.key && n.dataset.key !== key; });
+          if (el) window.mtPlanLigar(key, el.dataset.key, 'FC');
+        }
+      };
+      bar.addEventListener('pointermove', mov); bar.addEventListener('pointerup', fin); bar.addEventListener('pointercancel', fin);
+    }
     function renderSeqList() {
       var box = $('mtSeqList'); if (!box) return;
       var tt = $('mtSeqTitle'), dr = $('mtDatesRow');
@@ -6578,7 +6831,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }
       faseDnD(box);
       var barra = '<div class="mt-fbar"><b>Fases:</b><button type="button" class="btn-xs" onclick="mtFaseNueva(\'fase\')" title="Grupo de primer rango que junta pasos">＋ Fase</button>' +
-        '<button type="button" class="btn-xs" onclick="mtFaseNueva(\'etapa\')">＋ Etapa</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'hito\')">＋ Hito</button><button type="button" class="btn-xs" onclick="mtGantt()" title="Diagrama de Gantt de fases y pasos con el avance de montaje">📊 Gantt</button>' +
+        '<button type="button" class="btn-xs" onclick="mtFaseNueva(\'etapa\')" title="Etapa suelta; para meterla en una fase usa «＋ Etapa» en la fase">＋ Etapa</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'hito\')">＋ Hito</button><button type="button" class="btn-xs" onclick="mtGantt()" title="Diagrama de Gantt de fases y pasos con el avance de montaje">📊 Gantt</button>' +
         (MT.fases.length ? '<button type="button" class="btn-xs" onclick="mtFaseOrdenar()" title="Acomoda la secuencia para que los pasos de cada fase queden juntos, en el orden de las fases">⇅ Ordenar pasos por fase</button><span class="mt-step-w">Arrastra un paso a otra fase o entre pasos</span>' : '') + '</div>';
       if (!MT.seq.length) { box.innerHTML = barra + '<div class="mt-stage-empty">Sin secuencia. Activa «🔢 Asignar secuencia» y haz clic en las piezas en el orden de suministro.</div>'; return; }
       var fila = function (st, k) {
@@ -6596,8 +6849,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           '<button type="button" class="btn-xs btn-danger" title="Eliminar paso" onclick="event.stopPropagation();mtDeleteStep(' + k + ')">×</button></span></div>';
       };
       if (!MT.fases.length) { box.innerHTML = barra + MT.seq.map(fila).join(''); return; }
-      var h = barra;
-      MT.fases.forEach(function (f) { var ks = fasePasos(f.id); h += faseHead(f, ks) + (ks.length ? ks.map(function (k) { return fila(MT.seq[k], k); }).join('') : '<div class="mt-fase-vacia">Sin pasos: arrastra aquí o usa «＋ Pasos».</div>'); });
+      var h = barra; faseHead.P = programa();
+      var ids = {}; MT.fases.forEach(function (f) { ids[f.id] = 1; });
+      var grupo = function (f) { var ks = fasePasos(f.id), et = hijosDe(f.id);
+        h += faseHead(f, ks) + (ks.length ? ks.map(function (k) { return fila(MT.seq[k], k); }).join('') : (et.length ? '' : '<div class="mt-fase-vacia">Sin pasos: arrastra aquí o usa «＋ Pasos».</div>'));
+        et.forEach(grupo); };
+      MT.fases.forEach(function (f) { if (f.tipo === 'etapa' && f.padre && ids[f.padre]) return; grupo(f); });
       var sin = fasePasos(''); if (sin.length) h += faseHead(null, sin) + sin.map(function (k) { return fila(MT.seq[k], k); }).join('');
       box.innerHTML = h;
     }
