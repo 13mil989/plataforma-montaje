@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216071032" />
+  <meta name="plataforma-build" content="20261216072122" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.66</title>
+  <title>PLATAFORMA DE MONTAJE V04.67</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -13,6 +13,20 @@
     (function () {
       var MARCA = '__ruedaNorm', PASO = 60, TOPE = 100, VENT = 40, gastado = 0, t0 = 0;
       function sens() { try { var v = parseFloat(localStorage.getItem('plat_rueda_sens')); return v > 0 ? v : 1; } catch (e) { return 1; } }
+      // (V04.67) zoom suave: cada muesca no salta de golpe; se reparte en unos cuadros con frenado exponencial (~120 ms)
+      window.__zoomSuave = function (S, camera, controls, P, deltaY, lim, alPaso) {
+        S.P = P; S.lim = lim; S.resto = (S.resto || 0) + deltaY; S.alPaso = alPaso;
+        if (S.raf) return;
+        var t0 = performance.now();
+        var paso = function (t) {
+          var dt = Math.min(48, Math.max(1, t - t0)); t0 = t;
+          var f = 1 - Math.exp(-dt / 55), d = Math.abs(S.resto) < 0.6 ? S.resto : S.resto * f; S.resto -= d;
+          window.__zoomHacia(camera, controls, S.P, d, S.lim); if (S.alPaso) S.alPaso();
+          if (Math.abs(S.resto) > 0.001) S.raf = requestAnimationFrame(paso); else { S.raf = 0; S.resto = 0; }
+        };
+        S.raf = requestAnimationFrame(paso);
+      };
+      window.__zoomParar = function (S) { if (S && S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; S.resto = 0; } };
       // acerca o aleja la cámara hacia el punto P (bajo el cursor): un porcentaje fijo de la distancia a P por muesca; el centro de giro se mueve igual
       window.__zoomHacia = function (camera, controls, P, deltaY, lim) {
         if (!P || !deltaY) return; lim = lim || {};
@@ -795,7 +809,7 @@
     #ifcCanvasContainer.cursor-zoom {
       cursor: zoom-in !important;
     }
-    /* (V04.66) cota: puntero de flecha normal en rojo (la punta es el punto que se toma); antes era el puntero de 3 ejes */
+    /* (V04.67) cota: puntero de flecha normal en rojo (la punta es el punto que se toma); antes era el puntero de 3 ejes */
     #ifcCanvasContainer.cursor-axes3d,
     #ifcCanvasContainer.measure-cursor,
     #ifcCanvasContainer.measure-cursor canvas {
@@ -2824,7 +2838,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.66 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.67 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4904,7 +4918,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.66) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.67) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -7816,7 +7830,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
       }
 
-      // (V04.66) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
+      // (V04.67) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
       // su tamaño en pantalla es fijo. Sustituye al puntero de 3 ejes.
       function createThreeAxesPointerHelper() {
         const grp = new THREE.Group(); grp.visible = false;
@@ -8673,7 +8687,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         // centro de giro, que puede quedar muy lejos o atrás de la obra (y si el cursor está sobre el piso vacío no hay pieza que
         // lo corrija): un giro cruzaba toda la obra. Ahora cada muesca acerca un porcentaje fijo hacia el PUNTO BAJO EL CURSOR
         // (pieza, o si no hay pieza: la caja del modelo o el piso), y el centro de giro se mueve con la cámara.
-        let wheelHit = null, cajaModelo = null, cajaT = 0, downPos = { x: 0, y: 0 };
+        let wheelHit = null, cajaModelo = null, cajaT = 0, downPos = { x: 0, y: 0 }, medEv = null, medRaf = 0;
+        const ZS = {}, INER = { raf: 0 };                     // zoom suave e inercia del giro
+        const paraInercia = () => { if (INER.raf) { cancelAnimationFrame(INER.raf); INER.raf = 0; } };
         function cajaDelModelo() {
           const now = performance.now(); if (cajaModelo && now - cajaT < 3000) return cajaModelo;
           const b = new THREE.Box3(); expressIdBoxesMap.forEach((x) => { if (x && !x.isEmpty()) b.union(x); });
@@ -8682,7 +8698,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
         function puntoBajoCursor(e) {
           const now = performance.now();
-          if (wheelHit && now - wheelHit.t < 350 && Math.hypot(e.clientX - wheelHit.x, e.clientY - wheelHit.y) < 4 && wheelHit.cam.distanceTo(camera.position) < 1e-6) { wheelHit.t = now; return wheelHit.p; }
+          // al acercarse hacia el punto, ese punto sigue bajo el cursor: no hace falta volver a buscar la pieza (búsqueda costosa en modelos grandes)
+          if (wheelHit && now - wheelHit.t < 1200 && Math.hypot(e.clientX - wheelHit.x, e.clientY - wheelHit.y) < 4 && (e.type === 'wheel' || wheelHit.cam.distanceTo(camera.position) < 1e-6)) { wheelHit.t = now; return wheelHit.p; }
           const rect = renderer.domElement.getBoundingClientRect();
           pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
           raycaster.setFromCamera(pointer, camera);
@@ -8703,9 +8720,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           zoomCursorTimeout = setTimeout(() => applyViewerActionCursor(isPanningAction ? 'pan' : 'select'), 180);
           const P = puntoBajoCursor(e), box = cajaDelModelo();
           const diag = box ? Math.max(1, box.getSize(new THREE.Vector3()).length()) : 200;
-          window.__zoomHacia(camera, controls, P, e.deltaY, { min: 0.15, max: diag * 4 });
-          wheelHit.cam.copy(camera.position);
-          needsRender = true; lastMove = performance.now();
+          paraInercia();
+          window.__zoomSuave(ZS, camera, controls, P, e.deltaY, { min: 0.15, max: diag * 4 }, () => { needsRender = true; lastMove = performance.now(); if (wheelHit) wheelHit.cam.copy(camera.position); });
         }, { passive: true, capture: true });
         window.__vzDbg = () => ({ camera, controls, canvas: renderer.domElement });
 
@@ -8725,7 +8741,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (!controls || controls.enabled === false || controls.mouseButtons.LEFT !== THREE.MOUSE.ROTATE) return;
           if (!['select', 'orbit'].includes(navTool) || activeMeasureTool !== 'none' || nvxPenActive || (WK && WK.walk)) return;
           const P = puntoBajoCursor(e); if (!P) return;
-          orb = { P: P.clone(), x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, on: false, id: e.pointerId };
+          paraInercia(); window.__zoomParar(ZS);
+          orb = { P: P.clone(), x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, on: false, id: e.pointerId, vx: 0, vy: 0, t: performance.now() };
           controls.enableRotate = false;                       // el giro lo hace la plataforma, no OrbitControls
         }, true);
         window.addEventListener('pointermove', (e) => {
@@ -8739,21 +8756,34 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           }
           const h = renderer.domElement.clientHeight || 600, k = (2 * Math.PI / h) * (controls.rotateSpeed || 1);
           const dx = e.clientX - orb.lx, dy = e.clientY - orb.ly; orb.lx = e.clientX; orb.ly = e.clientY;
-          if (dx) { girarAlrededor(orb.P, _up, -dx * k); camera.lookAt(controls.target); }
-          if (dy) {
-            const der = _vA.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), ang = -dy * k;
-            const fwd = camera.getWorldDirection(_vB), pol = Math.acos(Math.max(-1, Math.min(1, fwd.y)));    // 0 = mirando arriba, π = abajo
-            const nuevo = pol - ang; if (nuevo > 0.02 && nuevo < Math.PI - 0.02) girarAlrededor(orb.P, der, ang);
-          }
-          camera.lookAt(controls.target); controls.update();
+          const tn = performance.now(), dtm = Math.max(1, tn - orb.t); orb.t = tn; orb.vx = orb.vx * 0.5 + (dx / dtm) * 0.5; orb.vy = orb.vy * 0.5 + (dy / dtm) * 0.5;
+          girarPx(orb.P, dx, dy, k);
           const v = _vA.copy(orb.P).project(camera), r = renderer.domElement.getBoundingClientRect(), c = container.getBoundingClientRect();
           pivDot.style.transform = 'translate(' + ((v.x + 1) / 2 * r.width + r.left - c.left).toFixed(1) + 'px,' + ((1 - v.y) / 2 * r.height + r.top - c.top).toFixed(1) + 'px)';
           pivDot.classList.add('on'); needsRender = true; lastMove = performance.now();
         });
+        // giro de dx, dy píxeles alrededor de P (lo usan el arrastre y la inercia)
+        function girarPx(Pp, dx, dy, k) {
+          if (dx) { girarAlrededor(Pp, _up, -dx * k); camera.lookAt(controls.target); }
+          if (dy) {
+            const der = _vA.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), ang = -dy * k;
+            const fwd = camera.getWorldDirection(_vB), pol = Math.acos(Math.max(-1, Math.min(1, fwd.y)));    // 0 = mirando arriba, π = abajo
+            const nuevo = pol - ang; if (nuevo > 0.02 && nuevo < Math.PI - 0.02) girarAlrededor(Pp, der, ang);
+          }
+          camera.lookAt(controls.target); controls.update();
+        }
         const finOrb = (e) => {
           if (!orb || (e && e.pointerId !== orb.id)) return;
-          const giro = orb.on; orb = null; controls.enableRotate = true; pivDot.classList.remove('on');
+          const o = orb, giro = orb.on; orb = null; controls.enableRotate = true; pivDot.classList.remove('on');
           if (giro) { downPos = { x: -9999, y: -9999 }; applyViewerActionCursor('select'); }     // no se toma como clic de selección
+          // inercia: si se soltó girando, el giro sigue un momento y se frena suave (como antes con OrbitControls)
+          if (giro && performance.now() - o.t < 60 && Math.hypot(o.vx, o.vy) > 0.05) {
+            const h = renderer.domElement.clientHeight || 600, k = (2 * Math.PI / h) * (controls.rotateSpeed || 1);
+            let vx = o.vx, vy = o.vy, t0 = performance.now();
+            const paso = (t) => { const dt = Math.min(48, t - t0); t0 = t; girarPx(o.P, vx * dt, vy * dt, k); needsRender = true; lastMove = performance.now();
+              const f = Math.exp(-dt / 140); vx *= f; vy *= f; INER.raf = Math.hypot(vx, vy) > 0.01 ? requestAnimationFrame(paso) : 0; };
+            INER.raf = requestAnimationFrame(paso);
+          }
         };
         window.addEventListener('pointerup', finOrb); window.addEventListener('pointercancel', finOrb);
         window.__navPivote = () => orb && orb.on ? orb.P.toArray() : null;
@@ -8905,7 +8935,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         });
 
         renderer.domElement.addEventListener('pointermove', (e) => {
-          if (activeMeasureTool === 'distance' && gpuBatches.length && !e.buttons) { medHover(e); return; }
+          if (activeMeasureTool === 'distance' && gpuBatches.length && !e.buttons) {     // una búsqueda por cuadro, no por cada movimiento del ratón
+            medEv = { clientX: e.clientX, clientY: e.clientY }; if (!medRaf) medRaf = requestAnimationFrame(() => { medRaf = 0; if (medEv) medHover(medEv); }); return; }
           if (activeMeasureTool !== 'distance' || !pointerAxes3DGroup || gpuBatches.length === 0) return;
           const res = pickPieceAtClientPoint(e.clientX, e.clientY);
           if (res && res.hit) {
@@ -9257,7 +9288,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.66) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.67) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-2', GEO_MAX = 40;
@@ -10364,7 +10395,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
       };
 
-      /* ---------- (V04.66) Medir como Trimble Connect ----------
+      /* ---------- (V04.67) Medir como Trimble Connect ----------
          Punto a punto con ajuste a vértice, punto medio, arista o cara (se indica junto al cursor), línea de vista previa con la
          distancia mientras se elige el segundo punto, y al terminar la distancia total con sus componentes X (rojo), Y (verde)
          y Z vertical (azul). Panel con el modo, el ajuste, las unidades y la lista de medidas (borrar una o todas). */
@@ -10554,7 +10585,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           else { const a = pendingMeasurePoints[0]; manualMeasureGroup.children.slice().forEach((c) => { if (c.userData.medPend) manualMeasureGroup.remove(c); }); medQuitarPrevia(); pendingMeasurePoints = []; if (a.distanceTo(worldPt) > 1e-6) medAgregar(a, worldPt); }
           medLista(); needsRender = true; return;
         }
-        pendingMeasurePoints.push(worldPt.clone());          // (V04.66) los puntos se marcan con puntos morados pequeños (medPuntos), no con esferas
+        pendingMeasurePoints.push(worldPt.clone());          // (V04.67) los puntos se marcan con puntos morados pequeños (medPuntos), no con esferas
 
         if (activeMeasureTool === 'distance' && pendingMeasurePoints.length === 2) {
           const [pA, pB] = pendingMeasurePoints;
@@ -16322,7 +16353,10 @@ if (window.__mwSrc) {
         $('pView').addEventListener('wheel', (e) => {
           if (e.target !== cv || CF.on || !e.__ruedaNorm || controls.enabled === false) return;
           e.stopPropagation(); P.vuelo = null; P.moved = true;
-          window.__zoomHacia(camera, controls, ptBajo(e), e.deltaY, { min: 1, max: 9000 }); redraw();
+          const ahora = performance.now();                    // el punto bajo el cursor se busca una vez: al acercarse sigue ahí
+          if (!P.zHit || ahora - P.zHit.t > 1200 || Math.hypot(e.clientX - P.zHit.x, e.clientY - P.zHit.y) > 4) P.zHit = { x: e.clientX, y: e.clientY, p: ptBajo(e) };
+          P.zHit.t = ahora;
+          window.__zoomSuave(P.zs || (P.zs = {}), camera, controls, P.zHit.p, e.deltaY, { min: 1, max: 9000 }, redraw);
         }, { passive: true, capture: true });
         // clic izquierdo y arrastrar: gira alrededor del punto donde se hizo clic (se queda fijo en pantalla y se marca)
         const pivDot = document.createElement('div'); pivDot.className = 'nav-piv'; $('pView').appendChild(pivDot);
@@ -16844,7 +16878,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.66) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.67) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19401,7 +19435,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.66) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.67) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23585,7 +23619,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.66) TEMA POR USUARIO =====================
+<!-- ===================== (V04.67) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
