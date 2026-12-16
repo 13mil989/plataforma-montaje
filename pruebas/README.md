@@ -71,3 +71,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t86 | Modelo ya procesado en el equipo: la segunda vez se cargan la malla y el índice sin triangular ni leer el IFC; mismos datos; Liberar lo borra |
 | t87 | Rueda de herramientas tipo Revit: N la abre en el ratón, centro Pieza/Ensamble, 7 botones con herramientas de la barra (listas con sus opciones), clic derecho para cambiar, se recuerda, Esc |
 | t88 | Acotar como Trimble Connect: panel, marcas de ajuste, vista previa, componentes X·Y·Z, puntos morados que se arrastran, lista con borrar, unidades, ángulo |
+| t89 | Selección por ventana: no toma piezas ocultas (Ocultar) en Planeación y Montaje |

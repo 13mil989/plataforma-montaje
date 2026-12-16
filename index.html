@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216072122" />
+  <meta name="plataforma-build" content="20261216072735" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.67</title>
+  <title>PLATAFORMA DE MONTAJE V04.68</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -13,7 +13,7 @@
     (function () {
       var MARCA = '__ruedaNorm', PASO = 60, TOPE = 100, VENT = 40, gastado = 0, t0 = 0;
       function sens() { try { var v = parseFloat(localStorage.getItem('plat_rueda_sens')); return v > 0 ? v : 1; } catch (e) { return 1; } }
-      // (V04.67) zoom suave: cada muesca no salta de golpe; se reparte en unos cuadros con frenado exponencial (~120 ms)
+      // (V04.68) zoom suave: cada muesca no salta de golpe; se reparte en unos cuadros con frenado exponencial (~120 ms)
       window.__zoomSuave = function (S, camera, controls, P, deltaY, lim, alPaso) {
         S.P = P; S.lim = lim; S.resto = (S.resto || 0) + deltaY; S.alPaso = alPaso;
         if (S.raf) return;
@@ -809,7 +809,7 @@
     #ifcCanvasContainer.cursor-zoom {
       cursor: zoom-in !important;
     }
-    /* (V04.67) cota: puntero de flecha normal en rojo (la punta es el punto que se toma); antes era el puntero de 3 ejes */
+    /* (V04.68) cota: puntero de flecha normal en rojo (la punta es el punto que se toma); antes era el puntero de 3 ejes */
     #ifcCanvasContainer.cursor-axes3d,
     #ifcCanvasContainer.measure-cursor,
     #ifcCanvasContainer.measure-cursor canvas {
@@ -2838,7 +2838,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.67 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.68 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4918,7 +4918,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.67) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.68) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -7541,6 +7541,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         });
         activeTargetIds.forEach(id => {
           const e = elemById.get(Number(id)); if (!e || getEffectiveLayerStateForElement(e.id) === 'hidden') return;
+          if (e.state === 0) return;                           // (V04.68) lo que no se ve (oculto por la vista o por partes de un ensamble) no se pinta de amarillo
           mark(e, gpuBatches, modelSt);
           const y = yardById.get(e.id); if (y && yardSt) mark(y, yardBatches, yardSt);
         });
@@ -7830,7 +7831,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
       }
 
-      // (V04.67) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
+      // (V04.68) puntero de medición: flecha verde que apunta a la superficie (se orienta con la cara bajo el cursor);
       // su tamaño en pantalla es fijo. Sustituye al puntero de 3 ejes.
       function createThreeAxesPointerHelper() {
         const grp = new THREE.Group(); grp.visible = false;
@@ -9288,7 +9289,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.67) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.68) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-2', GEO_MAX = 40;
@@ -10395,7 +10396,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
       };
 
-      /* ---------- (V04.67) Medir como Trimble Connect ----------
+      /* ---------- (V04.68) Medir como Trimble Connect ----------
          Punto a punto con ajuste a vértice, punto medio, arista o cara (se indica junto al cursor), línea de vista previa con la
          distancia mientras se elige el segundo punto, y al terminar la distancia total con sus componentes X (rojo), Y (verde)
          y Z vertical (azul). Panel con el modo, el ajuste, las unidades y la lista de medidas (borrar una o todas). */
@@ -10585,7 +10586,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           else { const a = pendingMeasurePoints[0]; manualMeasureGroup.children.slice().forEach((c) => { if (c.userData.medPend) manualMeasureGroup.remove(c); }); medQuitarPrevia(); pendingMeasurePoints = []; if (a.distanceTo(worldPt) > 1e-6) medAgregar(a, worldPt); }
           medLista(); needsRender = true; return;
         }
-        pendingMeasurePoints.push(worldPt.clone());          // (V04.67) los puntos se marcan con puntos morados pequeños (medPuntos), no con esferas
+        pendingMeasurePoints.push(worldPt.clone());          // (V04.68) los puntos se marcan con puntos morados pequeños (medPuntos), no con esferas
 
         if (activeMeasureTool === 'distance' && pendingMeasurePoints.length === 2) {
           const [pA, pB] = pendingMeasurePoints;
@@ -11107,6 +11108,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (tag === 'm' && !window.__visIds.has(id)) return;          // apagado por la vista actual (animación, simulador, piso)
           if (tag === 'm' && window.__ghostIds.has(id)) return;         // (V04.05f) la ventana ignora lo que está en modo fantasma
           let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity, behind = 0;
+          if (tag === 'm' && (renderer.clippingPlanes.length || nvxU.on.value > 0.5)) {   // (V04.68) quitado por el corte o la caja de sección: no se ve, no se selecciona
+            let cortadas = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(modelGroup.matrixWorld); if (pointIsCut(v)) cortadas++; }
+            if (cortadas === 8) return;
+          }
           for (let i = 0; i < 8; i++) {
             v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(modelGroup.matrixWorld);
             tmp.copy(v).applyMatrix4(inv);
@@ -16878,7 +16883,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.67) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.68) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19435,7 +19440,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.67) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.68) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23619,7 +23624,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.67) TEMA POR USUARIO =====================
+<!-- ===================== (V04.68) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
