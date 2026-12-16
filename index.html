@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216091258" />
+  <meta name="plataforma-build" content="20261216091936" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.76</title>
+  <title>PLATAFORMA DE MONTAJE V04.77</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2890,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.76 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.77 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3214,6 +3214,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                   <button type="button" class="btn-xs" onclick="mtExportJson()" title="Guardar montaje y secuencia en un archivo .json">💾 Guardar</button>
                   <button type="button" class="btn-xs" onclick="document.getElementById('mtImportInput').click()" title="Cargar un archivo .json de montaje">📂 Cargar</button>
                   <button type="button" class="btn-xs btn-danger" onclick="mtClearSeq()">🗑 Borrar planeada</button>
+                  <button type="button" class="btn-xs btn-danger" onclick="mtReiniciarPlaneacion()" title="Borra toda la planeación de esta pestaña (proyectos, fases, etapas, maniobras, fechas y predecesoras) para comenzar de cero">⟲ Reiniciar planeación</button>
                 </div>
                 <button type="button" class="btn-success btn-xs vx-dl" data-tab="secuencia" onclick="downloadViewIfc(this)" title="Descarga el .IFC como se ve ahora en este visor: colores, rayos X y piezas apagadas">💾 Descargar .IFC Pintado</button>
               </div>
@@ -7391,6 +7392,25 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var t = MT.seq[k]; MT.seq[k] = MT.seq[n]; MT.seq[n] = t; MT.activeStep = n; changed();
     };
     window.mtDeleteStep = function (k) { MT.seq.splice(k, 1); changed(); };
+    // (V04.77) reiniciar la planeación: borra proyectos, fases, etapas, hitos, maniobras, asignaciones, fechas y predecesoras.
+    // No toca lo montado (pestaña 5) ni remisiones / suministro. Para confirmar hay que escribir BORRAR.
+    window.mtReiniciarPlaneacion = async function () {
+      var nG = MT.fases.length, nM = MT.seq.length, nA = MT.asig.size;
+      var r = await window.__dlg.pedir('⚠ REINICIAR PLANEACIÓN\n\nSe borrará TODA la planeación de esta pestaña para comenzar de cero:\n' +
+        '• ' + nG + ' proyecto(s), fase(s), etapa(s) e hito(s)\n• ' + nM + ' maniobra(s) con sus fechas, duraciones y predecesoras\n• ' + nA + ' pieza(s) asignadas a grupos\n\n' +
+        'No se borra lo montado (pestaña 5) ni las remisiones.\nPara confirmar escribe la palabra BORRAR y pulsa Aceptar.', '');
+      if (r == null) { status('Reinicio cancelado.'); return false; }
+      if (String(r).trim().toUpperCase() !== 'BORRAR') { status('No se reinició: hay que escribir BORRAR para confirmar.', true); return false; }
+      mtAnimPause();
+      MT.seq = []; MT.fases = []; MT.asig = new Map(); MT.groupColors = {}; MT.animStep = 0; MT.activeStep = -1;
+      MT.aislar = ''; MT.nivel = -1; MT.aislarSet = null; MT.asigIds = null; MT.plegLista = new Set(); try { localStorage.removeItem('plat_plan_plegadas'); } catch (e) {}
+      if (MT.mode === 'sequence') window.mtSetMode('select');
+      if (MT.view === 'anim') setViewState('seq');
+      var M = $('mtGanttM'); if (M) M.hidden = true;
+      changed();
+      status('Planeación reiniciada: se borró todo para comenzar de cero. Se guarda en la nube en unos segundos; la versión anterior queda en el historial de versiones.');
+      return true;
+    };
     window.mtClearSeq = async function () {
       if (!MT.seq.length || (await window.__dlg.confirmar('¿Borrar toda la secuencia de montaje?'))) {
         mtAnimPause(); MT.seq = []; MT.animStep = 0; MT.activeStep = -1;

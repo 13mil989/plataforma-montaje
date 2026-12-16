@@ -80,3 +80,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t95.py — V04.73: animar por maniobra, etapa, fase, proyecto, día, semana o mes (fase sin etapas = su propio paso)
 - t96.py — V04.75: lista de planeación sin botones ＋ de grupos; condensar / expandir grupos (y todo), se recuerda en el equipo
 - t97.py — V04.76: en Proyecto/Fases/Etapas lo no asignado se oculta; «👻 Ver sin asignar» lo muestra en fantasma; Pendientes selecciona aunque esté oculto
+- t98.py — V04.77: «⟲ Reiniciar planeación» solo con la palabra BORRAR; borra grupos, maniobras y asignaciones; no toca lo montado
