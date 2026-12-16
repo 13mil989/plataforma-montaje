@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216040317" />
+  <meta name="plataforma-build" content="20261216041500" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.54</title>
+  <title>PLATAFORMA DE MONTAJE V04.55</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1789,6 +1789,37 @@ html[data-theme="win11"] {
 }
 
 
+html[data-theme="win10vidrio"] {
+ --t-font:"Segoe UI Variable Text","Segoe UI",Arial,sans-serif;
+ --t-desktop:linear-gradient(135deg,#E8735F 0%,#D9609B 27%,#9B6BD6 52%,#6F9BE8 76%,#8FE3D6 100%) fixed;
+ --t-face:transparent; --t-panel:rgba(255,255,255,.16); --t-group:linear-gradient(160deg,rgba(255,255,255,.74),rgba(255,255,255,.56));
+ --t-text:#1B1530; --t-muted:#4A4460; --t-accent:#2F5FD0; --t-acc:#3D7BF7;
+ --t-gbd:rgba(255,255,255,.7); --t-radius:0.625rem; --t-gshadow:0 0.25rem 1rem rgba(40,20,80,.16); --t-cbd:rgba(255,255,255,.45); --t-cr:0.625rem; --t-strip-bd:rgba(255,255,255,.45); --t-strip-bg:rgba(255,255,255,.22); --t-strip-pad:0.25rem 0.375rem 0 0.375rem;
+ --t-tab-bg:rgba(255,255,255,.28); --t-tab-hover:rgba(255,255,255,.5); --t-tab-text:#2A2340; --t-tab-bd:rgba(255,255,255,.5); --t-tab-act-bg:rgba(255,255,255,.82); --t-tab-act-text:#1B1530; --t-tab-act-bd:rgba(255,255,255,.9); --t-tab-act-sh:inset 0 -0.1875rem 0 #3D7BF7;
+ --t-tab-rl:0.5rem 0 0 0; --t-tab-rr:0 0.5rem 0 0; --t-tab-rs:0.5rem 0.5rem 0 0;
+ --t-btn-bg:rgba(255,255,255,.66); --t-btn-hv:rgba(255,255,255,.88); --t-btn-text:#1B1530; --t-btn-bd:rgba(255,255,255,.85) rgba(255,255,255,.85) rgba(120,100,170,.35) rgba(255,255,255,.85); --t-btn-bd-act:#3D7BF7; --t-btn-r:0.4375rem; --t-btn-act-sh:none; --t-press:0px;
+ --t-pri-bg:#3D7BF7; --t-pri-text:#FFFFFF; --t-pri-bd:#2F5FD0;
+ --t-ok-bg:#DFF6DD; --t-ok-text:#0E700E; --t-ok-bd:#B7E5B3;
+ --t-err-bg:#FDE7E9; --t-err-text:#A80000; --t-err-bd:#F4B8BC;
+ --t-tog-bg:rgba(61,123,247,.2); --t-tog-text:#1D3F99; --t-tog-bd:#3D7BF7;
+ --t-in-bg:rgba(255,255,255,.9); --t-in-bd:rgba(255,255,255,.9) rgba(255,255,255,.9) rgba(90,80,140,.5) rgba(255,255,255,.9); --t-in-r:0.375rem; --t-focus:#3D7BF7; --t-focus-sh:0 1px 0 0 #3D7BF7;
+ --t-bar:rgba(255,255,255,.5); --t-bar-bd:rgba(255,255,255,.6); --t-br:0.5rem; --t-side:rgba(255,255,255,.55); --t-well:rgba(255,255,255,.35); --t-card:rgba(255,255,255,.8); --t-th:rgba(255,255,255,.6); --t-hover-bg:rgba(61,123,247,.14);
+ --t-dz-bg:rgba(255,255,255,.4); --t-dz-bd:rgba(255,255,255,.85); --t-dz-hv:rgba(255,255,255,.6);
+ --t-title-bg:rgba(255,255,255,.55); --t-title-text:#1B1530; --t-title-bd:rgba(255,255,255,.7);
+ --t-float:rgba(255,255,255,.7); --t-fr:0.625rem; --t-fsh:0 0.5rem 1.75rem rgba(40,20,80,.28); --t-blur:blur(1rem) saturate(1.5);
+ --t-prog:#3D7BF7; --t-sb-w:0.75rem; --t-sb-track:transparent; --t-sb-thumb:rgba(255,255,255,.6); --t-sb-bd:transparent; --t-sb-r:0.375rem;
+}
+/* vidrio: paneles, pestañas y barras esmeriladas sobre el degradado; el visor 3D queda con su fondo sólido */
+html[data-theme="win10vidrio"] body {background-attachment:fixed;min-height:100vh;}
+html[data-theme="win10vidrio"] .xp-main-window {background:transparent;}
+/* el desenfoque va solo en piezas sin hijos flotantes: en un contenedor rompería las ventanas fijas de adentro */
+html[data-theme="win10vidrio"] .xp-tab-btn,
+html[data-theme="win10vidrio"] .xp-tab-pop {-webkit-backdrop-filter:blur(0.75rem) saturate(1.4);backdrop-filter:blur(0.75rem) saturate(1.4);}
+html[data-theme="win10vidrio"] .viewer-canvas-wrap {background:#F1F5F9;-webkit-backdrop-filter:none;backdrop-filter:none;}
+html[data-theme="win10vidrio"][data-dark] .viewer-canvas-wrap {background:#0B1220;}
+html[data-theme="win10vidrio"] .xp-tabs-strip {border-radius:0.625rem 0.625rem 0 0;}
+
+
 html[data-theme="android4"] {
  --t-font:Roboto,"Droid Sans",Arial,sans-serif; --t-desktop:#EDEDED; --t-face:#EDEDED; --t-panel:#F3F3F3; --t-group:#FFFFFF;
  --t-text:#333333; --t-muted:#666666; --t-accent:#0099CC; --t-acc:#33B5E5;
@@ -2492,7 +2523,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <div data-tool-fixed="1" style="margin-left:auto;display:flex;gap:0.25rem;align-items:center;">
                   <span id="vmzHint" class="vmz-hint" style="display:none;">Arrastra para reordenar</span>
                   <button type="button" id="btnToolsReset" class="btn-xs" style="display:none;" title="Volver al orden original de las herramientas">↺ Orden original</button>
-                  <button type="button" id="btnToolsLock" class="btn-xs" title="Candado: ábrelo para organizar las herramientas arrastrándolas; ciérralo para dejar el orden fijo">🔒 Orden fijo</button>
+                  <button type="button" id="btnToolsLock" class="btn-xs" title="Orden fijo de las herramientas. Ábrelo para organizarlas arrastrándolas; ciérralo para dejar el orden fijo" aria-label="Orden fijo de las herramientas">🔒</button>
                   <div id="fsFireflyAccessWrap" class="fs-secret-box" style="display:none;">
                   <input type="password" id="fsFireflyCodeInput" maxlength="8" aria-label="Acceso" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyFireflySpaceCode();}" />
                   <button type="button" id="btnFireflySpaceActivate" class="btn-xs" style="padding:1px 0.375rem;font-size:0.6562rem;" onclick="verifyFireflySpaceCode()">▶</button>
@@ -2738,7 +2769,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.54 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.55 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -13353,6 +13384,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     ['vista', 'Windows Vista (Aero)', 'Windows', ['#F0F0F0', '#5C8EC6', '#1E395B']],
     ['win8', 'Windows 8 (Metro)', 'Windows', ['#FFFFFF', '#1BA1E2', '#7A7A7A']],
     ['win11', 'Windows 11 (Fluent)', 'Windows', ['#F3F3F3', '#005FB8', '#FFFFFF']],
+    ['win10vidrio', 'Windows 10 · vidrio con degradado', 'Windows', ['#E8735F', '#9B6BD6', '#8FE3D6']],
     ['android4', 'Android 4.0 · Ice Cream Sandwich', 'Android', ['#EDEDED', '#33B5E5', '#222222']],
     ['android5', 'Android 5.0 · Lollipop', 'Android', ['#EEEEEE', '#009688', '#FF4081']],
     ['android12', 'Android 12 · Material You', 'Android', ['#F7F2FA', '#6750A4', '#E8DEF8']],
@@ -13667,7 +13699,7 @@ window.__refreshVisibleKpis = function () {
   function setOrganizing(on) {
     organizing = on;
     zone.classList.toggle('vmz-organizing', on);
-    if (lockBtn) { lockBtn.textContent = on ? '🔓 Organizando' : '🔒 Orden fijo'; lockBtn.classList.toggle('active-toggle', on); }
+    if (lockBtn) { lockBtn.textContent = on ? '🔓 Organizando' : '🔒'; lockBtn.classList.toggle('active-toggle', on); }
     if (resetBtn) resetBtn.style.display = on ? '' : 'none';
     if (hint) hint.style.display = on ? '' : 'none';
     if (on) {
@@ -14753,7 +14785,7 @@ if (window.__mwSrc) {
   function montar() {
     const pane = $('tabPaneVisor'); if (!pane || $('ifcSubBar')) return;
     const bar = document.createElement('div'); bar.id = 'ifcSubBar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Secciones del modelo IFC');
-    bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false">🗂 Versiones y comparación <span id="verCount"></span></button>';
+    bar.innerHTML = '<button type="button" role="tab" data-sub="mod" class="on" aria-selected="true">🧊 Modelo</button><button type="button" role="tab" data-sub="cmp" aria-selected="false" title="Versiones del IFC y comparación entre versiones">🗂 Versiones <span id="verCount"></span></button>';
     const host = document.createElement('div'); host.id = 'cmpHost';
     // (V04.54) Modelo / Versiones y Cargar IFC comparten una sola línea (#ifcHead): más alto para el visor
     const head = document.createElement('div'); head.id = 'ifcHead'; head.appendChild(bar);
@@ -20905,6 +20937,7 @@ self.onmessage = async (ev) => {
   #ifcHead { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
   #ifcHead > #ifcSubBar { margin: 0; }
   #tabPaneVisor > #ifcHead ~ .ifc-top-group { display: none; }
+  #tabPaneVisor.ifc-en-barra > .ifc-top-group { display: none; }   /* (V04.52) Modelo / Versiones y Cargar IFC van en la barra del visor */
   #ifcCarga { display: inline-flex; align-items: center; gap: 8px; position: relative; flex-wrap: wrap; }
   #ifcCarga .ic-grp { display: inline-flex; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,.12); }
   #ifcCarga .ic-btn { all: unset; cursor: pointer; padding: 7px 14px; background: var(--t-pri-bg, #9a3b1f); color: var(--t-pri-text, #fff); font: 600 13px/1.2 Inter, system-ui, sans-serif; }
@@ -21208,10 +21241,10 @@ self.onmessage = async (ev) => {
       var sol = ov(d.color, 1), pre = ov(d.color, dk ? 0.62 : 0.58);
       d.items.forEach(function (it) { var o = montada(it.uid) ? sol : pre; it.ids.forEach(function (i) { MAPA.set(Number(i), o); }); });
     });
-    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true };
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true }; MAPA.restoS = { rgb: api.hexToRgb(dk ? '#64748B' : '#CBD5E1'), soft: true };   // (V04.51) con 👻 / rayos X apagado: el resto en gris sólido
     void mont;
   }
-  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa de Destajos
+  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || (window.montajeState && window.montajeState.xray === false ? MAPA.restoS : MAPA.resto) || null) : undefined; });   // capa de Destajos
   function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function evaluar() {
     var on = pane.classList.contains('dj-on') && pane.offsetParent !== null;
@@ -21816,9 +21849,9 @@ self.onmessage = async (ev) => {
       var ov = { rgb: api.hexToRgb(col), alpha: 1 };
       o.ids.forEach(function (i) { MAPA.set(Number(i), ov); });
     });
-    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true };
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true }; MAPA.restoS = { rgb: api.hexToRgb(dk ? '#64748B' : '#CBD5E1'), soft: true };   // (V04.51) con 👻 / rayos X apagado: el resto en gris sólido
   }
-  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa del Seguimiento
+  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || (window.montajeState && window.montajeState.xray === false ? MAPA.restoS : MAPA.resto) || null) : undefined; });   // capa del Seguimiento
   function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function evaluar() {
     var on = pane.classList.contains('sg-on') && pane.offsetParent !== null;
@@ -22188,9 +22221,9 @@ self.onmessage = async (ev) => {
     MAPA = new Map(); var api = API(); if (!api) return; var dk = document.documentElement.hasAttribute('data-dark');
     var orden = IC.list.filter(function (x) { return x.ids && x.ids.length; }).sort(function (a, b) { var p = { atendida: 0, reparacion: 1, pendiente: 2 }; return p[a.estado] - p[b.estado]; });
     orden.forEach(function (x) { var ov = { rgb: api.hexToRgb(COL[x.estado] || COL.pendiente), alpha: 1 }; x.ids.forEach(function (i) { MAPA.set(Number(i), ov); }); });
-    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true };
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true }; MAPA.restoS = { rgb: api.hexToRgb(dk ? '#64748B' : '#CBD5E1'), soft: true };   // (V04.51) con 👻 / rayos X apagado: el resto en gris sólido
   }
-  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa de Incidencias
+  (window.__capasColor = window.__capasColor || []).push(function (id) { return ACTIVO ? (MAPA.get(id) || (window.montajeState && window.montajeState.xray === false ? MAPA.restoS : MAPA.resto) || null) : undefined; });   // capa de Incidencias
   function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function evaluar() {
     var on = pane.classList.contains('ic-on') && pane.offsetParent !== null;
@@ -22968,6 +23001,113 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN PENDIENTES DE OBRA EN EL VISOR ===================== -->
+<!-- ===================== (V04.51) ENCABEZADOS SIN RENGLÓN PROPIO: las sub-pestañas van dentro de la barra que ya existe ===================== -->
+<style>
+  /* pestaña 1: Modelo / Versiones y Cargar IFC dentro de la barra de herramientas del visor */
+  #viewerStage #ifcHead { display: none; }
+  #tabPaneVisor #viewerStage #ifcHead { display: inline-flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin-right: 6px; }
+  #viewerStage #ifcHead #ifcSubBar { padding: 2px; border-radius: 8px; }
+  #viewerStage #ifcHead #ifcSubBar button { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+  #viewerStage #ifcHead #ifcCarga .ic-btn { padding: 4px 10px; font-size: 12px; }
+  #viewerStage #ifcHead #ifcCarga .ic-car { padding: 4px 8px; }
+  #viewerStage #ifcHead #ifcCarga .ic-nom { max-width: 16ch; font-size: 11px; }
+  /* pestaña 5: la barra de sub-pestañas entra al inicio de la barra de la sub-pestaña activa */
+  #tabPaneMontadas .mt-bar > #mtSubBar { margin: 0 4px 0 0; padding: 2px; border-radius: 8px; flex: 0 0 auto; }
+  #tabPaneMontadas .mt-bar > #mtSubBar button { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  // pestaña 1
+  function ifc() {
+    var pane = $('tabPaneVisor'), head = $('ifcHead'); if (!pane || !head) return;
+    var fijo = document.querySelector('#tabPaneVisor #viewerStage [data-tool-fixed]');
+    if (pane.classList.contains('cmp-on') || !fijo) { if (head.parentElement !== pane) pane.insertBefore(head, pane.firstChild); }
+    else if (head.parentElement !== fijo) fijo.insertBefore(head, fijo.firstChild);
+    pane.classList.toggle('ifc-en-barra', head.parentElement !== pane);   // el grupo de arriba (ya vacío) deja de ocupar un renglón
+    var n = $('icNom'), b = $('icCargar'); if (n && b) b.title = 'Abrir un archivo .IFC o .IFCZIP de tu equipo' + (n.textContent ? ' · abierto: ' + n.textContent : '');
+  }
+  // pestaña 5
+  function mont() {
+    var pane = $('tabPaneMontadas'), sb = $('mtSubBar'); if (!pane || !sb) return;
+    var dest = null;
+    if (!pane.classList.contains('alb-on')) {
+      var bars = pane.querySelectorAll(':scope > .xp-group > .mt-bar');
+      for (var i = 0; i < bars.length; i++) { if (getComputedStyle(bars[i]).display !== 'none') { dest = bars[i]; break; } }
+    }
+    if (dest) { if (sb.parentElement !== dest) dest.insertBefore(sb, dest.firstChild); }
+    else if (sb.parentElement !== pane) pane.insertBefore(sb, pane.firstChild);
+  }
+  function todo() { try { ifc(); } catch (e) {} try { mont(); } catch (e) {} }
+  window.__encabezados = todo;
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('#ifcSubBar, #mtSubBar, .xp-tabs, [data-tab], [onclick*="switchMainTab"]')) requestAnimationFrame(function () { requestAnimationFrame(todo); }); }, true);
+  var sw = window.switchMainTab;
+  if (sw) window.switchMainTab = function () { var r = sw.apply(this, arguments); requestAnimationFrame(todo); return r; };
+  todo(); setTimeout(todo, 800); setTimeout(todo, 2500);
+  setInterval(function () { if (!document.hidden) todo(); }, 1500);
+})();
+</script>
+<!-- ===================== FIN ENCABEZADOS ===================== -->
+<!-- ===================== (V04.55) TEMA POR USUARIO =====================
+     El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
+     y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
+<script>
+(function () {
+  'use strict';
+  if (window.__temaUsuario) return;
+  var T = { uid: null, tema: null, t: 0 };
+  function uid() { try { return (window.__cloudUid && window.__cloudUid()) || 'local'; } catch (e) { return 'local'; } }
+  function clave() { return 'mttema:' + uid(); }
+  function sb() { try { var n = window.__nube; return n && n.sb && n.usuario && n.usuario() ? n.sb() : null; } catch (e) { return null; } }
+  function valido(id) { return typeof id === 'string' && /^[a-z0-9]+$/.test(id); }
+  function actual() { return document.documentElement.getAttribute('data-theme'); }
+  function poner(id) { if (valido(id) && id !== actual() && window.__themeApply) try { window.__themeApply(id, true); } catch (e) {} }
+  function leer() {
+    T.uid = uid(); T.tema = null; T.t = 0;
+    try { var d = JSON.parse(localStorage.getItem(clave()) || '{}') || {}; if (valido(d.tema)) { T.tema = d.tema; T.t = Number(d.t) || 0; } } catch (e) {}
+    if (T.tema) poner(T.tema);
+  }
+  var subirT = 0;
+  function guardar(id) {
+    if (!valido(id)) return;
+    T.tema = id; T.t = Date.now();
+    try { localStorage.setItem(clave(), JSON.stringify({ tema: id, t: T.t })); } catch (e) {}
+    clearTimeout(subirT); subirT = setTimeout(function () {
+      var c = sb(); if (!c) return;
+      c.from('espacios_trabajo').upsert({ clave: clave(), datos: { tema: T.tema, t: T.t }, actualizado: new Date().toISOString() }, { onConflict: 'user_id,clave' })
+        .then(function (r) { if (r && r.error) console.warn('[tema] nube:', r.error.message || r.error); }, function () {});
+    }, 1200);
+  }
+  function traer() {
+    var c = sb(); if (!c) return; var k = clave();
+    c.from('espacios_trabajo').select('datos').eq('clave', k).maybeSingle().then(function (r) {
+      var d = r && !r.error && r.data && r.data.datos;
+      if (k !== clave() || !d || !valido(d.tema) || (Number(d.t) || 0) <= T.t) return;
+      T.tema = d.tema; T.t = Number(d.t) || 0;
+      try { localStorage.setItem(k, JSON.stringify({ tema: T.tema, t: T.t })); } catch (e) {}
+      poner(T.tema);
+    }, function () {});
+  }
+  function enganchar() {
+    if (!window.__themeSet || window.__themeSet.__porUsuario) return !!window.__themeSet;
+    var orig = window.__themeSet;
+    var envuelta = function (id) { var r = orig.apply(this, arguments); guardar(actual() || id); return r; };
+    envuelta.__porUsuario = true;
+    window.__themeSet = envuelta;
+    return true;
+  }
+  function arrancar() {
+    if (!enganchar()) return setTimeout(arrancar, 300);
+    leer();
+    setTimeout(traer, 2500);
+    setInterval(function () { enganchar(); if (uid() !== T.uid) { leer(); traer(); } }, 3000);
+  }
+  arrancar();
+  window.__temaUsuario = { tema: function () { return T.tema; }, traer: traer };
+})();
+</script>
+<!-- ===================== FIN TEMA POR USUARIO ===================== -->
 
 
 
@@ -23080,9 +23220,9 @@ self.onmessage = async (ev) => {
     MAPA = new Map(); var api = API(); if (!api) return;
     var dk = document.documentElement.hasAttribute('data-dark');
     PT.list.forEach(function (d) { var o = cache[d.color] || (cache[d.color] = { rgb: api.hexToRgb(d.color), alpha: 1 }); d.items.forEach(function (it) { it.ids.forEach(function (i) { MAPA.set(Number(i), o); }); }); });
-    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true };
+    MAPA.resto = { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true, soft: true }; MAPA.restoS = { rgb: api.hexToRgb(dk ? '#64748B' : '#CBD5E1'), soft: true };   // (V04.51) con 👻 / rayos X apagado: el resto en gris sólido
   }
-  (window.__capasColor = window.__capasColor || []).unshift(function (id) { return ACTIVO ? (MAPA.get(id) || MAPA.resto || null) : undefined; });   // capa de Partidas (antes que Destajos)
+  (window.__capasColor = window.__capasColor || []).unshift(function (id) { return ACTIVO ? (MAPA.get(id) || (window.montajeState && window.montajeState.xray === false ? MAPA.restoS : MAPA.resto) || null) : undefined; });   // capa de Partidas (antes que Destajos)
   function repintar() { if (!ACTIVO) return; construirMapa(); try { window.updateGpuVertexColorsInstant && window.updateGpuVertexColorsInstant(); } catch (e) {} }
   function evaluar() {
     var on = pane.classList.contains('pt-on') && pane.offsetParent !== null;

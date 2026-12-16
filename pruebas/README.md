@@ -62,3 +62,6 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 | t77 | Zoom propio con la rueda: hacia la pieza, la caja del modelo o el piso bajo el cursor; mismo paso con cualquier ratón y centro de giro lejano |
 | t78 | Inicio: panel de obras ajustable arrastrando su borde, se recuerda, doble clic lo restablece |
 | t79 | Navegación tipo Trimble Connect: girar alrededor del punto del clic (queda fijo en pantalla), clic selecciona, rueda presionada desplaza, doble clic centra la pieza |
+| t83 | Tema «Windows 10 · vidrio con degradado»: aparece en 🎨, degradado fijo con paneles de vidrio, el visor 3D sin teñir (claro y oscuro), se guarda por usuario en la nube y se trae al volver a entrar |
+| t81 | Sin renglón propio para las sub-pestañas: en la pestaña 1 van en la barra del visor y en la 5 al inicio de la barra de la sub-pestaña activa |
+| t82 | 👻 Fantasma prende y apaga bien en la pestaña 1 y en cada sub-pestaña de Montaje, también al cambiar de pestaña |
