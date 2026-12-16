@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216085646" />
+  <meta name="plataforma-build" content="20261216090527" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.73</title>
+  <title>PLATAFORMA DE MONTAJE V04.74</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1507,7 +1507,9 @@
     #mtGanttM .gt-bar.g { top: 4px; height: 16px; border-width: 2px; }
     #mtGanttM .gt-bar span { display: block; height: 100%; }
     #mtGanttM .gt-hito { position: absolute; top: 5px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; }
-    .mt-armar { flex-wrap: wrap; gap: 6px; } .mt-armar select { max-width: 15rem; }
+    .mt-armar { flex-wrap: wrap; gap: 6px; }
+    .mt-bar-armar { flex-wrap: wrap; } .mt-bar-armar .mt-info { margin-left: auto; gap: 6px; flex-wrap: nowrap; min-width: 0; border-left: 0 !important; }
+    .mt-bar-armar .mt-status { max-width: 26rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mt-armar select { max-width: 15rem; }
     .mt-fase.sub { background: #F5F3FF; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
     .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
     #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
@@ -2888,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.73 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.74 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3111,17 +3113,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
              ===================================================================== -->
         <div id="tabPaneSecuencia" class="xp-tab-pane" role="tabpanel">
           <div class="xp-group">
-            <div class="xp-group-header">
-              <div class="xp-group-title">🧮 Planeación de Montaje: Secuencia y Agrupación para solicitar suministro</div>
-              <div style="display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center;">
+            <!-- (V04.74) sin barra de título: los avisos y la ayuda van al final de la barra ARMAR, que tenía espacio libre -->
+            <div class="mt-bar mt-bar-armar">
+              <div class="mt-sec mt-armar" id="mtArmar"></div>
+              <div class="mt-sec mt-info">
                 <span class="xp-badge mt-badge-seq" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D;">0 pasos</span>
                 <span class="xp-badge mt-status" style="background:#DBEAFE;color:#003399;border-color:#93C5FD;">Carga un .IFC en la pestaña 1</span>
                 <button type="button" class="btn-xs vx-help" onclick="this.closest('.xp-group').classList.toggle('vx-hint-on')" title="Mostrar u ocultar la ayuda de esta pestaña">❓ Ayuda</button>
               </div>
-            </div>
-
-            <div class="mt-bar">
-              <div class="mt-sec mt-armar" id="mtArmar"></div>
             </div>
             <div class="mt-bar">
               <div class="mt-sec">
