@@ -19,13 +19,13 @@ with sync_playwright() as p:
     n=pg.evaluate("montajeState.seq.length"); print('pasos:', n)
     if n<5: errs.append('la obra de prueba debería traer 5 pasos')
     pg.evaluate("mtSelectStep(0)"); pg.wait_for_timeout(300)
-    pg.click('#mtSeqList .mt-fbar button:has-text("＋ Fase")'); pg.wait_for_timeout(400)
+    pg.evaluate("mtFaseNueva('fase')"); pg.wait_for_timeout(400)
     print('tras la primera fase:', pg.evaluate("[window.__llam, montajeState.fases.map(function(f){return f.nombre})]"))
     pg.evaluate("window.__rango='2'"); 
     f1=pg.evaluate("montajeState.fases[0].id"); pg.click('#mtSeqList .mt-fase[data-fase="%s"] button:has-text("＋ Pasos")' % f1); pg.wait_for_timeout(400)
     pg.evaluate("mtSelectStep(2)"); pg.wait_for_timeout(200)
-    pg.click('#mtSeqList .mt-fbar button:has-text("＋ Fase")'); pg.wait_for_timeout(400)
-    pg.click('#mtSeqList .mt-fbar button:has-text("＋ Hito")'); pg.wait_for_timeout(400)
+    pg.evaluate("mtFaseNueva('fase')"); pg.wait_for_timeout(400)
+    pg.evaluate("mtFaseNueva('hito')"); pg.wait_for_timeout(400)
     st=pg.evaluate("montajeState.seq.map(function(s){return s.fase||''})"); F=pg.evaluate("montajeState.fases.map(function(f){return [f.id,f.nombre,f.tipo]})")
     print('fases:', F, '· fase de cada paso:', st)
     f2=F[1][0]; f3=F[2][0]

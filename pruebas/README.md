@@ -78,3 +78,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t93.py — V04.71: Gantt a pantalla completa; reasignar fase/etapa/maniobra arrastrando renglones (dentro, antes, nivel superior), borrar con 🗑 y Supr, mover fase con todas sus etapas
 - t94.py — V04.72: nivel Proyecto (mayor grado): Proyecto → Fase → Etapa → Maniobra en el armado (①–④), la lista y el Gantt; una fase previa entra completa al proyecto; mover/borrar por niveles
 - t95.py — V04.73: animar por maniobra, etapa, fase, proyecto, día, semana o mes (fase sin etapas = su propio paso)
+- t96.py — V04.75: lista de planeación sin botones ＋ de grupos; condensar / expandir grupos (y todo), se recuerda en el equipo

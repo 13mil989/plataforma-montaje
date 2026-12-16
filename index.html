@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216090527" />
+  <meta name="plataforma-build" content="20261216090921" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.74</title>
+  <title>PLATAFORMA DE MONTAJE V04.75</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1510,7 +1510,7 @@
     .mt-armar { flex-wrap: wrap; gap: 6px; }
     .mt-bar-armar { flex-wrap: wrap; } .mt-bar-armar .mt-info { margin-left: auto; gap: 6px; flex-wrap: nowrap; min-width: 0; border-left: 0 !important; }
     .mt-bar-armar .mt-status { max-width: 26rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mt-armar select { max-width: 15rem; }
-    .mt-fase.sub { background: #F5F3FF; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
+    .mt-fase.sub { background: #F5F3FF; } .mt-pl { border: 0; background: none; cursor: pointer; font-size: 0.8rem; width: 1.1rem; padding: 0; color: #475569; flex: none; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
     .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
     #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
     #mtGanttM .gp-zoom { flex: none !important; display: inline-flex; gap: 2px; } #mtGanttM .gp-chk { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
@@ -2890,7 +2890,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.74 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.75 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -6572,10 +6572,15 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       fasesCambio();
     };
     function faseOpts(sel) { return '<option value="">Sin fase</option>' + MT.fases.map(function (f) { return '<option value="' + esc(f.id) + '"' + (f.id === sel ? ' selected' : '') + '>' + FASE_T[f.tipo].i + ' ' + esc(f.nombre) + '</option>'; }).join(''); }
+    try { MT.plegLista = new Set(JSON.parse(localStorage.getItem('plat_plan_plegadas') || '[]')); } catch (e) { MT.plegLista = new Set(); }
+    function guardaPleg() { try { localStorage.setItem('plat_plan_plegadas', JSON.stringify(Array.from(MT.plegLista))); } catch (e) {} }
+    window.mtListaPlegar = function (id) { id = id || ''; if (MT.plegLista.has(id)) MT.plegLista.delete(id); else MT.plegLista.add(id); guardaPleg(); renderSeqList(); };
+    window.mtListaPlegarTodo = function (c) { MT.plegLista = new Set(c ? MT.fases.map(function (f) { return f.id; }).concat(['']) : []); guardaPleg(); renderSeqList(); };
     function faseHead(f, ks) {
       var kg = 0, fe = []; ks.forEach(function (k) { MT.seq[k].items.forEach(function (u) { kg += u.weightKg; }); if (MT.seq[k].date) fe.push(MT.seq[k].date); }); fe.sort();
       var rango = fe.length ? (fe[0] === fe[fe.length - 1] ? fe[0] : fe[0] + ' → ' + fe[fe.length - 1]) : 'sin fechas';
-      if (!f) return '<div class="mt-fase sin" data-fase="">' + '<b style="flex:1">Sin fase</b><span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span></div>';
+      var pl = function (id) { var c = MT.plegLista.has(id); return '<button type="button" class="mt-pl" onclick="event.stopPropagation();mtListaPlegar(\'' + id + '\')" title="' + (c ? 'Expandir' : 'Condensar') + '" aria-label="' + (c ? 'Expandir' : 'Condensar') + '" aria-expanded="' + !c + '">' + (c ? '▸' : '▾') + '</button>'; };
+      if (!f) return '<div class="mt-fase sin" data-fase="">' + pl('') + '<b style="flex:1">Sin fase</b><span class="mt-step-w">' + ks.length + ' pasos · ' + (kg / 1000).toFixed(2) + ' t</span></div>';
       kg = 0; unidadesDe(f.id).forEach(function (u) { kg += u.weightKg || 0; });       // (V04.70) peso de todas sus piezas, tengan o no maniobra
       var c = faseColor(f), pr = faseHead.P && faseHead.P.M['f:' + f.id], prof = profundidad(f), sub = prof > 0, rg = rangoDe(f);
       var HI = { cumplido: '<b class="mt-hi ok" title="Hito cumplido">◆ ' + esc(pr && pr.real || '') + '</b>', atrasado: '<b class="mt-hi tarde" title="Hito atrasado: ya pasó su fecha y faltan piezas por montar">◆ atrasado</b>', pendiente: '<b class="mt-hi" title="Hito pendiente">◇</b>' };
@@ -6584,7 +6589,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var padres = MT.fases.filter(function (x) { return rangoDe(x) === rg - 1 && x !== f; });
       if (rg > 0 && padres.length) extra += '<select onchange="mtPlanSet(\'f:' + f.id + '\', \'padre\', this.value)" title="Grupo al que pertenece" aria-label="Pertenece a"><option value="">(' + (rg === 1 ? 'sin proyecto' : 'sin fase') + ')</option>' + padres.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === f.padre ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select>';
       return '<div class="mt-fase' + (sub ? ' sub' : '') + (rg === 0 ? ' proy' : '') + '" data-fase="' + esc(f.id) + '" draggable="true" style="border-left-color:' + esc(c) + ';margin-left:' + (prof * 0.9) + 'rem" title="Arrastra la fase para cambiar su orden; suelta pasos aquí para meterlos">' +
-        '<span>' + FASE_T[f.tipo].i + '</span><input type="text" value="' + esc(f.nombre) + '" onchange="mtFaseRename(\'' + f.id + '\', this.value)" aria-label="Nombre de la fase" />' +
+        pl(f.id) + '<span>' + FASE_T[f.tipo].i + '</span><input type="text" value="' + esc(f.nombre) + '" onchange="mtFaseRename(\'' + f.id + '\', this.value)" aria-label="Nombre de la fase" />' +
         '<select onchange="mtFaseTipo(\'' + f.id + '\', this.value)" aria-label="Tipo">' + Object.keys(FASE_T).map(function (t) { return '<option value="' + t + '"' + (t === f.tipo ? ' selected' : '') + '>' + FASE_T[t].n + '</option>'; }).join('') + '</select>' +
         '<input type="color" value="' + esc(c) + '" onchange="mtFaseColor(\'' + f.id + '\', this.value)" title="Color" style="width:1.4rem;height:1.1rem;padding:0;border:0;background:none" />' +
         '<span class="mt-step-w">' + ks.length + ' maniobras · ' + unidadesDe(f.id).length + ' piezas · ' + (kg / 1000).toFixed(2) + ' t</span>' + plan + extra +
@@ -7189,8 +7194,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         return;
       }
       faseDnD(box);
-      var barra = '<div class="mt-fbar"><b>Fases:</b><button type="button" class="btn-xs" onclick="mtFaseNueva(\'proyecto\')" title="Grupo de mayor grado: junta fases">＋ Proyecto</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'fase\')" title="Grupo de primer rango que junta pasos">＋ Fase</button>' +
-        '<button type="button" class="btn-xs" onclick="mtFaseNueva(\'etapa\')" title="Etapa suelta; para meterla en una fase usa «＋ Etapa» en la fase">＋ Etapa</button><button type="button" class="btn-xs" onclick="mtFaseNueva(\'hito\')">＋ Hito</button><button type="button" class="btn-xs" onclick="mtGantt()" title="Diagrama de Gantt de fases y pasos con el avance de montaje">📊 Gantt</button>' +
+      // (V04.75) los grupos se crean desde la barra ARMAR; aquí solo Gantt, ordenar y condensar / expandir
+      var barra = '<div class="mt-fbar">' + (MT.fases.length ? '<button type="button" class="btn-xs" onclick="mtListaPlegarTodo(true)" title="Condensar: solo se ven los grupos">⊟ Condensar</button><button type="button" class="btn-xs" onclick="mtListaPlegarTodo(false)" title="Expandir todo">⊞ Expandir</button>' : '') + '<button type="button" class="btn-xs" onclick="mtGantt()" title="Diagrama de Gantt de fases y pasos con el avance de montaje">📊 Gantt</button>' +
         (MT.fases.length ? '<button type="button" class="btn-xs" onclick="mtFaseOrdenar()" title="Acomoda la secuencia para que los pasos de cada fase queden juntos, en el orden de las fases">⇅ Ordenar pasos por fase</button><span class="mt-step-w">Arrastra un paso a otra fase o entre pasos</span>' : '') + '</div>';
       if (!MT.seq.length) { box.innerHTML = barra + '<div class="mt-stage-empty">Sin secuencia. Activa «🔢 Asignar secuencia» y haz clic en las piezas en el orden de suministro.</div>'; return; }
       var fila = function (st, k) {
@@ -7211,10 +7216,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var h = barra; faseHead.P = programa();
       var ids = {}; MT.fases.forEach(function (f) { ids[f.id] = 1; });
       var grupo = function (f) { var ks = fasePasos(f.id), et = hijosDe(f.id);
-        h += faseHead(f, ks) + (ks.length ? ks.map(function (k) { return fila(MT.seq[k], k); }).join('') : (et.length ? '' : '<div class="mt-fase-vacia">Sin pasos: arrastra aquí o usa «＋ Pasos».</div>'));
+        h += faseHead(f, ks); if (MT.plegLista.has(f.id)) return;          // condensado: no se muestran sus maniobras ni sus subgrupos
+        h += (ks.length ? ks.map(function (k) { return fila(MT.seq[k], k); }).join('') : (et.length ? '' : '<div class="mt-fase-vacia">Sin pasos: arrastra aquí o usa «＋ Pasos».</div>'));
         et.forEach(grupo); };
       MT.fases.forEach(function (f) { if (padreValido(f)) return; grupo(f); });
-      var sin = fasePasos(''); if (sin.length) h += faseHead(null, sin) + sin.map(function (k) { return fila(MT.seq[k], k); }).join('');
+      var sin = fasePasos(''); if (sin.length) h += faseHead(null, sin) + (MT.plegLista.has('') ? '' : sin.map(function (k) { return fila(MT.seq[k], k); }).join(''));
       box.innerHTML = h;
     }
     window.mtSetStepDate = function (k, v) { if (MT.seq[k]) { MT.seq[k].date = v || ''; invalidate(); persist(); renderAll(); } };

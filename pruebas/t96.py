@@ -1,0 +1,30 @@
+# V04.75: lista de planeación sin «＋ Proyecto/Fase/Etapa/Hito» (se arma desde ARMAR) y con grupos que se condensan / expanden
+src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
+    ctx=b.new_context(viewport={'width':1600,'height':900}, service_workers='block')
+    pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('dialog', lambda d: d.accept())
+    ctx.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1000)
+    pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(800)
+    pg.evaluate("window.__n=['P1','F1','E1']; window.__dlg.pedir = async function (m, d) { return window.__n.shift() || d; }; localStorage.removeItem('plat_plan_plegadas'); mtListaPlegarTodo(false); 0")
+    pg.evaluate("""async()=>{ var M=montajeState; M.fases.length=0; M.asig.clear(); M.seq.forEach(function(s){s.fase='';});
+      await mtFaseNueva('proyecto'); var P=M.fases[0]; var F1=await mtPlanHijo(P.id); var E1=await mtPlanHijo(F1.id);
+      M.seq[0].fase=E1.id; M.seq[1].fase=E1.id; M.seq[2].fase=F1.id; mtInvalidate(); }""")
+    bar=' '.join(pg.inner_text('#mtSeqList .mt-fbar').split()); print('barra:', bar)
+    if any(t in bar for t in ['＋ Proyecto','＋ Fase','＋ Etapa','＋ Hito']): errs.append('siguen los botones ＋ en la lista')
+    cnt=lambda: pg.locator('#mtSeqList .mt-step').count()
+    print('pasos visibles:', cnt())
+    if cnt()!=5: errs.append('al inicio todo expandido')
+    F1=pg.evaluate("montajeState.fases[1].id"); P1=pg.evaluate("montajeState.fases[0].id")
+    pg.click('#mtSeqList .mt-fase[data-fase="%s"] .mt-pl' % F1); pg.wait_for_timeout(300)
+    print('F1 condensada:', cnt(), pg.locator('#mtSeqList .mt-fase').count())
+    if cnt()!=2 or pg.locator('#mtSeqList .mt-fase[data-fase="%s"]' % pg.evaluate("montajeState.fases[2].id")).count()!=0: errs.append('condensar F1 no ocultó sus maniobras y su etapa')
+    pg.click('#mtSeqList .mt-fbar button:has-text("Condensar")'); pg.wait_for_timeout(300)
+    print('todo condensado:', cnt(), pg.locator('#mtSeqList .mt-fase').count())
+    if cnt()!=0 or pg.locator('#mtSeqList .mt-fase').count()!=2: errs.append('condensar todo debería dejar solo P1 y «Sin fase»')
+    g=pg.evaluate("JSON.parse(localStorage.getItem('plat_plan_plegadas')||'[]').length"); print('guardado en el equipo:', g)
+    if g!=4: errs.append('no se guarda qué grupos están condensados')
+    pg.evaluate("mtListaPlegarTodo(false)"); pg.wait_for_timeout(200)
+    b.close()
+print('errors', errs)
