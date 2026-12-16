@@ -18,7 +18,10 @@ with sync_playwright() as p:
         if c and 150 < c[0] < 950 and 250 < c[1] < 800 and all(abs(c[0]-q[0]) + abs(c[1]-q[1]) > 120 for q in pts): pts.append(c)
         if len(pts) == 2: break
     a, bb = pts
-    pg.mouse.move(a[0], a[1]); pg.wait_for_timeout(300); print('aviso de ajuste:', pg.evaluate("document.querySelector('.med-hint') && document.querySelector('.med-hint').textContent"))
+    pg.mouse.move(a[0], a[1]); pg.wait_for_timeout(300)
+    print('marca tipo Trimble:', pg.evaluate("(() => { const m = document.querySelector('.med-marca'); return m && m.style.display !== 'none' ? m.dataset.t : null; })()"))
+    pg.screenshot(path='/tmp/t88b.png', clip={'x': a[0]-90, 'y': a[1]-70, 'width': 180, 'height': 140})
+    print('aviso de ajuste:', pg.evaluate("document.querySelector('.med-hint') && document.querySelector('.med-hint').textContent"))
     pg.mouse.click(a[0], a[1]); pg.wait_for_timeout(300)
     pg.mouse.move(bb[0], bb[1], steps=5); pg.wait_for_timeout(300); print('vista previa:', pg.evaluate("document.querySelector('.med-hint').textContent"))
     pg.mouse.click(bb[0], bb[1]); pg.wait_for_timeout(500)

@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216063921" />
+  <meta name="plataforma-build" content="20261216064937" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.63</title>
+  <title>PLATAFORMA DE MONTAJE V04.64</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -834,6 +834,11 @@
     .med-lista li b { font-size: 13px; } .med-lista li span { grid-column: 1; font-size: 11px; } .med-lista li span i { font-style: normal; font-weight: 600; margin-right: 6px; }
     .med-lista li button { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; cursor: pointer; } .med-vacio { color: #94a3b8; border-style: dashed !important; display: block !important; }
     .med-todo { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 6px; padding: 4px; cursor: pointer; }
+    .med-marca { position: absolute; z-index: 12; width: 10px; height: 10px; margin: -6px 0 0 -6px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(15,23,42,.8); pointer-events: none; display: none; }
+    .med-marca[data-t=vertice] { background: transparent; }
+    .med-marca[data-t=medio] { border: 0; box-shadow: none; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #fff; filter: drop-shadow(0 0 1px #0f172a); margin: -8px 0 0 -7px; }
+    .med-marca[data-t=arista] { transform: rotate(45deg); width: 8px; height: 8px; margin: -5px 0 0 -5px; }
+    .med-marca[data-t=cara] { border-radius: 50%; width: 8px; height: 8px; margin: -5px 0 0 -5px; }
     .med-hint { position: absolute; z-index: 12; pointer-events: none; background: rgba(15,23,42,.9); color: #fff; font: 600 11px system-ui, sans-serif; padding: 2px 7px; border-radius: 999px; white-space: nowrap; display: none; }
     .med-hint[data-t=vertice] { background: #15803d; } .med-hint[data-t=medio] { background: #7c3aed; } .med-hint[data-t=arista] { background: #b45309; }
     .dim-tag-pill.manual-dim {
@@ -2814,7 +2819,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.63 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.64 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4894,7 +4899,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.63) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.64) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -9261,7 +9266,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.63) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.64) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-2', GEO_MAX = 40;
@@ -10368,7 +10373,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (window.__tabPaintChanged) window.__tabPaintChanged(tab);
       };
 
-      /* ---------- (V04.63) Medir como Trimble Connect ----------
+      /* ---------- (V04.64) Medir como Trimble Connect ----------
          Punto a punto con ajuste a vértice, punto medio, arista o cara (se indica junto al cursor), línea de vista previa con la
          distancia mientras se elige el segundo punto, y al terminar la distancia total con sus componentes X (rojo), Y (verde)
          y Z vertical (azul). Panel con el modo, el ajuste, las unidades y la lista de medidas (borrar una o todas). */
@@ -10383,14 +10388,20 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const mw = hit.object.matrixWorld, V = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(pa, hit.faceIndex * 3 + k).applyMatrix4(mw));
         const h = renderer.domElement.clientHeight || 600, px = h / (2 * Math.tan((camera.fov || 45) * Math.PI / 360) * Math.max(0.01, camera.position.distanceTo(pt)));   // píxeles por metro ahí
         let best = null, bd = Infinity;
+        // arista más cercana al cursor (se resalta como en Trimble); la diagonal de un rectángulo partido en dos triángulos no es arista real
+        const L2 = [0, 1, 2].map((i) => V[i].distanceToSquared(V[(i + 1) % 3])), larga = L2.indexOf(Math.max(...L2)), otras = L2.filter((_, i) => i !== larga);
+        const diag = Math.abs(L2[larga] - otras[0] - otras[1]) < 1e-3 * L2[larga];
+        let arista = null, ad = Infinity;
+        [[0, 1], [1, 2], [2, 0]].forEach(([i, j], k) => { if (diag && k === larga) return; const ab = V[j].clone().sub(V[i]), t = Math.max(0, Math.min(1, pt.clone().sub(V[i]).dot(ab) / Math.max(1e-9, ab.lengthSq()))), q = V[i].clone().addScaledVector(ab, t), d = q.distanceTo(pt) * px;
+          if (d < ad) { ad = d; arista = { a: V[i].clone(), b: V[j].clone(), q, d }; } });
+        const conArista = (o) => { if (arista && arista.d < 22) o.arista = [arista.a, arista.b]; return o; };
         if (MED.snap.vertice) V.forEach((v) => { const d = v.distanceTo(pt) * px; if (d < 14 && d < bd) { bd = d; best = { p: v.clone(), tipo: 'vertice' }; } });
-        if (best) return best;
+        if (best) return conArista(best);
         const seg = [[0, 1], [1, 2], [2, 0]];
-        if (MED.snap.medio) seg.forEach(([i, j]) => { const m = V[i].clone().add(V[j]).multiplyScalar(0.5), d = m.distanceTo(pt) * px; if (d < 12 && d < bd) { bd = d; best = { p: m, tipo: 'medio' }; } });
+        if (MED.snap.medio) seg.forEach(([i, j], k) => { if (diag && k === larga) return; const m = V[i].clone().add(V[j]).multiplyScalar(0.5), d = m.distanceTo(pt) * px; if (d < 12 && d < bd) { bd = d; best = { p: m, tipo: 'medio', arista: [V[i].clone(), V[j].clone()] }; } });
         if (best) return best;
-        if (MED.snap.arista) seg.forEach(([i, j]) => { const ab = V[j].clone().sub(V[i]), t = Math.max(0, Math.min(1, pt.clone().sub(V[i]).dot(ab) / Math.max(1e-9, ab.lengthSq()))), q = V[i].clone().addScaledVector(ab, t), d = q.distanceTo(pt) * px;
-          if (d < 8 && d < bd) { bd = d; best = { p: q, tipo: 'arista' }; } });
-        return best || { p: pt, tipo: 'cara' };
+        if (MED.snap.arista && arista && arista.d < 8) return { p: arista.q, tipo: 'arista', arista: [arista.a, arista.b] };
+        return { p: pt, tipo: 'cara' };
       }
       const MED_TIPO = { vertice: 'Vértice', medio: 'Punto medio', arista: 'Arista', cara: 'Cara' };
       function medLinea(a, b, color, ancho, guiones) {
@@ -10426,8 +10437,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (activeMeasureTool !== 'distance') return;
         const res = pickPieceAtClientPoint(e.clientX, e.clientY), hint = MED.hint || (MED.hint = Object.assign(document.createElement('div'), { className: 'med-hint' }));
         if (!hint.parentNode) medCont().appendChild(hint);
-        if (!res || !res.hit) { hint.style.display = 'none'; if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false; needsRender = true; return; }
-        const s = snapTrimble(res.hit); if (pointerAxes3DGroup) { pointerAxes3DGroup.position.copy(s.p); pointerAxes3DGroup.visible = true; }
+        if (!res || !res.hit) { hint.style.display = 'none'; medMarca(null); if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false; needsRender = true; return; }
+        const s = snapTrimble(res.hit); if (pointerAxes3DGroup) pointerAxes3DGroup.visible = false;
+        medMarca(s);
         const c = medCont().getBoundingClientRect(); let t = MED_TIPO[s.tipo];
         if (pendingMeasurePoints.length === 1) {
           const a = pendingMeasurePoints[0];
@@ -10437,10 +10449,29 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         hint.textContent = t; hint.dataset.t = s.tipo; hint.style.display = 'block';
         hint.style.left = (e.clientX - c.left + 14) + 'px'; hint.style.top = (e.clientY - c.top + 14) + 'px'; needsRender = true;
       }
+      // marca del punto como en Trimble Connect: cuadro = vértice, triángulo = punto medio, rombo = arista, círculo = cara;
+      // la arista donde está el punto se resalta con trazos azul y rojo alternados
+      function medMarca(s) {
+        let m = MED.marca; const C = medCont();
+        if (!m) { m = MED.marca = document.createElement('div'); m.className = 'med-marca'; }
+        if (!m.parentNode) C.appendChild(m);
+        if (MED.arista) { manualMeasureGroup.remove(MED.arista); MED.arista = null; }
+        if (!s) { m.style.display = 'none'; return; }
+        const v = s.p.clone().project(camera), r = renderer.domElement.getBoundingClientRect(), c = C.getBoundingClientRect();
+        m.dataset.t = s.tipo; m.style.display = 'block';
+        m.style.left = ((v.x + 1) / 2 * r.width + r.left - c.left) + 'px'; m.style.top = ((1 - v.y) / 2 * r.height + r.top - c.top) + 'px';
+        if (s.arista) {
+          const G = new THREE.Group(), g = new THREE.BufferGeometry().setFromPoints(s.arista), largo = s.arista[0].distanceTo(s.arista[1]), tr = Math.max(0.01, largo / 40);
+          const az = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0x0EA5E9, dashSize: tr, gapSize: tr, depthTest: false, transparent: true }));
+          const ro = new THREE.Line(g.clone(), new THREE.LineDashedMaterial({ color: 0xEF4444, dashSize: tr, gapSize: tr, depthTest: false, transparent: true }));
+          az.computeLineDistances(); ro.computeLineDistances(); const d = ro.geometry.attributes.lineDistance; for (let i = 0; i < d.count; i++) d.setX(i, d.getX(i) + tr);   // rojo en los huecos del azul
+          d.needsUpdate = true; az.renderOrder = ro.renderOrder = 998; G.add(az, ro); G.userData.marcaArista = true; MED.arista = G; manualMeasureGroup.add(G);
+        }
+      }
       // panel
       function medPanel(on) {
         let P = document.getElementById('medPanel');
-        if (!on) { if (P) P.hidden = true; if (MED.hint) MED.hint.style.display = 'none'; medQuitarPrevia(); return; }
+        if (!on) { if (P) P.hidden = true; if (MED.hint) MED.hint.style.display = 'none'; medQuitarPrevia(); medMarca(null); return; }
         if (!P) {
           P = document.createElement('div'); P.id = 'medPanel'; P.className = 'med-panel'; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'Medir');
           medCont().appendChild(P);
@@ -16789,7 +16820,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.63) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.64) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19346,7 +19377,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.63) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.64) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23530,7 +23561,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.63) TEMA POR USUARIO =====================
+<!-- ===================== (V04.64) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
