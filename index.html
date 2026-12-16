@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261216052207" />
+  <meta name="plataforma-build" content="20261216052522" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLATAFORMA DE MONTAJE V04.58</title>
+  <title>PLATAFORMA DE MONTAJE V04.59</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2783,7 +2783,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.58 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.59 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4863,7 +4863,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           window.ifcIndex.expressIdColorMap.clear();
           window.ifcIndex.expressIdColorInfoMap.clear();
 
-          // (V04.58) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
+          // (V04.59) índice del IFC (ensambles, piezas, propiedades): si este mismo IFC ya se leyó en este equipo, se toma la copia
           let idxOk = false;
           try { if (window.__geoCache) idxOk = await window.__geoCache.indice(window.rawIfcText, window.__ifcVer); } catch (x) { idxOk = false; }
           if (!idxOk) { await indexStepModelChunked(window.rawIfcText); if (window.__geoCache) window.__geoCache.guardarIndice(window.__ifcVer); }
@@ -9123,7 +9123,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
       }
 
-      /* ---------- (V04.58) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
+      /* ---------- (V04.59) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
          Se guarda en IndexedDB con la huella SHA-256 del IFC: si se vuelve a abrir el mismo IFC (de la nube o de un archivo)
          no se triangula otra vez; la malla se carga directo. Los más viejos se borran si el equipo se queda sin espacio. */
       const GEO_DB = 'plataforma-malla', GEO_ST = 'modelos', GEO_FMT = 'malla-1', GEO_MAX = 40;
@@ -16494,7 +16494,7 @@ if (window.__mwSrc) {
         const L = lotSize(o), c = cs[i], g = new THREE.Group(); g.userData.L = L; g.userData.yaw0 = c.yaw; g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw; g.userData.obraId = o.id;
         // sin perímetro en los lotes (solo se marca el de la obra seleccionada, en naranja)
         const pv = P.pv.get(o.id);
-        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; const lt = letrero(o, pv); g.add(lt); g.userData.sign = lt; }
+        if (pv) { const mm = modelMesh(o, pv.data, pv); g.add(mm); g.userData.modelo = mm; }   // (V04.59) sin letrero 3D frente al modelo: el nombre ya va en la etiqueta
         const h = pv ? pv.size.y : 0, sub = !o.ifc ? (o.ifcLocal ? '⚠ IFC sin subir a la nube' : 'Sin modelo IFC') : pv ? Math.round(stats(o).fm * 100) + '% montado' : o._genErr ? 'No se pudo generar la vista 3D' : !o.preview ? (o.guardaPv ? (o._genMsg || 'En espera para generar vista 3D') : 'Vista 3D pendiente') : 'Cargando modelo…';
         const tag = document.createElement('div'); tag.className = 'pt-tag' + (o.id === P.sel ? ' on' : ''); tag.dataset.id = o.id;
         tag.innerHTML = '<b>' + esc(o.nombre) + '</b><span>' + esc(sub) + '</span>';
@@ -19043,7 +19043,7 @@ self.onmessage = async (ev) => {
       return { partes: out, total: total };
     }
     /* ---------- copia local (Cache Storage): los archivos de la nube tienen nombre único, así que nunca cambian.
-       (V04.58) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
+       (V04.59) Se guardan TODOS los modelos que se abren en este equipo: abrir cualquiera otra vez ya no lo descarga.
        Solo si el navegador se queda corto de espacio se borran los que llevan más tiempo sin abrirse. ---------- */
     var CACHE_IFC = 'plataforma-ifc-v1', CACHE_MAX = 80;
     async function enCache(path, bajar) {
@@ -23227,7 +23227,7 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN ENCABEZADOS ===================== -->
-<!-- ===================== (V04.58) TEMA POR USUARIO =====================
+<!-- ===================== (V04.59) TEMA POR USUARIO =====================
      El tema elegido en 🎨 se guarda por cuenta (aquí y en la nube, tabla espacios_trabajo, clave mttema:<usuario>)
      y se vuelve a poner al entrar con esa cuenta en cualquier equipo. -->
 <script>
