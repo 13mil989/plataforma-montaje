@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217043355" />
+  <meta name="plataforma-build" content="20261217051709" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.89</title>
+  <title>PLATAFORMA DE MONTAJE V04.90</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1583,6 +1583,7 @@
     .rem-st.no { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; } .rem-st.nd { background: #F1F5F9; color: #64748B; border-color: #CBD5E1; }
     .block-items-table .rem-n { width: 5.25rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-right: 0.375rem; }
     .block-items-table .rem-nd { color: #94A3B8; } .block-items-table tfoot td { background: #F1F5F9; border-top: 1px solid #CBD5E1; padding: 0.1875rem 0.25rem; }
+    .block-items-table tr.rem-rev td, .ra-tab tr.rem-rev td { background: #FEF9C3; } .block-items-table tr.rem-rev td:first-child { box-shadow: inset 3px 0 #EAB308; }
     .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
     .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
@@ -2994,7 +2995,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.89 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.90 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4038,7 +4039,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     }
     const OCR_SUST = { O: ['0'], '0': ['O'], I: ['1'], L: ['1'], '1': ['I', 'L'], S: ['5'], '5': ['S'], B: ['8'], '8': ['B'], Z: ['2'], '2': ['Z'], G: ['6'], '6': ['G'] };
     // marca del modelo que corresponde a un texto: exacta o con una o dos correcciones de OCR (solo si hay una sola posible)
-    function marcaReconocida(tok, set) {
+    function marcaReconocida(tok, set, opt) {
       const n = normalizeMark(String(tok || '').replace(/^[,;:()[\]{}"'*]+|[,;:()[\]{}"'*.]+$/g, ''));
       if (!n || !set) return null;
       if (set.has(n)) return { mark: n, corr: false };
@@ -4050,8 +4051,34 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const s1 = n.slice(0, i) + c + n.slice(i + 1); prueba(s1);
         pos.forEach((j) => { if (j > i) OCR_SUST[n[j]].forEach((d) => prueba(s1.slice(0, j) + d + s1.slice(j + 1))); });
       }));
-      return hall.size === 1 ? { mark: [...hall][0], corr: true, leido: n } : null;
+      if (hall.size === 1) return { mark: [...hall][0], corr: true, leido: n };
+      if (hall.size > 1) return null;
+      // (V04.90) sin separadores: «TPE7» → «TP-E7», «AR10» → «AR-10» (con las mismas correcciones de lectura)
+      const ix = indiceCompacto(set), nc = n.replace(/[^A-Z0-9]/g, ''); if (nc.length < 2) return null;
+      const comp = new Set(), mira = (k) => { const l = ix.m.get(k); if (l) l.forEach((x) => comp.add(x)); };
+      mira(nc);
+      if (!comp.size) { const ps = []; for (let i = 0; i < nc.length; i++) if (OCR_SUST[nc[i]]) ps.push(i);
+        ps.forEach((i) => OCR_SUST[nc[i]].forEach((c) => { const s1 = nc.slice(0, i) + c + nc.slice(i + 1); mira(s1); ps.forEach((j) => { if (j > i) OCR_SUST[nc[j]].forEach((d) => mira(s1.slice(0, j) + d + s1.slice(j + 1))); }); })); }
+      if (comp.size === 1) return { mark: [...comp][0], corr: true, leido: n };
+      if (comp.size > 1 || !(opt && opt.ocr) || nc.length < 4) return null;
+      // (OCR) una letra de más, de menos o cambiada, solo si hay una única marca posible
+      const cand = new Set();
+      for (const [k, l] of ix.m) { if (Math.abs(k.length - nc.length) <= 1 && dist1(k, nc)) l.forEach((x) => cand.add(x)); if (cand.size > 1) return null; }
+      return cand.size === 1 ? { mark: [...cand][0], corr: true, leido: n, aprox: true } : null;
     }
+    let __ixComp = { set: null, m: null };
+    function indiceCompacto(set) {
+      if (__ixComp.set === set) return __ixComp;
+      const m = new Map(); set.forEach((mk) => { const k = mk.replace(/[^A-Z0-9]/g, ''); if (!k) return; const l = m.get(k) || []; l.push(mk); m.set(k, l); });
+      __ixComp = { set, m }; return __ixComp;
+    }
+    function dist1(a, b) {        // ¿distancia de edición ≤ 1?
+      if (a === b) return true; const la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+      let i = 0, j = 0, e = 0;
+      while (i < la && j < lb) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (la > lb) i++; else if (lb > la) j++; else { i++; j++; } }
+      return e + (la - i) + (lb - j) <= 1;
+    }
+    window.__marcaReconocida = function (tok, opt) { const set = marcasDelModelo(); return set ? marcaReconocida(tok, set, opt) : null; };
     const CANT_RX = /^(CANT\.?|CANTIDAD|CANTS?\.?|PZAS?\.?|PZS\.?|PZ\.?|PIEZAS|NO\.? ?(DE )?PZAS?\.?|N[UÚ]M\.? ?(DE )?PIEZAS|QTY|UNIDADES|CANT\.? ?PZAS?\.?)$/i;
     const MARCA_RX = /^(MARCA|MARCAS|CONJUNTO|ENSAMBLE|ELEMENTO|PIEZA|CLAVE|MARK|ASSEMBLY|POSICI[OÓ]N|POS\.?)$/i;
     const celdas = (line) => (line.indexOf('\t') >= 0 ? line.split('\t') : /\s{2,}|[;|]/.test(line) ? line.split(/\s{2,}|\s*[;|]\s*/) : line.split(',')).map((c) => c.trim());
@@ -4175,7 +4202,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }).join('\n');
     };
 
-    async function extractTextFromPdfWithLayoutAndOcr(file) {
+    async function extractTextFromPdfWithLayoutAndOcr(file, acum) {
       await window.__lib('pdf');
       const arrayBuf = await file.arrayBuffer();
       const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
@@ -4190,16 +4217,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         // y filas alineadas a las columnas del encabezado (CANT / MARCA …), con tabuladores y celdas vacías.
         const pageText = window.__pdfFilasATexto(items);
         let txtPag = pageText;
-        if (txtPag.replace(/\s+/g, '').length < 30 && await window.__lib('tesseract').catch(() => null)) {
-          logMsg(`Página ${p}/${pdfDoc.numPages} de "${file.name}" escaneada · Ejecutando OCR 2.5x...`);
-          const viewport = page.getViewport({ scale: 2.5 });
-          const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          const ctx = canvas.getContext('2d');
-          await page.render({ canvasContext: ctx, viewport }).promise;
-          const ocrRes = await window.Tesseract.recognize(canvas, 'spa+eng');
-          txtPag = ocrRes?.data?.text || '';
+        if (txtPag.replace(/\s+/g, '').length < 30 && acum && window.__ocrRemision) {
+          // (V04.90) página escaneada: lector OCR de tablas (renglón por renglón, guiado por el modelo)
+          const v1 = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: Math.min(5, 3400 / v1.width) });
+          const canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          const R = await window.__ocrRemision(canvas, null, (i, n) => { if (i === 1 || i % 10 === 0) logMsg(`Página ${p}/${pdfDoc.numPages} de "${file.name}" escaneada · leyendo renglón ${i} de ${n}...`); });
+          acum.push(R); txtPag = '';
         }
 
         fullText += txtPag + '\n';
@@ -4241,20 +4265,31 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         try {
           let rawText = '';
           const lower = file.name.toLowerCase();
+          const acumOcr = [];
           if (lower.endsWith('.pdf')) {
-            rawText = await extractTextFromPdfWithLayoutAndOcr(file);
+            rawText = await extractTextFromPdfWithLayoutAndOcr(file, acumOcr);
           } else if (/\.(png|jpg|jpeg|webp)$/i.test(lower)) {
-            rawText = await extractTextFromImageOcr(file);
+            if (window.__ocrRemision) {
+              const im = await new Promise((ok, ko) => { const x = new Image(); x.onload = () => ok(x); x.onerror = ko; x.src = URL.createObjectURL(file); });
+              const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+              logMsg(`Leyendo la foto "${file.name}" renglón por renglón...`);
+              acumOcr.push(await window.__ocrRemision(cv, null));
+            } else rawText = await extractTextFromImageOcr(file);
           } else if (/\.xlsx?$/i.test(lower)) {
             rawText = await extractTextFromExcel(file);
           } else {
             rawText = await file.text();
           }
 
-          const extracted = window.parseRemisionMotor(rawText), st = extracted.__stats || {};
+          let extracted = window.parseRemisionMotor(rawText); const st = extracted.__stats || {};
+          if (acumOcr.length) {      // (V04.90) suma lo leído por OCR (páginas escaneadas o foto)
+            const m = new Map(); extracted.concat(...acumOcr.map((R) => R.items)).forEach((it) => { const k = normalizeMark(it.mark), e = m.get(k); if (e) e.qty += it.qty; else m.set(k, it); });
+            const est = extracted.__estricto; extracted = Array.from(m.values()); extracted.__stats = st; extracted.__estricto = est;
+            st.ocr = acumOcr.reduce((a, R) => a + R.leidas, 0);
+          }
           if (extracted.length) logMsg('Remisión «' + baseTitle + '»: ' + extracted.length + ' marcas' + (st.tabla ? ' · ' + st.tabla + ' leídas por columnas' : '') + (st.modelo ? ' · ' + st.modelo + ' reconocidas del modelo' : '') +
             (st.corregidas ? ' · ' + st.corregidas + ' corregidas (error de lectura)' : '') + (extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length ? ' · ' + extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length + ' no están en el modelo, revísalas' : '') +
-            (extracted.__estricto ? ' · lectura estricta de la tabla' + (st.ignoradas ? ' (' + st.ignoradas + ' renglones fuera de la tabla no se tomaron)' : '') : '') + '.');
+            (st.ocr ? ' · ' + st.ocr + ' renglones leídos por OCR (escaneado)' : '') + (extracted.__estricto ? ' · lectura estricta de la tabla' + (st.ignoradas ? ' (' + st.ignoradas + ' renglones fuera de la tabla no se tomaron)' : '') : '') + '.');
           const blk = createBlockFromExtractedItems(baseTitle, extracted);
           // el archivo original (PDF o foto) se guarda en la nube y queda vinculado a su remisión
           if (blk && /\.(pdf|png|jpe?g|webp)$/i.test(lower)) { (window.__remArchivos = window.__remArchivos || {})[blk.id] = file; renderRemisionBlocks(); }   // (V04.89) para «Área de extracción»
@@ -4531,7 +4566,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const allChecked = blk.items.length > 0 && blk.items.every(it => it.checked);
 
         const rowsHtml = blk.items.map((it, iIdx) => `
-          <tr>
+          <tr class="${/Revisar/.test(it.notes || '') ? 'rem-rev' : ''}" title="${/Revisar/.test(it.notes || '') ? 'Lectura dudosa: confirma la marca y la cantidad con el documento' : ''}">
             <td style="width:2rem;text-align:center;">
               <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="toggleSingleMarkChecked(${bIdx}, ${iIdx}, this.checked)" />
             </td>
@@ -14870,6 +14905,452 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 </script>
 
 <script>
+/* ===== (V04.90) LECTOR OCR DE TABLAS PARA REMISIONES ESCANEADAS =====
+   Antes: OCR de toda la hoja (o del área) de una sola vez → el lector perdía renglones, guiones y cantidades.
+   Ahora, por cada página escaneada (o foto):
+     1) escala de grises, fondo parejo (umbral local) y enderezado (corrige la hoja chueca del escáner);
+     2) normaliza el tamaño de letra (~32 px) y borra líneas de tabla y recuadros;
+     3) separa cada renglón y lo lee POR SEPARADO (como al seleccionar de una en una), con caracteres de marca;
+     4) reconstruye las columnas por posición, ubica la columna de MARCA y la de CANTIDAD;
+     5) corrige cada marca contra el modelo (O↔0, I↔1, guion perdido «TPE7»→«TP-E7», una letra mal leída si solo hay una opción);
+     6) relee de cerca las celdas dudosas. Lo que no está en el modelo se conserva tal cual, marcado para revisar. */
+(function () {
+  'use strict';
+  var W = null, Wp = null, PARAM = '';
+  async function trabajador() {
+    if (W) return W;
+    if (!Wp) Wp = (async function () { await window.__lib('tesseract'); return await window.Tesseract.createWorker('eng', 1); })();
+    try { W = await Wp; } catch (e) { Wp = null; throw e; }
+    return W;
+  }
+  async function leer(img, psm, lista) {
+    var w = await trabajador(), p = { tessedit_pageseg_mode: String(psm), tessedit_char_whitelist: lista || '', preserve_interword_spaces: '1' }, k = JSON.stringify(p);
+    if (k !== PARAM) { await w.setParameters(p); PARAM = k; }
+    var r = await w.recognize(img); return r.data;
+  }
+  var MARCA_CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./';
+
+  /* ---------- imagen ---------- */
+  function lienzo(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+  function gris(cv) {
+    var d = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data, g = new Uint8ClampedArray(cv.width * cv.height);
+    for (var i = 0, j = 0; i < g.length; i++, j += 4) g[i] = d[j + 3] < 20 ? 255 : (d[j] * 299 + d[j + 1] * 587 + d[j + 2] * 114) / 1000;
+    return g;
+  }
+  // umbral local (Bradley): tolera sombras, fondos grises y hojas mal iluminadas
+  function binaria(g, w, h, ven) {
+    var I = new Float64Array((w + 1) * (h + 1)), b = new Uint8Array(w * h), s = Math.max(7, ven | 0), r = s >> 1;
+    for (var y = 0; y < h; y++) { var fila = 0; for (var x = 0; x < w; x++) { fila += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + fila; } }
+    // contraste mínimo: evita «manchas» en zonas lisas
+    for (y = 0; y < h; y++) {
+      var y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (x = 0; x < w; x++) {
+        var x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), n = (y1 - y0) * (x1 - x0);
+        var m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / n, v = g[y * w + x];
+        b[y * w + x] = v < m * 0.84 && v < 200 ? 1 : 0;
+      }
+    }
+    return b;
+  }
+  function perfil(b, w, h) { var p = new Float64Array(h); for (var y = 0; y < h; y++) { var s = 0; for (var x = 0; x < w; x++) s += b[y * w + x]; p[y] = s; } return p; }
+  function percentil(a, q) { var s = Array.from(a).sort(function (x, y) { return x - y; }); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; }
+  // renglones de texto por proyección horizontal; la línea base descuenta recuadros y líneas verticales
+  function renglones(b, w, h) {
+    var p = perfil(b, w, h), base = percentil(p, 0.2), um = base + Math.max(1.5, w * 0.0025), bandas = [], y0 = -1;
+    for (var y = 0; y <= h; y++) { var on = y < h && p[y] > um; if (on && y0 < 0) y0 = y; if (!on && y0 >= 0) { bandas.push([y0, y]); y0 = -1; } }
+    if (!bandas.length) return [];
+    var hs = bandas.map(function (q) { return q[1] - q[0]; }), med = percentil(hs, 0.5) || 1;
+    // une restos (acentos, puntos) a su renglón y descarta ruido
+    var out = [];
+    bandas.forEach(function (q) {
+      var u = out[out.length - 1];
+      if (u && (q[1] - q[0] < med * 0.4 || u[1] - u[0] < med * 0.4) && q[0] - u[1] < med * 0.35) { u[1] = q[1]; return; }
+      out.push(q.slice());
+    });
+    out = out.filter(function (q) { return q[1] - q[0] >= Math.max(3, med * 0.35); });
+    // separa renglones pegados
+    var res = [];
+    out.forEach(function (q) {
+      var alto = q[1] - q[0];
+      if (alto > med * 1.75) {
+        var k = Math.round(alto / med), paso = alto / k, a = q[0];
+        for (var i = 1; i < k; i++) { var c = Math.round(q[0] + paso * i), mejor = c, mv = Infinity; for (var t = c - Math.round(paso * 0.3); t <= c + Math.round(paso * 0.3); t++) if (t > a && t < q[1] && p[t] < mv) { mv = p[t]; mejor = t; } res.push([a, mejor]); a = mejor; }
+        res.push([a, q[1]]);
+      } else res.push(q);
+    });
+    return res;
+  }
+  // ángulo de la hoja: el que deja los renglones más «nítidos» en la proyección
+  function inclinacion(b, w, h) {
+    var paso = Math.max(1, Math.round(w / 700)), mejor = 0, mv = -1;
+    for (var a = -4; a <= 4.001; a += 0.25) {
+      var t = Math.tan(a * Math.PI / 180), p = new Float64Array(h + Math.ceil(Math.abs(t) * w) + 2), off = t < 0 ? Math.ceil(-t * w) : 0;
+      for (var y = 0; y < h; y += 1) for (var x = 0; x < w; x += paso) if (b[y * w + x]) p[Math.round(y + x * t) + off]++;
+      var sc = 0; for (var i = 0; i < p.length; i++) sc += p[i] * p[i];
+      if (sc > mv) { mv = sc; mejor = a; }
+    }
+    return mejor;
+  }
+  // quita puntos sueltos (polvo del escáner, ruido): componentes conectados más chicos que un punto de letra
+  function quitaMotas(b, w, h, minArea) {
+    var et = new Int32Array(w * h), pila = new Int32Array(w * h), n = 0;
+    for (var i = 0; i < w * h; i++) {
+      if (!b[i] || et[i]) continue;
+      var tope = 0, area = 0, lista = []; pila[tope++] = i; et[i] = ++n;
+      while (tope) { var k = pila[--tope]; area++; if (lista.length < minArea) lista.push(k); var x = k % w, y = (k / w) | 0;
+        if (x > 0 && b[k - 1] && !et[k - 1]) { et[k - 1] = n; pila[tope++] = k - 1; } if (x < w - 1 && b[k + 1] && !et[k + 1]) { et[k + 1] = n; pila[tope++] = k + 1; }
+        if (y > 0 && b[k - w] && !et[k - w]) { et[k - w] = n; pila[tope++] = k - w; } if (y < h - 1 && b[k + w] && !et[k + w]) { et[k + w] = n; pila[tope++] = k + w; } }
+      if (area < minArea) lista.forEach(function (q) { b[q] = 0; });
+    }
+  }
+  function borrarLineas(b, w, h, alto) {
+    var largoH = Math.max(alto * 5, 40), largoV = Math.max(alto * 1.9, 12), x, y, k, quita = new Uint8Array(w * h);
+    for (y = 0; y < h; y++) { var i0 = -1; for (x = 0; x <= w; x++) { var on = x < w && b[y * w + x]; if (on && i0 < 0) i0 = x; if (!on && i0 >= 0) { if (x - i0 >= largoH) for (k = i0; k < x; k++) quita[y * w + k] = 1; i0 = -1; } } }
+    for (x = 0; x < w; x++) { var j0 = -1; for (y = 0; y <= h; y++) { var on2 = y < h && b[y * w + x]; if (on2 && j0 < 0) j0 = y; if (!on2 && j0 >= 0) { if (y - j0 >= largoV) for (k = j0; k < y; k++) quita[k * w + x] = 1; j0 = -1; } } }
+    // ensancha un poco lo borrado (bordes difusos de la línea) y lo quita de la máscara
+    var q2 = new Uint8Array(w * h);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (quita[y * w + x]) for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) { var X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) q2[Y * w + X] = 1; }
+    for (k = 0; k < w * h; k++) if (q2[k]) b[k] = 0;
+    return q2;
+  }
+  // recorte → lienzo enderezado y a escala, con su máscara binaria limpia
+  function preparar(src, r) {
+    r = r || [0, 0, 1, 1];
+    var sx = r[0] * src.width, sy = r[1] * src.height, sw = Math.max(4, (r[2] - r[0]) * src.width), sh = Math.max(4, (r[3] - r[1]) * src.height);
+    // 1ª pasada: tamaño de letra
+    var esc0 = Math.min(1, 1600 / sw), c0 = lienzo(sw * esc0, sh * esc0); c0.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, c0.width, c0.height);
+    var g0 = gris(c0), b0 = binaria(g0, c0.width, c0.height, Math.max(15, c0.width / 40));
+    quitaMotas(b0, c0.width, c0.height, 4);
+    var ang = inclinacion(b0, c0.width, c0.height);
+    if (ang) {      // mide la letra ya enderezada
+      var c0r = lienzo(c0.width, c0.height), x0r = c0r.getContext('2d'); x0r.fillStyle = '#fff'; x0r.fillRect(0, 0, c0r.width, c0r.height);
+      x0r.translate(c0r.width / 2, c0r.height / 2); x0r.rotate(ang * Math.PI / 180); x0r.translate(-c0r.width / 2, -c0r.height / 2); x0r.drawImage(c0, 0, 0);
+      b0 = binaria(gris(c0r), c0r.width, c0r.height, Math.max(15, c0r.width / 40)); quitaMotas(b0, c0r.width, c0r.height, 4);
+    }
+    var rr = renglones(b0, c0.width, c0.height), alto0 = rr.length ? percentil(rr.map(function (q) { return q[1] - q[0]; }), 0.5) : 12;
+    var esc = Math.max(0.6, Math.min(6, 30 / Math.max(3, alto0 / esc0)));          // letra ≈ 30 px
+    // 2ª pasada: enderezado y escalado desde el original
+    var W2 = Math.round(sw * esc), H2 = Math.round(sh * esc);
+    if (W2 * H2 > 30e6) { var f = Math.sqrt(30e6 / (W2 * H2)); esc *= f; W2 = Math.round(sw * esc); H2 = Math.round(sh * esc); }
+    var c = lienzo(W2, H2), ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W2, H2); ctx.imageSmoothingQuality = 'high';
+    ctx.translate(W2 / 2, H2 / 2); ctx.rotate(ang * Math.PI / 180); ctx.translate(-W2 / 2, -H2 / 2); ctx.drawImage(src, sx, sy, sw, sh, 0, 0, W2, H2);
+    var g = gris(c), b = binaria(g, W2, H2, 61);
+    quitaMotas(b, W2, H2, 10);
+    var r2 = renglones(b, W2, H2), alto = r2.length ? percentil(r2.map(function (q) { return q[1] - q[0]; }), 0.5) : 30;
+    var quitado = borrarLineas(b, W2, H2, alto);
+    quitaMotas(b, W2, H2, Math.max(6, alto * alto * 0.012));
+    r2 = renglones(b, W2, H2); alto = r2.length ? percentil(r2.map(function (q) { return q[1] - q[0]; }), 0.5) : alto;
+    return { c: c, g: g, b: b, q: quitado, w: W2, h: H2, ang: ang, esc: esc, alto: alto };
+  }
+  // imagen de un trozo (renglón o celda), texto negro sobre blanco, con margen
+  // imagen de un trozo (renglón o celda) para el OCR: GRISES del original con contraste estirado (el OCR binariza mejor
+  // que nosotros), sin las líneas de tabla, con margen blanco y, si se pide, a la altura de letra indicada
+  function trozo(P, x0, y0, x1, y1, altoObj, modo) {
+    var m = Math.round(P.alto * 0.45), w = x1 - x0, h = y1 - y0, k = altoObj ? Math.max(0.8, Math.min(3, altoObj / Math.max(8, h))) : 1;
+    var hist = [], X, Y;
+    var ex = Math.round(P.alto * 0.8);           // con el fondo alrededor, para saber qué es papel y qué es tinta
+    for (Y = Math.max(0, y0 - ex); Y < Math.min(P.h, y1 + ex); Y++) for (X = Math.max(0, x0 - ex); X < Math.min(P.w, x1 + ex); X++) if (!P.q[Y * P.w + X]) hist.push(P.g[Y * P.w + X]);
+    hist.sort(function (a, b) { return a - b; });
+    var lo = hist.length ? hist[Math.floor(hist.length * 0.01)] : 0, hi = hist.length ? hist[Math.floor(hist.length * 0.85)] : 255; if (hi - lo < 30) hi = lo + 30;
+    var W0 = w + 2 * m, H0 = h + 2 * m, c = lienzo(W0 * k, H0 * k), ctx = c.getContext('2d'), t = lienzo(W0, H0), im = t.getContext('2d').createImageData(W0, H0), d = im.data;
+    for (var y = 0; y < H0; y++) for (var x = 0; x < W0; x++) {
+      X = x0 + x - m; Y = y0 + y - m; var o = (y * W0 + x) * 4, v = 255;
+      if (X >= 0 && Y >= 0 && X < P.w && Y < P.h && y >= m && y < m + h && !P.q[Y * P.w + X]) v = Math.max(0, Math.min(255, (P.g[Y * P.w + X] - lo) * 255 / (hi - lo)));
+      d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
+    }
+    t.getContext('2d').putImageData(im, 0, 0);
+    if (k === 1 && !modo) return t;
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t, 0, 0, c.width, c.height);
+    if (modo) variante(c, modo);
+    return c;
+  }
+  // variantes de la misma celda: enfocada, o blanco y negro con trazo normal, delgado o grueso
+  function variante(c, modo) {
+    var ctx = c.getContext('2d', { willReadFrequently: true }), im = ctx.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, h = c.height, g = new Float32Array(w * h), i;
+    for (i = 0; i < w * h; i++) g[i] = d[i * 4];
+    if (modo.nitido || modo.bin) {        // máscara de enfoque
+      var bl = new Float32Array(w * h);
+      for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) { var s2 = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) s2 += g[(y + dy) * w + x + dx]; bl[y * w + x] = s2 / 9; }
+      for (i = 0; i < w * h; i++) if (bl[i]) g[i] = Math.max(0, Math.min(255, g[i] + (modo.nitido || 1.2) * (g[i] - bl[i])));
+    }
+    if (modo.bin) {
+      var hs = new Array(256).fill(0); for (i = 0; i < w * h; i++) hs[g[i] | 0]++;
+      var tot = w * h, sum = 0; for (i = 0; i < 256; i++) sum += i * hs[i];
+      var sB = 0, wB = 0, mx = 0, th = 128; for (i = 0; i < 256; i++) { wB += hs[i]; if (!wB) continue; var wF = tot - wB; if (!wF) break; sB += i * hs[i]; var v = wB * wF * Math.pow(sB / wB - (sum - sB) / wF, 2); if (v > mx) { mx = v; th = i; } }
+      th += modo.bin; for (i = 0; i < w * h; i++) g[i] = g[i] < th ? 0 : 255;
+    }
+    for (i = 0; i < w * h; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = g[i]; d[i * 4 + 3] = 255; }
+    ctx.putImageData(im, 0, 0);
+  }
+
+  /* ---------- renglones, columnas por pixeles y lectura del renglón ---------- */
+  function cajaTinta(P, x0, y0, x1, y1) {
+    var a = x1, b = x0, c = y1, d = y0;
+    for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) if (P.b[y * P.w + x]) { if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; }
+    return b >= a ? [a, c, b + 1, d + 1] : null;
+  }
+  function columnasPixel(P, R) {
+    var cnt = new Float64Array(P.w);
+    R.forEach(function (q) { var v = new Uint8Array(P.w); for (var y = q[0]; y < q[1]; y++) for (var x = 0; x < P.w; x++) if (P.b[y * P.w + x]) v[x] = 1; for (x = 0; x < P.w; x++) cnt[x] += v[x]; });
+    var um = Math.max(0.5, R.length * 0.12), minHueco = Math.max(6, P.alto * 0.8), cols = [], x0 = -1, ult = -1;
+    for (var x = 0; x <= P.w; x++) {
+      var on = x < P.w && cnt[x] > um;
+      if (on) { if (x0 < 0) x0 = x; else if (x - ult > minHueco) { cols.push([x0, ult + 1]); x0 = x; } ult = x; }
+    }
+    if (x0 >= 0) cols.push([x0, ult + 1]);
+    return cols;
+  }
+  window.__ocrFilas = async function (src, rect, avance) {
+    var P = preparar(src, rect), R = renglones(P.b, P.w, P.h), cols = columnasPixel(P, R), filas = [];
+    for (var i = 0; i < R.length; i++) {
+      var y0 = R[i][0], y1 = R[i][1], caja = cajaTinta(P, 0, y0, P.w, y1); if (!caja) continue;
+      if (avance) avance(i + 1, R.length);
+      var m = Math.round(P.alto * 0.45), d = await leer(trozo(P, caja[0], y0, caja[2], y1), 7, MARCA_CH + ' ');
+      var ws = (d.words || []).map(function (wd) { return { t: String(wd.text || '').trim(), c: wd.confidence, x0: caja[0] + wd.bbox.x0 - m, x1: caja[0] + wd.bbox.x1 - m }; }).filter(function (wd) { return wd.t; });
+      var cel = cols.map(function (q) { return { t: [], c: 100, caja: cajaTinta(P, q[0], y0, q[1], y1) }; });
+      ws.forEach(function (wd) { var cx = (wd.x0 + wd.x1) / 2, k = cols.findIndex(function (q) { return cx >= q[0] - P.alto * 0.4 && cx <= q[1] + P.alto * 0.4; }); if (k < 0) return; cel[k].t.push(wd.t); cel[k].c = Math.min(cel[k].c, wd.c); });
+      cel.forEach(function (c) { c.t = c.t.join(' '); });
+      filas.push({ y0: y0, y1: y1, cel: cel });
+    }
+    return { P: P, filas: filas, cols: cols, tabla: filas.map(function (f) { return f.cel; }) };
+  };
+
+  /* ---------- decodificación contra el catálogo de marcas del modelo ---------- */
+  var PARECIDOS = {}; ['O0', 'D0', 'Q0', 'I1', 'L1', 'T1', 'J1', 'Z2', 'S5', 'B8', 'G6', 'EF', 'CG', 'B3', 'E3', 'S8', 'A4', 'Z7', 'T7', 'Q9', 'G9', 'MN', 'HN', 'UV', 'PR', 'RK', 'O6', 'O9', 'C0', 'B6', '68', '38', '96', '17', '71', '35', 'C6', 'IJ', 'CO', 'OQ', 'BR', 'EB'].forEach(function (p) { PARECIDOS[p] = PARECIDOS[p[1] + p[0]] = 1; });
+  function distOCR(a, b) {      // Levenshtein con sustitución barata entre caracteres que el OCR confunde
+    var n = a.length, m = b.length, prev = new Array(m + 1), cur = new Array(m + 1);
+    for (var j = 0; j <= m; j++) prev[j] = j;
+    for (var i = 1; i <= n; i++) {
+      cur[0] = i;
+      for (j = 1; j <= m; j++) { var ca = a[i - 1], cb = b[j - 1], sub = ca === cb ? 0 : PARECIDOS[ca + cb] ? 0.35 : 1; cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + sub); }
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[m];
+  }
+  var CAT = { set: null };
+  function catalogo(set) {
+    if (CAT.set === set) return CAT;
+    var l = [], chars = {}; set.forEach(function (mk) { var c = mk.replace(/[^A-Z0-9]/g, ''); if (c.length >= 2 && c.length <= 20) { l.push([c, mk]); c.split('').forEach(function (ch) { chars[ch] = 1; }); } });
+    CAT = { set: set, l: l, chars: Object.keys(chars).join('') + '-' }; return CAT;
+  }
+  // varias lecturas de la misma celda → la marca del modelo más votada y con margen claro
+  function decodificar(lecturas, set) {
+    var C = catalogo(set), votos = new Map(), rec = window.__marcaReconocida;
+    lecturas.forEach(function (L) {
+      var t = String(L.t || '').toUpperCase().replace(/[^A-Z0-9\-./]/g, ''), tc = t.replace(/[^A-Z0-9]/g, ''); if (tc.length < 2) return;
+      var r = rec && rec(t, {}); if (r && !r.aprox) { var v0 = votos.get(r.mark) || { s: 0, d: 9, leido: t }; v0.s += 1 + 2 * Math.min(1, (L.c || 0) / 60); v0.d = Math.min(v0.d, r.corr ? 0.5 : 0); votos.set(r.mark, v0); return; }
+      var best = null, bd = 99, sd = 99;
+      for (var i = 0; i < C.l.length; i++) { var k = C.l[i][0]; if (Math.abs(k.length - tc.length) > 2) continue; var d = distOCR(tc, k); if (d < bd) { sd = bd; bd = d; best = C.l[i][1]; } else if (d < sd && C.l[i][1] !== best) sd = d; }
+      var lim = tc.length <= 2 ? 0.35 : tc.length === 3 ? 0.7 : Math.max(1, tc.length * 0.34);
+      if (best && bd <= lim && sd - bd >= 0.6) { var v = votos.get(best) || { s: 0, d: 9, leido: t }; v.s += 1 + (lim - bd); if (bd < v.d) { v.d = bd; v.leido = t; } votos.set(best, v); }
+    });
+    var g = null; votos.forEach(function (v, mk) { if (!g || v.s > g.s || (v.s === g.s && v.d < g.d)) g = { mark: mk, s: v.s, d: v.d, leido: v.leido }; });
+    return g;
+  }
+  var VARIANTES = [{ h: 44 }, { h: 44, m: { bin: 1 } }, { h: 56, m: { nitido: 1.5 } }, { h: 56, m: { bin: -30 } }, { h: 36, m: { bin: 25 } }, { h: 64, m: { bin: 0 } }, { h: 30 }];
+  async function lecturasCelda(P, caja, lista, psmS, set) {
+    var out = [];
+    for (var i = 0; i < VARIANTES.length; i++) for (var j = 0; j < psmS.length; j++) {
+      var V = VARIANTES[i];
+      try { var d = await leer(trozo(P, caja[0], caja[1], caja[2], caja[3], V.h, V.m), psmS[j], lista); var t = String(d.text || '').replace(/\s+/g, ''); if (t) out.push({ t: t, c: d.confidence }); } catch (e) {}
+      // suficiente: dos lecturas iguales que el modelo reconoce tal cual, o dos iguales y seguras
+      if (out.length >= 2) {
+        var a = out[out.length - 1].t, igual = out.filter(function (o) { return o.t === a; }).length;
+        if (igual >= 2 && (set ? set.has(a) : out[out.length - 1].c > 85)) return out;
+      }
+    }
+    return out;
+  }
+
+  /* ---------- verificación por forma: se dibuja cada marca candidata y se compara con la celda ---------- */
+  var FUENTES = ['bold 64px Arial, "Liberation Sans", sans-serif', '64px Arial, "Liberation Sans", sans-serif', '900 64px "Arial Black", "Archivo Black", sans-serif', 'bold 64px Verdana, "DejaVu Sans", sans-serif', 'bold 64px Calibri, Carlito, sans-serif', 'bold 64px Tahoma, "DejaVu Sans Condensed", sans-serif'];
+  var PLANT = new Map(), HT = 36;
+  function plantilla(txt, f) {
+    var k = f + '|' + txt, p = PLANT.get(k); if (p) return p;
+    var c = lienzo(64 * txt.length + 40, 100), x = c.getContext('2d', { willReadFrequently: true }); x.font = FUENTES[f]; x.fillStyle = '#000'; x.textBaseline = 'middle'; x.fillText(txt, 20, 50);
+    var d = x.getImageData(0, 0, c.width, c.height).data, a = 1e9, b = -1, cc = 1e9, dd = -1;
+    for (var y = 0; y < c.height; y++) for (var X = 0; X < c.width; X++) if (d[(y * c.width + X) * 4 + 3] > 100) { if (X < a) a = X; if (X > b) b = X; if (y < cc) cc = y; if (y > dd) dd = y; }
+    if (b < 0) { p = null; PLANT.set(k, p); return p; }
+    var w = b - a + 1, h = dd - cc + 1, v = new Float32Array(w * h);
+    for (y = 0; y < h; y++) for (X = 0; X < w; X++) v[y * w + X] = d[((y + cc) * c.width + X + a) * 4 + 3] / 255;
+    var lim = []; for (var i = 0; i <= txt.length; i++) lim.push(Math.max(0, Math.min(1, (20 + x.measureText(txt.slice(0, i)).width - a) / w)));
+    p = { w: w, h: h, v: v, lim: lim }; PLANT.set(k, p); return p;
+  }
+  function remuestra(v, w, h, W, H) {      // bilineal
+    var o = new Float32Array(W * H), sx = w / W, sy = h / H;
+    for (var y = 0; y < H; y++) { var fy = Math.min(h - 1, Math.max(0, (y + 0.5) * sy - 0.5)), y0 = Math.floor(fy), y1 = Math.min(h - 1, y0 + 1), ty = fy - y0;
+      for (var x = 0; x < W; x++) { var fx = Math.min(w - 1, Math.max(0, (x + 0.5) * sx - 0.5)), x0 = Math.floor(fx), x1 = Math.min(w - 1, x0 + 1), tx = fx - x0;
+        o[y * W + x] = (v[y0 * w + x0] * (1 - tx) + v[y0 * w + x1] * tx) * (1 - ty) + (v[y1 * w + x0] * (1 - tx) + v[y1 * w + x1] * tx) * ty; } }
+    return o;
+  }
+  function desenfoca(v, W, H, n) { for (var k = 0; k < n; k++) { var o = new Float32Array(W * H); for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var s = 0, c = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) { s += v[Y * W + X]; c++; } } o[y * W + x] = s / c; } v = o; } return v; }
+  function centra(v) { var m = 0, i; for (i = 0; i < v.length; i++) m += v[i]; m /= v.length; var o = new Float32Array(v.length), n = 0; for (i = 0; i < v.length; i++) { o[i] = v[i] - m; n += o[i] * o[i]; } return { v: o, n: Math.sqrt(n) || 1 }; }
+  // celda → matriz de tinta (0..1) recortada a la tinta
+  function tintaCelda(P, caja) {
+    var x0 = caja[0], y0 = caja[1], w = caja[2] - x0, h = caja[3] - y0, v = new Float32Array(w * h), lo = 255, hi = 0, i, x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var g = P.q[(y + y0) * P.w + x + x0] ? 255 : P.g[(y + y0) * P.w + x + x0]; v[y * w + x] = g; if (g < lo) lo = g; if (g > hi) hi = g; }
+    var hs = Array.from(v).sort(function (a, b) { return a - b; }); lo = hs[Math.floor(hs.length * 0.01)]; hi = hs[Math.floor(hs.length * 0.97)]; if (hi - lo < 20) hi = lo + 20;
+    for (i = 0; i < v.length; i++) v[i] = Math.max(0, Math.min(1, (hi - v[i]) / (hi - lo)));
+    return { w: w, h: h, v: v };
+  }
+  function compara(T, cel, W, nb) {
+    var B = centra(desenfoca(remuestra(T.v, T.w, T.h, W, HT), W, HT, nb)), best = -1;
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -2; dx <= 2; dx++) {
+      var s = 0;
+      for (var y = 0; y < HT; y++) { var Y = y + dy; if (Y < 0 || Y >= HT) continue; for (var x = 0; x < W; x++) { var X = x + dx; if (X < 0 || X >= W) continue; s += cel.v[Y * W + X] * B.v[y * W + x]; } }
+      s /= cel.n * B.n; if (s > best) best = s;
+    }
+    return best;
+  }
+  function comparaZona(T, cel, W, nb, r0, r1) {
+    var B = desenfoca(remuestra(T.v, T.w, T.h, W, HT), W, HT, nb), x0 = Math.max(0, Math.floor(r0 * W) - 1), x1 = Math.min(W, Math.ceil(r1 * W) + 1), best = -1;
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -2; dx <= 2; dx++) {
+      var ma = 0, mb = 0, n = 0, x, y, X, Y;
+      for (y = 0; y < HT; y++) { Y = y + dy; if (Y < 0 || Y >= HT) continue; for (x = x0; x < x1; x++) { X = x + dx; if (X < 0 || X >= W) continue; ma += cel.raw[Y * W + X]; mb += B[y * W + x]; n++; } }
+      if (!n) continue; ma /= n; mb /= n; var sab = 0, saa = 0, sbb = 0;
+      for (y = 0; y < HT; y++) { Y = y + dy; if (Y < 0 || Y >= HT) continue; for (x = x0; x < x1; x++) { X = x + dx; if (X < 0 || X >= W) continue; var A1 = cel.raw[Y * W + X] - ma, B1 = B[y * W + x] - mb; sab += A1 * B1; saa += A1 * A1; sbb += B1 * B1; } }
+      var sc = sab / Math.sqrt(saa * sbb + 1e-9); if (sc > best) best = sc;
+    }
+    return best;
+  }
+  // devuelve las candidatas ordenadas por parecido de forma
+  function porForma(P, caja, cands) {
+    var t = tintaCelda(P, caja), asp = t.w / t.h, W = Math.max(8, Math.min(260, Math.round(HT * asp))), raw = remuestra(t.v, t.w, t.h, W, HT), cel = centra(raw), out = [];
+    cel.raw = raw;
+    var nb = P.nbForma != null ? [P.nbForma] : [0, 1, 2], fs = P.fuente != null ? [P.fuente] : FUENTES.map(function (_, i) { return i; }), mejor = {};
+    cands.forEach(function (mk) {
+      var m = { s: -1 };
+      fs.forEach(function (f) {
+        var T = plantilla(mk, f); if (!T) return;
+        var ra = Math.log((T.w / T.h) / asp); if (Math.abs(ra) > 0.55) return;
+        for (var j = 0; j < nb.length; j++) { var sc = compara(T, cel, W, nb[j]) - 0.15 * Math.abs(ra); if (sc > m.s) m = { s: sc, nb: nb[j], f: f }; }
+      });
+      if (m.s > -1) { mejor[mk] = m; out.push({ mark: mk, s: m.s }); }
+    });
+    out.sort(function (a, b) { return b.s - a.s; });
+    // desempate fino: entre las parecidas, se compara solo la zona de los caracteres que cambian
+    var gan = out[0], margenZona = null;
+    if (gan) {
+      out.slice(1, 7).filter(function (o) { return o.s >= gan.s - 0.04 && o.mark.length === gan.mark.length; }).forEach(function (o) {
+        var a = gan.mark, b = o.mark, i0 = -1, i1 = -1; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (i0 < 0) i0 = i; i1 = i + 1; }
+        if (i0 < 0) return;
+        var Ma = mejor[a], Mb = mejor[b], Ta = plantilla(a, Ma.f), Tb = plantilla(b, Mb.f);
+        var za = comparaZona(Ta, cel, W, Ma.nb, Ta.lim[i0], Ta.lim[i1]), zb = comparaZona(Tb, cel, W, Mb.nb, Tb.lim[i0], Tb.lim[i1]);
+        if (zb > za + 0.02) { gan = o; margenZona = zb - za; } else { var mz = za - zb; margenZona = margenZona == null ? mz : Math.min(margenZona, mz); }
+      });
+      if (gan !== out[0]) { out.splice(out.indexOf(gan), 1); out.unshift(gan); }
+      out.margenZona = margenZona;
+      // aprende el desenfoque y la letra del documento con las celdas seguras
+      var seg = out[1], M0 = mejor[gan.mark];
+      if (gan.s > 0.45 && (!seg || gan.s - seg.s > 0.025 || (margenZona != null && margenZona > 0.08))) {
+        P.votosF = P.votosF || {}; P.votosB = P.votosB || {}; P.votosF[M0.f] = (P.votosF[M0.f] || 0) + 1; P.votosB[M0.nb] = (P.votosB[M0.nb] || 0) + 1; P.seguras = (P.seguras || 0) + 1;
+        if (P.seguras >= 3) { var mf = Object.keys(P.votosF).sort(function (x, y) { return P.votosF[y] - P.votosF[x]; })[0], mb = Object.keys(P.votosB).sort(function (x, y) { return P.votosB[y] - P.votosB[x]; })[0]; P.fuente = +mf; P.nbForma = +mb; }
+      }
+    }
+    return out;
+  }
+
+  /* ---------- interpretación guiada por el modelo ---------- */
+  var ES_ENC = /\b(CANT|CANTIDAD|MARCA|DESCRIPCI|DESIGNACI|PESO|LONGITUD|SUPERFICIE|CONJUNTO|TOTAL|PRODUCTO|PARTIDA|TIPO|UNIDAD|SUBTOTAL)/;
+  var pareceMarca = function (t) { t = String(t || '').replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, ''); return t.length >= 2 && t.length <= 20 && /[A-Z]/.test(t) && /\d/.test(t) && !/^\d+[.,]\d+$/.test(t); };
+  var FIX_N = { O: '0', D: '0', Q: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', S: '5', B: '8', G: '6', A: '4' };
+  function cantidad(t) {
+    t = String(t || '').trim().replace(/[.,]0+$/, ''); if (!t || t.length > 4) return null;
+    var n = t.split('').map(function (ch) { return /\d/.test(ch) ? ch : FIX_N[ch] || ''; }).join('');
+    return n.length === t.length && +n > 0 && +n < 10000 ? +n : null;
+  }
+  window.__interpretarOCR = async function (O, set, avance) {
+    var F = O.filas, P = O.P, items = new Map(), leidas = 0, rec = window.__marcaReconocida;
+    if (!F.length) return { items: [], filas: 0, leidas: 0 };
+    // 1) columna de MARCA: la que más reconoce el modelo (o, sin modelo, la de más textos con forma de marca)
+    var votos = {};
+    F.forEach(function (f) { f.cel.forEach(function (c, i) { if (!c.t) return; var r = set && rec ? (rec(c.t, { ocr: true }) || rec(c.t.replace(/\s+/g, ''), { ocr: true })) : null; if (r) votos[i] = (votos[i] || 0) + 2; else if (pareceMarca(c.t.split(/\s+/).pop())) votos[i] = (votos[i] || 0) + 1; }); });
+    var colM = +Object.keys(votos).sort(function (a, b) { return votos[b] - votos[a] || a - b; })[0];
+    if (isNaN(colM)) return { items: [], filas: F.length, leidas: 0 };
+    // 2) columna de CANTIDAD: a la izquierda de la marca, la de más números chicos (o la más cercana con tinta)
+    var cq = {}; F.forEach(function (f) { for (var i = 0; i < colM; i++) if (cantidad(f.cel[i].t)) cq[i] = (cq[i] || 0) + 1; });
+    var colQ = Object.keys(cq).length ? +Object.keys(cq).sort(function (a, b) { return cq[b] - cq[a] || b - a; })[0] : colM - 1;
+    var C = set ? catalogo(set) : null, listaM = C ? C.chars : MARCA_CH;
+    // calibración: aprende la letra y el desenfoque del documento con las celdas más claras antes de leer
+    if (C && C.l.length <= 500) {
+      var todas = C.l.map(function (x) { return x[1]; });
+      for (var kc = 0; kc < F.length && (P.seguras || 0) < 3 && kc < 16; kc++) { var cc0 = F[kc].cel[colM]; if (cc0 && cc0.caja) porForma(P, cc0.caja, todas); }
+      if ((P.seguras || 0) < 3) { P.fuente = null; P.nbForma = null; }
+    }
+    // 3) cada renglón: relee la celda de marca y la de cantidad por separado, varias veces
+    for (var k = 0; k < F.length; k++) {
+      var f = F[k], cm = f.cel[colM], linea = f.cel.map(function (c) { return c.t; }).join(' ');
+      if (!cm || !cm.caja) continue;
+      if (avance) avance(k + 1, F.length);
+      var lect = [{ t: cm.t, c: cm.c }].concat(await lecturasCelda(P, cm.caja, listaM, [7], set));
+      if (set && listaM !== MARCA_CH && !lect.some(function (o) { return set.has(o.t) && (o.c || 0) > 70; })) {     // también con todo el alfabeto (marcas que no están en el modelo)
+        for (var vi = 0; vi < 2; vi++) { try { var dl = await leer(trozo(P, cm.caja[0], cm.caja[1], cm.caja[2], cm.caja[3], VARIANTES[vi].h, VARIANTES[vi].m), 7, MARCA_CH); var tl = String(dl.text || '').replace(/\s+/g, ''); if (tl) lect.push({ t: tl, c: dl.confidence, libre: true }); } catch (e) {} }
+      }
+      var g = set ? decodificar(lect, set) : null, marca = null, notas = [];
+      // (bomba) verificación por forma contra las marcas del modelo, combinada con las lecturas del OCR
+      if (set && !(g && g.d === 0 && g.s >= 6)) {
+        var C2 = catalogo(set), cands = C2.l.map(function (x) { return x[1]; });
+        if (cands.length > 500) { var lecs = lect.map(function (o) { return String(o.t || '').replace(/[^A-Z0-9]/g, ''); }).filter(function (x) { return x.length >= 2; });
+          cands = C2.l.map(function (x) { var d = 99; lecs.forEach(function (l) { d = Math.min(d, distOCR(l, x[0])); }); return [d, x[1]]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, 250).map(function (x) { return x[1]; }); }
+        var F2 = porForma(P, cm.caja, cands), top = F2[0], seg = F2[1];
+        if (window.__ocrDbg) window.__ocrDbg.push({ fila: k, forma: F2.slice(0, 4).map(function (x) { return x.mark + ' ' + x.s.toFixed(3); }), zona: F2.margenZona, ocr: g && g.mark, nb: P.nbForma, f: P.fuente });
+        if (top) {
+          var margen = F2.margenZona != null ? F2.margenZona : top.s - (seg ? seg.s : 0), ocrDice = g && g.mark, enTop = ocrDice && F2.slice(0, 3).some(function (x) { return x.mark === ocrDice; });
+          // marca que NO está en el modelo: el OCR la lee con seguridad y no se parece a ninguna del modelo
+          var claro = lect.filter(function (o) { return pareceMarca(o.t) && (o.c || 0) >= 40; }).sort(function (a, b) { return b.c - a.c; })[0];
+          var ajena = claro && !ocrDice && distOCR(claro.t.replace(/[^A-Z0-9]/g, ''), top.mark.replace(/[^A-Z0-9]/g, '')) > 1.5;
+          // escala del documento: un parecido muy por debajo del de las celdas claras no es una marca del modelo
+          var tip = P.sOk && P.sOk.length >= 3 ? P.sOk.slice().sort(function (a, b) { return a - b; })[Math.floor(P.sOk.length / 2)] : null;
+          if (ajena || (!ocrDice && tip != null && top.s < tip - 0.25 && claro)) ajena = true;
+          if (ajena) { g = null; }
+          else if (ocrDice && ocrDice === top.mark) { (P.sOk = P.sOk || []).push(top.s); }
+          else if (top.s > 0.3) { g = { mark: top.mark, d: 1, leido: (g && g.leido) || (lect[0] && lect[0].t) || '?', forma: top.s, dudosa: margen < (F2.margenZona != null ? 0.04 : 0.03) }; }
+          else if (g) g.dudosa = true;
+          // sin evidencia sólida (ni forma ni lectura segura): no es una partida (encabezados, títulos, sellos)
+          var maxC = lect.reduce(function (a, o) { return Math.max(a, o.c || 0); }, 0);
+          if (top.s < 0.3 && maxC < 40 && !ajena) g = { nada: true };
+          if (window.__ocrDbg) window.__ocrDbg.push({ fila: k, claro: claro && claro.t, ajena: !!ajena, ocrDice: ocrDice || null, gFin: g && (g.mark || (g.nada ? 'nada' : '')) });
+          if (g && g.forma && !g.dudosa) (P.sOk = P.sOk || []).push(top.s);
+          if (g && g.dudosa) notas.push('Revisar: verificada por forma, poco margen frente a ' + (seg ? seg.mark : ''));
+        }
+      }
+      if (window.__ocrDbg) window.__ocrDbg.push({ fila: k, lect: lect.map(function (o) { return o.t + '(' + Math.round(o.c) + ')'; }), g: g && g.mark });
+      if (g && g.nada) continue;
+      if (g) { marca = g.mark; if (g.d > 0 && !g.dudosa) notas.push(g.forma ? 'Leído «' + g.leido + '», reconocido por forma' : 'Leído «' + g.leido + '», corregido con el modelo'); }
+      else {
+        if (ES_ENC.test(linea)) continue;
+        var vt = {}; lect.forEach(function (o) { if (!pareceMarca(o.t)) return; var t = o.t.replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, ''); vt[t] = vt[t] || { t: t, s: 0, c: 0 }; vt[t].s += 25 + (o.c || 0); vt[t].c = Math.max(vt[t].c, o.c || 0); });
+        var mejor = Object.keys(vt).map(function (t) { return vt[t]; }).sort(function (a, b) { return b.s - a.s; })[0]; if (!mejor) continue;
+        marca = mejor.t.replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, ''); notas.push('Revisar: lectura OCR ' + Math.round(mejor.c) + '%');
+      }
+      var q = null, cqC = colQ >= 0 ? f.cel[colQ] : null, qLeida = false;
+      if (cqC && cqC.caja) { q = /^\s*\d{1,4}\s*$/.test(cqC.t || '') ? cantidad(cqC.t) : null; if (!q || (cqC.c || 0) < 75) { var lq = await lecturasCelda(P, cqC.caja, '0123456789', [7]); var vq = {}; lq.forEach(function (o) { var n = cantidad(o.t); if (n && (o.c || 0) >= 40) vq[n] = (vq[n] || 0) + 1 + o.c / 100; }); if (q) vq[q] = (vq[q] || 0) + 1; var bq = Object.keys(vq).sort(function (a, b) { return vq[b] - vq[a]; })[0]; if (bq) q = +bq; } }
+      qLeida = !!q;
+      // una partida real trae cantidad: sin cantidad legible, solo se acepta si la marca se reconoció con seguridad
+      if (!qLeida && (!g || g.dudosa || ES_ENC.test(linea))) continue;
+      if (!q) { q = 1; notas.push('Revisar cantidad'); }
+      var desc = f.cel.filter(function (c, i) { return i > colM && c.t; }).map(function (c) { return c.t; }).join(' ').split(/\s+/).filter(function (w) { return /[A-Z]{2,}/.test(w); }).map(function (w) { return w.replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, ''); }).join(' ');
+      var n = String(marca).toUpperCase(), e = items.get(n); leidas++;
+      if (e) e.qty += q; else items.set(n, { id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), mark: marca, qty: q, notes: [desc].concat(notas).filter(Boolean).join(' · '), checked: true });
+    }
+    var out = Array.from(items.values());
+    if (set) out.forEach(function (it) { if (!set.has(String(it.mark).toUpperCase())) it.notes = (it.notes ? it.notes + ' · ' : '') + 'No está en el modelo'; });
+    return { items: out, filas: F.length, leidas: leidas };
+  };
+  // página / imagen escaneada → partidas
+  window.__ocrRemision = async function (src, rect, avance) {
+    var O = await window.__ocrFilas(src, rect, avance && function (i, n) { avance(i, n * 2); }), set = window.__marcasModelo ? new Set(window.__marcasModelo()) : null;
+    var R = await window.__interpretarOCR(O, set && set.size ? set : null, avance && function (i, n) { avance(n + i, n * 2); });
+    R.texto = O.tabla.map(function (cel) { return cel.map(function (c) { return c.t; }).join('\t'); }).join('\n'); R.angulo = O.P.ang;
+    if (window.__ocrDepura) window.__ocrUltimo = { O: O, R: R };     // solo para revisar el lector (las imágenes pesan)
+    return R;
+  };
+  window.__ocrDecod = function (ts) { var set = new Set(window.__marcasModelo()); return decodificar(ts.map(function (t) { return { t: t, c: 0 }; }), set); };
+  window.__ocrTrozo = function (k, a, b) { var O = window.__ocrUltimo && window.__ocrUltimo.O, f = O && O.filas[k], c = f && f.cel[a]; return c && c.caja ? trozo(O.P, c.caja[0], c.caja[1], c.caja[2], c.caja[3], b || 44).toDataURL() : null; };
+  window.__ocrCerrar = async function () { if (W) { try { await W.terminate(); } catch (e) {} } W = null; Wp = null; PARAM = ''; };
+})();
+</script>
+<script>
 /* ===== (V04.89) Remisiones: ÁREA DE EXTRACCIÓN sobre el PDF y REMISIÓN VALIDADA =====
    · «🎯 Área» abre el PDF (o la foto) de la remisión: se dibuja un rectángulo sobre la tabla de piezas y solo se lee lo de adentro
      (en todas las páginas o solo en una). En documentos escaneados se hace OCR solo del área. El área se recuerda para reutilizarla.
@@ -14979,7 +15460,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     cap.addEventListener('pointermove', function (e) { if (!p0) return; var p = pos(e); A.rect = [Math.min(p0[0], p[0]), Math.min(p0[1], p[1]), Math.max(p0[0], p[0]), Math.max(p0[1], p[1])]; marco(); });
     cap.addEventListener('pointerup', function () { if (!p0) return; p0 = null; if (A.rect[2] - A.rect[0] < 0.01 || A.rect[3] - A.rect[1] < 0.005) A.rect = null; marco(); if (A.rect) extraer(); });
   }
-  async function textoDePagina(pdf, n, r) {
+  // texto de la página dentro del área; si la página es escaneada, lee con el lector OCR de tablas
+  async function textoDePagina(pdf, n, r, avance) {
     var pg = await pdf.getPage(n), v = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent(), dentro = [], total = 0;
     (tc.items || []).forEach(function (it) {
       if (!String(it.str || '').trim()) return; total++;
@@ -14987,37 +15469,41 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var fx = c[0] / v.width, fy = c[1] / v.height;
       if (fx >= r[0] && fx <= r[2] && fy >= r[1] && fy <= r[3]) dentro.push(it);
     });
-    if (total >= 5) return window.__pdfFilasATexto(dentro);
-    // página escaneada: OCR solo del área
-    var vp = pg.getViewport({ scale: 2.5 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    if (total >= 5) return { texto: window.__pdfFilasATexto(dentro) };
+    var esc = Math.min(5, 3400 / v.width), vp = pg.getViewport({ scale: esc }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;   // ~300 ppp
     await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-    return ocrRecorte(cv, r);
+    return { ocr: await window.__ocrRemision(cv, r, avance) };
   }
-  async function ocrRecorte(src, r) {
-    if (!(await window.__lib('tesseract').catch(function () { return null; }))) throw new Error('no se pudo cargar el lector OCR');
-    var x = Math.round(r[0] * src.width), y = Math.round(r[1] * src.height), w = Math.max(8, Math.round((r[2] - r[0]) * src.width)), h = Math.max(8, Math.round((r[3] - r[1]) * src.height));
-    var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, w, h);
-    var res = await window.Tesseract.recognize(c, 'spa+eng'); return (res && res.data && res.data.text) || '';
+  function juntar(listas) {      // suma cantidades de la misma marca
+    var m = new Map(); listas.forEach(function (l) { (l || []).forEach(function (it) { var k = String(it.mark).toUpperCase(), e = m.get(k); if (e) e.qty += it.qty; else m.set(k, Object.assign({}, it)); }); }); return Array.from(m.values());
+  }
+  async function leerArea(pdfOImg, r, todas, pag, avance) {
+    var textos = '', ocr = [], filas = 0, leidas = 0;
+    if (pdfOImg.numPages) {
+      var pags = todas ? Array.from({ length: pdfOImg.numPages }, function (_, k) { return k + 1; }) : [pag];
+      for (var k = 0; k < pags.length; k++) { var x = await textoDePagina(pdfOImg, pags[k], r, avance && function (i, n) { avance(pags[k], i, n); }); if (x.texto) textos += x.texto + '\n'; else { ocr.push(x.ocr.items); filas += x.ocr.filas; leidas += x.ocr.leidas; } }
+    } else { var c = document.createElement('canvas'); c.width = pdfOImg.width; c.height = pdfOImg.height; c.getContext('2d').drawImage(pdfOImg, 0, 0); var o = await window.__ocrRemision(c, r, avance && function (i, n) { avance(1, i, n); }); ocr.push(o.items); filas += o.filas; leidas += o.leidas; }
+    var its = juntar([textos.trim() ? window.parseRemisionMotor(textos) : []].concat(ocr));
+    its.__estricto = !ocr.length; its.__ocr = ocr.length ? { filas: filas, leidas: leidas } : null; return its;
   }
   async function extraer() {
     if (!A || !A.rect) return;
-    var out = M.querySelector('.ra-res'); out.innerHTML = '<div class="ra-vacio">Leyendo el área…</div>';
+    var out = M.querySelector('.ra-res'), turno = (A.turno = (A.turno || 0) + 1); out.innerHTML = '<div class="ra-vacio">Leyendo el área…</div>';
     try {
-      var txt = '';
-      if (A.pdf) { var pags = A.todas ? Array.from({ length: A.n }, function (_, k) { return k + 1; }) : [A.pag]; for (var k = 0; k < pags.length; k++) txt += (await textoDePagina(A.pdf, pags[k], A.rect)) + '\n'; }
-      else { var c = document.createElement('canvas'); c.width = A.img.width; c.height = A.img.height; c.getContext('2d').drawImage(A.img, 0, 0); txt = await ocrRecorte(c, A.rect); }
-      A.texto = txt; A.items = window.parseRemisionMotor(txt);
-      pintaRes();
+      var its = await leerArea(A.pdf || A.img, A.rect, A.todas, A.pag, function (pg, i, n) { if (A && A.turno === turno) out.innerHTML = '<div class="ra-vacio">Leyendo documento escaneado · página ' + pg + ' · renglón ' + i + ' de ' + n + '…</div>'; });
+      if (!A || A.turno !== turno) return;
+      A.items = its; pintaRes();
     } catch (e) { out.innerHTML = '<div class="ra-vacio ra-err">No se pudo leer el área: ' + esc(e && e.message || e) + '</div>'; }
   }
   function pintaRes() {
     var out = M.querySelector('.ra-res'), its = A.items || [], set = window.__marcasModelo ? new Set(window.__marcasModelo()) : null, b = B()[A.bIdx];
     var pz = its.reduce(function (a, it) { return a + it.qty; }, 0), pz0 = (b.items || []).reduce(function (a, it) { return a + (Number(it.qty) || 0); }, 0);
     out.innerHTML = !its.length ? '<div class="ra-vacio">No se encontraron piezas en el área. Incluye el encabezado de la tabla (CANT, MARCA…) y las filas.</div>' :
-      '<div class="ra-sum"><b>' + its.length + ' marcas · ' + pz + ' piezas</b> <span>(ahora: ' + (b.items || []).length + ' marcas · ' + pz0 + ' pz)</span>' + (its.__estricto ? ' <span class="rem-st ok">tabla</span>' : '') + '</div>' +
+      '<div class="ra-sum"><b>' + its.length + ' marcas · ' + pz + ' piezas</b> <span>(ahora: ' + (b.items || []).length + ' marcas · ' + pz0 + ' pz)</span>' + (its.__ocr ? ' <span class="rem-st par" title="Documento escaneado: leído renglón por renglón">OCR · ' + its.__ocr.leidas + ' renglones con marca</span>' : ' <span class="rem-st ok">texto</span>') +
+      (its.filter(function (it) { return /Revisar/.test(it.notes || ''); }).length ? ' <span class="rem-st no" title="Confirma estas partidas con el documento">' + its.filter(function (it) { return /Revisar/.test(it.notes || ''); }).length + ' por revisar</span>' : '') + '</div>' +
       '<table class="ra-tab"><thead><tr><th>Marca</th><th>Cant.</th><th>Notas</th><th></th></tr></thead><tbody>' + its.map(function (it) {
         var en = !set || !set.size ? '' : set.has(String(it.mark).toUpperCase()) ? '<span class="rem-st ok">✔</span>' : '<span class="rem-st no">✖</span>';
-        return '<tr><td><b>' + esc(it.mark) + '</b></td><td class="r">' + it.qty + '</td><td>' + esc(String(it.notes || '').replace(/ · No está en el modelo|No está en el modelo/, '')) + '</td><td>' + en + '</td></tr>';
+        return '<tr' + (/Revisar/.test(it.notes || '') ? ' class="rem-rev"' : '') + '><td><b>' + esc(it.mark) + '</b></td><td class="r">' + it.qty + '</td><td>' + esc(String(it.notes || '').replace(/ · No está en el modelo|No está en el modelo/, '')) + '</td><td>' + en + '</td></tr>';
       }).join('') + '</tbody></table>';
     M.querySelector('.ra-ok').disabled = !its.length; M.querySelector('.ra-otras').disabled = !its.length;
   }
@@ -15063,9 +15549,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       for (var k = 0; k < lista.length; k++) {
         var bb = B()[lista[k]];
         try { var ff = await archivo(bb); if (!ff || !/\.pdf$/i.test(ff.name)) { sin.push(bb.name); continue; }
-          var pdf = await window.pdfjsLib.getDocument({ data: await ff.arrayBuffer() }).promise, txt = '', pags = area.todas ? pdf.numPages : 1;
-          for (var q = 1; q <= pags; q++) txt += (await textoDePagina(pdf, area.todas ? q : Math.min(area.pag, pdf.numPages), area.r)) + '\n';
-          var its = window.parseRemisionMotor(txt); if (its.length) { aplicaA(bb, its, area); hechas.push(bb.name + ' (' + its.length + ')'); } else sin.push(bb.name);
+          var pdf = await window.pdfjsLib.getDocument({ data: await ff.arrayBuffer() }).promise;
+          var its = await leerArea(pdf, area.r, area.todas, Math.min(area.pag || 1, pdf.numPages)); if (its.length) { aplicaA(bb, its, area); hechas.push(bb.name + ' (' + its.length + ')'); } else sin.push(bb.name);
         } catch (e) { sin.push(bb.name); }
       }
       var ok = B()[A.bIdx]; if (ok && A.items && A.items.length) aplicaA(ok, A.items, area);
