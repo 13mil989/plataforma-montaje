@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217152503" />
+  <meta name="plataforma-build" content="20261217222225" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.03</title>
+  <title>PLATAFORMA DE MONTAJE V05.04</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3053,7 +3053,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.03 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.04 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -21515,8 +21515,17 @@ self.onmessage = async (ev) => {
         if (!mia || avisado || Date.now() - ultimo < 60000) return; ultimo = Date.now();
         try {
           var r = await fetch(location.pathname + '?nv=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
-          var m = /<meta name="plataforma-build" content="([^"]*)"/.exec(await r.text()); if (!m || m[1] === mia) return;
+          var txt = await r.text(), m = /<meta name="plataforma-build" content="([^"]*)"/.exec(txt); if (!m || m[1] === mia) return;
           avisado = true;
+          // (V05.04) la versión nueva ya se descargó: se deja como copia guardada para que la recarga la abra aunque la red esté lenta
+          try {
+            if (window.caches) {
+              var cn = 'plataforma-app-v1' + (/\/beta(\/|$)/.test(location.pathname) ? '-pruebas' : ''), base = location.pathname.replace(/index\.html$/, '');
+              if (!/\/$/.test(base)) base += '/';
+              var cc = await caches.open(cn); await cc.put(base + 'index.html', new Response(txt, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+              window.__nuevaGuardada = m[1];
+            }
+          } catch (e) {}
           if (document.body.classList.contains('solo-visor')) { location.reload(); return; }   // contratista: no hay nada que perder
           // en «Mis obras» (lista o 3D) sin obra con cambios pendientes: se actualiza sola, sin preguntar
           var vz = document.getElementById('visor'), enPortal = window.__portal && window.__portal.isOpen() && !(vz && vz.classList.contains('on'));

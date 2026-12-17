@@ -27,14 +27,18 @@ self.addEventListener('fetch', (e) => {
   if (path.startsWith(BASE + 'beta/')) return;                     // la versión de pruebas tiene su propia copia guardada (beta/sw.js)
   const esPagina = req.mode === 'navigate' || path === BASE || path === BASE + 'index.html';
   if (esPagina) {
+    // (V05.04) si la red tarda, se muestra la copia guardada PERO la descarga sigue y se guarda: la próxima vez abre la nueva
+    // (antes se abandonaba la descarga y, con conexión lenta, la copia vieja no se renovaba nunca)
+    const c0 = caches.open(CACHE);
+    const red = fetch(req, { cache: 'no-cache' }).then(async (r) => { if (r && r.ok) { const c = await c0; await c.put(BASE + 'index.html', r.clone()); } return r; });
+    e.waitUntil(red.catch(() => {}));
     e.respondWith((async () => {
-      const c = await caches.open(CACHE);
+      const c = await c0;
       try {
-        const r = await conTiempo(fetch(req), 8000);
-        if (r && r.ok) c.put(BASE + 'index.html', r.clone());
-        return r;
+        const r = await conTiempo(red, 8000);
+        return r.clone();
       } catch (x) {
-        return (await c.match(BASE + 'index.html')) || (await c.match(req)) || Response.error();
+        return (await c.match(BASE + 'index.html')) || (await c.match(req)) || (await red.catch(() => Response.error()));
       }
     })());
     return;
