@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     static final String INICIO = "https://13mil989.github.io/plataforma-montaje/";
     static final String HOST = "13mil989.github.io";
     static final String RUTA = "/plataforma-montaje";
-    static final int VERSION_PUENTE = 1;          // sube cuando cambie lo que la app le ofrece a la página
+    static final int VERSION_PUENTE = 2;          // sube cuando cambie lo que la app le ofrece a la página
 
     private static final int REQ_ARCHIVO = 10;
     private static final int REQ_PERM_UBIC = 11;
@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
             WebViewCompat.addDocumentStartJavaScript(web, SCRIPT_DESCARGAS, Collections.singleton("https://" + HOST));
         }
 
+        vigilarRed();
         if (estado != null) web.restoreState(estado);
         else web.loadUrl(urlDe(getIntent()));
     }
@@ -197,18 +198,57 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView v, String url) {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) v.evaluateJavascript(SCRIPT_DESCARGAS, null);
             if (hija) v.evaluateJavascript("window.print=function(){AndroidApp.imprimir()};", null);
+            if (!hija && url != null && esPlataforma(Uri.parse(url))) reintentos = 0;
             CookieManager.getInstance().flush();
+        }
+
+        @Override
+        public void onPageStarted(WebView v, String url, android.graphics.Bitmap fav) {
+            if (!hija && url != null && url.startsWith("https://")) enError = false;
         }
 
         @Override
         public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
             if (!req.isForMainFrame() || hija) return;
-            String html = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>" +
-                "<body style='font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;color:#333;text-align:center'>" +
-                "<div style='font-size:56px'>📶</div><h2>Sin conexión</h2><p>No se pudo abrir la Plataforma de Montaje.<br>Revisa la señal e inténtalo de nuevo.</p>" +
-                "<button onclick=\"location.href='" + INICIO + "'\" style='font-size:18px;padding:12px 28px;border:0;border-radius:10px;background:#8E3B1F;color:#fff'>Reintentar</button></body>";
-            v.loadDataWithBaseURL(INICIO, html, "text/html", "utf-8", INICIO);
+            String desc = String.valueOf(err.getDescription());
+            int cod = err.getErrorCode();
+            // avisos internos que no son falta de señal (carga cancelada por otra, caché, esquema no web): no se muestra la pantalla de error
+            if (desc.contains("ERR_ABORTED") || desc.contains("ERR_CACHE_MISS") || cod == ERROR_UNSUPPORTED_SCHEME) return;
+            mostrarError(v, cod, desc, String.valueOf(req.getUrl()));
         }
+    }
+
+    // ------------------------------------------------------------------ sin conexión: aviso con diagnóstico y reintentos solos
+    private boolean enError = false;
+    private int reintentos = 0;
+    private final android.os.Handler hilo = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable reintento = () -> { if (enError) web.loadUrl(INICIO); };
+
+    private void mostrarError(WebView v, int cod, String desc, String url) {
+        enError = true;
+        String det = ("Código " + cod + " · " + desc + "<br>" + url).replace("<script", "");
+        String html = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>" +
+            "<body style='font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90vh;color:#333;text-align:center;padding:0 18px'>" +
+            "<div style='font-size:56px'>📶</div><h2>Sin conexión</h2><p>No se pudo abrir la Plataforma de Montaje.<br>Reintentando solo… o toca Reintentar.</p>" +
+            "<button onclick='AndroidApp.reintentar()' style='font-size:18px;padding:12px 28px;border:0;border-radius:10px;background:#8E3B1F;color:#fff'>Reintentar</button>" +
+            "<button onclick='AndroidApp.abrirNavegador()' style='margin-top:12px;font-size:15px;padding:9px 18px;border:1px solid #8E3B1F;border-radius:10px;background:#fff;color:#8E3B1F'>Abrir en el navegador</button>" +
+            "<p style='margin-top:28px;font-size:12px;color:#888'>Detalle para soporte:<br>" + det + "<br>WebView " + versionWebView() + " · app " + VERSION_PUENTE + "</p></body>";
+        v.loadDataWithBaseURL("about:blank", html, "text/html", "utf-8", null);
+        if (reintentos < 3) { hilo.postDelayed(reintento, new int[]{2000, 5000, 10000}[reintentos]); reintentos++; }
+    }
+
+    private String versionWebView() {
+        try { android.content.pm.PackageInfo pi = WebView.getCurrentWebViewPackage(); return pi == null ? "?" : pi.packageName + " " + pi.versionName; }
+        catch (Exception e) { return "?"; }
+    }
+
+    private void vigilarRed() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            cm.registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) { hilo.postDelayed(() -> { if (enError) { reintentos = 0; web.loadUrl(INICIO); } }, 800); }
+            });
+        } catch (Exception ignored) { }
     }
 
     private class Cromo extends WebChromeClient {
@@ -310,6 +350,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public int version() { return VERSION_PUENTE; }
+
+        @JavascriptInterface
+        public void reintentar() { runOnUiThread(() -> { reintentos = 0; web.clearCache(false); web.loadUrl(INICIO); }); }
+
+        @JavascriptInterface
+        public void abrirNavegador() { runOnUiThread(() -> abrirFuera(Uri.parse(INICIO))); }
 
         @JavascriptInterface
         public void imprimir() { runOnUiThread(() -> MainActivity.this.imprimir(w)); }
@@ -495,7 +541,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (!ventanas.isEmpty()) { cerrarVentana(ventanas.get(ventanas.size() - 1).w); return; }
-        if (web.canGoBack()) { web.goBack(); return; }
+        if (!enError && web.canGoBack()) { web.goBack(); return; }
         long ahora = System.currentTimeMillis();
         if (ahora - ultimoAtras < 2000) { super.onBackPressed(); return; }
         ultimoAtras = ahora;
