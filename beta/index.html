@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217055948" />
+  <meta name="plataforma-build" content="20261217063128" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.92</title>
+  <title>PLATAFORMA DE MONTAJE V04.93</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1588,6 +1588,12 @@
     .rem-prog-bar { flex: 0 0 12rem; height: 0.5rem; background: #DBEAFE; border-radius: 0.25rem; overflow: hidden; } .rem-prog-bar span { display: block; height: 100%; width: 0; background: #2563EB; transition: width .2s; }
     .rem-logwrap { margin: 0 0 0.375rem; border: 1px solid #CBD5E1; border-radius: 0.375rem; background: #F8FAFC; } .rem-loghead { display: flex; justify-content: space-between; align-items: center; padding: 0.1875rem 0.5rem; font-size: 0.6875rem; color: #334155; border-bottom: 1px solid #E2E8F0; }
     .rem-log { max-height: 6.5rem; overflow: auto; padding: 0.25rem 0.5rem; font: 0.6875rem/1.45 ui-monospace, Consolas, monospace; }
+    .mc-capas { gap: 0.3125rem; } .mc-sep { width: 1px; height: 1.25rem; background: #CBD5E1; margin: 0 0.25rem; }
+    .mc-b { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.1875rem 0.625rem; border-radius: 999px; border: 1px solid #94A3B8; background: #F1F5F9; color: #64748B; font: 600 0.75rem Inter, system-ui, sans-serif; cursor: pointer; }
+    .mc-b i { font-style: normal; filter: grayscale(1); opacity: .55; } .mc-b:hover { border-color: #475569; }
+    .mc-b.on { background: #1D4ED8; border-color: #1E40AF; color: #fff; box-shadow: 0 1px 2px rgba(29,78,216,.35); } .mc-b.on i { filter: none; opacity: 1; }
+    #mcMont.on { background: #15803D; border-color: #166534; box-shadow: 0 1px 2px rgba(21,128,61,.35); } #mcResto.on { background: #64748B; border-color: #475569; }
+    .mc-b::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid currentColor; } .mc-b.on::before { background: #fff; border-color: #fff; }
     .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
     .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
@@ -3007,7 +3013,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.92 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.93 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3153,18 +3159,23 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           <div id="albumHost"></div>
           <div class="xp-group">
             <div class="mt-bar">
-              <div class="mt-sec">
-                <span class="mt-sec-t">Vista</span>
-                <div class="mode-switch-pill">
-                  <button type="button" id="mtViewColorM" class="active-mode" onclick="mtSetView('mont')" title="Modelo pintado según el suministro; lo montado en verde">🎨 Modelo pintado (suministro)</button>
-                  <button type="button" id="mtViewMounted" onclick="mtSetView('mounted')" title="Piezas montadas con el color elegido">✔ Solo montadas</button>
+              <!-- (V04.93) capas que se combinan: encender / apagar suministro, montaje y no suministrado; suministro por remisión o un color -->
+              <div class="mt-sec mc-capas">
+                <span class="mt-sec-t">Ver</span>
+                <button type="button" class="mc-b" id="mcSum" onclick="mtCapa('sum')" title="Encender / apagar lo SUMINISTRADO (lo que ya llegó a obra)"><i>🚚</i>Suministro</button>
+                <button type="button" class="mc-b" id="mcMont" onclick="mtCapa('mont')" title="Encender / apagar lo MONTADO"><i>🏗</i>Montaje</button>
+                <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo NO suministrado (se ve en gris)"><i>⬜</i>No suministrado</button>
+                <span class="mc-sep"></span>
+                <span class="mt-sec-t">Color del suministro</span>
+                <div class="mode-switch-pill" title="Cómo se pinta el suministro">
+                  <button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Cada remisión con su color">🎨 Por remisión</button>
+                  <button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Todo el suministro de un solo color (elígelo a la derecha)">● Un color</button>
                 </div>
-                <label class="mt-chk" title="En la vista «Montadas», las piezas no montadas se muestran en gris claro">
-                  <input type="checkbox" id="mtChkRestGray" onchange="mtSetRestGray(this.checked)" /> resto gris claro
-                </label>
-                <label class="mt-chk" title="El resto del modelo se ve como fantasma translúcido (rayos X); sin marcar, en gris sólido"><input type="checkbox" class="mt-xray-chk" checked onchange="mtSetXray(this.checked)" /> 👻 rayos X</label>
-                <button type="button" class="btn-xs" id="drBtn" onclick="window.__dronAbrir && window.__dronAbrir()" title="Cargar la nube de puntos de un vuelo de dron, alinearla al modelo y detectar qué piezas ya están montadas">🛸 Avance con dron</button>
-                <button type="button" class="btn-xs fm-toggle" aria-pressed="false" onclick="window.__fotosModelo && window.__fotosModelo()" title="Muestra en el modelo los puntos desde donde se tomaron las fotos del álbum; doble clic en un punto abre la foto">📷 Fotos en el modelo</button>
+                <input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" title="Color del suministro cuando se usa «Un color»" />
+              </div>
+              <div class="mt-sec mc-otros">
+                <button type="button" class="btn-xs" id="drBtn" onclick="window.__dronAbrir && window.__dronAbrir()" title="Cargar la nube de puntos de un vuelo de dron, alinearla al modelo y detectar qué piezas ya están montadas">🛸 Dron</button>
+                <button type="button" class="btn-xs fm-toggle" aria-pressed="false" onclick="window.__fotosModelo && window.__fotosModelo()" title="Muestra en el modelo los puntos desde donde se tomaron las fotos del álbum; doble clic en un punto abre la foto">📷 Fotos</button>
               </div>
               <div class="mt-sec">
                 <span class="mt-sec-t">Marcar montaje</span>
@@ -3181,6 +3192,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             </div>
 
             <div class="mt-hint">
+              <b>Ver:</b> los botones se combinan — 🚚 Suministro, 🏗 Montaje y ⬜ No suministrado (en gris) se encienden o apagan; por ejemplo, solo 🏗 aísla lo montado y 🚚 + 🏗 muestra ambos sin el resto. El suministro se pinta por remisión o de un solo color.<br>
               <b>Montadas:</b> selecciona piezas en el modelo (clic, Ctrl + clic o ventana), elige color y fecha, y pulsa «Marcar selección como montada». <b>Solo se pueden montar piezas ya suministradas</b> (actualiza el suministro en su pestaña).
               Las herramientas del visor (capas, cortes, medición, vistas…) son las mismas de la pestaña 1.
             </div>
@@ -6467,7 +6479,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       cmp: { day: 0, min: 0, max: 0, from: null, to: null, a: 0, b: 0, started: false, ready: false, timer: null, jump: 'day', dur: 20, data: null, late: true, base: false,
              layers: { plan: true, real: true, mont: true }, colors: { plan: '#F59E0B', real: '#2563EB', mont: '#16A34A', late: '#DC2626' } },
       mountColor: '#16A34A', seqColor: '#F59E0B', curColor: '#DC2626', groupBy: 'none', mGroupBy: 'none', mRows: [], mGroups: [], groupColors: {}, fases: [], supply: null, suppSet: new Set(),
-      restGray: false, xray: true, labels: true, animStep: 0, playTimer: null, activeStep: -1,
+      restGray: false, capa: (function () { try { return Object.assign({ sum: true, mont: true, resto: true, color: 'rem', hex: '#2563EB' }, JSON.parse(localStorage.getItem('plat_mont_capas') || '{}')); } catch (e) { return { sum: true, mont: true, resto: true, color: 'rem', hex: '#2563EB' }; } })(), xray: true, labels: true, animStep: 0, playTimer: null, activeStep: -1,
       mounted: new Map(),      // uid -> {uid, kind, key, ids, mark, weightKg, color, date}
       seq: [],                 // [{ items: [unit] }]  (varios items = grupo que se monta como un solo elemento)
       seqOf: new Map(),        // uid -> índice de paso
@@ -6622,9 +6634,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           var o = { rgb: rgb(st.color || MT.seqColor), alpha: 1 };
           st.ids.forEach(function (i) { MT.ov.set(i, o); });
         });
-      } else if (MT.view === 'supply' || MT.view === 'mont') {
+      } else if (MT.view === 'mont') {
+        // (V04.93) capas combinables: suministro (por remisión o un color), montaje y lo no suministrado en gris
+        var C = MT.capa, uno = { rgb: rgb(C.hex || '#2563EB'), alpha: 1 }; MT.sumIds = new Set();
+        getSeries('rem').forEach(function (st) { var o = C.color === 'uno' ? uno : { rgb: rgb(st.color || '#2563EB'), alpha: 1 }; st.ids.forEach(function (i) { MT.sumIds.add(i); if (C.sum) MT.ov.set(i, o); }); });
+        MT.mounted.forEach(function (m) { m.ids.forEach(function (i) { MT.sumIds.add(i); }); });
+        if (C.mont) MT.mounted.forEach(function (m) { var o = { rgb: rgb(m.color), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
+      } else if (MT.view === 'supply') {
         getSeries('rem').forEach(function (st) { var o = { rgb: rgb(st.color || '#2563EB'), alpha: 1 }; st.ids.forEach(function (i) { MT.ov.set(i, o); }); });
-        if (MT.view === 'mont') MT.mounted.forEach(function (m) { var o = { rgb: rgb(m.color), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
       } else if (MT.view === 'anim') {
         // Modelo apagado: solo se ven los pasos ya encendidos; el paso actual con su propio color
         var ser = animSeries(), cur = { rgb: rgb(MT.curColor), alpha: 1 };
@@ -6649,7 +6666,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var o = MT.ov.get(id); if (o) return o;
       if (MT.view === 'anim') return MT.animTodo && MT.animTodo.has(id) ? MT.fantOv : MT.hideOv;
       if (MT.view === 'cmp') return (MT.cmp.base || !MT.cmp.ready) ? MT.grayOv : MT.hideOv;
-      if (MT.view === 'seq' || MT.view === 'supply' || MT.view === 'mont' || (MT.view === 'mounted' && (MT.restGray || MT.xray))) return MT.grayOv;
+      if (MT.view === 'mont') return MT.sumIds && MT.sumIds.has(id) ? MT.hideOv : MT.capa.resto ? MT.grayOv : MT.hideOv;   // suministrado apagado: oculto; no suministrado: gris u oculto
+      if (MT.view === 'seq' || MT.view === 'supply' || (MT.view === 'mounted' && (MT.restGray || MT.xray))) return MT.grayOv;
       return null;
     };
     function applyView() {
@@ -6763,7 +6781,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     }
     function updateViewButtons() {
       var on = function (id, v) { var e = $(id); if (e) e.classList.toggle('active-mode', v); };
-      on('mtViewColorM', MT.view === 'mont'); on('mtViewMounted', MT.view === 'mounted');
+      var C = MT.capa, act = MT.view === 'mont';
+      [['mcSum', 'sum'], ['mcMont', 'mont'], ['mcResto', 'resto']].forEach(function (x) { var e = $(x[0]); if (e) { e.classList.toggle('on', act && !!C[x[1]]); e.setAttribute('aria-pressed', act && C[x[1]] ? 'true' : 'false'); } });
+      on('mcColRem', C.color !== 'uno'); on('mcColUno', C.color === 'uno'); var ch = $('mcColor'); if (ch) { ch.value = C.hex || '#2563EB'; ch.style.opacity = C.color === 'uno' ? 1 : 0.45; }
       on('mtViewColorS', MT.view === 'color'); on('mtViewSeq', MT.view === 'seq');
       on('mtSrcPlan', MT.source === 'plan'); on('mtSrcRem', MT.source === 'rem'); on('mtSrcMont', MT.source === 'mont');
       var bar = $('mtAnimBar'); if (bar) bar.style.outline = MT.view === 'anim' ? '2px solid #D97706' : 'none';
@@ -7655,6 +7675,15 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       status(n ? ((s === 'plan' ? 'Planeada' : s === 'rem' ? 'Remisiones' : 'Montaje') + ': ' + n + ' pasos.') : (s === 'plan' ? 'Aún no hay secuencia planeada.' : s === 'rem' ? 'No hay remisiones ligadas al modelo.' : 'Aún no hay piezas montadas.'), !n);
     };
     window.mtSetRestGray = function (on) { MT.restGray = !!on; applyView(); };
+    function guardaCapas() { try { localStorage.setItem('plat_mont_capas', JSON.stringify(MT.capa)); } catch (e) {} }
+    window.mtCapa = function (k) {
+      if (MT.view !== 'mont') { mtAnimPause(); setViewState('mont'); } else MT.capa[k] = !MT.capa[k];
+      guardaCapas(); applyView(); renderAll(); updateViewButtons();
+      var C = MT.capa, n = [C.sum && 'suministro', C.mont && 'montaje', C.resto && 'no suministrado (gris)'].filter(Boolean);
+      status(n.length ? 'Se ve: ' + n.join(' + ') + '.' : 'Todo apagado: enciende Suministro, Montaje o No suministrado.');
+    };
+    window.mtCapaColor = function (m, hex) { MT.capa.color = m === 'uno' ? 'uno' : 'rem'; if (hex) MT.capa.hex = hex; if (MT.view !== 'mont') setViewState('mont'); guardaCapas(); applyView(); updateViewButtons(); };
+    window.mtCapasEstado = function () { return JSON.parse(JSON.stringify(MT.capa)); };
     window.mtSetXray = function (on) {
       MT.xray = !!on;
       Array.prototype.forEach.call(document.querySelectorAll('.mt-xray-chk'), function (c) { c.checked = MT.xray; });
