@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217033404" />
+  <meta name="plataforma-build" content="20261217035708" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.85</title>
+  <title>PLATAFORMA DE MONTAJE V04.86</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1573,6 +1573,19 @@
     #tabPaneSecuencia .pl4.pl4-mini .pl4-c { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     #tabPaneSecuencia .pl4.pl4-mini .pl4-sub { flex-direction: row; align-items: center; }
     @media (max-width: 1100px) { #tabPaneSecuencia .pl4 { grid-template-columns: 1fr; } }
+    /* (V04.86) lista de remisiones: herramientas, estado en el modelo y vista de embarques */
+    .rem-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3125rem; padding: 0.3125rem 0.375rem; margin-bottom: 0.375rem; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 0.375rem; position: sticky; top: 0; z-index: 3; }
+    .rem-tools .rem-sep { width: 1px; height: 1.1rem; background: #CBD5E1; margin: 0 0.125rem; }
+    .rem-tools .rem-lb { font-size: 0.6562rem; font-weight: 700; color: #334155; text-transform: uppercase; }
+    .rem-tools select { font-size: 0.6875rem; } .rem-tools .rem-tot { margin-left: auto; }
+    .rem-st { display: inline-block; font-size: 0.6562rem; font-weight: 700; padding: 0 0.3125rem; border-radius: 0.5rem; border: 1px solid; white-space: nowrap; }
+    .rem-st.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; } .rem-st.par { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .rem-st.no { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; } .rem-st.nd { background: #F1F5F9; color: #64748B; border-color: #CBD5E1; }
+    .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
+    .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
+    .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
+    .rem-emb td { padding: 0.25rem 0.375rem; border-bottom: 1px solid #E5E7EB; } .rem-emb .r { text-align: right; } .rem-emb tbody tr:hover { background: #F8FAFC; }
+    .rem-emb tfoot td { background: #F1F5F9; font-weight: 700; } .rem-sw { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; border: 1px solid #111827; vertical-align: middle; }
     .mt-fase.sub { background: #F5F3FF; } .mt-pl { border: 0; background: none; cursor: pointer; font-size: 0.8rem; width: 1.1rem; padding: 0; color: #475569; flex: none; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
     .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
     #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
@@ -2960,7 +2973,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.85 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.86 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3344,10 +3357,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               <div class="mt-sec" title="Opciones de pintado del modelo según las remisiones">
                 <span class="mt-sec-t">Opciones de pintado</span>
                 <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
-                <label style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.6875rem;cursor:pointer;" title="Pinta únicamente hasta la cantidad indicada en la remisión">
-                  <input type="checkbox" id="chkLimitByQty" checked onchange="if(window.rawIfcText) window.applyReconciliationAndGpuPaint()" />
-                  Limitar a cant. remitida
-                </label>
                 <label style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.6875rem;cursor:pointer;" title="Pinta uniformemente los miembros estructurales del ensamble sin teñir tornillería">
                   <input type="checkbox" id="chkPaintFullAssembly" checked onchange="if(window.rawIfcText) window.applyReconciliationAndGpuPaint()" />
                   Pintar ensambles completos
@@ -4022,9 +4031,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }));
       return hall.size === 1 ? { mark: [...hall][0], corr: true, leido: n } : null;
     }
-    const CANT_RX = /^(CANT\.?|CANTIDAD|CANTS?|PZAS?\.?|PZS\.?|PIEZAS|NO\.? ?PZAS?|QTY|UNIDADES)$/i;
+    const CANT_RX = /^(CANT\.?|CANTIDAD|CANTS?\.?|PZAS?\.?|PZS\.?|PZ\.?|PIEZAS|NO\.? ?(DE )?PZAS?\.?|N[UÚ]M\.? ?(DE )?PIEZAS|QTY|UNIDADES|CANT\.? ?PZAS?\.?)$/i;
     const MARCA_RX = /^(MARCA|MARCAS|CONJUNTO|ENSAMBLE|ELEMENTO|PIEZA|CLAVE|MARK|ASSEMBLY|POSICI[OÓ]N|POS\.?)$/i;
-    const celdas = (line) => (/\t|\s{2,}|[;|]/.test(line) ? line.split(/\t|\s{2,}|\s*[;|]\s*/) : line.split(',')).map((c) => c.trim());
+    const celdas = (line) => (line.indexOf('\t') >= 0 ? line.split('\t') : /\s{2,}|[;|]/.test(line) ? line.split(/\s{2,}|\s*[;|]\s*/) : line.split(',')).map((c) => c.trim());
+    const esEncabezado = (cs) => { const iq = cs.findIndex((c) => CANT_RX.test(c)), im = cs.findIndex((c) => MARCA_RX.test(c)); return iq >= 0 && im >= 0 && iq !== im ? { q: iq, m: im, n: cs.length } : null; };
+    const esTotal = (c) => /^(SUB ?)?TOTAL(ES)?\b|^GRAN TOTAL\b|^SUMA\b/i.test(String(c || '').trim());
+    // cantidad de una celda: «4», «4.00», «4 PZS»
+    const cantDe = (v) => { const m = String(v || '').trim().match(/^(\d{1,4})(?:[.,]0+)?(?:\s*(?:PZS?|PZAS?|PIEZAS?|UND|EA|U)\.?)?$/i); return m && +m[1] > 0 ? +m[1] : null; };
     window.__marcasModelo = function () { return Array.from(marcasDelModelo() || []); };
     window.parseRemisionMotor = function (rawText) {
       const set = marcasDelModelo();
@@ -4038,23 +4051,36 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         stats[origen]++;
       };
       let tabla = null;   // { q: índice de la columna de cantidad, m: índice de la columna de marca, n: número de columnas }
+      // (V04.86) MODO ESTRICTO: si la remisión trae tabla (encabezado CANT + MARCA), solo se capturan las filas de esa tabla.
+      // Folios, direcciones, pesos, totales, firmas y notas ya no se interpretan como marcas.
+      const estricto = lines.some((l) => !!esEncabezado(celdas(l.replace(/^[ \u00a0]+|[ \u00a0]+$/g, ''))));
+      stats.ignoradas = 0; const ignoradas = [];
+      const ignora = (l) => { stats.ignoradas++; if (ignoradas.length < 40) ignoradas.push(l.replace(/\t+/g, ' · ').slice(0, 90)); };
       for (const raw of lines) {
-        const line = raw.trim(); if (!line || line.length < 2) continue;
-        if (HARDWARE_LINE_REGEX.test(line)) continue;
+        const line = raw.replace(/^[ \u00a0]+|[ \u00a0]+$/g, ''); if (line.replace(/\t/g, '').trim().length < 2) continue;
         const cs = celdas(line);
         // ¿encabezado de tabla?
-        const iq = cs.findIndex((c) => CANT_RX.test(c)), im = cs.findIndex((c) => MARCA_RX.test(c));
-        if (iq >= 0 && im >= 0 && iq !== im) { tabla = { q: iq, m: im, n: cs.length }; continue; }
-        if (/^(SUB)?TOTAL\b/i.test(line)) { tabla = null; continue; }
+        const enc = esEncabezado(cs);
+        if (enc) { tabla = enc; continue; }
+        if (cs.some(esTotal)) { tabla = null; continue; }
+        if (HARDWARE_LINE_REGEX.test(line)) continue;
         // fila de la tabla: cantidad y marca de su columna
-        if (tabla && cs.length >= Math.max(tabla.q, tabla.m) + 1 && Math.abs(cs.length - tabla.n) <= 1) {
-          const qv = cs[tabla.q], mv = cs[tabla.m];
-          if (/^\d{1,4}$/.test(qv) && mv) {
-            const r = marcaReconocida(mv, set);
-            if (r) { push(r.mark, qv, r.corr ? 'Leído «' + r.leido + '», corregido con el modelo' : cs.filter((c, i) => i !== tabla.q && i !== tabla.m && !/^[\d.,]+$/.test(c)).join(' '), r.corr ? 'corregidas' : 'tabla'); continue; }
-            if (isValidStructuralMarkToken(mv)) { push(mv, qv, cs.filter((c, i) => i !== tabla.q && i !== tabla.m && !/^[\d.,]+$/.test(c)).join(' '), 'tabla'); continue; }
+        const alineada = line.indexOf('\t') >= 0;
+        if (tabla && cs.length >= Math.max(tabla.q, tabla.m) + 1 && (alineada || Math.abs(cs.length - tabla.n) <= 1)) {
+          const qn = cantDe(cs[tabla.q]), mv = (cs[tabla.m] || '').trim();
+          const resto = () => cs.filter((c, i) => i !== tabla.q && i !== tabla.m && c && !/^[\d.,]+$/.test(c)).join(' ');
+          if (qn && mv) {
+            let r = marcaReconocida(mv, set);
+            if (!r && /\s/.test(mv)) { const w = mv.split(/\s+/); for (const t of w) { r = marcaReconocida(t, set); if (r) break; } }
+            if (r) { push(r.mark, qn, r.corr ? 'Leído «' + r.leido + '», corregido con el modelo' : resto(), r.corr ? 'corregidas' : 'tabla'); continue; }
+            const w0 = mv.split(/\s+/)[0];
+            if (isValidStructuralMarkToken(mv)) { push(mv, qn, resto(), 'tabla'); continue; }
+            if (isValidStructuralMarkToken(w0)) { push(w0, qn, (mv.slice(w0.length).trim() + ' ' + resto()).trim(), 'tabla'); continue; }
+            if (!/\s/.test(mv) && mv.length <= 36 && /[A-Z0-9]/i.test(mv)) { push(mv, qn, 'Revisar marca · ' + resto(), 'tabla'); continue; }
           }
+          if (estricto) { if (qn || mv) ignora(line); continue; }
         }
+        if (estricto) { ignora(line); continue; }
         // sin tabla: una marca que existe en el modelo manda sobre otros textos de la línea
         if (set) {
           const tk = line.split(/\s+/); let hecho = false;
@@ -4062,7 +4088,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             const r = marcaReconocida(tk[i], set); if (!r) continue;
             let q = 1;
             if (i > 0 && /^\d{1,4}$/.test(tk[i - 1])) q = +tk[i - 1];
-            else if (i + 1 < tk.length && /^\d{1,4}$/.test(tk[i + 1])) q = +tk[i + 1];
+            else if (i + 1 < tk.length && /^\d{1,2}$/.test(tk[i + 1]) && !(i + 2 < tk.length && /^(MM|CM|M|KG|KGS|LB|IN|FT|\")$/i.test(tk[i + 2]))) q = +tk[i + 1];
             else if (i > 1 && /^\d{1,4}$/.test(tk[i - 2]) && /^(PZS?|PZAS?|UND|EA|PIEZAS?)$/i.test(tk[i - 1])) q = +tk[i - 2];
             push(r.mark, q, r.corr ? 'Leído «' + r.leido + '», corregido con el modelo' : tk.slice(i + 1).filter((t) => !/^[\d.,]+$/.test(t)).join(' '), r.corr ? 'corregidas' : 'modelo');
             hecho = true;
@@ -4075,7 +4101,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         parseRemisionLinesToItems(line).forEach((it) => push(it.mark, it.qty, it.notes, 'otras'));
       }
       const out = Array.from(items.values());
-      out.__stats = stats;
+      out.forEach((it) => { if (it.qty > 50 && !/Revisar cantidad/.test(it.notes || '')) it.notes = (it.notes ? it.notes + ' · ' : '') + 'Revisar cantidad'; });
+      out.__stats = stats; out.__ignoradas = ignoradas; out.__estricto = estricto;
       if (set) out.forEach((it) => { if (!set.has(normalizeMark(it.mark))) it.notes = (it.notes ? it.notes + ' · ' : '') + 'No está en el modelo'; });
       return out;
     };
@@ -4084,6 +4111,48 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const wb = X.read(await file.arrayBuffer(), { type: 'array' });
       return wb.SheetNames.map((n) => X.utils.sheet_to_csv(wb.Sheets[n], { FS: '\t', blankrows: false })).join('\n');
     }
+
+    // (V04.86) texto de una página de PDF (items de pdf.js) → renglones con celdas separadas por tabulador
+    window.__pdfFilasATexto = function (items) {
+      const its = [];
+      (items || []).forEach((it) => {
+        const str = String(it.str || '').replace(/\s+/g, ' ').trim(); if (!str) return;
+        const t = it.transform || [1, 0, 0, 1, 0, 0], h = Math.abs(t[3]) || Math.abs(t[0]) || it.height || 8;
+        its.push({ x: t[4], y: t[5], w: it.width || str.length * h * 0.5, h, str });
+      });
+      its.sort((a, b) => b.y - a.y || a.x - b.x);
+      const rows = [];
+      its.forEach((it) => {
+        const r = rows.length ? rows[rows.length - 1] : null;
+        if (r && Math.abs(r.y - it.y) <= Math.max(2, Math.min(r.h, it.h) * 0.5)) { r.its.push(it); r.h = Math.max(r.h, it.h); }
+        else rows.push({ y: it.y, h: it.h, its: [it] });
+      });
+      const filas = rows.map((r) => {
+        r.its.sort((a, b) => a.x - b.x);
+        const cells = [];
+        r.its.forEach((it) => {
+          const c = cells[cells.length - 1], gap = c ? it.x - c.x1 : Infinity;
+          if (c && gap < it.h * 0.9) { c.str += (gap > it.h * 0.12 ? ' ' : '') + it.str; c.x1 = Math.max(c.x1, it.x + it.w); }
+          else cells.push({ x0: it.x, x1: it.x + it.w, str: it.str });
+        });
+        return cells;
+      });
+      let cols = null;
+      return filas.map((cells) => {
+        const txt = cells.map((c) => c.str);
+        if (esEncabezado(txt)) { cols = cells.map((c) => ({ x0: c.x0, x1: c.x1, c: (c.x0 + c.x1) / 2 })); return txt.join('\t'); }
+        if (txt.some(esTotal)) { cols = null; return txt.join('\t'); }
+        if (!cols) return txt.join('\t');
+        // cada celda va a la columna del encabezado con la que más se traslapa (o la más cercana)
+        const out = cols.map(() => []);
+        cells.forEach((c) => {
+          let best = -1, bv = -Infinity;
+          cols.forEach((k, i) => { const ov = Math.min(c.x1, k.x1) - Math.max(c.x0, k.x0), v = ov > 0 ? ov : -Math.abs((c.x0 + c.x1) / 2 - k.c); if (v > bv) { bv = v; best = i; } });
+          out[best].push(c.str);
+        });
+        return out.map((v) => v.join(' ')).join('\t');
+      }).join('\n');
+    };
 
     async function extractTextFromPdfWithLayoutAndOcr(file) {
       await window.__lib('pdf');
@@ -4096,27 +4165,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const content = await page.getTextContent();
         const items = content.items || [];
 
-        const rows = [];
-        for (const item of items) {
-          const str = (item.str || '').trim();
-          if (!str) continue;
-          const x = item.transform ? item.transform[4] : 0;
-          const y = item.transform ? item.transform[5] : 0;
-
-          let row = rows.find(r => Math.abs(r.y - y) <= 4.2);
-          if (!row) {
-            row = { y, cells: [] };
-            rows.push(row);
-          }
-          row.cells.push({ x, str });
-        }
-
-        rows.sort((a, b) => b.y - a.y);
-        let pageText = rows
-          .map(r => r.cells.sort((a, b) => a.x - b.x).map(c => c.str).join('  '))
-          .join('\n');
-
-        if (pageText.replace(/\s+/g, '').length < 30 && await window.__lib('tesseract').catch(() => null)) {
+        // (V04.86) Reconstrucción por posición: renglones por altura de letra, celdas por separación real
+        // y filas alineadas a las columnas del encabezado (CANT / MARCA …), con tabuladores y celdas vacías.
+        const pageText = window.__pdfFilasATexto(items);
+        let txtPag = pageText;
+        if (txtPag.replace(/\s+/g, '').length < 30 && await window.__lib('tesseract').catch(() => null)) {
           logMsg(`Página ${p}/${pdfDoc.numPages} de "${file.name}" escaneada · Ejecutando OCR 2.5x...`);
           const viewport = page.getViewport({ scale: 2.5 });
           const canvas = document.createElement('canvas');
@@ -4125,10 +4178,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           const ctx = canvas.getContext('2d');
           await page.render({ canvasContext: ctx, viewport }).promise;
           const ocrRes = await window.Tesseract.recognize(canvas, 'spa+eng');
-          pageText = ocrRes?.data?.text || '';
+          txtPag = ocrRes?.data?.text || '';
         }
 
-        fullText += pageText + '\n';
+        fullText += txtPag + '\n';
         await yieldToBrowser();
       }
 
@@ -4179,7 +4232,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
           const extracted = window.parseRemisionMotor(rawText), st = extracted.__stats || {};
           if (extracted.length) logMsg('Remisión «' + baseTitle + '»: ' + extracted.length + ' marcas' + (st.tabla ? ' · ' + st.tabla + ' leídas por columnas' : '') + (st.modelo ? ' · ' + st.modelo + ' reconocidas del modelo' : '') +
-            (st.corregidas ? ' · ' + st.corregidas + ' corregidas (error de lectura)' : '') + (extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length ? ' · ' + extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length + ' no están en el modelo, revísalas' : '') + '.');
+            (st.corregidas ? ' · ' + st.corregidas + ' corregidas (error de lectura)' : '') + (extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length ? ' · ' + extracted.filter(it => /No está en el modelo/.test(it.notes || '')).length + ' no están en el modelo, revísalas' : '') +
+            (extracted.__estricto ? ' · lectura estricta de la tabla' + (st.ignoradas ? ' (' + st.ignoradas + ' renglones fuera de la tabla no se tomaron)' : '') : '') + '.');
           const blk = createBlockFromExtractedItems(baseTitle, extracted);
           // el archivo original (PDF o foto) se guarda en la nube y queda vinculado a su remisión
           if (blk && /\.(pdf|png|jpe?g)$/i.test(lower) && window.__remDocGuardar) window.__remDocGuardar(blk, file);
@@ -4406,8 +4460,46 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         return;
       }
 
-      container.innerHTML = window.remisionBlocks.map((blk, bIdx) => {
-        const totalPzs = blk.items.reduce((acc, it) => acc + it.qty, 0);
+      // (V04.86) opciones de vista: condensar / extender todas, solo embarques, ordenar, estado en el modelo
+      const V = window.__remVista || { modo: 'detalle', orden: 'carga', inv: false }, E = window.__remEstado ? window.__remEstado() : null;
+      const pzDe = (blk) => blk.items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+      const kgDe = (blk) => E && E.kg[blk.id] != null ? E.kg[blk.id] : null;
+      const fmtKg = (kg) => kg == null || !(kg > 0) ? '—' : kg >= 1000 ? (kg / 1000).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' t' : Math.round(kg).toLocaleString('es-MX') + ' kg';
+      const clave = { fecha: (b) => b.date || '9999-99-99', peso: (b) => kgDe(b) || 0, piezas: pzDe, nombre: (b) => String(b.name || '').toUpperCase() }[V.orden];
+      const orden = window.remisionBlocks.map((b, i) => i);
+      if (clave) orden.sort((i, j) => { const x = clave(window.remisionBlocks[i]), y = clave(window.remisionBlocks[j]); return (x < y ? -1 : x > y ? 1 : i - j) * (V.inv ? -1 : 1); });
+      else if (V.inv) orden.reverse();
+      const pillBlk = (blk) => {
+        const e = E && E.blk[blk.id]; if (!e) return '';
+        const c = !e.pedidas ? 'nd' : e.enc === e.pedidas ? 'ok' : e.enc ? 'par' : 'no';
+        return '<span class="rem-st ' + c + '" title="Piezas de esta remisión encontradas en el modelo' + (E.real ? ' (último «Actualizar remisiones»)' : ' (estimado: pulsa «Actualizar remisiones» para pintarlas)') + '">' + (c === 'ok' ? '✔' : c === 'par' ? '⚠' : c === 'no' ? '✖' : '·') + ' ' + e.enc + '/' + e.pedidas + ' en modelo</span>';
+      };
+      const pillIt = (blk, it) => {
+        if (!E) return '<span class="rem-st nd" title="Carga el modelo IFC para revisar">sin modelo</span>';
+        if (!it.checked) return '<span class="rem-st nd">inactiva</span>';
+        const e = E.it[blk.id + '|' + normalizeMark(it.mark)]; if (!e) return '<span class="rem-st nd">—</span>';
+        if (!e.enModelo) return '<span class="rem-st no" title="Esta marca no existe en el modelo: revisa cómo se escribió">✖ No está</span>';
+        if (e.enc >= e.pedidas) return '<span class="rem-st ok" title="Encontradas en el modelo">✔ ' + e.enc + '/' + e.pedidas + '</span>';
+        return '<span class="rem-st par" title="' + (e.enModelo >= e.pedidas ? 'Las demás ya están asignadas a remisiones anteriores' : 'El modelo solo tiene ' + e.enModelo) + '">⚠ ' + e.enc + '/' + e.pedidas + '</span>';
+      };
+      const opt = (v, t) => '<option value="' + v + '"' + (V.orden === v ? ' selected' : '') + '>' + t + '</option>';
+      const barra = '<div class="rem-tools">' +
+        '<button type="button" class="btn-xs" onclick="remCondensarTodas(true)" title="Condensa todas las remisiones (cada una se puede extender sola)">⊟ Condensar todas</button>' +
+        '<button type="button" class="btn-xs" onclick="remCondensarTodas(false)" title="Extiende todas las remisiones">⊞ Extender todas</button>' +
+        '<span class="rem-sep"></span><span class="rem-lb">Vista</span><span class="mode-switch-pill"><button type="button" class="' + (V.modo !== 'embarques' ? 'active-mode' : '') + '" onclick="remVista({modo:\'detalle\'})">📋 Detalle</button><button type="button" class="' + (V.modo === 'embarques' ? 'active-mode' : '') + '" onclick="remVista({modo:\'embarques\'})">🚚 Solo embarques</button></span>' +
+        '<span class="rem-sep"></span><span class="rem-lb">Ordenar</span><select onchange="remVista({orden:this.value})" title="Solo cambia cómo se ve la lista">' + opt('carga', 'Orden de carga') + opt('fecha', 'Fecha de suministro') + opt('peso', 'Peso total') + opt('piezas', 'Cantidad de piezas') + opt('nombre', 'Nombre') + '</select>' +
+        '<button type="button" class="btn-xs" onclick="remVista({inv:' + !V.inv + '})" title="Invertir el orden">' + (V.inv ? '↓ Mayor a menor' : '↑ Menor a mayor') + '</button>' +
+        (E ? '<span class="rem-tot">' + pillBlk({ id: '__total' }) + '</span>' : '') + '</div>';
+      if (V.modo === 'embarques') {
+        container.innerHTML = barra + '<table class="rem-emb"><thead><tr><th></th><th>Remisión / embarque</th><th>Fecha de suministro</th><th class="r">Marcas</th><th class="r">Piezas</th><th class="r">Peso</th><th>En el modelo</th><th></th></tr></thead><tbody>' +
+          orden.map((bIdx) => { const blk = window.remisionBlocks[bIdx]; return '<tr><td><span class="rem-sw" style="background:' + escapeHtml(blk.color) + '"></span></td><td><b>' + escapeHtml(blk.name) + '</b></td><td>' + escapeHtml(blk.date || 'sin fecha') + '</td><td class="r">' + blk.items.length + '</td><td class="r">' + pzDe(blk) + '</td><td class="r">' + fmtKg(kgDe(blk)) + '</td><td>' + pillBlk(blk) + '</td><td><button type="button" class="btn-xs" onclick="remVerDetalle(' + bIdx + ')" title="Abrir el detalle de esta remisión">Ver detalle ›</button> ' + (window.__remDocBtn ? window.__remDocBtn(blk, bIdx) : '') + '</td></tr>'; }).join('') +
+          '</tbody><tfoot><tr><td></td><td><b>Total (' + orden.length + ')</b></td><td></td><td class="r">' + window.remisionBlocks.reduce((a, b) => a + b.items.length, 0) + '</td><td class="r">' + window.remisionBlocks.reduce((a, b) => a + pzDe(b), 0) + '</td><td class="r">' + fmtKg(window.remisionBlocks.reduce((a, b) => a + (kgDe(b) || 0), 0)) + '</td><td></td><td></td></tr></tfoot></table>';
+        renderViewerSidePanels();
+        return;
+      }
+      container.innerHTML = barra + orden.map((bIdx) => {
+        const blk = window.remisionBlocks[bIdx];
+        const totalPzs = pzDe(blk);
         const allChecked = blk.items.length > 0 && blk.items.every(it => it.checked);
 
         const rowsHtml = blk.items.map((it, iIdx) => `
@@ -4424,6 +4516,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <td>
               <input type="text" value="${escapeHtml(it.notes)}" onchange="updateMarkField(${bIdx}, ${iIdx}, 'notes', this.value)" style="width:100%;" />
             </td>
+            <td style="width:5.5rem;white-space:nowrap;">${pillIt(blk, it)}</td>
             <td style="width:5rem;white-space:nowrap;">
               <button type="button" class="btn-xs" onclick="focusMarkInViewer('${escapeHtml(it.mark)}')" title="Ubicar y acercar marca en 3D">3D</button>
               <button type="button" class="btn-xs btn-danger" onclick="removeMarkFromBlock(${bIdx}, ${iIdx})" title="Eliminar partida">✕</button>
@@ -4432,13 +4525,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         `).join('');
 
         return `
-          <div class="remision-block-card">
+          <div class="remision-block-card" data-b="${bIdx}">
             <div class="remision-block-head">
               <div class="block-head-left">
                 <input type="color" class="block-color-picker" value="${blk.color}" onchange="updateBlockColor(${bIdx}, this.value)" title="Color del envío en el modelo 3D" />
                 <input type="text" class="block-name-input" value="${escapeHtml(blk.name)}" onchange="updateBlockName(${bIdx}, this.value)" />
                 <input type="date" class="block-date-input" value="${escapeHtml(blk.date || '')}" onchange="updateBlockDate(${bIdx}, this.value)" title="Fecha de suministro (llegada a obra) de esta remisión" />
-                <span class="block-stats-pill">(${blk.items.length} marcas · ${totalPzs} pzs)</span>
+                <span class="block-stats-pill">(${blk.items.length} marcas · ${totalPzs} pzs${kgDe(blk) > 0 ? ' · ' + fmtKg(kgDe(blk)) : ''})</span>
+                ${pillBlk(blk)}
                 ${window.__remDocBtn ? window.__remDocBtn(blk, bIdx) : ''}
               </div>
               <div style="display:flex;gap:0.25rem;align-items:center;">
@@ -4456,11 +4550,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                       <th style="width:11.875rem;">Marca Exacta</th>
                       <th style="width:3.75rem;">Cant.</th>
                       <th>Notas / Perfil</th>
+                      <th style="width:5.5rem;">En modelo</th>
                       <th style="width:5rem;">Acción</th>
                     </tr>
                   </thead>
                   <tbody>${rowsHtml}</tbody>
                 </table>
+                <button type="button" class="btn-xs rem-add" onclick="remAgregarPartida(${bIdx})" title="Agrega una marca a esta remisión (por si el PDF no la trajo o se leyó mal)">＋ Agregar partida</button>
               </div>
             `}
           </div>
@@ -4469,6 +4565,59 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
       renderViewerSidePanels();
     }
+
+
+    /* (V04.86) vista de la lista de remisiones + estado de cada marca en el modelo */
+    window.__remVista = (function () { try { return Object.assign({ modo: 'detalle', orden: 'carga', inv: false }, JSON.parse(localStorage.getItem('plat_rem_vista') || '{}')); } catch (e) { return { modo: 'detalle', orden: 'carga', inv: false }; } })();
+    window.remVista = function (cambio) { Object.assign(window.__remVista, cambio || {}); try { localStorage.setItem('plat_rem_vista', JSON.stringify(window.__remVista)); } catch (e) {} renderRemisionBlocks(); };
+    window.remCondensarTodas = function (v) { (window.remisionBlocks || []).forEach((b) => { b.collapsed = !!v; }); if (window.__remVista.modo === 'embarques' && !v) window.__remVista.modo = 'detalle'; renderRemisionBlocks(); };
+    window.remVerDetalle = function (bIdx) {
+      const b = window.remisionBlocks[bIdx]; if (!b) return; b.collapsed = false; window.remVista({ modo: 'detalle' });
+      const card = [...document.querySelectorAll('#remisionBlocksList .remision-block-card')].find((c) => c.dataset.b === String(bIdx));
+      if (card) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    window.remAgregarPartida = function (bIdx) {
+      const b = window.remisionBlocks[bIdx]; if (!b) return; b.collapsed = false;
+      b.items.push({ id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), mark: '', qty: 1, notes: 'Agregada a mano', checked: true });
+      renderRemisionBlocks();
+      const card = [...document.querySelectorAll('#remisionBlocksList .remision-block-card')].find((c) => c.dataset.b === String(bIdx));
+      const ins = card && card.querySelectorAll('.block-items-table tbody tr td:nth-child(2) input'); if (ins && ins.length) { ins[ins.length - 1].focus(); ins[ins.length - 1].scrollIntoView({ block: 'nearest' }); }
+      if (window.applyReconciliationAndGpuPaint) window.applyReconciliationAndGpuPaint();
+    };
+    let __idxMarcas = { k: '', m: null };
+    function indiceMarcasModelo() {   // marca normalizada → { n: instancias en el modelo, kg }
+      const ix = window.ifcIndex; if (!ix || !ix.assemblies || !(ix.assemblies.size + ix.parts.size)) return null;
+      const k = (window.ifcFileName || '') + '|' + (window.__ifcVer || '') + '|' + ix.assemblies.size + '|' + ix.parts.size;
+      if (__idxMarcas.k === k) return __idxMarcas.m;
+      const m = new Map();
+      const reg = (r) => { if (!r) return; const ks = new Set(); [r.mark, r.assemblyPos, r.castUnitMark, r.partPos].forEach((v) => { const n = normalizeMark(v); if (n) ks.add(n); });
+        [r.name, r.tag].forEach((v) => { if (v && v.length <= 20 && !/\s/.test(String(v).trim())) ks.add(normalizeMark(v)); });
+        ks.forEach((n) => { const e = m.get(n) || { n: 0, kg: 0 }; e.n++; e.kg += Number(r.weightKg) || 0; m.set(n, e); }); };
+      ix.assemblies.forEach(reg); ix.parts.forEach((r) => { if (!r.parentAssemblyId) reg(r); });
+      __idxMarcas = { k, m }; return m;
+    }
+    // Reparto igual al del pintado: exclusivo, por fecha de suministro y luego orden de carga. Si ya se pulsó «Actualizar remisiones»
+    // y no hay cambios pendientes, usa el resultado real del pintado.
+    window.__remEstado = function () {
+      const m = indiceMarcasModelo(); if (!m) return null;
+      const B = window.remisionBlocks || [], real = window.__remMatch && !window.supplyDirty ? window.__remMatch.blocks : null;
+      const libres = new Map(), it = {}, blk = {}, kg = {}, tot = { enc: 0, pedidas: 0 }; let usoReal = !!real;
+      const ord = B.map((b, i) => i).sort((i, j) => { const a = B[i].date || '9999-99-99', b = B[j].date || '9999-99-99'; return a < b ? -1 : a > b ? 1 : i - j; });
+      ord.forEach((i) => {
+        const b = B[i], acc = {}; blk[b.id] = { enc: 0, pedidas: 0 }; kg[b.id] = 0;
+        (b.items || []).forEach((x) => { if (!x.checked) return; const n = normalizeMark(x.mark); if (n) acc[n] = (acc[n] || 0) + (Number(x.qty) || 0); });
+        Object.keys(acc).forEach((n) => {
+          const e = m.get(n), enModelo = e ? e.n : 0; if (!libres.has(n)) libres.set(n, enModelo);
+          let enc = Math.min(acc[n], libres.get(n)); libres.set(n, libres.get(n) - enc);
+          const r = real && real[b.id] && real[b.id][n]; if (r && r.pedidas === acc[n]) enc = Math.min(acc[n], r.encontradas); else if (real) usoReal = false;
+          it[b.id + '|' + n] = { pedidas: acc[n], enc, enModelo };
+          blk[b.id].enc += enc; blk[b.id].pedidas += acc[n]; tot.enc += enc; tot.pedidas += acc[n];
+          if (e && e.n) kg[b.id] += e.kg / e.n * acc[n];
+        });
+      });
+      blk.__total = tot;
+      return { it, blk, kg, real: usoReal };
+    };
 
     window.toggleBlockAllChecked = async function(bIdx) {
       const blk = window.remisionBlocks[bIdx];
@@ -5147,7 +5296,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const otherHex = document.getElementById('unmatchedBgColor').value.toUpperCase();
       const otherRgb = hexToIfcRgb(otherHex);
       const paintOthers = document.getElementById('chkColorUnmatchedBg').checked;
-      const capToSuppliedQty = document.getElementById('chkLimitByQty').checked;
       const paintWholeAssembly = document.getElementById('chkPaintFullAssembly').checked;
 
       const dataStart = window.rawIfcText.indexOf('DATA;');
@@ -5510,13 +5658,19 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
       }
 
-      for (const mm of markMatchers) {
+      // (V04.86) Reparto EXCLUSIVO y estricto: cada pieza del modelo va a una sola remisión y nunca se asignan más piezas
+      // de las anotadas. Antes cada remisión tomaba las mismas primeras piezas (o todas, sin el límite) y la última «ganaba»:
+      // por eso la última remisión aparecía con piezas que no traía. Se reparte por fecha de suministro (luego orden de carga).
+      const tomadas = new Set(), fechaBl = (bi) => { const b = (window.remisionBlocks || []).find(x => x.id === activeBlocks[bi].id); return (b && b.date) || '9999-99-99'; };
+      const ordenMm = markMatchers.slice().sort((a, b) => { const fa = fechaBl(a.blockIndex), fb = fechaBl(b.blockIndex); return fa < fb ? -1 : fa > fb ? 1 : a.blockIndex - b.blockIndex; });
+      const resumen = {};
+      for (const mm of ordenMm) {
         mm.candidateRoots.sort((a, b) => b.score - a.score || a.rootId - b.rootId);
-        const allowedCount = capToSuppliedQty
-          ? Math.max(0, mm.reqQty)
-          : mm.candidateRoots.length;
-
-        const selected = mm.candidateRoots.slice(0, allowedCount);
+        const libres = mm.candidateRoots.filter(c => !tomadas.has(c.rootId));
+        const selected = libres.slice(0, Math.max(0, mm.reqQty));
+        selected.forEach(c => tomadas.add(c.rootId));
+        const r = (resumen[mm.blockId] = resumen[mm.blockId] || {});
+        r[mm.mark] = { pedidas: mm.reqQty, encontradas: selected.length, enModelo: mm.candidateRoots.length };
         for (const sel of selected) {
           mm.matchedRoots.add(sel.rootId);
           addCandidateMatch(sel.rootId, {
@@ -5566,6 +5720,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
       }
 
+      window.__remMatch = { at: Date.now(), blocks: resumen }; setTimeout(() => { try { renderRemisionBlocks(); } catch (e) {} }, 0);
       const productColorAssignment = new Map();
       candidateMatchesByProduct.forEach((candidates, prodId) => {
         candidates.sort((a, b) => {
@@ -5901,20 +6056,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const unitWeightKg = foundQty > 0 ? (sumMarkKg / foundQty) : 0;
         const avgLenMm = countWithLen > 0 ? (sumMarkLenMm / countWithLen) : 0;
 
-        let statusLabel = 'FALTANTE EN IFC';
+        let statusLabel = 'NO ESTÁ EN EL MODELO';
         let statusClass = 'st-missing';
-        if (totalMatchesInModel > 0 && foundQty === mm.reqQty && totalMatchesInModel === mm.reqQty) {
-          statusLabel = 'COMPLETO';
-          statusClass = 'st-ok';
-        } else if (totalMatchesInModel > 0 && totalMatchesInModel < mm.reqQty) {
-          statusLabel = `FALTAN ${mm.reqQty - totalMatchesInModel}`;
+        if (foundQty > 0 && foundQty === mm.reqQty) { statusLabel = 'COMPLETO'; statusClass = 'st-ok'; }
+        else if (totalMatchesInModel > 0) {      // (V04.86) el modelo tiene la marca, pero no quedan suficientes piezas libres
+          statusLabel = 'FALTAN ' + (mm.reqQty - foundQty) + (totalMatchesInModel >= mm.reqQty ? ' (ya en otras remisiones)' : ' (el modelo tiene ' + totalMatchesInModel + ')');
           statusClass = 'st-partial';
-        } else if (pzPorEnviar > 0) {
-          statusLabel = `PINTADOS ${foundQty}/${totalMatchesInModel}`;
-          statusClass = 'st-partial';
-        } else if (foundQty > 0) {
-          statusLabel = 'COMPLETO';
-          statusClass = 'st-ok';
         }
 
         window.conciliationRows.push({
