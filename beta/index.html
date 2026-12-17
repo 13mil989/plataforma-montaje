@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217063128" />
+  <meta name="plataforma-build" content="20261217064258" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.93</title>
+  <title>PLATAFORMA DE MONTAJE V04.94</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3013,7 +3013,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.93 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.94 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3172,10 +3172,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                   <button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Todo el suministro de un solo color (elígelo a la derecha)">● Un color</button>
                 </div>
                 <input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" title="Color del suministro cuando se usa «Un color»" />
-              </div>
-              <div class="mt-sec mc-otros">
-                <button type="button" class="btn-xs" id="drBtn" onclick="window.__dronAbrir && window.__dronAbrir()" title="Cargar la nube de puntos de un vuelo de dron, alinearla al modelo y detectar qué piezas ya están montadas">🛸 Dron</button>
-                <button type="button" class="btn-xs fm-toggle" aria-pressed="false" onclick="window.__fotosModelo && window.__fotosModelo()" title="Muestra en el modelo los puntos desde donde se tomaron las fotos del álbum; doble clic en un punto abre la foto">📷 Fotos</button>
               </div>
               <div class="mt-sec">
                 <span class="mt-sec-t">Marcar montaje</span>
