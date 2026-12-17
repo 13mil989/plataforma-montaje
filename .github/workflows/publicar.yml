@@ -1,0 +1,46 @@
+# Publica la versión de PRUEBAS (beta/) como versión AUTORIZADA para los usuarios.
+# Se corre a mano: GitHub › Actions › «Publicar versión autorizada» › Run workflow, escribiendo PUBLICAR.
+# Copia beta/ (página, offline, librerías e íconos) a la raíz y deja una etiqueta «autorizada-…» para poder regresar a esa versión.
+# Si la versión cambia la base de datos, los cambios ya probados en montaje70-pruebas se aplican también a montaje70.
+name: Publicar versión autorizada
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe PUBLICAR para confirmar'
+        required: true
+      nota:
+        description: 'Qué cambia (opcional)'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmación
+        run: |
+          if [ "${{ inputs.confirmar }}" != "PUBLICAR" ]; then echo "::error::Para publicar escribe PUBLICAR"; exit 1; fi
+      - uses: actions/checkout@v4
+      - name: Copiar pruebas → autorizada
+        run: |
+          cp beta/index.html index.html
+          cp beta/sw.js sw.js
+          rsync -a --delete beta/vendor/ vendor/
+          rsync -a --delete beta/app/ app/
+          v=$(grep -o 'V04\.[0-9]*' index.html | head -1)
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          git status --short
+      - name: Guardar y etiquetar
+        run: |
+          git config user.name "Publicación autorizada"; git config user.email "actions@github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "La versión autorizada ya es igual a la de pruebas."; exit 0; fi
+          git commit -m "Publicar versión autorizada $VERSION${{ inputs.nota && format(' · {0}', inputs.nota) || '' }}"
+          t="autorizada-$VERSION-$(date -u +%Y%m%d-%H%M)"
+          git tag "$t"
+          git push origin HEAD "$t"
+          echo "Publicada $VERSION (etiqueta $t)" >> "$GITHUB_STEP_SUMMARY"

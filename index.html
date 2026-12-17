@@ -2,8 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217003706" />
+  <meta name="plataforma-build" content="20261217015343" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
+       /plataforma-montaje/beta/ = versión de pruebas (base de datos de pruebas). Publicar = copiar beta/ a la raíz, sin cambiar nada. */
+    window.__ENTORNO = /\/beta(\/|$)/.test(location.pathname) ? 'pruebas' : 'produccion';
+  </script>
   <!-- (V04.82) instalable como app: Android (APK o Chrome) e iPhone (Safari › Agregar a pantalla de inicio) -->
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#8E3B1F" />
@@ -13,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.82</title>
+  <title>PLATAFORMA DE MONTAJE V04.83</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2899,7 +2904,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.82 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.83 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -19413,8 +19418,12 @@ self.onmessage = async (ev) => {
 {
   if (!window.__MW) (function () {
     'use strict';
-    var SB_URL = 'https://hclixocfikqfidduymwc.supabase.co';
-    var SB_KEY = 'sb_publishable_MPT9W8WwoCJlukbCKd5R8A_9mqV5J6z';
+    var SB_ENTORNOS = {
+      produccion: ['https://hclixocfikqfidduymwc.supabase.co', 'sb_publishable_MPT9W8WwoCJlukbCKd5R8A_9mqV5J6z'],   // montaje70: versión autorizada
+      pruebas: ['https://fvecdinnaluwlxcihvhj.supabase.co', 'sb_publishable_7iYdYuUJygOGVO-GUwv0Jg_e8DL1CLx']        // montaje70-pruebas
+    };
+    var SB_URL = SB_ENTORNOS[window.__ENTORNO === 'pruebas' ? 'pruebas' : 'produccion'][0];
+    var SB_KEY = SB_ENTORNOS[window.__ENTORNO === 'pruebas' ? 'pruebas' : 'produccion'][1];
     var BUCKET = 'modelos-ifc', PART = 45 * 1024 * 1024, LS_OBRA = 'plat_cloud_obra';
     var TIPO = { admin: 'Administrador', supervisor: 'Supervisor', gerente: 'Gerente', contratista: 'Contratista' };
     var ROL = { admin: 'Responsable', editor: 'Edita', lector: 'Consulta' };
@@ -26827,5 +26836,19 @@ self.onmessage = async (ev) => {
   #appInst .ai-b { display: block; text-align: center; background: #8E3B1F; color: #fff; text-decoration: none; font-weight: 700; padding: 12px; border-radius: 10px; font-size: 16px; }
   #appInst .ai-o { color: #475569; font-size: 13px; } #appInst .ai-c { border: 1px solid #8E3B1F; color: #8E3B1F; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
 </style>
+<script>
+/* (V04.83) aviso permanente de entorno de pruebas: que nadie confunda la versión de pruebas con la autorizada */
+(function () {
+  if (window.__ENTORNO !== 'pruebas') return;
+  document.title = '🧪 PRUEBAS · ' + document.title.replace(/^🧪 PRUEBAS · /, '');
+  var b = document.createElement('div'); b.id = 'entornoPruebas';
+  b.innerHTML = '🧪 PRUEBAS · base de datos de pruebas — los cambios aquí no llegan a los usuarios';
+  b.title = 'Versión de pruebas. La versión autorizada para los usuarios está en ' + location.origin + location.pathname.replace(/beta\/.*$/, '');
+  document.body.appendChild(b);
+  var st = document.createElement('style');
+  st.textContent = '#entornoPruebas{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:2147483646;background:repeating-linear-gradient(45deg,#7c3aed,#7c3aed 12px,#6d28d9 12px,#6d28d9 24px);color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 14px;border-radius:8px 8px 0 0;pointer-events:none;box-shadow:0 -2px 8px rgba(0,0,0,.25);white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}';
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>

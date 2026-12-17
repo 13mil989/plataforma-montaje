@@ -2,14 +2,15 @@
    - La página (index.html): primero la red (así llegan las versiones nuevas); sin red, la última copia.
    - Librerías (vendor/): la copia guardada al instante y se renueva por detrás.
    - Todo lo demás (Supabase, archivos de obra, revisión de versión) pasa directo a la red. */
-const CACHE = 'plataforma-app-v1';
 const BASE = new URL('./', self.location).pathname;
+const PRUEBAS = BASE.includes('/beta/');                          // la copia de pruebas guarda aparte
+const CACHE = 'plataforma-app-v1' + (PRUEBAS ? '-pruebas' : '');
 
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const ks = await caches.keys();
-    await Promise.all(ks.filter((k) => k.startsWith('plataforma-app-') && k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(ks.filter((k) => k.startsWith('plataforma-app-') && k.endsWith('-pruebas') === PRUEBAS && k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -23,6 +24,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.searchParams.has('nv')) return;                         // revisión de versión nueva: siempre a la red
   const path = url.pathname;
+  if (path.startsWith(BASE + 'beta/')) return;                     // la versión de pruebas tiene su propia copia guardada (beta/sw.js)
   const esPagina = req.mode === 'navigate' || path === BASE || path === BASE + 'index.html';
   if (esPagina) {
     e.respondWith((async () => {

@@ -15,7 +15,7 @@ def handle(route, req):
     return _h35(route, req)
 errs=[]
 def entrar(pg):
-    pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(1500)
+    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(1500)
     pg.fill('#clEmail','x@x.mx'); pg.fill('#clPass','123456'); pg.click('#clFormLogin button[type=submit]'); pg.wait_for_timeout(3500)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])

@@ -119,7 +119,7 @@ def handle(route, req):
     return rows([])
 errs=[]
 def login(pg):
-    pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(1500)
+    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(1500)
     pg.fill('#clEmail','x@x.mx'); pg.fill('#clPass','123456'); pg.click('#clFormLogin button[type=submit]'); pg.wait_for_timeout(2500)
 def abrir(pg):
     pg.evaluate("document.querySelector('#pList [data-id=\"o1\"]').click()"); pg.wait_for_timeout(600)

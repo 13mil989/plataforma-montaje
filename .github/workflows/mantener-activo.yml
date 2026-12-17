@@ -14,3 +14,8 @@ jobs:
           curl -sf -X POST 'https://hclixocfikqfidduymwc.supabase.co/rest/v1/rpc/ping' \
             -H 'apikey: sb_publishable_MPT9W8WwoCJlukbCKd5R8A_9mqV5J6z' \
             -H 'Content-Type: application/json' -d '{}'
+      - name: Consulta mínima a Supabase (pruebas)
+        run: |
+          curl -sf -X POST 'https://fvecdinnaluwlxcihvhj.supabase.co/rest/v1/rpc/ping' \
+            -H 'apikey: sb_publishable_7iYdYuUJygOGVO-GUwv0Jg_e8DL1CLx' \
+            -H 'Content-Type: application/json' -d '{}'

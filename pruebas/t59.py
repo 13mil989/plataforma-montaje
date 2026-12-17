@@ -15,7 +15,7 @@ def handle(route, req):
         return route.fulfill(status=200, body=json.dumps([{"datos":r['datos']}] if r else []), content_type='application/json')
     return _h(route, req)
 def entrar(pg):
-    pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(2500)
+    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(2500)
     if pg.is_visible('#clEmail'):
         pg.fill('#clEmail','x@x.mx'); pg.fill('#clPass','123456'); pg.click('#clFormLogin button[type=submit]'); pg.wait_for_timeout(2500)
     if pg.is_visible('#pGo'): abrir(pg)

@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.close()
     OFF[0]=False; ctx.set_offline(False)
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
-    pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(4000); abrir(pg)
+    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(4000); abrir(pg)
     print('pasos de secuencia al reabrir (debe ser 0):', pg.evaluate("window.montajeState.seq.length"))
     toasts=pg.evaluate("document.getElementById('cloudToast').textContent"); print('aviso:', toasts[:90])
     pg.wait_for_timeout(4000)
