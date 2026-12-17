@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217065209" />
+  <meta name="plataforma-build" content="20261217065707" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.95</title>
+  <title>PLATAFORMA DE MONTAJE V04.96</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1608,6 +1608,10 @@
     .mc-fechas { flex-basis: 100%; display: flex; align-items: center; gap: 0.3125rem; flex-wrap: wrap; padding-top: 0.3125rem; margin-top: 0.125rem; border-top: 1px solid #4a5260; }
     .mc-fc { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.4375rem; border: 1px solid #586172; border-radius: 999px; background: #3a414d; font-size: 0.6875rem; cursor: pointer; }
     .mc-fc input { width: 0.875rem; height: 0.875rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: none; } .mc-fc small { color: #9aa4b2; }
+    .mt-asm-table tr.mt-ssel td { background: #FEF08A !important; font-weight: 700; } .mt-asm-table tr.mt-ssel td:first-child { box-shadow: inset 4px 0 #CA8A04; }
+    .mt-asm-table tr.mt-ssel-h td { background: #FDE68A !important; }
+    .mt-rastreo { font-size: 0.6875rem; line-height: 1.5; background: #FEFCE8; border: 1px solid #FACC15; border-radius: 0.375rem; padding: 0.25rem 0.4375rem; color: #422006; }
+    .mt-rastreo .mt-rs-b { display: inline-block; margin-right: 0.375rem; white-space: nowrap; } .mt-rastreo .mt-rs-no { color: #B91C1C; font-weight: 700; }
     .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
     .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
@@ -3027,7 +3031,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.95 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.96 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3450,6 +3454,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <strong style="color:#003399;">📦 Piezas suministradas por remisión</strong>
                 <input type="text" id="mtFilterSupply" placeholder="Filtrar marca..." oninput="mtRenderSupply()" style="width:100%;" />
                 <div id="mtSupplySummary" style="font-size:0.6562rem;color:#4B5563;"></div>
+                <div id="mtSupplyRastreo" class="mt-rastreo" hidden></div>
                 <div class="p4-table-scroll" style="flex:1;">
                   <table class="p4-asm-table mt-asm-table mt-mnt">
                     <thead><tr><th>Marca</th><th class="r" title="Piezas iguales dentro de la misma remisión">Pz</th><th class="r" title="Peso de una pieza">Peso u. kg</th><th class="r">Peso kg</th><th title="Localizar en el modelo 3D">3D</th></tr></thead>
@@ -8205,7 +8210,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       supplyRows().forEach(function (g, k) {
         var b = bl[k], rows = g.rows.filter(function (r) { return !f || r.mark.toUpperCase().indexOf(f) >= 0; }), closed = !!MT.sClosed[b.name] && !f;
         if (f && !rows.length) return;
-        html += '<tr class="mt-ghead" style="cursor:pointer;" onclick="mtToggleSupplyBlock(' + k + ')" title="Mostrar u ocultar las piezas de esta remisión"><td colspan="4" style="white-space:normal;">' + (closed ? '▸' : '▾') + ' <span class="mt-step-n" style="background:' + esc(b.color) + ';">' + (k + 1) + '</span> ' + esc(b.name) +
+        var selB = MT.sSel && MT.sSel.bloques.has(k);
+        html += '<tr class="mt-ghead' + (selB ? ' mt-ssel-h' : '') + '" data-k="' + k + '" style="cursor:pointer;" onclick="mtToggleSupplyBlock(' + k + ')" title="Mostrar u ocultar las piezas de esta remisión"><td colspan="4" style="white-space:normal;">' + (closed ? '▸' : '▾') + ' <span class="mt-step-n" style="background:' + esc(b.color) + ';">' + (k + 1) + '</span> ' + esc(b.name) +
           ' <input type="date" value="' + esc(b.date) + '" onclick="event.stopPropagation()" onchange="mtSetBlockDate(' + k + ', this.value)" title="Fecha de suministro" /> <span style="white-space:nowrap;">' + b.qty + ' ens · ' + fmtKg(b.weightKg) + ' kg</span></td><td>' +
           (g.ids.length ? B3('mtLocateSupply(-1,' + k + ')', 'Localizar toda la remisión en el modelo 3D') : '') + '</td></tr>';
         rows.forEach(function (r) {
@@ -8213,12 +8219,40 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (closed) return;
           if (!r.n) { html += '<tr style="cursor:default;color:#B45309;"><td><strong>' + esc(r.mark) + '</strong></td><td class="r">' + (r.qty || '') + '</td><td colspan="3">' + (r.noModel ? 'carga el .IFC' : 'sin ubicar en el modelo') + '</td></tr>'; return; }
           var i = MT.sRows.push(r) - 1;
-          html += '<tr onclick="mtLocateSupply(' + i + ')"><td><strong>' + esc(r.mark) + '</strong></td><td class="r">' + r.n + '</td><td class="r">' + fmtKg(r.w / r.n) + '</td><td class="r">' + fmtKg(r.w) + '</td><td>' + B3('mtLocateSupply(' + i + ')', 'Localizar en el modelo 3D') + '</td></tr>';
+          var selR = MT.sSel && r.ids.some(function (x) { return MT.sSel.roots.has(x); });
+          html += '<tr' + (selR ? ' class="mt-ssel"' : '') + ' onclick="mtLocateSupply(' + i + ')"><td><strong>' + (selR ? '▶ ' : '') + esc(r.mark) + '</strong></td><td class="r">' + r.n + '</td><td class="r">' + fmtKg(r.w / r.n) + '</td><td class="r">' + fmtKg(r.w) + '</td><td>' + B3('mtLocateSupply(' + i + ')', 'Localizar en el modelo 3D') + '</td></tr>';
         });
       });
       box.innerHTML = html || '<tr><td colspan="5" style="color:#6B7280;cursor:default;white-space:normal;">' + (bl.length ? 'Ninguna pieza coincide con el filtro.' : 'Sin suministro registrado. Carga remisiones y el .IFC, y pulsa «Actualizar suministro».') + '</td></tr>';
       var sm = $('mtSupplySummary'); if (sm) sm.textContent = bl.length && totN ? (f ? 'Filtradas: ' : 'En el modelo: ') + totN + ' pz · ' + fmtKg(totW) + ' kg' : '';
+      var rs = $('mtSupplyRastreo'); if (rs) { rs.hidden = !(MT.sSel && MT.sSel.txt); rs.innerHTML = MT.sSel && MT.sSel.txt || ''; }
+      if (MT.sSel && MT.sSel.scroll) { MT.sSel.scroll = false; var t = box.querySelector('tr.mt-ssel') || box.querySelector('tr.mt-ssel-h'); if (t) t.scrollIntoView({ block: 'center' }); }
     }
+    // (V04.96) al seleccionar piezas en el modelo (pestaña Suministro) se ubican en el panel: se abre su remisión, se resalta el renglón
+    // y se dice en qué envío llegaron
+    var selPend = null;
+    window.__alSeleccionar = function (sel) {
+      if (MT.tab !== 'suministro') return;
+      var ids = Array.from(sel || []).map(Number);
+      if (selPend) cancelAnimationFrame(selPend);
+      selPend = requestAnimationFrame(function () { selPend = null; rastrea(ids); });
+    };
+    function rastrea(ids) {
+      var idx = window.ifcIndex || {}, A = idx.assemblies, P = idx.parts, bl = (MT.supply && MT.supply.blocks) || [], g = supplyRows();
+      if (!ids.length || !A || !g.length) { if (MT.sSel) { MT.sSel = null; renderSupply(); } return; }
+      var roots = new Set(); ids.forEach(function (id) { var p = P && P.get(id); roots.add(A.has(id) ? id : (p && A.has(p.parentAssemblyId) ? p.parentAssemblyId : id)); });
+      var bloques = new Set(), hall = [], vistos = new Set();
+      g.forEach(function (gr, k) { gr.rows.forEach(function (r) { r.ids.forEach(function (x) { if (roots.has(x)) { bloques.add(k); if (!vistos.has(x)) { vistos.add(x); hall.push({ k: k, mark: r.mark }); } } }); }); });
+      bloques.forEach(function (k) { if (bl[k]) MT.sClosed[bl[k].name] = false; });
+      var fecha = function (d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : 'sin fecha'; };
+      var porB = {}; hall.forEach(function (h) { (porB[h.k] = porB[h.k] || []).push(h.mark); });
+      var nSin = roots.size - vistos.size, txt;
+      if (!hall.length) txt = '🔍 ' + (roots.size === 1 ? 'La pieza seleccionada <b>no está suministrada</b>' : 'Ninguna de las ' + roots.size + ' piezas seleccionadas está suministrada') + '.';
+      else txt = '🔍 Llegó en: ' + Object.keys(porB).map(function (k) { var b = bl[k]; var ms = porB[k], u = Array.from(new Set(ms)); return '<span class="mt-rs-b"><span class="mt-step-n" style="background:' + esc(b.color) + ';">' + (+k + 1) + '</span> <b>' + esc(b.name) + '</b> · ' + fecha(b.date) + ' · ' + esc(u.slice(0, 4).join(', ')) + (u.length > 4 ? '…' : '') + (ms.length > 1 ? ' (' + ms.length + ' pz)' : '') + '</span>'; }).join(' ') + (nSin ? ' <span class="mt-rs-no">' + nSin + ' sin suministrar</span>' : '');
+      MT.sSel = { roots: roots, bloques: bloques, txt: txt, scroll: true };
+      renderSupply();
+    }
+    window.mtRastreoSuministro = function () { return MT.sSel ? { bloques: Array.from(MT.sSel.bloques), texto: (document.getElementById('mtSupplyRastreo') || {}).textContent } : null; };
     MT.sClosed = {}; MT.sRows = [];
     // Por remisión: ensambles ligados al modelo, agrupados por marca (se calcula una vez por suministro / modelo)
     function supplyRows() {
@@ -11322,6 +11356,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (!stateDirty) applySelectionMarks();
         clearGroupChildren(autoDimGroup);
         if (window.__p4OnSelection) window.__p4OnSelection([]);
+        try { if (window.__alSeleccionar) window.__alSeleccionar(selectedRawExpressIds); } catch (e) {}
         const attrWin = document.getElementById('attrFloatWindow');
         if (attrWin) attrWin.dataset.sel = '';
         const wPill = document.getElementById('weightFloatPill');
@@ -11414,6 +11449,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }
 
       function updateAttributePanelAndTotalWeight() {
+        try { if (window.__alSeleccionar) window.__alSeleccionar(selectedRawExpressIds); } catch (e) { console.warn(e); }   // (V04.96) otros paneles siguen la selección
         const win = document.getElementById('attrFloatWindow');
         const titleEl = document.getElementById('attrWindowTitle');
         const bodyEl = document.getElementById('attrBody');

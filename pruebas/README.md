@@ -90,3 +90,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t103: varios archivos a la vez (formato Tekla: cantidad y marca juntas/separadas, marcas que empiezan con número «2AR-19», encabezado de 2 renglones con «Peso Total»), escaneada 2AR por OCR, PDF sin piezas → remisión vacía, mensajes y avance visibles
 - t104: área de extracción por página (la tabla cambia de lugar en cada hoja): áreas propias, páginas sin área heredan la anterior u se omiten, desglose por página, se recuerdan al reabrir
 - t105: Montaje — panel de visibilidad: Suministro / Montaje / No suministrado combinables; color del suministro por remisión o uno; color del montaje por fecha (editable por fecha) o uno; se guardan con la obra
+- t106: Suministro — al seleccionar piezas en el modelo el panel abre su remisión, resalta el renglón y dice en qué envío llegó (o que no está suministrada)

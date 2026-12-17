@@ -1,0 +1,27 @@
+# V04.96: Suministro — al seleccionar una pieza en el modelo, el panel abre su remisión, resalta el renglón
+# y dice en qué envío llegó (o que no está suministrada)
+import json
+src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
+    pg=b.new_page(viewport={'width':1600,'height':900}); pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg.context.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
+    pg.evaluate("switchMainTab('suministro')"); pg.wait_for_timeout(1500)
+    print('remisiones en el panel:', pg.evaluate("[...document.querySelectorAll('#mtSupplyList tr.mt-ghead')].map(r=>r.textContent.trim().slice(0,40))"))
+    pg.evaluate("mtToggleSupplyBlock(0)"); pg.wait_for_timeout(200)
+    print('filas con la remisión cerrada:', pg.evaluate("document.querySelectorAll('#mtSupplyList tr:not(.mt-ghead)').length"))
+    pg.evaluate("(id)=>window.__mtViewerApi.select([id])", beams[3]); pg.wait_for_timeout(600)
+    R=pg.evaluate("({ras: document.getElementById('mtSupplyRastreo').textContent, vis: !document.getElementById('mtSupplyRastreo').hidden, sel: [...document.querySelectorAll('#mtSupplyList tr.mt-ssel')].map(r=>r.cells[0].textContent), abierta: document.querySelectorAll('#mtSupplyList tr:not(.mt-ghead)').length, head: document.querySelectorAll('#mtSupplyList tr.mt-ssel-h').length})")
+    print('pieza suministrada →', R)
+    if not R['vis'] or 'R-001' not in R['ras'] or len(R['sel'])!=1 or not R['abierta'] or R['head']!=1: errs.append('rastreo de pieza suministrada')
+    pg.screenshot(path='/tmp/sum_rastreo.png')
+    pg.evaluate("(id)=>window.__mtViewerApi.select([id])", cols[0]); pg.wait_for_timeout(600)
+    R2=pg.evaluate("({ras: document.getElementById('mtSupplyRastreo').textContent, sel: document.querySelectorAll('#mtSupplyList tr.mt-ssel').length})")
+    print('pieza NO suministrada →', R2)
+    if 'no está suministrada' not in R2['ras'] or R2['sel']: errs.append('pieza no suministrada')
+    pg.evaluate("(ids)=>window.__mtViewerApi.select(ids)", beams[0:5]+[cols[1]]); pg.wait_for_timeout(600)
+    print('varias piezas →', pg.evaluate("document.getElementById('mtSupplyRastreo').textContent"), pg.evaluate("document.querySelectorAll('#mtSupplyList tr.mt-ssel').length"))
+    pg.evaluate("window.__mtViewerApi.select([])"); pg.wait_for_timeout(600)
+    if not pg.evaluate("document.getElementById('mtSupplyRastreo').hidden"): errs.append('al deseleccionar debe ocultarse')
+    print('errors', errs)
