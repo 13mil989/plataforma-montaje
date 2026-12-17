@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217075640" />
+  <meta name="plataforma-build" content="20261217152107" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.01</title>
+  <title>PLATAFORMA DE MONTAJE V05.02</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3049,7 +3049,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.01 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.02 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -22575,8 +22575,10 @@ self.onmessage = async (ev) => {
     function bloquesDe(b) { return (b && b.mt && b.mt.supply && b.mt.supply.blocks) || []; }
     function memorizar(b) {
       unidadesDe(b).forEach(function (u) { if (u && u.g && u.uid) S.gMemo[u.uid] = u.g; });
-      bloquesDe(b).forEach(function (bl) { if (bl && Array.isArray(bl.gs) && bl.name) S.gsMemo[bl.name] = bl.gs; });
+      // (V05.02) el GlobalId de cada remisión del suministro se recuerda JUNTO con sus piezas: si cambian (nuevo «Actualizar»), se recalcula
+      bloquesDe(b).forEach(function (bl) { if (bl && Array.isArray(bl.gs) && bl.name && bl.gs.length === (bl.ids || []).length) S.gsMemo[bl.name] = { s: firmaIds(bl.ids), gs: bl.gs }; });
     }
+    function firmaIds(ids) { var h = 0, t = (ids || []).join(','); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (ids || []).length + ':' + h; }
     (function () {
       var cb1 = window.__cloudBody;
       window.__cloudBody = function () {
@@ -22584,8 +22586,12 @@ self.onmessage = async (ev) => {
         unidadesDe(b).forEach(function (u) { if (!u || !u.uid) return; var g = S.gMemo[u.uid] || guidDe(u.key); if (g) { u.g = g; S.gMemo[u.uid] = g; } });
         bloquesDe(b).forEach(function (bl) {
           if (!bl || !bl.name) return;
-          var gs = S.gsMemo[bl.name]; if (!gs && window.ifcIndex && window.ifcIndex.parts && window.ifcIndex.parts.size) { gs = (bl.ids || []).map(guidDe).filter(Boolean); if (gs.length) S.gsMemo[bl.name] = gs; }
-          if (gs) bl.gs = gs;
+          var m = S.gsMemo[bl.name], f = firmaIds(bl.ids), gs = m && m.s === f ? m.gs : null;
+          if (!gs && window.ifcIndex && window.ifcIndex.parts && window.ifcIndex.parts.size) {
+            var gg = (bl.ids || []).map(guidDe);
+            if (gg.length && gg.every(Boolean)) { gs = gg; S.gsMemo[bl.name] = { s: f, gs: gs }; }
+          }
+          if (gs) bl.gs = gs; else delete bl.gs;      // sin GlobalId confiable no se guarda uno viejo
         });
         return b;
       };
@@ -22609,8 +22615,11 @@ self.onmessage = async (ev) => {
         ok++;
         if (k !== Number(u.key)) { u.key = k; u.ids = expand(k, u.kind); u.uid = (u.kind === 'a' ? 'a' : 'p') + k; S.gMemo[u.uid] = u.g; mov++; }
       });
+      // (V05.02) con la MISMA versión del IFC, las piezas del suministro guardadas son las buenas: no se reemplazan por GlobalId
+      var mismoModelo = S.estadoIfcId && S.ifc && S.estadoIfcId === S.ifc.id;
       bloquesDe(b).forEach(function (bl) {
-        if (!bl || !Array.isArray(bl.gs)) return;
+        if (!bl || !Array.isArray(bl.gs) || mismoModelo) return;
+        if ((bl.ids || []).length && bl.gs.length !== bl.ids.length) return;   // lista de GlobalId que no corresponde a estas piezas (dato viejo): no se usa
         var ids = bl.gs.map(function (g) { return inv[g]; }).filter(function (x) { return x != null; });
         var antes = (bl.ids || []).join(','); if (ids.join(',') !== antes) { bl.ids = ids; mov++; }
       });

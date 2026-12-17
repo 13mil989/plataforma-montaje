@@ -93,3 +93,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t106: Suministro — al seleccionar piezas en el modelo el panel abre su remisión, resalta el renglón y dice en qué envío llegó (o que no está suministrada)
 - t107: al abrir la obra en otra sesión, lo guardado (remisiones, validación y suministro aplicado) se recupera y NO aparece como «cambios sin aplicar»; el modelo sale pintado
 - t108: paleta de 15 colores pastel en todos los selectores de color (más el selector normal en «Más colores…»); color elegible para lo NO suministrado en Montaje
+- t109: al abrir la obra se ve el suministro del último «Actualizar» (antes la lista de GlobalId memorizada por nombre devolvía el suministro anterior); datos con GlobalId viejo no reemplazan las piezas
