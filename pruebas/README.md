@@ -82,3 +82,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t97.py — V04.76: en Proyecto/Fases/Etapas lo no asignado se oculta; «👻 Ver sin asignar» lo muestra en fantasma; Pendientes selecciona aunque esté oculto
 - t98.py — V04.77: «⟲ Reiniciar planeación» solo con la palabra BORRAR; borra grupos, maniobras y asignaciones; no toca lo montado
 - t99.py — V04.83: dos entornos con el mismo archivo: raíz → montaje70 (autorizada), beta/ → montaje70-pruebas con aviso 🧪; carga librerías en ambos
+- t87.py — V04.84: barra del visor tipo cinta (grupos, íconos, menús ▾, acomodo por ancho, ningún botón perdido) y ruedas N/M de 2 capas × 8 gajos
