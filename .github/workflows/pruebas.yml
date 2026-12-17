@@ -25,6 +25,13 @@ jobs:
         run: |
           pip install playwright openpyxl
           python -m playwright install --with-deps chromium
+      - name: Archivos locales de pdf.js y del OCR (pruebas de remisiones t100–t104)
+        run: |
+          mkdir -p /tmp/pdfjs /tmp/tess
+          cd /tmp/pdfjs && npm pack pdfjs-dist@3.11.174 >/dev/null && tar xzf pdfjs-dist-3.11.174.tgz
+          cd /tmp/tess && for p in tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/eng; do npm pack "$p" >/dev/null; done
+          for f in *.tgz; do mkdir -p "x_$f" && tar xzf "$f" -C "x_$f"; done
+          ls /tmp/pdfjs/package/build/pdf.min.js /tmp/tess/x_*/package >/dev/null
       - name: Correr pruebas
         env:
           SOLO: ${{ github.event.inputs.solo }}
