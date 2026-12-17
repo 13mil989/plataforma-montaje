@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217024654" />
+  <meta name="plataforma-build" content="20261217033404" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.84</title>
+  <title>PLATAFORMA DE MONTAJE V04.85</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1524,6 +1524,55 @@
     .mt-armar { flex-wrap: wrap; gap: 6px; }
     .mt-bar-armar { flex-wrap: wrap; } .mt-bar-armar .mt-info { margin-left: auto; gap: 6px; flex-wrap: nowrap; min-width: 0; border-left: 0 !important; }
     .mt-bar-armar .mt-status { max-width: 26rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mt-armar select { max-width: 15rem; }
+    /* (V04.85) panel de planeación en 4 tarjetas oscuras (esquema MS Project) */
+    #tabPaneSecuencia .pl4 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0.3125rem; margin-bottom: 0.3125rem; font: 11.5px/1.25 Inter, system-ui, sans-serif; color: #e5e7eb; }
+    #tabPaneSecuencia .pl4-c { background: linear-gradient(#353c48, #2c323c); border: 1px solid #454d5a; border-radius: 0.5rem; padding: 0.3125rem 0.5rem 0.375rem; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+    #tabPaneSecuencia .pl4-prog, #tabPaneSecuencia .pl4-anim { grid-column: 1 / -1; }
+    #tabPaneSecuencia .pl4-c h4 { margin: 0; font: 700 10.5px/1.2 Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .4px; color: #fff; display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; overflow: hidden; }
+    #tabPaneSecuencia .pl4-c h4 b { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: #d9622b; font-size: 9.5px; }
+    #tabPaneSecuencia .pl4-c h4 small { font-weight: 500; color: #9aa4b2; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+    #tabPaneSecuencia .pl4-niv { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+    #tabPaneSecuencia .pl4-niv i { font-style: normal; color: #7c8695; }
+    #tabPaneSecuencia .pl4-n { background: #3a414d; color: #e5e7eb; border: 1px solid #586172; border-radius: 0.3125rem; padding: 0.1875rem 0.5rem; font: 600 11px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    #tabPaneSecuencia .pl4-n:hover { background: #465062; }
+    #tabPaneSecuencia .pl4-n.active-mode { background: #c2541f; border-color: #e07a45; color: #fff; }
+    #tabPaneSecuencia .pl4-foot, #tabPaneSecuencia .pl4-fila { display: flex; align-items: center; gap: 0.3125rem; flex-wrap: wrap; min-width: 0; }
+    #tabPaneSecuencia .pl4-foot { flex-wrap: nowrap; }
+    #tabPaneSecuencia .pl4-modelo { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c3cad5; }
+    #tabPaneSecuencia .pl4-bd { flex: none; background: #3a414d; color: #dbe1ea; border: 1px solid #586172; border-radius: 0.3125rem; padding: 0.125rem 0.4375rem; font: 600 10.5px Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+    #tabPaneSecuencia .pl4-bd-a { background: #4a3d17; color: #fcd34d; border-color: #7a6424; cursor: default; }
+    #tabPaneSecuencia .pl4-lbl { display: inline-flex; align-items: center; gap: 0.3125rem; color: #c3cad5; white-space: nowrap; }
+    #tabPaneSecuencia .pl4-subs { display: flex; flex-wrap: wrap; gap: 0.25rem 0; }
+    #tabPaneSecuencia .pl4-sub { display: flex; flex-direction: column; gap: 0.1875rem; padding: 0 0.625rem; border-left: 1px solid #4a5260; min-width: 0; }
+    #tabPaneSecuencia .pl4-sub:first-child { padding-left: 0; border-left: 0; }
+    #tabPaneSecuencia .pl4-st { font: 700 9.5px/1.2 Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .4px; color: #9aa4b2; white-space: nowrap; }
+    #tabPaneSecuencia label.pl4-st { display: inline-flex; gap: 0.25rem; align-items: center; cursor: pointer; }
+    #tabPaneSecuencia .pl4-tl { flex: 1 1 14rem; }
+    #tabPaneSecuencia .pl4-tl input[type="range"] { flex: 1 1 8rem; min-width: 6rem; accent-color: #3b82f6; }
+    #tabPaneSecuencia .pl4-paso { white-space: nowrap; color: #c3cad5; }
+    #tabPaneSecuencia .pl4-paso strong { color: #fff; }
+    #tabPaneSecuencia .pl4 .mt-chk { color: #dbe1ea; font-size: 11px; white-space: nowrap; }
+    #tabPaneSecuencia .pl4 select { background: #3a414d; color: #e5e7eb; border: 1px solid #586172; border-radius: 0.3125rem; font: 11px Inter, system-ui, sans-serif; padding: 0.125rem 0.25rem; max-width: 16rem; min-width: 0; }
+    #tabPaneSecuencia .pl4 select:disabled { opacity: .6; }
+    #tabPaneSecuencia .pl4 .btn-xs { background: #3a414d; color: #e5e7eb; border: 1px solid #586172; border-radius: 0.3125rem; white-space: nowrap; box-shadow: none; text-shadow: none; }
+    #tabPaneSecuencia .pl4 .btn-xs:hover { background: #465062; }
+    #tabPaneSecuencia .pl4 .btn-xs.btn-success { background: #2f9e55; border-color: #46b96c; color: #fff; }
+    #tabPaneSecuencia .pl4 .btn-xs.btn-success:hover { background: #33ad5d; }
+    #tabPaneSecuencia .pl4 .mode-switch-pill { background: #3a414d; border: 1px solid #586172; border-radius: 0.3125rem; padding: 1px; display: inline-flex; flex-wrap: nowrap; }
+    #tabPaneSecuencia .pl4 .mode-switch-pill button { background: transparent; color: #c3cad5; border: 0; border-radius: 0.25rem; padding: 0.125rem 0.5rem; font: 11px Inter, system-ui, sans-serif; white-space: nowrap; box-shadow: none; text-shadow: none; }
+    #tabPaneSecuencia .pl4 .mode-switch-pill button.active-mode { background: #677284; color: #fff; font-weight: 600; }
+    #tabPaneSecuencia .pl4 input[type="color"] { width: 1.5rem; height: 1.25rem; padding: 0; border: 1px solid #586172; border-radius: 0.25rem; background: none; cursor: pointer; }
+    #tabPaneSecuencia .vx-hint-on .pl4 .vx-help, #tabPaneSecuencia .vx-hint-on.xp-group .vx-help { background: #7a6424; }
+    #tabPaneSecuencia .pl4 label.pl4-st.mt-chk { font-size: 9.5px; color: #9aa4b2; }
+    #tabPaneSecuencia .pl4 .btn-xs, #tabPaneSecuencia .pl4 .pl4-bd { font-size: 11px; padding: 0.125rem 0.4375rem; line-height: 1.35; }
+    #tabPaneSecuencia .pl4-c h4 .pl4-plg { margin-left: auto; background: #3a414d; border: 1px solid #586172; color: #dbe1ea; border-radius: 0.25rem; font: 600 10px Inter, system-ui, sans-serif; text-transform: none; padding: 0 0.375rem; cursor: pointer; }
+    #tabPaneSecuencia .pl4.pl4-mini .pl4-c h4 > :not(.pl4-plg), #tabPaneSecuencia .pl4.pl4-mini .pl4-st:not(label) { display: none; }
+    #tabPaneSecuencia .pl4.pl4-mini .pl4-c h4 { font-size: 0; position: absolute; right: 0.375rem; top: 0.3125rem; z-index: 1; }
+    #tabPaneSecuencia .pl4.pl4-mini .pl4-edt { position: relative; padding-right: 4.5rem; }
+    #tabPaneSecuencia .pl4.pl4-mini .pl4-c:not(.pl4-edt) h4 { display: none; }
+    #tabPaneSecuencia .pl4.pl4-mini .pl4-c { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    #tabPaneSecuencia .pl4.pl4-mini .pl4-sub { flex-direction: row; align-items: center; }
+    @media (max-width: 1100px) { #tabPaneSecuencia .pl4 { grid-template-columns: 1fr; } }
     .mt-fase.sub { background: #F5F3FF; } .mt-pl { border: 0; background: none; cursor: pointer; font-size: 0.8rem; width: 1.1rem; padding: 0; color: #475569; flex: none; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
     .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
     #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
@@ -2911,7 +2960,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.84 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.85 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3134,78 +3183,108 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
              ===================================================================== -->
         <div id="tabPaneSecuencia" class="xp-tab-pane" role="tabpanel">
           <div class="xp-group">
-            <!-- (V04.74) sin barra de título: los avisos y la ayuda van al final de la barra ARMAR, que tenía espacio libre -->
-            <div class="mt-bar mt-bar-armar">
-              <div class="mt-sec mt-armar" id="mtArmar"></div>
-              <div class="mt-sec mt-info">
-                <span class="xp-badge mt-badge-seq" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D;">0 pasos</span>
-                <span class="xp-badge mt-status" style="background:#DBEAFE;color:#003399;border-color:#93C5FD;">Carga un .IFC en la pestaña 1</span>
-                <button type="button" class="btn-xs vx-help" onclick="this.closest('.xp-group').classList.toggle('vx-hint-on')" title="Mostrar u ocultar la ayuda de esta pestaña">❓ Ayuda</button>
-              </div>
-            </div>
-            <div class="mt-bar">
-              <div class="mt-sec">
-                <span class="mt-sec-t">Agrupar por</span>
-                <select id="mtGroupBy" onchange="mtSetGroupBy(this.value)" title="Agrupa los pasos según su fecha planeada">
-                  <option value="none">Sin agrupar</option><option value="fase">Fases, etapas e hitos</option><option value="day">Día</option><option value="week">Semana del año (ISO)</option><option value="month">Mes</option>
-                </select>
-                <button type="button" class="btn-xs" onclick="mtExportPlanCsv()" title="Lista de piezas por grupo para solicitar a suministro">📄 Lista a suministro</button>
-              </div>
-              <div class="mt-sec">
-                <span class="mt-sec-t">Modo</span>
-                <div class="mode-switch-pill" title="Selección normal, o asignación de número de secuencia con el mouse (solo en «Planeada»)">
-                  <button type="button" id="mtModeSelect" class="active-mode" onclick="mtSetMode('select')">🖱️ Selección</button>
-                  <button type="button" id="mtModeSeq" onclick="mtSetMode('sequence')">🔢 Asignar secuencia</button>
+            <!-- (V04.85) panel de planeación en 4 tarjetas, esquema MS Project: 1 Jerarquía EDT · 2 Agrupar por · 3 Programación de maniobra · 4 Escala temporal y animación 4D -->
+            <div class="pl4" id="mtArmar">
+              <section class="pl4-c pl4-edt">
+                <h4><b>1</b>Jerarquía EDT / WBS <small>etapas del proyecto</small><button type="button" class="pl4-plg" id="mtPl4Mini" onclick="(function(b){var c=document.getElementById('mtArmar'),on=c.classList.toggle('pl4-mini');b.textContent=on?'⊞ Expandir':'⊟ Compactar';try{localStorage.setItem('plat_pl4_mini',on?'1':'0')}catch(e){}})(this)" title="Compacta el panel (oculta títulos) para dar más altura al modelo">⊟ Compactar</button></h4>
+                <div class="pl4-niv" id="mtArmNiv"></div>
+                <div class="pl4-foot">
+                  <span class="mt-status pl4-modelo">Carga un .IFC en la pestaña 1</span>
+                  <span class="pl4-bd pl4-bd-a mt-badge-seq">0 pasos</span>
+                  <span id="mtArmPend"></span>
+                  <button type="button" class="btn-xs vx-help" onclick="this.closest('.xp-group').classList.toggle('vx-hint-on')" title="Mostrar u ocultar la ayuda de esta pestaña">❓ Ayuda</button>
                 </div>
-              </div>
-              <div class="mt-sec">
-                <span class="mt-sec-t">Vista</span>
-                <div class="mode-switch-pill">
-                  <button type="button" id="mtViewSeq" class="active-mode" onclick="mtSetView('seq')" title="Todo el modelo en gris; las piezas con secuencia en su color">⚪ Modelo gris + secuencia</button>
-                  <button type="button" id="mtViewColorS" onclick="mtSetView('color')" title="Modelo coloreado por remisiones">🎨 Modelo coloreado</button>
+              </section>
+              <section class="pl4-c pl4-grp">
+                <h4><b>2</b>Agrupar por <small>criterios de Project</small></h4>
+                <div class="pl4-fila">
+                  <label class="pl4-lbl">Agrupar por:
+                    <select id="mtGroupBy" onchange="mtSetGroupBy(this.value)" title="Cómo se agrupan los pasos en la lista y en los colores">
+                      <option value="none">Sin agrupar</option>
+                      <option value="fase">EDT / WBS (Fases, etapas e hitos)</option>
+                      <option value="avance">Estado de avance</option>
+                      <optgroup label="Escala de tiempo"><option value="day">Día</option><option value="week">Semana del año (ISO)</option><option value="month">Mes</option></optgroup>
+                    </select>
+                  </label>
+                  <button type="button" class="btn-xs" onclick="mtExportPlanCsv()" title="Lista de piezas por grupo para solicitar a suministro">📄 Lista a suministro (recursos)</button>
                 </div>
-                <input type="color" id="mtSeqColor" value="#F59E0B" title="Color de las piezas con número de secuencia (planeada)" onchange="mtSetSeqColor(this.value)" />
-                <label class="mt-chk"><input type="checkbox" id="mtChkLabels" checked onchange="mtSetLabels(this.checked)" /> números 3D</label>
-                <label class="mt-chk" title="El resto del modelo se ve como fantasma translúcido (rayos X); sin marcar, en gris sólido"><input type="checkbox" class="mt-xray-chk" checked onchange="mtSetXray(this.checked)" /> 👻 rayos X</label>
-              </div>
+              </section>
+              <section class="pl4-c pl4-prog">
+                <h4><b>3</b>Programación de maniobra <small>asignación y secuencia</small></h4>
+                <div class="pl4-subs">
+                  <div class="pl4-sub">
+                    <div class="pl4-st">Modo de programación</div>
+                    <div class="mode-switch-pill" title="Selección normal, o asignación de número de secuencia con el mouse (solo en «Planeada»)">
+                      <button type="button" id="mtModeSelect" class="active-mode" onclick="mtSetMode('select')">🖱️ Selección</button>
+                      <button type="button" id="mtModeSeq" onclick="mtSetMode('sequence')">🔢 Asignar secuencia</button>
+                    </div>
+                  </div>
+                  <div class="pl4-sub">
+                    <div class="pl4-st">Aislar / filtrar</div>
+                    <div class="pl4-fila" id="mtArmAisBox"></div>
+                  </div>
+                  <div class="pl4-sub">
+                    <div class="pl4-st" id="mtArmManT">Maniobras (tareas)</div>
+                    <div class="pl4-fila" id="mtArmManBox"></div>
+                  </div>
+                  <div class="pl4-sub">
+                    <div class="pl4-st">Vista de programación</div>
+                    <div class="pl4-fila">
+                      <div class="mode-switch-pill">
+                        <button type="button" id="mtViewSeq" class="active-mode" onclick="mtSetView('seq')" title="Todo el modelo en gris; las piezas con secuencia en su color">⚪ Modelo gris + secuencia</button>
+                        <button type="button" id="mtViewColorS" onclick="mtSetView('color')" title="Modelo coloreado por remisiones">🎨 Modelo coloreado</button>
+                      </div>
+                      <input type="color" id="mtSeqColor" value="#F59E0B" title="Color de las piezas con número de secuencia (planeada)" onchange="mtSetSeqColor(this.value)" />
+                      <label class="mt-chk"><input type="checkbox" id="mtChkLabels" checked onchange="mtSetLabels(this.checked)" /> Números 3D</label>
+                      <label class="mt-chk" title="El resto del modelo se ve como fantasma translúcido (rayos X); sin marcar, en gris sólido"><input type="checkbox" class="mt-xray-chk" checked onchange="mtSetXray(this.checked)" /> Rayos X</label>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section class="pl4-c pl4-anim" id="mtAnimBar">
+                <h4><b>4</b>Escala temporal y animación 4D <small>cronograma</small></h4>
+                <div class="pl4-subs">
+                  <div class="pl4-sub">
+                    <div class="pl4-st">Animación y seguimiento</div>
+                    <div class="pl4-fila">
+                      <button type="button" class="btn-xs" onclick="mtAnimGo(0)" title="Modelo apagado (paso 0)">⏮ 0%</button>
+                      <button type="button" class="btn-xs" onclick="mtAnimStep(-1)">◀ Ant.</button>
+                      <button type="button" class="btn-success btn-xs" id="mtBtnPlay" onclick="mtAnimPlay()" title="El modelo se apaga y las piezas se encienden paso a paso">▶ Reproducir</button>
+                      <button type="button" class="btn-xs" onclick="mtAnimStep(1)">Sig. ▶</button>
+                      <button type="button" class="btn-xs" onclick="mtAnimGo(MT_LEN())">⏭ 100%</button>
+                    </div>
+                  </div>
+                  <div class="pl4-sub">
+                    <div class="pl4-st">Animar por</div>
+                    <select id="mtAnimPor" onchange="mtAnimPor(this.value)" title="Qué enciende cada paso de la animación">
+                      <option value="maniobra">🔩 Maniobra</option><option value="etapa">🧱 Etapa</option><option value="fase">🏁 Fase / EDT</option>
+                      <option value="day">📅 Día</option><option value="week">📅 Semana</option><option value="month">📅 Mes</option>
+                    </select>
+                  </div>
+                  <div class="pl4-sub pl4-tl">
+                    <label class="mt-chk pl4-st" title="Marcado: la animación arranca con todo el modelo planeado en fantasma gris muy tenue y se van encendiendo los grupos. Sin marcar: arranca en blanco y solo aparece lo que se enciende."><input type="checkbox" id="mtAnimFant" onchange="mtAnimFantasma(this.checked)"> Inicio modelo fantasma</label>
+                    <div class="pl4-fila">
+                      <input type="range" id="mtAnimRange" min="0" max="0" value="0" oninput="mtAnimGo(parseInt(this.value, 10))" />
+                      <span class="pl4-paso">Paso actual: <strong id="mtAnimLbl">0 / 0</strong></span>
+                    </div>
+                  </div>
+                  <div class="pl4-sub">
+                    <div class="pl4-st">Velocidad</div>
+                    <div class="pl4-fila">
+                      <select id="mtAnimSpeed" onchange="mtAnimSpeedChange()">
+                        <option value="1400">0.5x</option>
+                        <option value="700" selected>1x</option>
+                        <option value="350">2x</option>
+                        <option value="140">5x</option>
+                      </select>
+                      <input type="color" id="mtCurColor" value="#DC2626" onchange="mtSetCurColor(this.value)" title="Color del paso que se está encendiendo" />
+                      <button type="button" class="btn-xs" onclick="mtAnimExit()" title="Detiene la animación y vuelve a la vista del modelo">💡 Encender modelo</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
-
-            <div class="mt-bar mt-anim" id="mtAnimBar">
-              <div class="mt-sec">
-                <span class="mt-sec-t">▶ Animación</span>
-                <button type="button" class="btn-xs" onclick="mtAnimGo(0)" title="Modelo apagado (paso 0)">⏮ 0%</button>
-                <button type="button" class="btn-xs" onclick="mtAnimStep(-1)">◀ Ant.</button>
-                <button type="button" class="btn-success btn-xs" id="mtBtnPlay" onclick="mtAnimPlay()" title="El modelo se apaga y las piezas se encienden paso a paso">▶ Reproducir</button>
-                <button type="button" class="btn-xs" onclick="mtAnimStep(1)">Sig. ▶</button>
-                <button type="button" class="btn-xs" onclick="mtAnimGo(MT_LEN())">⏭ 100%</button>
-              </div>
-              <div class="mt-sec">
-                <label class="mt-chk" title="Qué enciende cada paso de la animación">Animar por
-                  <select id="mtAnimPor" onchange="mtAnimPor(this.value)">
-                    <option value="maniobra">🔩 Maniobra</option><option value="etapa">🧱 Etapa</option><option value="fase">🏁 Fase</option>
-                    <option value="day">📅 Día</option><option value="week">📅 Semana</option><option value="month">📅 Mes</option>
-                  </select>
-                </label>
-                <label class="mt-chk" title="Marcado: la animación arranca con todo el modelo planeado en fantasma gris muy tenue y se van encendiendo los grupos. Sin marcar: arranca en blanco y solo aparece lo que se enciende."><input type="checkbox" id="mtAnimFant" onchange="mtAnimFantasma(this.checked)"> 👻 Inicio modelo fantasma</label>
-              </div>
-              <div class="mt-sec" style="flex:1;min-width:14.375rem;">
-                <input type="range" id="mtAnimRange" min="0" max="0" value="0" oninput="mtAnimGo(parseInt(this.value, 10))" style="flex:1;min-width:7.5rem;" />
-                <strong id="mtAnimLbl">0 / 0</strong>
-              </div>
-              <div class="mt-sec">
-                <label class="mt-chk">Velocidad
-                  <select id="mtAnimSpeed" onchange="mtAnimSpeedChange()">
-                    <option value="1400">0.5x</option>
-                    <option value="700" selected>1x</option>
-                    <option value="350">2x</option>
-                    <option value="140">5x</option>
-                  </select>
-                </label>
-                <label class="mt-chk" title="Color del paso que se está encendiendo">Paso actual <input type="color" id="mtCurColor" value="#DC2626" onchange="mtSetCurColor(this.value)" style="width:1.5rem;height:1.25rem;padding:0;border:1px solid #7F9DB9;cursor:pointer;background:none;" /></label>
-                <button type="button" class="btn-xs" onclick="mtAnimExit()" title="Detiene la animación y vuelve a la vista del modelo">💡 Encender modelo</button>
-              </div>
-            </div>
-
+            <script>try{if(localStorage.getItem('plat_pl4_mini')==='1'){document.getElementById('mtArmar').classList.add('pl4-mini');document.getElementById('mtPl4Mini').textContent='⊞ Expandir';}}catch(e){}</script>
             <div class="mt-hint">
               <b>Armar por niveles:</b> ① asigna piezas del modelo a proyectos (el de mayor grado) · ② aísla un proyecto y repártelo en fases · ③ aísla una fase y repártela en etapas · ④ aísla una etapa y arma las maniobras, un ensamble por maniobra (Individual) o varios juntos (En conjunto). «🎯 Pendientes» selecciona lo que falta por asignar.<br>
               <b>Planeación de suministro:</b> el modelo arranca en gris. Con «🔢 Asignar secuencia», cada clic asigna el siguiente número ·
@@ -7197,7 +7276,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       status(us.length + ' pieza(s) quitadas.'); fasesCambio();
     };
     function renderArmar() {
-      var box = $('mtArmar'); if (!box) return;
+      var box = $('mtArmNiv'); if (!box) return;
       var N = nivelActual(), opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; };
       var arbolOpts = function (maxR, minR) {     // grupos en árbol con sangría
         var h = '', ir = function (f, d) { var r = rangoDe(f); if (r <= maxR && r >= minR) h += opt(f.id, ' '.repeat(d) + FASE_T[f.tipo].i + ' ' + f.nombre, f.id === MT.aislar); if (r < maxR) hijosDe(f.id).forEach(function (k) { ir(k, d + 1); }); };
@@ -7215,15 +7294,18 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       else { dst = opt('nuevo', MT.manModo === 'individual' ? '＋ Una maniobra por ensamble' : '＋ Nueva maniobra (en conjunto)', true); MT.seq.forEach(function (st, k) { if (!MT.aislar || enGrupo((st.items[0] || {}).uid, MT.aislar)) dst += opt(pasoId(st), '→ ' + (st.nombre || 'Maniobra ' + (k + 1))); }); }
       var nPend = (N === 0 || (N === 1 && !MT.aislar)) ? null : pendientes().length;
       var TT = ['Selecciona piezas en todo el modelo y asígnalas a un proyecto (el grupo de mayor grado)', 'Aísla un proyecto (o todo el modelo) y repártelo en fases', 'Aísla una fase y reparte sus piezas en etapas', 'Aísla una etapa y arma las maniobras (pasos de montaje)'];
-      var nb = function (n) { return '<button type="button" class="' + (N === n ? 'active-mode' : '') + '" onclick="mtArmarNivel(' + n + ')" title="' + TT[n] + '">' + '①②③④'[n] + ' ' + NIV_N[n] + '</button>'; };
-      box.innerHTML = '<span class="mt-sec-t">Armar</span><div class="mode-switch-pill">' + nb(0) + nb(1) + nb(2) + nb(3) + '</div>' +
-        '<label class="mt-chk" title="Solo se ve lo aislado; lo demás se oculta y no se puede seleccionar">👁 Aislar <select id="mtArmAis" onchange="mtArmarAislar(this.value)"' + (N === 0 ? ' disabled' : '') + '>' + ais + '</select></label>' +
+      var NV = ['Proyecto', 'Fases (resumen)', 'Etapas / hitos', 'Maniobras (tareas)'];
+      var nb = function (n) { return '<button type="button" class="pl4-n' + (N === n ? ' active-mode' : '') + '" onclick="mtArmarNivel(' + n + ')" title="' + TT[n] + '">' + '①②③④'[n] + ' ' + NV[n] + '</button>'; };
+      box.innerHTML = nb(0) + '<i>→</i>' + nb(1) + '<i>→</i>' + nb(2) + '<i>→</i>' + nb(3);
+      var ab = $('mtArmAisBox'), mb = $('mtArmManBox'), pb = $('mtArmPend'), mt = $('mtArmManT');
+      if (ab) ab.innerHTML = '<select id="mtArmAis" onchange="mtArmarAislar(this.value)" title="Aislar: solo se ve lo aislado; lo demás se oculta y no se puede seleccionar"' + (N === 0 ? ' disabled' : '') + '>' + ais.replace(/>Todo el modelo</g, '>Aislar: todo el modelo<') + '</select>' +
         (N === 3 ? '<div class="mode-switch-pill" title="Cómo se arman las maniobras con lo seleccionado"><button type="button" class="' + (MT.manModo === 'individual' ? 'active-mode' : '') + '" onclick="mtArmarModo(\'individual\')">Individual</button><button type="button" class="' + (MT.manModo === 'conjunto' ? 'active-mode' : '') + '" onclick="mtArmarModo(\'conjunto\')">En conjunto</button></div>' : '') +
-        '<select id="mtArmDest" title="A dónde va la selección">' + dst + '</select>' +
-        '<button type="button" class="btn-xs btn-success" onclick="mtArmarAsignar()" title="Asigna las piezas seleccionadas">➕ Asignar selección</button>' +
-        '<button type="button" class="btn-xs" onclick="mtArmarQuitar()" title="Quita las piezas seleccionadas de su ' + ['proyecto', 'fase', 'etapa', 'maniobra'][N] + '">➖ Quitar</button>' +
-        '<button type="button" class="btn-xs" onclick="mtArmarPendientes()" title="Selecciona lo que falta por asignar en este nivel">🎯 Pendientes' + (nPend != null ? ' (' + nPend + ')' : '') + '</button>' +
         (N < 3 ? '<label class="mt-chk" title="Muestra en fantasma las piezas que no tienen ningún grupo, para poder seleccionarlas"><input type="checkbox" id="mtVerSinAsig"' + (MT.verSinAsig ? ' checked' : '') + ' onchange="mtVerSinAsignar(this.checked)"> 👻 Ver sin asignar</label>' : '');
+      if (mt) mt.textContent = ['Proyectos', 'Fases (resumen)', 'Etapas', 'Maniobras (tareas)'][N];
+      if (mb) mb.innerHTML = '<select id="mtArmDest" title="A dónde va la selección">' + dst + '</select>' +
+        '<button type="button" class="btn-xs btn-success" onclick="mtArmarAsignar()" title="Asigna las piezas seleccionadas">＋ Asignar selección</button>' +
+        '<button type="button" class="btn-xs" onclick="mtArmarQuitar()" title="Quita las piezas seleccionadas de su ' + ['proyecto', 'fase', 'etapa', 'maniobra'][N] + '">− Quitar</button>';
+      if (pb) pb.innerHTML = '<button type="button" class="pl4-bd" onclick="mtArmarPendientes()" title="Selecciona lo que falta por asignar en este nivel">🎯 Pendientes' + (nPend != null ? ': ' + nPend.toLocaleString('es-MX') + ' piezas' : '') + '</button>';
     }
     window.mtArmarEstado = function () { return { nivel: nivelActual(), aislar: MT.aislar, modo: MT.manModo, pendientes: pendientes().length, asig: Array.from(MT.asig.entries()).map(function (e) { return [e[0], e[1].g]; }) }; };
     function renderSeqList() {
@@ -7854,6 +7936,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     function groupOf(st) {
       if (MT.groupBy === 'none') return null;
       if (MT.groupBy === 'fase') { var fa = faseDe(st); return fa ? { key: 'f-' + fa.id, label: FASE_T[fa.tipo].i + ' ' + fa.nombre, fase: fa } : { key: 'zz-sin-fase', label: 'Sin fase' }; }
+      if (MT.groupBy === 'avance') { var nm = st.items.filter(function (u) { return MT.mounted.has(u.uid); }).length;   // (V04.85)
+        return nm && nm === st.items.length ? { key: 'a1', label: '✅ Montado' } : nm ? { key: 'a2', label: '🔶 En proceso' } : { key: 'a3', label: '⏳ Pendiente' }; }
       var dn = dayNum(st.date); if (dn === null) return { key: 'zz-sin-fecha', label: 'Sin fecha' };
       var f = fmtDay(dn), iw = isoWeek(dn);
       if (MT.groupBy === 'day') return { key: f, label: f + ' (S' + pad2(iw.w) + ')' };
@@ -7863,6 +7947,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     function groupColor(g) {
       if (g.fase) return faseColor(g.fase);
       var PAL = ['#F59E0B', '#2563EB', '#16A34A', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5'], k = MT.groupBy + ':' + g.key;
+      if (MT.groupBy === 'avance' && !MT.groupColors[k]) MT.groupColors[k] = { a1: '#16A34A', a2: '#F59E0B', a3: '#94A3B8' }[g.key];
       if (!MT.groupColors[k]) MT.groupColors[k] = PAL[Object.keys(MT.groupColors).length % PAL.length];
       return MT.groupColors[k];
     }
