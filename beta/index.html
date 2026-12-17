@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217074401" />
+  <meta name="plataforma-build" content="20261217075119" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.99</title>
+  <title>PLATAFORMA DE MONTAJE V05.00</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3049,7 +3049,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.99 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.00 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -7736,9 +7736,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     };
     // (V04.95) color de cada fecha de montaje: el que se registró ese día; si no, uno de la paleta. Se puede cambiar y se guarda.
     var PAL_F = ['#16A34A', '#2563EB', '#F59E0B', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#B45309'];
-    function colorFecha(m) {
+    function colorFecha(m) {      // (V05.00) cada pieza con el color con que se marcó; sin color guardado, uno por fecha de la paleta
+      if (m.color) return m.color;
       var f = m.date || 'sin fecha', F = MT.capa.fechas = MT.capa.fechas || {};
-      if (!F[f]) { F[f] = m.color && m.color !== '#16A34A' ? m.color : PAL_F[Object.keys(F).length % PAL_F.length]; }
+      if (!F[f]) F[f] = PAL_F[Object.keys(F).length % PAL_F.length];
       return F[f];
     }
     function pintaFechas() {
