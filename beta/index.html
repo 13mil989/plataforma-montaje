@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217015343" />
+  <meta name="plataforma-build" content="20261217024654" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.83</title>
+  <title>PLATAFORMA DE MONTAJE V04.84</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1689,13 +1689,20 @@
     .rn-wrap { position: absolute; z-index: 13; user-select: none; -webkit-user-select: none; touch-action: none; }
     .rn-wrap[hidden] { display: none; }
     .rn-wrap svg { display: block; filter: drop-shadow(0 4px 12px rgba(0,0,0,.35)); }
-    .rn-aro { fill: #8B7FB8; stroke: rgba(0,0,0,.3); stroke-width: 1; }
-    .rn-s { fill: transparent; cursor: pointer; } .rn-s:hover { fill: rgba(255,255,255,.28); } .rn-s.rn-act { fill: rgba(255,255,255,.16); }
-    .rn-c { fill: #646a74; stroke: #2f3440; stroke-width: 1; } .rn-c:hover { fill: #808794; } .rn-c.rn-act { fill: #9a3b1f; }
-    .rn-vacio { fill: rgba(0,0,0,.08); }
-    .rn-l { stroke: rgba(47,52,64,.55); stroke-width: 1; pointer-events: none; }
-    .rn-t { fill: #fff; font: 700 10px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
-    .rn-tc { font-size: 11px; } .rn-ic { font-size: 17px; text-anchor: middle; pointer-events: none; }
+    .rn-aro { fill: #3f4855; stroke: rgba(255,255,255,.12); stroke-width: 1; }
+    .rn-hueco { fill: #e8ecf1; opacity: .92; }
+    .rn-s { fill: transparent; cursor: pointer; } .rn-s:hover { fill: rgba(255,255,255,.14); } .rn-s.rn-act { fill: rgba(250,204,21,.18); }
+    .rn-c { fill: #3a4350; stroke: #e8ecf1; stroke-width: 3; } .rn-c:hover { fill: #4b5563; } .rn-c.rn-act { fill: #2b323c; }
+    .rn-vacio { fill: rgba(0,0,0,.12); }
+    .rn-icg path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    .rn-icg.rn-ica path { stroke: #fbbf24; }
+    .rn-chip { margin: 0 auto 8px; width: max-content; background: #3a4350; color: #fff; font: 700 12px system-ui, sans-serif; padding: 5px 12px; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,.25); letter-spacing: .02em; }
+    .rn-pie { margin: 8px auto 0; width: max-content; max-width: 320px; text-align: center; background: rgba(255,255,255,.92); color: #1e293b; font: 500 11px system-ui, sans-serif; padding: 3px 10px; border-radius: 6px; }
+    .rn-tc2 { font-size: 13px; font-weight: 500; }
+    .rn-ay { margin: 0; font-size: 12px; line-height: 1.5; color: #334155; }
+    .rn-l { stroke: rgba(255,255,255,.22); stroke-width: 1.2; pointer-events: none; }
+    .rn-t { fill: #fff; font: 500 11px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+    .rn-tc { font-size: 13px; font-weight: 700; } .rn-ic { font-size: 17px; text-anchor: middle; pointer-events: none; }
     .rn-pop { position: absolute; z-index: 14; width: 250px; max-height: 320px; background: #fff; color: #0f172a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.3); padding: 10px; display: flex; flex-direction: column; gap: 4px; font: 12px system-ui, sans-serif; overflow: hidden; }
     .rn-pop > button, .rn-lista button { text-align: left; border: 0; background: #f8fafc; border-radius: 6px; padding: 5px 8px; cursor: pointer; font: inherit; }
     .rn-pop > button:hover, .rn-lista button:hover { background: #e2e8f0; } .rn-lista button.on { background: #fde7df; font-weight: 700; }
@@ -2904,7 +2911,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.83 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.84 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -9475,20 +9482,38 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         window.addEventListener('pointerup', finOrb); window.addEventListener('pointercancel', finOrb);
         window.__navPivote = () => orb && orb.on ? orb.P.toArray() : null;
 
-        // ---------- Rueda de herramientas (inspirada en la rueda de Revit) ----------
-        // La tecla N la abre en la posición del ratón (o el botón ◎ Rueda, al centro del visor). Al centro: Pieza / Ensamble.
-        // Alrededor: 7 botones, cada uno con cualquier herramienta de la barra del visor (clic derecho sobre un botón para cambiarlo).
-        // Se cierra al elegir una herramienta, con Esc, con N otra vez o con un clic fuera.
-        const RD_DEF = ['nvxStdViewSel', 'btnClash', 'nvxCutBtn', 'nvxNavZoomWin', 'btnMeasureDist', 'btnGhostOthers', 'btnWalk3'];
-        let RD = (() => { try { const v = JSON.parse(localStorage.getItem('plat_rueda_herr') || 'null'); return Array.isArray(v) && v.length === 7 ? v : RD_DEF.slice(); } catch (e) { return RD_DEF.slice(); } })();
-        const rdGuardar = () => { try { localStorage.setItem('plat_rueda_herr', JSON.stringify(RD)); } catch (e) {} };
-        // todas las herramientas de la barra del visor (botones y listas), con su texto
+        // ---------- (V04.84) Ruedas de herramientas N y M ----------
+        // N: Navegación (capa 1) / Vistas y encuadre (capa 2) · centro: Pieza / Ensamble.
+        // M: Medir & inspección (capa 1) / Apariencia & capas (capa 2) · centro: aplicar el color de pintado a la selección.
+        // Se abren en la posición del ratón; la misma tecla otra vez cambia de capa (1 ⇄ 2); la otra tecla cambia de rueda.
+        // Cada gajo usa el mismo botón de la barra (mismo efecto y estado); clic derecho en un gajo para cambiar su herramienta.
+        // Se cierran al elegir una herramienta, con Esc o con un clic fuera.
+        const RU_DEF = {
+          N: [['nvxNavOrbit', 'nvxNavPan', 'nvxNavZoomWin', 'nvxNavWalk', 'nvxNavLook', 'rbEncuadrar', 'esp:rueda', 'rbDesel'],
+              ['rbIso', 'rbPlanta', 'rbFrontal', 'rbLateral', 'rbEnfocarSel', 'nvxFocusSel', 'skyBgSelect', 'btnVistas']],
+          M: [['nvxCutBtn', 'btnMeasureDist', 'btnToggleAutoDims', 'btnMeasureAngle', 'nvxPenBtn', 'btnComentarios', 'nvxHide', 'nvxIsolate'],
+              ['rbPintOrig', 'btnOnlyPainted', 'btnToggleEdges', 'btnToggleLayersPanel', 'nvxSaveSel', 'nvxSetsBtn', 'rbDesel', 'rbRestPint']]
+        };
+        const RU_T = { N: ['NAVEGACIÓN', 'VISTAS Y ENCUADRE'], M: ['MEDIR & INSPECCIÓN', 'APARIENCIA & CAPAS'] };
+        const RU_NOM = { nvxNavOrbit: 'Órbita', nvxNavPan: 'Desplazar', nvxNavZoomWin: 'Zoom Ventana', nvxNavWalk: 'Caminar', nvxNavLook: 'Mirar', rbEncuadrar: 'Encuadrar', rbDesel: 'Deseleccionar',
+          rbIso: 'ISO', rbPlanta: 'Planta', rbFrontal: 'Frontal', rbLateral: 'Lateral', rbEnfocarSel: 'Enfocar Sel.', nvxFocusSel: 'Enfocar', skyBgSelect: 'Entorno / Fondo', btnVistas: 'Vistas guardadas',
+          nvxCutBtn: 'Corte', btnMeasureDist: 'Acotar', btnToggleAutoDims: 'Cotas Auto', btnMeasureAngle: 'Medir Ángulo', nvxPenBtn: 'Marcar / Lápiz', btnComentarios: 'Comentarios', nvxHide: 'Ocultar', nvxIsolate: 'Aislar',
+          rbPintOrig: 'Pintado / Original', btnOnlyPainted: 'Solo Pintadas', btnToggleEdges: 'Aristas', btnToggleLayersPanel: 'Capas IFC', nvxSaveSel: 'Guardar', nvxSetsBtn: 'Selecciones', rbRestPint: 'Restablecer', nvxStdViewSel: 'Vistas' };
+        const RU_IC = { 'esp:rueda': 'raton', skyBgSelect: 'fondo', nvxStdViewSel: 'cubo', rbIso: 'cubo', rbPlanta: 'planta', rbFrontal: 'frontal', rbLateral: 'lateral', btnMeasureAngle: 'angulo', rbRestPint: 'restablecer', nvxMeasureKind: 'regla', nvxPenKind: 'lapiz' };
+        let RU = (() => {
+          try { const v = JSON.parse(localStorage.getItem('plat_ruedas_v2') || 'null');
+            if (v && ['N', 'M'].every((k) => Array.isArray(v[k]) && v[k].length === 2 && v[k].every((c) => Array.isArray(c) && c.length === 8))) return v; } catch (e) {}
+          return JSON.parse(JSON.stringify(RU_DEF));
+        })();
+        const ruGuardar = () => { try { localStorage.setItem('plat_ruedas_v2', JSON.stringify(RU)); } catch (e) {} };
+        const RS = { k: 'N', capa: 0 };
+        // todas las herramientas de la barra del visor (también las que están dentro de los menús ▾)
         function rdHerramientas() {
           const out = [], vistos = new Set();
-          document.querySelectorAll('.viewer-toolbar button, .viewer-toolbar select').forEach((el) => {
-            if (el.id === 'btnRuedaNav' || el.closest('.rn-wrap')) return;
-            let t = el.tagName === 'SELECT' ? (el.options[0] ? el.options[0].text : el.title || '') : el.textContent;
-            t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t || t === '×' || t === '✕' || t.length > 34) return;
+          document.querySelectorAll('#rbBar button, #rbBar select, .rb-menu button, .rb-menu select, .viewer-toolbar button, .viewer-toolbar select').forEach((el) => {
+            if (el.id === 'btnRuedaNav' || el.closest('.rn-wrap') || el.classList.contains('rb-car') || el.classList.contains('rb-atajo') || el.classList.contains('rb-dd') || el.closest('.rb-guarda')) return;
+            let t = el.tagName === 'SELECT' ? (RU_NOM[el.id] || (el.options[0] ? el.options[0].text : el.title || '')) : (RU_NOM[el.id] || el.textContent);
+            t = String(t || '').replace(/^[^\p{L}\p{N}(]+/u, '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 34) return;
             const key = el.id || ('txt:' + t); if (vistos.has(key)) return; vistos.add(key);
             out.push({ key, t, el });
           });
@@ -9496,70 +9521,98 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
         function rdBuscar(key) {
           if (!key) return null;
-          if (!key.startsWith('txt:')) { const el = document.getElementById(key); if (!el) return null; return { key, el, t: rdHerramientas().find((h) => h.key === key)?.t || el.textContent.trim() }; }
+          if (key === 'esp:rueda') return { key, t: 'Rueda', el: null, esp: true };
+          if (!key.startsWith('txt:')) { const el = document.getElementById(key); if (!el) return null; return { key, el, t: RU_NOM[key] || String(el.textContent || '').replace(/^[^\p{L}\p{N}(]+/u, '').trim() }; }
           return rdHerramientas().find((h) => h.key === key) || null;
         }
-        const rdIcono = (t) => { const m = String(t).match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*|[^\p{L}\p{N}\s]{1,2})\s*/u); return m ? [m[1], t.slice(m[0].length)] : ['', t]; };
-        const rn = document.createElement('div'); rn.className = 'rn-wrap'; rn.hidden = true; rn.setAttribute('role', 'menu'); rn.setAttribute('aria-label', 'Rueda de herramientas');
+        const icDe = (H) => H ? (RU_IC[H.key] || (H.el && H.el.getAttribute && H.el.getAttribute('data-rb-ic')) || 'mas') : 'mas';
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const rn = document.createElement('div'); rn.className = 'rn-wrap'; rn.hidden = true; rn.setAttribute('role', 'menu');
         container.appendChild(rn);
-        const RT = 210;                                            // tamaño de la rueda
-        function rdPinta() {
-          const R = RT / 2, r = R * 0.38, N = 7, paso = 2 * Math.PI / N, modo = selectionMode;
-          const p = (a, rr) => [R + rr * Math.sin(a), R - rr * Math.cos(a)];
-          let h = `<svg width="${RT}" height="${RT}" viewBox="0 0 ${RT} ${RT}" aria-hidden="true"><circle cx="${R}" cy="${R}" r="${R - 1}" class="rn-aro"/>`;
-          for (let i = 0; i < N; i++) {
-            const a0 = i * paso - paso / 2, a1 = a0 + paso, [x0, y0] = p(a0, R - 2), [x1, y1] = p(a1, R - 2), [x2, y2] = p(a1, r + 3), [x3, y3] = p(a0, r + 3);
-            const H = rdBuscar(RD[i]), [ic, tx] = H ? rdIcono(H.t) : ['＋', 'Asignar'], [cx, cy] = p(i * paso, (R + r) / 2 + 2);
-            const tx2 = tx.replace(/[()]/g, '').replace(/\s+/g, ' ').trim(), corto = tx2.length > 14 ? tx2.slice(0, 13) + '…' : tx2, act = H && H.el.classList && (H.el.classList.contains('active-toggle') || H.el.classList.contains('active-mode'));
-            h += `<path d="M${x0},${y0} A${R - 2},${R - 2} 0 0 1 ${x1},${y1} L${x2},${y2} A${r + 3},${r + 3} 0 0 0 ${x3},${y3} Z" class="rn-s${act ? ' rn-act' : ''}${H ? '' : ' rn-vacio'}" data-i="${i}"/>`;
-            h += `<text x="${cx}" y="${cy - 3}" class="rn-ic">${ic || '•'}</text><text x="${cx}" y="${cy + 12}" class="rn-t">${corto.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
-            const [lx0, ly0] = p(a0, r + 3), [lx1, ly1] = p(a0, R - 2); h += `<line x1="${lx0}" y1="${ly0}" x2="${lx1}" y2="${ly1}" class="rn-l"/>`;
-          }
-          h += `<path d="M${R - r},${R} A${r},${r} 0 0 1 ${R + r},${R} Z" class="rn-s rn-c${modo === 'part' ? ' rn-act' : ''}" data-m="part"/>`;
-          h += `<path d="M${R - r},${R} A${r},${r} 0 0 0 ${R + r},${R} Z" class="rn-s rn-c${modo !== 'part' ? ' rn-act' : ''}" data-m="assembly"/>`;
-          h += `<line x1="${R - r}" y1="${R}" x2="${R + r}" y2="${R}" class="rn-l"/><text x="${R}" y="${R - r * 0.42 + 4}" class="rn-t rn-tc">PIEZA</text><text x="${R}" y="${R + r * 0.42 + 4}" class="rn-t rn-tc">ENSAMBLE</text></svg>`;
-          rn.innerHTML = h;
-          rn.querySelectorAll('[data-i]').forEach((el) => { const H = rdBuscar(RD[+el.dataset.i]); el.setAttribute('aria-label', H ? H.t : 'Sin herramienta'); });
+        const RT = 300;                                            // tamaño de la rueda
+        function partirTexto(t) {                                 // hasta 2 renglones de ~12 letras
+          t = t.replace(/[()]/g, ''); if (t.length <= 14 && t.indexOf(' ') < 0 || t.length <= 12) return [t];
+          const w = t.split(' '); let a = '', b = '';
+          w.forEach((x) => { if (!b && (a + ' ' + x).trim().length <= 12) a = (a + ' ' + x).trim(); else b = (b + ' ' + x).trim(); });
+          if (!a) { a = t.slice(0, 12); b = t.slice(12); }
+          return [a, b.length > 13 ? b.slice(0, 12) + '…' : b].filter(Boolean);
         }
-        function rdAbrir(x, y) {
-          const c = container.getBoundingClientRect(); rdPinta(); rn.hidden = false;
-          const R = RT / 2, cx = Math.max(R, Math.min(c.width - R, (x == null ? c.width / 2 : x - c.left))), cy = Math.max(R, Math.min(c.height - R, (y == null ? c.height / 2 : y - c.top)));
-          rn.style.left = (cx - R) + 'px'; rn.style.top = (cy - R) + 'px';
+        function rdPinta() {
+          const R = RT / 2, rIn = R * 0.40, rC = R * 0.32, N = 8, paso = 2 * Math.PI / N, lista = RU[RS.k][RS.capa];
+          const p = (a, rr) => [R + rr * Math.sin(a), R - rr * Math.cos(a)];
+          const P = window.RB_ICONOS || {};
+          let h = `<svg width="${RT}" height="${RT}" viewBox="0 0 ${RT} ${RT}" aria-hidden="true"><circle cx="${R}" cy="${R}" r="${R - 1}" class="rn-aro"/><circle cx="${R}" cy="${R}" r="${rIn - 2}" class="rn-hueco"/>`;
+          for (let i = 0; i < N; i++) {
+            const a0 = i * paso - paso / 2, a1 = a0 + paso, [x0, y0] = p(a0, R - 2), [x1, y1] = p(a1, R - 2), [x2, y2] = p(a1, rIn + 2), [x3, y3] = p(a0, rIn + 2);
+            const H = rdBuscar(lista[i]), [cx, cy] = p(i * paso, (R + rIn) / 2 + 1);
+            const act = H && H.el && H.el.classList && (H.el.classList.contains('active-toggle') || H.el.classList.contains('active-mode'));
+            const t = H ? H.t : 'Asignar', ls = partirTexto(t), ic = P[icDe(H)] || P.mas || '';
+            h += `<path d="M${x0},${y0} A${R - 2},${R - 2} 0 0 1 ${x1},${y1} L${x2},${y2} A${rIn + 2},${rIn + 2} 0 0 0 ${x3},${y3} Z" class="rn-s${act ? ' rn-act' : ''}${H ? '' : ' rn-vacio'}" data-i="${i}"/>`;
+            const dy = ls.length > 1 ? -16 : -11;
+            h += `<g class="rn-icg${act ? ' rn-ica' : ''}" transform="translate(${cx - 12},${cy + dy - 14})"><path d="${ic}"/></g>`;
+            ls.forEach((l, j) => { h += `<text x="${cx}" y="${cy + dy + 22 + j * 13}" class="rn-t">${esc(l)}</text>`; });
+            const [lx0, ly0] = p(a0, rIn + 2), [lx1, ly1] = p(a0, R - 2); h += `<line x1="${lx0}" y1="${ly0}" x2="${lx1}" y2="${ly1}" class="rn-l"/>`;
+          }
+          if (RS.k === 'N') {
+            const modo = selectionMode;
+            h += `<path d="M${R - rC},${R} A${rC},${rC} 0 0 1 ${R + rC},${R} Z" class="rn-s rn-c${modo === 'part' ? ' rn-act' : ''}" data-m="part"/>`;
+            h += `<path d="M${R - rC},${R} A${rC},${rC} 0 0 0 ${R + rC},${R} Z" class="rn-s rn-c${modo !== 'part' ? ' rn-act' : ''}" data-m="assembly"/>`;
+            h += `<line x1="${R - rC}" y1="${R}" x2="${R + rC}" y2="${R}" class="rn-l"/><text x="${R}" y="${R - rC * 0.36 + 5}" class="rn-t rn-tc">PIEZA</text><text x="${R}" y="${R + rC * 0.36 + 5}" class="rn-t rn-tc">ENSAMBLE</text>`;
+          } else {
+            const ci = document.getElementById('manualPaintColor'), col = ci ? ci.value.toUpperCase() : '#FACC15';
+            h += `<circle cx="${R}" cy="${R}" r="${rC}" class="rn-s rn-c" data-a="pintar"/><text x="${R}" y="${R - 3}" class="rn-t rn-tc" style="fill:${col}">${esc(col)}</text><text x="${R}" y="${R + 15}" class="rn-t rn-tc2">Aplicar</text>`;
+          }
+          h += '</svg>';
+          const otra = RS.capa ? 'volver a CAPA 1' : 'CAPA 2 (' + (RS.k === 'N' ? 'Vistas' : 'Apariencia') + ')';
+          rn.innerHTML = `<div class="rn-chip">[${RS.k}] CAPA ${RS.capa + 1} · ${RU_T[RS.k][RS.capa]}</div>` + h + `<div class="rn-pie">${RS.capa ? '← ' : ''}Pulsa [${RS.k}] para ${otra}${RS.capa ? '' : ' →'} · [${RS.k === 'N' ? 'M' : 'N'}] la otra rueda</div>`;
+          rn.setAttribute('aria-label', 'Rueda ' + RS.k + ', capa ' + (RS.capa + 1) + ': ' + RU_T[RS.k][RS.capa]);
+          rn.querySelectorAll('[data-i]').forEach((el) => { const H = rdBuscar(lista[+el.dataset.i]); el.setAttribute('aria-label', H ? H.t : 'Sin herramienta'); });
+        }
+        function rdAbrir(x, y, k) {
+          if (k) RS.k = k; const c = container.getBoundingClientRect(); rdPinta(); rn.hidden = false;
+          const R = RT / 2, cx = Math.max(R, Math.min(c.width - R, (x == null ? c.width / 2 : x - c.left))), cy = Math.max(R + 22, Math.min(c.height - R - 22, (y == null ? c.height / 2 : y - c.top)));
+          rn.style.left = (cx - R) + 'px'; rn.style.top = (cy - R - 22) + 'px'; rn.__c = [cx, cy];
           const b = document.getElementById('btnRuedaNav'); if (b) b.classList.add('active-toggle');
         }
         function rdCerrar() { rn.hidden = true; const v = container.querySelector('.rn-pop'); if (v) v.remove(); const b = document.getElementById('btnRuedaNav'); if (b) b.classList.remove('active-toggle'); }
-        // usar una herramienta: el mismo efecto que su botón; las listas (Vistas…) muestran sus opciones junto a la rueda
         function rdUsar(i) {
-          const H = rdBuscar(RD[i]); if (!H) { rdElegir(i); return; }
+          const key = RU[RS.k][RS.capa][i], H = rdBuscar(key); if (!H) { rdElegir(i); return; }
+          if (H.esp) { rdAyuda(); return; }
           if (H.el.tagName === 'SELECT') { rdOpciones(H.el); return; }
           rdCerrar(); H.el.click();
         }
         function rdPop(html) { const v = container.querySelector('.rn-pop'); if (v) v.remove(); const pop = document.createElement('div'); pop.className = 'rn-pop'; pop.innerHTML = html; container.appendChild(pop);
           const r0 = rn.getBoundingClientRect(), c0 = container.getBoundingClientRect(), izq = r0.right - c0.left + 8 + 250 > c0.width;
-          pop.style.left = (izq ? Math.max(4, r0.left - c0.left - 258) : r0.right - c0.left + 8) + 'px'; pop.style.top = Math.max(4, Math.min(c0.height - 320, r0.top - c0.top)) + 'px'; return pop; }
+          pop.style.left = (izq ? Math.max(4, r0.left - c0.left - 258) : r0.right - c0.left + 8) + 'px'; pop.style.top = Math.max(4, Math.min(c0.height - 320, r0.top - c0.top + 30)) + 'px'; return pop; }
         function rdOpciones(sel) {
           const ops = Array.from(sel.options).filter((o) => o.value !== '' || sel.selectedIndex === -1);
-          const pop = rdPop('<b>' + (sel.options[0] ? sel.options[0].text : '') + '</b>' + ops.map((o) => `<button type="button" data-v="${o.value.replace(/"/g, '&quot;')}">${o.text}</button>`).join(''));
+          const pop = rdPop('<b>' + esc(RU_NOM[sel.id] || (sel.options[0] ? sel.options[0].text : '')) + '</b>' + ops.map((o) => `<button type="button" data-v="${o.value.replace(/"/g, '&quot;')}">${esc(o.text)}</button>`).join(''));
           pop.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); rdCerrar(); });
         }
-        // personalizar: clic derecho en un botón de la rueda → lista con todas las herramientas de la barra
+        function rdAyuda() {
+          const pop = rdPop(`<b>Ruedas de herramientas</b><p class="rn-ay">· <b>N</b>: navegación (capa 1) y vistas (capa 2).<br>· <b>M</b>: medir e inspección (capa 1) y apariencia y capas (capa 2).<br>· La misma tecla otra vez cambia de capa; la otra tecla cambia de rueda.<br>· <b>Clic derecho</b> en un gajo para ponerle otra herramienta.</p>` +
+            `<div class="rn-pop-b"><button type="button" data-a="def">Ruedas como al inicio</button><button type="button" data-a="x">Cerrar</button></div>`);
+          pop.addEventListener('click', (e) => { const a = e.target.dataset && e.target.dataset.a; if (a === 'def') { RU = JSON.parse(JSON.stringify(RU_DEF)); ruGuardar(); rdPinta(); pop.remove(); } else if (a === 'x') pop.remove(); });
+        }
+        // personalizar: clic derecho en un gajo → lista con todas las herramientas de la barra
         function rdElegir(i) {
-          const L = rdHerramientas();
-          const pop = rdPop(`<b>Botón ${i + 1} de la rueda</b><input type="search" placeholder="Buscar herramienta" aria-label="Buscar herramienta"><div class="rn-lista">` +
-            L.map((h) => `<button type="button" data-k="${h.key.replace(/"/g, '&quot;')}"${h.key === RD[i] ? ' class="on"' : ''}>${h.t.replace(/</g, '&lt;')}</button>`).join('') +
-            `</div><div class="rn-pop-b"><button type="button" data-a="def">Rueda como al inicio</button><button type="button" data-a="x">Cerrar</button></div>`);
+          const L = rdHerramientas(), lista = RU[RS.k][RS.capa];
+          const pop = rdPop(`<b>Rueda ${RS.k} · capa ${RS.capa + 1} · gajo ${i + 1}</b><input type="search" placeholder="Buscar herramienta" aria-label="Buscar herramienta"><div class="rn-lista">` +
+            L.map((h) => `<button type="button" data-k="${h.key.replace(/"/g, '&quot;')}"${h.key === lista[i] ? ' class="on"' : ''}>${esc(h.t)}</button>`).join('') +
+            `</div><div class="rn-pop-b"><button type="button" data-a="def">Esta capa como al inicio</button><button type="button" data-a="x">Cerrar</button></div>`);
           const q = pop.querySelector('input'); q.focus();
           q.addEventListener('input', () => { const t = q.value.toLowerCase(); pop.querySelectorAll('[data-k]').forEach((b) => { b.hidden = t && !b.textContent.toLowerCase().includes(t); }); });
           pop.addEventListener('click', (e) => {
             const b = e.target.closest('[data-k]'), a = e.target.dataset && e.target.dataset.a;
-            if (b) { RD[i] = b.dataset.k; rdGuardar(); rdPinta(); pop.remove(); }
-            else if (a === 'def') { RD = RD_DEF.slice(); rdGuardar(); rdPinta(); pop.remove(); }
+            if (b) { lista[i] = b.dataset.k; ruGuardar(); rdPinta(); pop.remove(); }
+            else if (a === 'def') { RU[RS.k][RS.capa] = RU_DEF[RS.k][RS.capa].slice(); ruGuardar(); rdPinta(); pop.remove(); }
             else if (a === 'x') pop.remove();
           });
         }
         rn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
         rn.addEventListener('click', (e) => {
           const m = e.target.closest('[data-m]'); if (m) { window.setSelectionMode(m.dataset.m); rdPinta(); return; }
+          const a = e.target.closest('[data-a]'); if (a && a.dataset.a === 'pintar') { rdCerrar(); if (window.paintCurrentSelectionManually) window.paintCurrentSelectionManually(); return; }
           const s = e.target.closest('[data-i]'); if (s) rdUsar(+s.dataset.i);
         });
         rn.addEventListener('contextmenu', (e) => { e.preventDefault(); const s = e.target.closest('[data-i]'); if (s) rdElegir(+s.dataset.i); });
@@ -9567,19 +9620,25 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         let rdMouse = null;
         container.addEventListener('pointermove', (e) => { rdMouse = [e.clientX, e.clientY]; }, { passive: true });
         document.addEventListener('pointerdown', (e) => { if (!rn.hidden && !e.target.closest('.rn-wrap') && !e.target.closest('.rn-pop')) rdCerrar(); }, true);
+        function rdTecla(k) {
+          if (!rn.hidden && RS.k === k) { RS.capa = 1 - RS.capa; rdPinta(); return; }            // misma tecla: cambia de capa
+          if (!rn.hidden) { RS.k = k; RS.capa = 0; rdPinta(); return; }                            // la otra tecla: la otra rueda, en el mismo lugar
+          RS.k = k; RS.capa = 0;
+          const c = container.getBoundingClientRect(), dentro = rdMouse && rdMouse[0] >= c.left && rdMouse[0] <= c.right && rdMouse[1] >= c.top && rdMouse[1] <= c.bottom;
+          rdAbrir(dentro ? rdMouse[0] : null, dentro ? rdMouse[1] : null);
+        }
         window.addEventListener('keydown', (e) => {
           if (/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable)) return;
           if (e.key === 'Escape' && !rn.hidden) { rdCerrar(); return; }
-          if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const k = (e.key || '').toUpperCase();
+          if ((k === 'N' || k === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             if (!container.offsetParent) return;                    // el visor no está a la vista
-            e.preventDefault();
-            if (!rn.hidden) { rdCerrar(); return; }
-            const c = container.getBoundingClientRect(), dentro = rdMouse && rdMouse[0] >= c.left && rdMouse[0] <= c.right && rdMouse[1] >= c.top && rdMouse[1] <= c.bottom;
-            rdAbrir(dentro ? rdMouse[0] : null, dentro ? rdMouse[1] : null);
+            e.preventDefault(); rdTecla(k);
           }
         });
-        window.__ruedaNav = (on) => { const abrir = on == null ? rn.hidden : !!on; if (abrir) rdAbrir(); else rdCerrar(); };
-        window.__ruedaNavDbg = () => ({ RD: RD.slice(), abierta: !rn.hidden });
+        window.__ruedaNav = (on, k) => { const abrir = on == null ? rn.hidden : !!on; if (abrir) { RS.capa = 0; rdAbrir(null, null, k || 'N'); } else rdCerrar(); };
+        window.__ruedaTecla = rdTecla;
+        window.__ruedaNavDbg = () => ({ RU: JSON.parse(JSON.stringify(RU)), abierta: !rn.hidden, rueda: RS.k, capa: RS.capa + 1 });
 
 
         hemiLightMain = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05);
@@ -15379,6 +15438,7 @@ window.__refreshVisibleKpis = function () {
     if (!zone.offsetWidth) return;
     var r = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, C = zone.classList;
     C.remove('vflow', 'k1', 'k2', 'k3', 'k4');
+    if (C.contains('rb-on')) return;                                  // (V04.84) la cinta se acomoda sola
     if (C.contains('vmz-organizing') || zone.offsetHeight <= 7 * r) return;
     icons(); C.add('vflow');
     for (var i = 1; i <= 4 && zone.offsetHeight > 5.9 * r; i++) C.add('k' + i);
@@ -15388,6 +15448,341 @@ window.__refreshVisibleKpis = function () {
   fit();
 })();
 </script>
+<script>
+/* (V04.84) Barra del visor tipo cinta (ribbon): grupos con nombre, íconos de línea y botón grande con texto debajo.
+   Reacomoda los MISMOS botones de siempre (no los duplica), así que su función, su estado y lo que cada pestaña hace con ellos se conserva.
+   Lo que no está en la lista (herramientas nuevas o propias de una pestaña) cae al grupo «Más», nunca se pierde.
+   Con poco ancho, los grupos de menor prioridad se compactan a columnas de 3 botones chicos; si aún no cabe, la cinta se desliza. */
+(function () {
+  'use strict';
+  var zone = document.querySelector('.viewer-menu-zone'); if (!zone) return;
+  var stage = zone.closest('.viewer-stage') || document.body;
+  var q = function (o) { return zone.querySelector('[onclick="' + o + '"]'); };
+  // ---- íconos de línea (24×24) ----
+  var P = {
+    cursor: 'M5 3l13 6.5-5.5 1.8L10.7 17z M13 12l5 5',
+    ventana: 'M3 3h4 M10 3h4 M17 3h4v4 M21 10v4 M21 17v4h-4 M14 21h-4 M7 21H3v-4 M3 14v-4 M3 7V3',
+    piezas: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5',
+    desel: 'M3 3h3 M9 3h3 M15 3h3 M3 6v3 M3 12v3 M3 18v3h3 M9 21h3 M21 6v3 M14 14l7 7 M21 14l-7 7',
+    orbita: 'M12 4a8 3.5 0 1 0 0.01 0 M12 2a3.5 9 0 1 0 0.01 0 M12 10.5a1.5 1.5 0 1 0 0.01 0',
+    mover: 'M12 2v20 M2 12h20 M12 2l-3 3 M12 2l3 3 M12 22l-3-3 M12 22l3-3 M2 12l3-3 M2 12l3 3 M22 12l-3-3 M22 12l-3 3',
+    zoom: 'M10.5 3.5a7 7 0 1 0 0.01 0 M20.5 20.5l-5-5 M7.5 10.5h6 M10.5 7.5v6',
+    caminar: 'M13.5 3a1.6 1.6 0 1 0 0.01 0 M9 21l2.5-6 2.5 3v3 M7 12l3-3.5 4 1.5 2.5 3.5 M11 8.5l-1 6',
+    ojo: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0.01 0',
+    ocultar: 'M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6 M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6 M3 21L21 3 M9.5 14.5a3 3 0 0 1 5-5',
+    aislar: 'M4 20L20 4 M6 9l3-3 M9 13l4-4 M12 17l5-5 M15 20l5-5',
+    todo: 'M3 8V3h5 M21 8V3h-5 M3 16v5h5 M21 16v5h-5 M5 12s2.5-4 7-4 7 4 7 4-2.5 4-7 4-7-4-7-4z M12 10.5a1.5 1.5 0 1 0 0.01 0',
+    fantasma: 'M6 20V10a6 6 0 0 1 12 0v10l-2-2-2 2-2-2-2 2-2-2z M10 10.5h.01 M14 10.5h.01',
+    aristas: 'M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M3.5 7.3L12 12l8.5-4.7 M12 12v9.5',
+    rejilla: 'M3 3h18v18H3z M3 9h18 M3 15h18 M9 3v18 M15 3v18',
+    pintadas: 'M12 3a9 9 0 1 0 0.01 0 M12 7a5 5 0 1 0 0.01 0 M12 11a1 1 0 1 0 0.01 0',
+    regla: 'M3 16.5L16.5 3 21 7.5 7.5 21z M7 12.5l2 2 M10 9.5l2 2 M13 6.5l2 2',
+    cotas: 'M4 7v10 M20 7v10 M4 12h16 M7.5 9L4 12l3.5 3 M16.5 9l3.5 3-3.5 3',
+    angulo: 'M3 20h18 M3 20L15 6 M9.5 20a6.5 6.5 0 0 0-1.6-4.3',
+    lapiz: 'M16.5 3.5l4 4L8 20H4v-4z M14 6l4 4',
+    marcar: 'M15 4l5 5 M4 20l3.5-.7L19 7.8 16.2 5 4.7 16.5z M13 21h8',
+    corte: 'M6 4a2.5 2.5 0 1 0 0.01 0 M6 15a2.5 2.5 0 1 0 0.01 0 M8.2 8.2L20 19 M8.2 15.8L20 5',
+    capas: 'M12 2.5l9.5 5-9.5 5-9.5-5z M2.5 12l9.5 5 9.5-5 M2.5 16.5l9.5 5 9.5-5',
+    categoria: 'M3 4h18l-7 8.5V19l-4 2v-8.5z',
+    pincel: 'M19 2.5l2.5 2.5-9.5 9.5-2.5-2.5z M9.5 12C6 12 4 14 4 17.5V21h3.5c3.5 0 5-2 5-5.5',
+    aplicar: 'M12 2.5a9.5 9.5 0 1 0 0.01 0 M7.5 12.5l3 3 6-6.5',
+    restablecer: 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5 M3.5 3.5v5h5',
+    original: 'M3 6h18v12H3z M3 12h18 M9 6v6 M15 12v6',
+    cubo: 'M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M3.5 7.3L12 12l8.5-4.7 M12 12v9.5',
+    planta: 'M4 4h16v16H4z M4 12h8V4',
+    frontal: 'M4 5h16v14H4z M4 10h16',
+    lateral: 'M4 5h16v14H4z M15 5v14',
+    fondo: 'M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M15.5 8.5a1.5 1.5 0 1 0 0.01 0',
+    pantalla: 'M3 9V3h6 M21 9V3h-6 M3 15v6h6 M21 15v6h-6',
+    salirPantalla: 'M9 3v6H3 M15 3v6h6 M9 21v-6H3 M15 21v-6h6',
+    candado: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
+    guardar: 'M5 3h11l5 5v13H5z M8 3v5h8 M8 14h8v7H8z',
+    carpeta: 'M3 6h6l2 2h10v11H3z',
+    repetir: 'M17 2l4 4-4 4 M3 11V9.5A3.5 3.5 0 0 1 6.5 6H21 M7 22l-4-4 4-4 M21 13v1.5a3.5 3.5 0 0 1-3.5 3.5H3',
+    encuadrar: 'M3 8V3h5 M21 8V3h-5 M3 16v5h5 M21 16v5h-5 M12 8.5a3.5 3.5 0 1 0 0.01 0',
+    enfocar: 'M12 8a4 4 0 1 0 0.01 0 M12 2v3 M12 19v3 M2 12h3 M19 12h3',
+    enfocarSel: 'M3 7V3h4 M17 3h4v4 M21 17v4h-4 M7 21H3v-4 M8 8h8v8H8z',
+    comentario: 'M4 4h16v12H9l-5 4z M8 9h8 M8 12h5',
+    choques: 'M13 2L4.5 13.5H11L10 22l8.5-11.5H12z',
+    recorrido: 'M8 21c-1.2 0-2-1.2-2-3s.9-4.5 2-4.5 2 2.5 2 4.5-.8 3-2 3z M16 12.5c-1.2 0-2-1.2-2-3s.9-4.5 2-4.5 2 2.5 2 4.5-.8 3-2 3z',
+    niveles: 'M3 20h18 M6 15.5h12 M9 11h6 M5 20v-4.5 M19 20v-4.5',
+    mapa: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+    satelite: 'M12.5 7.5l4-4 4 4-4 4z M4 20l4.5-4.5 M5 13a6 6 0 0 1 6 6 M5 9a10 10 0 0 1 10 10',
+    rueda: 'M12 3a9 9 0 1 0 0.01 0 M12 9a3 3 0 1 0 0.01 0 M12 3v6 M12 15v6 M3 12h6 M15 12h6',
+    raton: 'M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6z M12 7v4',
+    vistasG: 'M6 3h12v18l-6-4.5L6 21z',
+    limpiar: 'M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14 M10 10v6 M14 10v6',
+    mas: 'M5 12h.01 M12 12h.01 M19 12h.01'
+  };
+  function svgUrl(k, color) {
+    var d = P[k] || P.mas, s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + (color || '#000') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+  }
+  window.RB_ICONOS = P; window.RB_ICONO_URL = svgUrl;
+  // ---- ids para botones que no tenían ----
+  [['fitCameraToModel()', 'rbEncuadrar'], ['centerOrbitPivotOnSelection()', 'rbEnfocarSel'], ['clearSelection()', 'rbDesel'],
+   ["setCameraPresetView('iso')", 'rbIso'], ["setCameraPresetView('top')", 'rbPlanta'], ["setCameraPresetView('front')", 'rbFrontal'], ["setCameraPresetView('side')", 'rbLateral'],
+   ['paintCurrentSelectionManually()', 'rbAplicar'], ['clearManualTabPaint(false)', 'rbRestPint'], ['nvxClearMarkup()', 'rbBorrarMarcas'], ['nvxCutClear()', 'rbQuitarCortes']
+  ].forEach(function (x) { var b = q(x[0]); if (b && !b.id) b.id = x[1]; });
+  var $ = function (id) { return document.getElementById(id); };
+  // conmutadores propios de la cinta (el par de botones original queda oculto y sigue siendo el que manda)
+  function conmutador(id, ic, a, b, onA, onB, estaA) {
+    var t = document.createElement('button'); t.type = 'button'; t.id = id; t.className = 'btn-xs';
+    var pinta = function () { var A = estaA(); t.textContent = A ? a : b; t.classList.toggle('active-toggle', !A); t.title = A ? onA[1] : onB[1]; };
+    t.addEventListener('click', function () { (estaA() ? onB[0] : onA[0])(); setTimeout(pinta, 0); });
+    t.__pinta = pinta; t.setAttribute('data-rb-ic', ic); return t;
+  }
+  var tModo = conmutador('rbModo', 'piezas', 'Ensamble', 'Pieza',
+    [function () { window.setSelectionMode('assembly'); }, 'Selección por ensamble · clic para cambiar a pieza'],
+    [function () { window.setSelectionMode('part'); }, 'Selección por pieza · clic para cambiar a ensamble'],
+    function () { var e = $('btnModeAssembly'); return !e || e.classList.contains('active-mode'); });
+  var tPint = conmutador('rbPintOrig', 'pincel', 'Pintado', 'Original',
+    [function () { window.switchViewerIfcSource('painted'); }, 'Modelo pintado · clic para ver el original'],
+    [function () { window.switchViewerIfcSource('original'); }, 'Modelo original · clic para ver el pintado'],
+    function () { var e = $('btnViewPaintedModel'); return !e || e.classList.contains('active-mode'); });
+  [['btnModeAssembly', tModo], ['btnViewPaintedModel', tPint]].forEach(function (x) { var e = $(x[0]); if (e) new MutationObserver(x[1].__pinta).observe(e, { attributes: true, attributeFilter: ['class'] }); });
+  var badgeEl = $('manualPaintColor') ? $('manualPaintColor').closest('.sel-color-badge') : null;
+  // ---- definición de la cinta: [grupo, [elementos]] · L = grande, S = chico (columna de 3), M = menú desplegable ----
+  var G = [
+    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas'], ['L', 'rbDesel', 'desel', 'Deseleccionar'],
+      ['S', 'nvxSaveSel', 'guardar', 'Guardar sel.'], ['S', 'nvxSetsBtn', 'carpeta'], ['S', 'btnRepeatTool', 'repetir', 'Repetir']]],
+    ['Navegación', [['L', 'nvxNavOrbit', 'orbita', 'Órbita'], ['L', 'nvxNavPan', 'mover', 'Desplazar'], ['L', 'nvxNavZoomWin', 'zoom', 'Zoom'], ['L', 'nvxNavWalk', 'caminar', 'Caminar'], ['L', 'nvxNavLook', 'ojo', 'Mirar'],
+      ['S', 'rbEncuadrar', 'encuadrar', 'Encuadrar'], ['S', 'rbEnfocarSel', 'enfocarSel', 'Enfocar sel.'], ['S', 'nvxFocusSel', 'enfocar', 'Enfocar']]],
+    ['Visibilidad', [['L', 'nvxHide', 'ocultar', 'Ocultar'], ['L', 'nvxIsolate', 'aislar', 'Aislar'], ['L', 'nvxShowAll', 'todo', 'Mostrar todo'], ['L', 'btnGhostOthers', 'fantasma', 'Fantasma'], ['L', 'btnToggleEdges', 'aristas', 'Aristas'],
+      ['S', 'btnToggleGrid', 'rejilla', 'Rejilla'], ['S', 'btnOnlyPainted', 'pintadas', 'Solo pintadas']]],
+    ['Medir & Marcar', [['M', 'btnMeasureDist', 'regla', 'Medir', ['btnMeasureDist', 'btnMeasureAngle', 'nvxMeasureBtn', 'nvxMeasureKind', 'btnClearMeasures'], 'Acotar (distancia)'],
+      ['L', 'btnToggleAutoDims', 'cotas', 'Cotas Auto'], ['M', 'nvxPenKind', 'lapiz', null, ['nvxPenKind', 'nvxPenColor', 'rbBorrarMarcas']], ['L', 'nvxPenBtn', 'marcar', 'Marcar'],
+      ['M', 'nvxCutBtn', 'corte', 'Corte', ['nvxCutBtn', 'rbQuitarCortes'], 'Corte y caja de sección'], ['S', 'btnComentarios', 'comentario', 'Comentarios'], ['S', 'btnClash', 'choques', 'Choques']]],
+    ['Modelo & Capas', [['M', 'btnToggleLayersPanel', 'capas', 'Capas IFC', ['vmzLayersGroup', 'btnToggleLayersPanel'], 'Lista de capas y ensambles'], ['L', tPint, 'pincel'], ['L', badgeEl, null], ['L', 'rbAplicar', 'aplicar', 'Aplicar'],
+      ['S', 'rbRestPint', 'restablecer', 'Quitar color'], ['S', 'btnVistas', 'vistasG', 'Vistas guardadas']]],
+    ['Obra', [['S', 'btnWalk3', 'recorrido', 'Recorrido'], ['S', 'btnLevels', 'niveles', 'Niveles'], ['S', 'btnToggleOrthoPanel', 'mapa', 'Ortofoto TIF'], ['S', 'btnToggleGpsPanel', 'satelite', 'Satélite GPS']]],
+    ['Entorno & Sistema', [['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbFrontal', 'rbLateral', 'nvxStdViewSel']], ['M', null, 'fondo', 'Fondo', ['skyBgSelect', 'viewerBgColor']],
+      ['L', 'btnRuedaNav', 'rueda', 'Ruedas N·M'], ['L', 'btnFsToolbar', 'pantalla', 'Pantalla completa'], ['L', 'btnExitFsToolbar', 'salirPantalla', 'Salir pantalla'], ['S', 'fsFireflyAccessWrap']]]
+  ];
+  // íconos y nombres de lo que va dentro de los menús
+  var ICM = { btnMeasureAngle: 'angulo', nvxMeasureBtn: 'regla', btnClearMeasures: 'limpiar', rbBorrarMarcas: 'limpiar', rbQuitarCortes: 'limpiar', rbIso: 'cubo', rbPlanta: 'planta', rbFrontal: 'frontal', rbLateral: 'lateral' };
+  var MLB = { btnMeasureAngle: 'Medir ángulo', nvxMeasureBtn: 'Medir (rápido)', btnClearMeasures: 'Borrar mediciones', rbBorrarMarcas: 'Borrar marcas', rbQuitarCortes: 'Quitar cortes', rbIso: 'Isométrica', rbPlanta: 'Planta', rbFrontal: 'Frontal', rbLateral: 'Lateral' };
+  var limpia = function (t) { return String(t || '').replace(/^[^\p{L}\p{N}(]+/u, '').replace(/\s+/g, ' ').trim(); };
+  // solo toca los textos del botón (nunca los elementos de adentro, como contadores «.cm-n»): quita el emoji del principio y pone el nombre corto
+  function textoBoton(el, lbl) {
+    var nodos = [].filter.call(el.childNodes, function (n) { return n.nodeType === 3; });
+    if (lbl != null) {
+      if (!el.children.length) { if (el.textContent !== lbl) el.textContent = lbl; return; }
+      var t0 = nodos.find(function (n) { return n.nodeValue.trim(); });
+      if (t0) { if (t0.nodeValue !== lbl + ' ') t0.nodeValue = lbl + ' '; nodos.forEach(function (n) { if (n !== t0 && n.nodeValue.trim()) n.nodeValue = ''; }); }
+      else el.insertBefore(document.createTextNode(lbl + ' '), el.firstChild);
+      return;
+    }
+    var p = nodos.find(function (n) { return n.nodeValue.trim(); }); if (!p) return;
+    var t = p.nodeValue.replace(/^\s*[^\p{L}\p{N}(]+/u, ''); if (t !== p.nodeValue) p.nodeValue = t;
+  }
+  function prepara(el, ic, lbl) {
+    if (!el) return null;
+    if (ic) { el.setAttribute('data-rb-ic', ic); el.style.setProperty('--rb-ic', svgUrl(ic)); }
+    if (el.tagName === 'BUTTON') {
+      textoBoton(el, lbl || null);
+      // si el programa cambia el texto (p. ej. «📂 Selecciones (3)»), se le quita el emoji para que no se duplique con el ícono
+      new MutationObserver(function () { textoBoton(el, null); }).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+    return el;
+  }
+  var bar = document.createElement('div'); bar.className = 'viewer-toolbar rb'; bar.id = 'rbBar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Herramientas del visor');
+  var menus = document.createElement('div'); menus.className = 'rb-menus'; stage.appendChild(menus);
+  var usados = new Set();
+  var abierto = null;
+  function cerrarMenu() { if (!abierto) return; abierto.menu.hidden = true; abierto.car.setAttribute('aria-expanded', 'false'); abierto.car.classList.remove('on'); abierto = null; }
+  function abrirMenu(m) {
+    if (abierto && abierto.menu === m.menu) { cerrarMenu(); return; }
+    cerrarMenu(); abierto = m; m.menu.hidden = false; m.car.setAttribute('aria-expanded', 'true'); m.car.classList.add('on');
+    var r = m.ancla.getBoundingClientRect(), w = m.menu.offsetWidth;
+    m.menu.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left)) + 'px'; m.menu.style.top = (r.bottom + 4) + 'px';
+  }
+  document.addEventListener('pointerdown', function (e) { if (abierto && !abierto.menu.contains(e.target) && !abierto.ancla.contains(e.target)) cerrarMenu(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarMenu(); });
+  window.addEventListener('resize', cerrarMenu); bar.addEventListener('scroll', cerrarMenu, { passive: true });
+  G.forEach(function (g) {
+    var grp = document.createElement('div'); grp.className = 'rb-g'; grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', g[0]);
+    var items = document.createElement('div'); items.className = 'rb-items';
+    var lab = document.createElement('div'); lab.className = 'rb-lbl'; lab.textContent = g[0];
+    var col = null;
+    g[1].forEach(function (it) {
+      var tipo = it[0], el = typeof it[1] === 'string' ? $(it[1]) : it[1];
+      if (tipo === 'M') {
+        var lista = it[4].map($).filter(Boolean); if (!lista.length && !el) return;
+        col = null;
+        var caja = document.createElement('div'); caja.className = 'rb-split';
+        var menu = document.createElement('div'); menu.className = 'rb-menu'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', it[3] || g[0]);
+        var cab = document.createElement('div'); cab.className = 'rb-menu-t'; cab.textContent = it[3] || 'Opciones'; menu.appendChild(cab);
+        var principal;
+        if (el && el.tagName !== 'SELECT') { principal = prepara(el, it[2], it[3]); usados.add(el); }
+        else {
+          principal = document.createElement('button'); principal.type = 'button'; principal.className = 'btn-xs rb-dd'; principal.textContent = it[3] || '';
+          prepara(principal, it[2], null);
+          if (el && el.tagName === 'SELECT') {          // el botón muestra la opción elegida de la lista (p. ej. «Lápiz libre»)
+            var muestra = function () { principal.textContent = (el.options[el.selectedIndex] || el.options[0] || {}).text || it[3] || ''; };
+            el.addEventListener('change', muestra); muestra(); principal.title = el.title || '';
+          }
+        }
+        principal.classList.add('rb-L');
+        var car = document.createElement('button'); car.type = 'button'; car.className = 'rb-car'; car.textContent = '▾'; car.title = 'Más opciones: ' + (it[3] || g[0]);
+        car.setAttribute('aria-haspopup', 'menu'); car.setAttribute('aria-expanded', 'false');
+        var M = { menu: menu, car: car, ancla: caja };
+        car.addEventListener('click', function (e) { e.stopPropagation(); abrirMenu(M); });
+        if (principal.classList.contains('rb-dd')) principal.addEventListener('click', function () { abrirMenu(M); });
+        lista.forEach(function (x) { if (x !== principal) { prepara(x, x.getAttribute('data-rb-ic') || ICM[x.id] || null, MLB[x.id] || null); menu.appendChild(x); usados.add(x); } });
+        if (lista.indexOf(principal) >= 0) {           // el botón principal también aparece en el menú, como atajo (clic = el mismo botón)
+          var at = document.createElement('button'); at.type = 'button'; at.className = 'btn-xs rb-atajo'; at.textContent = it[5] || principal.textContent;
+          at.setAttribute('data-rb-ic', it[2]); at.style.setProperty('--rb-ic', svgUrl(it[2]));
+          at.addEventListener('click', function () { cerrarMenu(); principal.click(); }); menu.insertBefore(at, cab.nextSibling);
+        }
+        menu.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !b.closest('.vmz-pop') && b.id !== 'btnToggleLayersPanel') setTimeout(cerrarMenu, 0); });
+        menu.addEventListener('change', function (e) { if (e.target.tagName === 'SELECT') setTimeout(cerrarMenu, 0); });
+        caja.appendChild(principal); caja.appendChild(car); items.appendChild(caja); menus.appendChild(menu);
+        return;
+      }
+      if (!el) return;
+      prepara(el, it[2], it[3]); usados.add(el);
+      if (tipo === 'L') { col = null; el.classList.add('rb-L'); items.appendChild(el); }
+      else {
+        el.classList.add('rb-S');
+        if (!col || col.children.length >= 3) { col = document.createElement('div'); col.className = 'rb-col'; items.appendChild(col); }
+        col.appendChild(el);
+      }
+    });
+    if (!items.children.length) return;
+    grp.appendChild(items); grp.appendChild(lab); bar.appendChild(grp);
+  });
+  // el color para pintar: muestra grande el color y su código
+  var badge = badgeEl;
+  if (badge) { badge.classList.add('rb-L', 'rb-color'); badge.title = 'Color para pintar la selección (clic para cambiarlo)'; }
+  // lo que quede en los renglones de antes (herramientas nuevas o propias de una pestaña) va a «Más»
+  var mas = document.createElement('div'); mas.className = 'rb-g'; var masI = document.createElement('div'); masI.className = 'rb-items'; var masL = document.createElement('div'); masL.className = 'rb-lbl'; masL.textContent = 'Más';
+  var colM = null;
+  var filas = [].slice.call(zone.querySelectorAll(':scope > .viewer-toolbar')).filter(function (r) { return r !== bar; });
+  filas.forEach(function (r) {
+    [].slice.call(r.querySelectorAll('button, select, label')).forEach(function (el) {
+      if (usados.has(el) || el.closest('.rb-menu') || el.closest('.mode-switch-pill') || el.closest('#vmzLayersGroup') || el.closest('[data-tool-fixed]')) return;
+      if (el.tagName === 'LABEL' ? !el.querySelector('input, select') : !!el.closest('label')) return;
+      prepara(el, 'mas', null); el.classList.add('rb-S');
+      if (!colM || colM.children.length >= 3) { colM = document.createElement('div'); colM.className = 'rb-col'; masI.appendChild(colM); }
+      colM.appendChild(el);
+    });
+  });
+  if (masI.children.length) { mas.appendChild(masI); mas.appendChild(masL); mas.setAttribute('aria-label', 'Más'); bar.appendChild(mas); }
+  // los pares originales (Ensamble/Pieza, Pintado/Original) y el orden manual de antes quedan guardados fuera de la vista
+  var guarda = document.createElement('div'); guarda.className = 'rb-guarda'; guarda.hidden = true;
+  filas.forEach(function (r) { r.classList.add('rb-viejo'); guarda.appendChild(r); });
+  zone.insertBefore(bar, zone.firstChild); zone.appendChild(guarda);
+  // el bloque fijo del primer renglón es donde cada pestaña pone lo suyo (p. ej. pestaña 1: Modelo / Versiones y Cargar IFC): va al inicio de la cinta
+  var fijo = guarda.querySelector('[data-tool-fixed]');
+  if (fijo) { fijo.classList.add('rb-pest'); fijo.removeAttribute('style'); bar.insertBefore(fijo, bar.firstChild); }
+  // si una pestaña agrega algo después a los renglones de antes, pasa a «Más» en la cinta
+  var masG = function () { var g = bar.querySelector(':scope > .rb-g[aria-label="Más"]'); if (!g) { mas.setAttribute('aria-label', 'Más'); if (!mas.contains(masI)) { mas.appendChild(masI); mas.appendChild(masL); } bar.appendChild(mas); g = mas; } return g; };
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) {
+      if (n.nodeType !== 1 || n.classList.contains('nvx-sep') || n.classList.contains('rb-viejo')) return;
+      masG(); if (!colM || colM.children.length >= 3) { colM = document.createElement('div'); colM.className = 'rb-col'; masI.appendChild(colM); }
+      if (n.tagName === 'BUTTON') { prepara(n, 'mas', null); n.classList.add('rb-S'); colM.appendChild(n); } else masI.appendChild(n);
+      acomoda();
+    }); });
+  }).observe(guarda, { childList: true, subtree: true });
+  zone.classList.add('rb-on');
+  // la lista de capas no puede vivir dentro del menú (se cerraría con él): flota bajo el botón «Capas IFC»
+  var pnl = $('panelIfcLayers'), bCap = $('btnToggleLayersPanel');
+  if (pnl && bCap) {
+    menus.appendChild(pnl); pnl.classList.add('rb-flot');
+    var situa = function () { if (pnl.style.display === 'none') return; var r = bCap.getBoundingClientRect(); pnl.style.left = Math.max(6, Math.min(window.innerWidth - pnl.offsetWidth - 6, r.left)) + 'px'; pnl.style.top = (r.bottom + 6) + 'px'; };
+    new MutationObserver(situa).observe(pnl, { attributes: true, attributeFilter: ['style'] }); window.addEventListener('resize', situa);
+  }
+  tModo.__pinta(); tPint.__pinta();
+  // ---- acomodo según el ancho: compacta grupos (3 renglones de botones chicos) de menor a mayor prioridad ----
+  var orden = ['Más', 'Obra', 'Entorno & Sistema', 'Modelo & Capas', 'Medir & Marcar', 'Visibilidad', 'Navegación', 'Selección'];
+  // 1) botones chicos solo con ícono, grupo por grupo (de menor a mayor prioridad); 2) si aún no cabe, el grupo entero a columnas de botones chicos
+  function acomoda() {
+    var gs = [].slice.call(bar.querySelectorAll(':scope > .rb-g'));
+    var de = function (n) { return gs.find(function (x) { return (x.getAttribute('aria-label') || 'Más') === n; }); };
+    gs.forEach(function (g) { g.classList.remove('rb-c', 'rb-i'); });
+    if (!bar.clientWidth) return;
+    var pasos = ['rb-i', 'rb-c'];
+    for (var k = 0; k < pasos.length; k++) for (var i = 0; i < orden.length; i++) {
+      if (bar.scrollWidth <= bar.clientWidth + 1) return;
+      var g = de(orden[i]); if (g) g.classList.add(pasos[k]);
+    }
+  }
+  if (window.ResizeObserver) { var ro = new ResizeObserver(function () { requestAnimationFrame(acomoda); }); ro.observe(bar); if (fijo) ro.observe(fijo); }
+  new MutationObserver(function () { requestAnimationFrame(acomoda); }).observe(bar, { childList: true, subtree: false });
+  if (fijo) new MutationObserver(function () { requestAnimationFrame(acomoda); }).observe(fijo, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+  window.addEventListener('resize', acomoda); setTimeout(acomoda, 0);
+  window.__cinta = { acomoda: acomoda, grupos: function () { return [].slice.call(bar.querySelectorAll(':scope > .rb-g')).map(function (g) { return { g: g.getAttribute('aria-label') || 'Más', compacto: g.classList.contains('rb-c'), iconos: g.classList.contains('rb-i'), n: g.querySelectorAll('.rb-L, .rb-S').length }; }); }, cerrarMenu: cerrarMenu };
+})();
+</script>
+<style>
+  /* (V04.84) cinta del visor */
+  .viewer-menu-zone.rb-on { padding: 0 !important; gap: 0 !important; }
+  .viewer-menu-zone.rb-on > .vmz-mas, .viewer-menu-zone.rb-on #btnToolsLock, .viewer-menu-zone.rb-on #btnToolsReset, .viewer-menu-zone.rb-on #vmzHint { display: none !important; }
+  .viewer-menu-zone.rb-on:not(.abierta) { max-height: none !important; overflow: visible !important; padding-right: 0 !important; }
+  .rb-guarda[hidden] { display: none !important; }
+  .rb .rb-pest { display: flex; align-items: center; gap: 4px; flex: none; padding: 0; }
+  .rb .rb-pest:has(> :not([hidden]):not([style*="display: none"]):not([style*="display:none"]):not(#btnToolsLock):not(#btnToolsReset):not(#vmzHint):not(.fs-secret-box)) { padding: 0 8px 0 4px; border-right: 1px solid rgba(255,255,255,.10); }
+  #tabPaneVisor #viewerStage .rb #ifcHead { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .viewer-toolbar.rb { display: flex !important; flex-wrap: nowrap !important; align-items: stretch; gap: 0 !important; padding: 3px 4px 0 !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+    background: linear-gradient(#353c48, #2c323c) !important; color: #e8ecf2; border-bottom: 1px solid #1f242c; min-height: 4.6rem; }
+  .rb .rb-g { display: flex; flex-direction: column; align-items: stretch; flex: none; border-right: 1px solid rgba(255,255,255,.10); padding: 0 4px; }
+  .rb .rb-g:last-child { border-right: 0; }
+  .rb .rb-items { display: flex; align-items: flex-start; gap: 1px; flex: 1; }
+  .rb .rb-lbl { font: 500 10px/1 system-ui, sans-serif; color: #aeb7c4; text-align: center; padding: 3px 0 4px; white-space: nowrap; letter-spacing: .02em; }
+  .rb .rb-col { display: flex; flex-direction: column; gap: 1px; padding-top: 1px; }
+  .rb button, .rb select, .rb label, .rb-menu button, .rb-menu select { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .viewer-menu-zone .rb button.rb-L, .viewer-menu-zone .rb label.rb-L { display: inline-flex !important; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+    min-width: 41px; max-width: 60px; height: 56px; padding: 4px 2px 2px !important; border: 1px solid transparent !important; border-radius: 6px; background: transparent !important;
+    color: #e8ecf2 !important; font-size: 9.5px; line-height: 1.1; letter-spacing: -.01em; word-break: break-word; hyphens: auto; white-space: normal !important; text-align: center; box-shadow: none !important; cursor: pointer; overflow: hidden; }
+  .viewer-menu-zone .rb button.rb-L::before { content: ''; flex: none; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--rb-ic) center / contain no-repeat; mask: var(--rb-ic) center / contain no-repeat; }
+  .viewer-menu-zone .rb button.rb-S { display: inline-flex !important; align-items: center; gap: 5px; height: 1.08rem; padding: 0 6px !important; border: 1px solid transparent !important; border-radius: 4px;
+    background: transparent !important; color: #dfe4ec !important; font-size: 10.5px; white-space: nowrap !important; box-shadow: none !important; text-align: left; }
+  .viewer-menu-zone .rb button.rb-S::before { content: ''; flex: none; width: 13px; height: 13px; background: currentColor; -webkit-mask: var(--rb-ic) center / contain no-repeat; mask: var(--rb-ic) center / contain no-repeat; }
+  .viewer-menu-zone .rb button.rb-L:hover, .viewer-menu-zone .rb button.rb-S:hover, .viewer-menu-zone .rb label.rb-L:hover { background: rgba(255,255,255,.09) !important; border-color: rgba(255,255,255,.10) !important; }
+  .viewer-menu-zone .rb button.active-toggle, .viewer-menu-zone .rb button.active-mode { background: rgba(250,204,21,.16) !important; border-color: rgba(250,204,21,.55) !important; color: #fde68a !important; }
+  .viewer-menu-zone .rb button:disabled { opacity: .4; }
+  .viewer-menu-zone .rb.rb button[style*="display: none"], .viewer-menu-zone .rb.rb button[style*="display:none"], .viewer-menu-zone .rb.rb div[style*="display:none"], .rb-menu.rb-menu [style*="display: none"], .rb-menu.rb-menu [style*="display:none"] { display: none !important; }
+  /* nivel 1 de ajuste: los botones chicos solo con ícono (el nombre queda en la ayuda al pasar el ratón) */
+  .viewer-menu-zone .rb .rb-g.rb-i button.rb-S, .viewer-menu-zone .rb .rb-g.rb-i.rb-c button.rb-L { font-size: 0 !important; gap: 0; padding: 0 5px !important; min-width: 0; }
+  .viewer-menu-zone .rb .rb-g.rb-i.rb-c .rb-split > button.rb-L { padding-right: 15px !important; }
+  .viewer-menu-zone .rb #btnFsToolbar, .viewer-menu-zone .rb #btnExitFsToolbar { background: #9a3b1f !important; border-color: #b8502e !important; color: #fff !important; }
+  .viewer-menu-zone .rb #btnFsToolbar:hover { background: #b4471f !important; }
+  .viewer-fullscreen-locked .viewer-menu-zone .rb.rb #btnFsToolbar { display: none !important; }
+  .rb .rb-split { position: relative; display: inline-flex; flex-direction: column; }
+  .viewer-menu-zone .rb .rb-split > button.rb-L { padding-bottom: 12px !important; height: 56px; }
+  .rb .rb-car { position: absolute; right: 1px; bottom: 1px; width: 15px; height: 13px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #aeb7c4; font-size: 9px; line-height: 13px; cursor: pointer; }
+  .rb .rb-car:hover, .rb .rb-car.on { background: rgba(255,255,255,.18); color: #fff; }
+  .viewer-menu-zone .rb label.rb-color { gap: 2px; cursor: pointer; }
+  .viewer-menu-zone .rb label.rb-color input[type=color] { width: 26px !important; height: 22px !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 4px; padding: 0 !important; background: none; }
+  .viewer-menu-zone .rb label.rb-color #manualPaintHex { font: 600 10px/1.1 system-ui, sans-serif; color: #fde68a; }
+  /* compacto: todo el grupo en columnas de 3 botones chicos */
+  .rb .rb-g.rb-c .rb-items { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 1px 2px; align-content: start; }
+  .rb .rb-g.rb-c .rb-col { display: contents; }
+  .viewer-menu-zone .rb .rb-g.rb-c button.rb-L, .viewer-menu-zone .rb .rb-g.rb-c label.rb-L { flex-direction: row; height: 1.08rem; min-width: 0; max-width: none; padding: 0 6px !important; gap: 5px; white-space: nowrap !important; font-size: 10.5px; }
+  .viewer-menu-zone .rb .rb-g.rb-c button.rb-L::before { width: 13px; height: 13px; }
+  .viewer-menu-zone .rb .rb-g.rb-c .rb-split > button.rb-L { padding-right: 18px !important; padding-bottom: 0 !important; height: 1.08rem; }
+  .rb .rb-g.rb-c .rb-car { top: 1px; bottom: auto; }
+  .viewer-menu-zone .rb .rb-g.rb-c label.rb-color input[type=color] { width: 16px !important; height: 13px !important; }
+  /* menús desplegables (fuera de la cinta para que no los recorte el deslizamiento) */
+  .rb-menus { position: absolute; width: 0; height: 0; }
+  .rb-menu { position: fixed; z-index: 2147482000; min-width: 12rem; max-width: 22rem; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 14px 32px rgba(15,23,42,.28); padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .rb-menu[hidden] { display: none; }
+  .rb-menu-t { font: 700 11px system-ui, sans-serif; color: #64748b; padding: 2px 4px 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .rb-menu > button, .rb-menu > select, .rb-menu > input, .rb-menu > label, .rb-menu .vmz-layers-group > * { font-size: 12.5px !important; }
+  .rb-menu > button { display: flex !important; align-items: center; gap: 8px; width: 100%; text-align: left; justify-content: flex-start; padding: 5px 8px !important; border-radius: 6px; border: 0 !important; background: transparent !important; color: #0f172a !important; cursor: pointer; white-space: nowrap; }
+  .rb-menu > button[data-rb-ic]::before { content: ''; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--rb-ic) center / contain no-repeat; mask: var(--rb-ic) center / contain no-repeat; }
+  .rb-menu > button:hover { background: #f1f5f9 !important; }
+  .rb-menu > button.active-toggle { background: #fef3c7 !important; }
+  .rb-menu > button.rb-atajo { font-weight: 700; }
+  .rb-menu > select { width: 100%; padding: 4px; border-radius: 6px; max-width: none !important; }
+  .rb-menu > input[type=color] { width: 100%; height: 28px; }
+  .rb-menu .vmz-layers-group { display: flex !important; flex-wrap: wrap; gap: 4px; }
+  .rb-menu .vmz-layers-group .vmz-lbl { display: none; }
+  .rb-menus .vmz-pop.rb-flot { position: fixed; z-index: 2147481999; }
+  @media (max-width: 760px) { .viewer-toolbar.rb { min-height: 4.4rem; } }
+</style>
 <script>
 /* MULTIVENTANA: sincronización de datos entre ventanas (V04.12) */
 (function () {
