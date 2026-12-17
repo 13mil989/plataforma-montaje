@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217075119" />
+  <meta name="plataforma-build" content="20261217075640" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.00</title>
+  <title>PLATAFORMA DE MONTAJE V05.01</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3049,7 +3049,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.00 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.01 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3211,6 +3211,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                   <button type="button" class="mc-b" id="mcSum" onclick="mtCapa('sum')" title="Encender / apagar lo SUMINISTRADO (lo que ya llegó a obra)"><i>🚚</i><span class="lg2">Suministro</span></button>
                   <button type="button" class="mc-b" id="mcMont" onclick="mtCapa('mont')" title="Encender / apagar lo MONTADO"><i>🏗</i><span class="lg2">Montaje</span></button>
                   <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo NO suministrado (se ve en gris)"><i>⬜</i><span class="lg">No suministrado</span><span class="ct2">No sum.</span></button>
+                  <label class="mc-sw" title="Color de lo NO suministrado"><input type="color" id="mcRColor" value="#D9DCE1" onchange="mtCapaResto(this.value)" /><span></span></label>
                 </div>
               </div>
               <div class="mc-g">
@@ -6672,9 +6673,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var cache = {}; var rgb = function (hex) { return cache[hex] || (cache[hex] = api.hexToRgb(hex)); };
       // (V04.03) el resto del modelo vuelve a verse como fantasma de rayos X; sin la casilla, gris sólido como antes
       var dk = document.documentElement.hasAttribute('data-dark');
+      var rh = MT.view === 'mont' && MT.capa && MT.capa.rhex;     // (V05.01) color elegido para lo no suministrado
       MT.grayOv = MT.xray
-        ? { rgb: api.hexToRgb('#94A3B8'), alpha: dk ? 0.2 : 0.14, ghost: true, soft: true }
-        : { rgb: api.hexToRgb('#D9DCE1'), alpha: 1, soft: true };
+        ? { rgb: api.hexToRgb(rh || '#94A3B8'), alpha: rh ? (dk ? 0.32 : 0.26) : (dk ? 0.2 : 0.14), ghost: true, soft: true }
+        : { rgb: api.hexToRgb(rh || '#D9DCE1'), alpha: 1, soft: true };
       if (MT.view === 'mounted') {
         MT.mounted.forEach(function (m) { var o = { rgb: rgb(m.color), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
       } else if (MT.view === 'seq') {
@@ -6834,7 +6836,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var C = MT.capa, act = MT.view === 'mont';
       [['mcSum', 'sum'], ['mcMont', 'mont'], ['mcResto', 'resto']].forEach(function (x) { var e = $(x[0]); if (e) { e.classList.toggle('on', act && !!C[x[1]]); e.setAttribute('aria-pressed', act && C[x[1]] ? 'true' : 'false'); } });
       on('mcColRem', C.color !== 'uno'); on('mcColUno', C.color === 'uno'); on('mcMColFecha', C.mcolor !== 'uno'); on('mcMColUno', C.mcolor === 'uno');
-      [['mcColor', C.hex || '#2563EB', C.color === 'uno'], ['mcMColor', C.mhex || '#16A34A', C.mcolor === 'uno']].forEach(function (x) { var ch = $(x[0]); if (!ch) return; ch.value = x[1]; var sw = ch.parentNode; sw.style.setProperty('--sw', x[1]); sw.classList.toggle('apagado', !x[2]); });
+      [['mcColor', C.hex || '#2563EB', C.color === 'uno'], ['mcMColor', C.mhex || '#16A34A', C.mcolor === 'uno'], ['mcRColor', C.rhex || '#D9DCE1', C.resto !== false]].forEach(function (x) { var ch = $(x[0]); if (!ch) return; ch.value = x[1]; var sw = ch.parentNode; sw.style.setProperty('--sw', x[1]); sw.classList.toggle('apagado', !x[2]); });
       pintaFechas();
       on('mtViewColorS', MT.view === 'color'); on('mtViewSeq', MT.view === 'seq');
       on('mtSrcPlan', MT.source === 'plan'); on('mtSrcRem', MT.source === 'rem'); on('mtSrcMont', MT.source === 'mont');
@@ -7753,6 +7755,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       }).join('');
       box.querySelectorAll('input[data-f]').forEach(function (i) { i.onchange = function () { MT.capa.fechas[i.dataset.f] = i.value; i.parentNode.style.setProperty('--c', i.value); guardaCapas(); applyView(); }; });
     }
+    window.mtCapaResto = function (hex) { MT.capa.rhex = hex || null; if (!MT.capa.resto) MT.capa.resto = true; if (MT.view !== 'mont') setViewState('mont'); guardaCapas(); applyView(); updateViewButtons(); };
     window.mtCapaMont = function (m, hex) { MT.capa.mcolor = m === 'uno' ? 'uno' : 'fecha'; if (hex) MT.capa.mhex = hex; if (MT.view !== 'mont') setViewState('mont'); guardaCapas(); applyView(); updateViewButtons(); };
     window.mtCapaColor = function (m, hex) { MT.capa.color = m === 'uno' ? 'uno' : 'rem'; if (hex) MT.capa.hex = hex; if (MT.view !== 'mont') setViewState('mont'); guardaCapas(); applyView(); updateViewButtons(); };
     // (V04.98) la cinta de Montaje se compacta por pasos hasta caber en un renglón
@@ -28435,5 +28438,65 @@ self.onmessage = async (ev) => {
   document.head.appendChild(st);
 })();
 </script>
+<script>
+/* ===== (V05.01) PALETA DE COLORES: 15 tonos pastel en TODOS los selectores de color de la plataforma =====
+   Al abrir cualquier selector de color aparece la paleta; «Más colores…» abre el selector normal (RGB, cuentagotas). */
+(function () {
+  'use strict';
+  var PASTEL = [['#FFB3BA', 'Rosa'], ['#FFCBA4', 'Durazno'], ['#FFDFBA', 'Melón'], ['#FFF3B0', 'Vainilla'], ['#FFFFBA', 'Limón'],
+                ['#E2F0CB', 'Pistache'], ['#BAFFC9', 'Menta'], ['#B5EAD7', 'Agua marina'], ['#A0E7E5', 'Turquesa'], ['#BAE1FF', 'Cielo'],
+                ['#C7CEEA', 'Pervinca'], ['#D5C6E0', 'Lila'], ['#E0BBE4', 'Lavanda'], ['#F7C6E0', 'Chicle'], ['#D7CCC8', 'Arena']];
+  window.__PASTEL = PASTEL.map(function (x) { return x[0]; });
+  var pop = null, actual = null, dejar = false;
+  function cerrar() { if (pop) pop.remove(); pop = null; actual = null; }
+  function aplica(inp, hex) {
+    inp.value = hex;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function abrir(inp) {
+    cerrar(); actual = inp;
+    var anc = inp.closest('label') || inp, r = anc.getBoundingClientRect(), v = String(inp.value || '').toUpperCase();
+    pop = document.createElement('div'); pop.className = 'pal-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Elegir color');
+    pop.innerHTML = '<div class="pal-t">Colores pastel</div><div class="pal-g">' + PASTEL.map(function (c) {
+      return '<button type="button" class="pal-c' + (c[0] === v ? ' sel' : '') + '" data-c="' + c[0] + '" title="' + c[1] + ' ' + c[0] + '" style="background:' + c[0] + '"></button>';
+    }).join('') + '</div><div class="pal-pie"><span class="pal-act" style="background:' + (inp.value || '#fff') + '" title="Color actual"></span><span class="pal-hex">' + v + '</span><button type="button" class="pal-mas">🎨 Más colores…</button></div>';
+    document.body.appendChild(pop);
+    var w = pop.offsetWidth, h = pop.offsetHeight, x = Math.min(window.innerWidth - w - 6, Math.max(6, r.left)), y = r.bottom + 4;
+    if (y + h > window.innerHeight - 6) y = Math.max(6, r.top - h - 4);
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+    pop.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-c]');
+      if (c) { var i = actual; cerrar(); aplica(i, c.dataset.c); return; }
+      if (e.target.closest('.pal-mas')) { var i2 = actual; cerrar(); dejar = true; try { if (i2.showPicker) i2.showPicker(); else i2.click(); } catch (x) { i2.click(); } setTimeout(function () { dejar = false; }, 400); }
+    });
+  }
+  // cualquier selector de color (también los que están dentro de una etiqueta o se crean después)
+  document.addEventListener('click', function (e) {
+    var inp = e.target && e.target.closest && e.target.closest('input[type="color"]');
+    if (!inp || inp.disabled || dejar) return;
+    e.preventDefault(); e.stopPropagation();
+    if (actual === inp) { cerrar(); return; }
+    abrir(inp);
+  }, true);
+  document.addEventListener('pointerdown', function (e) { if (pop && !pop.contains(e.target) && !(e.target.closest && e.target.closest('input[type="color"]'))) cerrar(); }, true);
+  document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') { e.stopPropagation(); cerrar(); } }, true);
+  window.addEventListener('resize', cerrar); document.addEventListener('scroll', function (e) { if (pop && !pop.contains(e.target)) cerrar(); }, true);
+  window.__paleta = { abrir: abrir, cerrar: cerrar, abierta: function () { return !!pop; } };
+})();
+</script>
+<style>
+  .pal-pop { position: fixed; z-index: 2147483600; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 30px rgba(15,23,42,.28); padding: 8px; width: 206px; font: 12px Inter, system-ui, sans-serif; }
+  .pal-t { font-weight: 700; font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: .4px; margin: 0 2px 6px; }
+  .pal-g { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .pal-c { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(15,23,42,.18); cursor: pointer; padding: 0; transition: transform .08s; }
+  .pal-c:hover { transform: scale(1.1); box-shadow: 0 2px 6px rgba(15,23,42,.25); } .pal-c.sel { outline: 2px solid #2563eb; outline-offset: 1px; }
+  .pal-pie { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #e2e8f0; }
+  .pal-act { width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(15,23,42,.25); flex: none; } .pal-hex { font: 11px ui-monospace, monospace; color: #475569; flex: 1; }
+  .pal-mas { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; padding: 3px 8px; cursor: pointer; font: 600 11px Inter, system-ui, sans-serif; color: #334155; }
+  .pal-mas:hover { background: #eef2f7; }
+  html[data-dark] .pal-pop { background: #1f2530; color: #e5e7eb; border-color: #454d5a; } html[data-dark] .pal-t, html[data-dark] .pal-hex { color: #9aa4b2; }
+  html[data-dark] .pal-pie { border-color: #3a414d; } html[data-dark] .pal-mas { background: #2c323c; border-color: #586172; color: #dbe1ea; }
+</style>
 </body>
 </html>
