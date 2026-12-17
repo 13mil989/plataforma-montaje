@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217064258" />
+  <meta name="plataforma-build" content="20261217065209" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.94</title>
+  <title>PLATAFORMA DE MONTAJE V04.95</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1588,12 +1588,26 @@
     .rem-prog-bar { flex: 0 0 12rem; height: 0.5rem; background: #DBEAFE; border-radius: 0.25rem; overflow: hidden; } .rem-prog-bar span { display: block; height: 100%; width: 0; background: #2563EB; transition: width .2s; }
     .rem-logwrap { margin: 0 0 0.375rem; border: 1px solid #CBD5E1; border-radius: 0.375rem; background: #F8FAFC; } .rem-loghead { display: flex; justify-content: space-between; align-items: center; padding: 0.1875rem 0.5rem; font-size: 0.6875rem; color: #334155; border-bottom: 1px solid #E2E8F0; }
     .rem-log { max-height: 6.5rem; overflow: auto; padding: 0.25rem 0.5rem; font: 0.6875rem/1.45 ui-monospace, Consolas, monospace; }
-    .mc-capas { gap: 0.3125rem; } .mc-sep { width: 1px; height: 1.25rem; background: #CBD5E1; margin: 0 0.25rem; }
-    .mc-b { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.1875rem 0.625rem; border-radius: 999px; border: 1px solid #94A3B8; background: #F1F5F9; color: #64748B; font: 600 0.75rem Inter, system-ui, sans-serif; cursor: pointer; }
-    .mc-b i { font-style: normal; filter: grayscale(1); opacity: .55; } .mc-b:hover { border-color: #475569; }
-    .mc-b.on { background: #1D4ED8; border-color: #1E40AF; color: #fff; box-shadow: 0 1px 2px rgba(29,78,216,.35); } .mc-b.on i { filter: none; opacity: 1; }
-    #mcMont.on { background: #15803D; border-color: #166534; box-shadow: 0 1px 2px rgba(21,128,61,.35); } #mcResto.on { background: #64748B; border-color: #475569; }
-    .mc-b::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid currentColor; } .mc-b.on::before { background: #fff; border-color: #fff; }
+    /* (V04.95) panel de visibilidad oscuro */
+    .mt-bar > .mc-card { background: linear-gradient(#353c48, #2c323c); border: 1px solid #454d5a !important; border-radius: 0.625rem; padding: 0.375rem 0.75rem; gap: 0.25rem 0; flex-wrap: wrap; color: #e5e7eb; }
+    .mc-card .mc-g { display: flex; flex-direction: column; gap: 0.25rem; padding: 0 0.875rem; border-left: 1px solid #4a5260; } .mc-card .mc-g:first-child { padding-left: 0; border-left: 0; }
+    .mc-card .mc-t { font: 700 0.6875rem/1.2 Inter, system-ui, sans-serif; letter-spacing: .4px; text-transform: uppercase; color: #fff; }
+    .mc-card .mc-f { display: flex; align-items: center; gap: 0.3125rem; flex-wrap: nowrap; } .mc-card .mc-l { font: 600 0.6875rem Inter, system-ui, sans-serif; color: #9aa4b2; text-transform: uppercase; margin-right: 0.125rem; white-space: nowrap; }
+    .mc-b { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.25rem 0.625rem; border-radius: 0.375rem; border: 1px solid #586172; background: #3a414d; color: #c3cad5; font: 600 0.75rem Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .mc-b i { font-style: normal; filter: grayscale(1); opacity: .5; } .mc-b:hover { border-color: #8b95a5; }
+    .mc-b::before { content: ''; width: 0.75rem; text-align: center; }
+    .mc-b.on::before { content: '✓'; font-weight: 800; } .mc-b.on i { filter: none; opacity: 1; }
+    #mcSum.on { background: #3b4fd0; border-color: #5b6ee8; color: #fff; } #mcMont.on { background: #2f7d4b; border-color: #46a067; color: #fff; } #mcResto.on { background: #4b5563; border-color: #6b7280; color: #fff; }
+    .mc-seg { display: inline-flex; border: 1px solid #586172; border-radius: 0.375rem; overflow: hidden; background: #3a414d; }
+    .mc-seg button { border: 0; background: transparent; color: #c3cad5; padding: 0.25rem 0.625rem; font: 600 0.75rem Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .mc-seg button.active-mode { background: #b4532a; color: #fff; }
+    .mc-sw { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1875rem 0.375rem; border: 1px solid #586172; border-radius: 0.375rem; background: #3a414d; cursor: pointer; }
+    .mc-sw input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .mc-sw span { width: 1.125rem; height: 1.125rem; border-radius: 0.25rem; background: var(--sw, #2563EB); border: 1px solid rgba(255,255,255,.35); } .mc-sw::after { content: '⌄'; color: #c3cad5; font-size: 0.75rem; line-height: 0.5; }
+    .mc-sw.apagado span { opacity: .45; }
+    .mc-fechas { flex-basis: 100%; display: flex; align-items: center; gap: 0.3125rem; flex-wrap: wrap; padding-top: 0.3125rem; margin-top: 0.125rem; border-top: 1px solid #4a5260; }
+    .mc-fc { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.4375rem; border: 1px solid #586172; border-radius: 999px; background: #3a414d; font-size: 0.6875rem; cursor: pointer; }
+    .mc-fc input { width: 0.875rem; height: 0.875rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: none; } .mc-fc small { color: #9aa4b2; }
     .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
     .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
@@ -3013,7 +3027,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.94 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.95 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3159,19 +3173,31 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           <div id="albumHost"></div>
           <div class="xp-group">
             <div class="mt-bar">
-              <!-- (V04.93) capas que se combinan: encender / apagar suministro, montaje y no suministrado; suministro por remisión o un color -->
-              <div class="mt-sec mc-capas">
-                <span class="mt-sec-t">Ver</span>
-                <button type="button" class="mc-b" id="mcSum" onclick="mtCapa('sum')" title="Encender / apagar lo SUMINISTRADO (lo que ya llegó a obra)"><i>🚚</i>Suministro</button>
-                <button type="button" class="mc-b" id="mcMont" onclick="mtCapa('mont')" title="Encender / apagar lo MONTADO"><i>🏗</i>Montaje</button>
-                <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo NO suministrado (se ve en gris)"><i>⬜</i>No suministrado</button>
-                <span class="mc-sep"></span>
-                <span class="mt-sec-t">Color del suministro</span>
-                <div class="mode-switch-pill" title="Cómo se pinta el suministro">
-                  <button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Cada remisión con su color">🎨 Por remisión</button>
-                  <button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Todo el suministro de un solo color (elígelo a la derecha)">● Un color</button>
+              <!-- (V04.95) panel de visibilidad: capas combinables + color del suministro y del montaje (se guardan con la obra) -->
+              <div class="mt-sec mc-card">
+                <div class="mc-g">
+                  <div class="mc-t">Visibilidad (ver)</div>
+                  <div class="mc-f"><span class="mc-l">Ver:</span>
+                    <button type="button" class="mc-b" id="mcSum" onclick="mtCapa('sum')" title="Encender / apagar lo SUMINISTRADO (lo que ya llegó a obra)"><i>🚚</i>Suministro</button>
+                    <button type="button" class="mc-b" id="mcMont" onclick="mtCapa('mont')" title="Encender / apagar lo MONTADO"><i>🏗</i>Montaje</button>
+                    <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo NO suministrado (se ve en gris)"><i>⬜</i>No suministrado</button>
+                  </div>
                 </div>
-                <input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" title="Color del suministro cuando se usa «Un color»" />
+                <div class="mc-g">
+                  <div class="mc-t">Color del suministro</div>
+                  <div class="mc-f"><span class="mc-l">Color:</span>
+                    <div class="mc-seg"><button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Cada remisión con su color">🎨 Por remisión</button><button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Todo el suministro de un solo color">● Un color</button></div>
+                    <label class="mc-sw" title="Color del suministro («Un color»)"><input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" /><span></span></label>
+                  </div>
+                </div>
+                <div class="mc-g">
+                  <div class="mc-t">Color del montaje</div>
+                  <div class="mc-f"><span class="mc-l">Color:</span>
+                    <div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Cada fecha de montaje con su color (se pueden cambiar abajo)">📅 Por fecha</button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Todo lo montado de un solo color">● Un color</button></div>
+                    <label class="mc-sw" title="Color del montaje («Un color»)"><input type="color" id="mcMColor" value="#16A34A" onchange="mtCapaMont('uno', this.value)" /><span></span></label>
+                  </div>
+                </div>
+                <div class="mc-fechas" id="mcFechas" hidden></div>
               </div>
               <div class="mt-sec">
                 <span class="mt-sec-t">Marcar montaje</span>
@@ -6475,7 +6501,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       cmp: { day: 0, min: 0, max: 0, from: null, to: null, a: 0, b: 0, started: false, ready: false, timer: null, jump: 'day', dur: 20, data: null, late: true, base: false,
              layers: { plan: true, real: true, mont: true }, colors: { plan: '#F59E0B', real: '#2563EB', mont: '#16A34A', late: '#DC2626' } },
       mountColor: '#16A34A', seqColor: '#F59E0B', curColor: '#DC2626', groupBy: 'none', mGroupBy: 'none', mRows: [], mGroups: [], groupColors: {}, fases: [], supply: null, suppSet: new Set(),
-      restGray: false, capa: (function () { try { return Object.assign({ sum: true, mont: true, resto: true, color: 'rem', hex: '#2563EB' }, JSON.parse(localStorage.getItem('plat_mont_capas') || '{}')); } catch (e) { return { sum: true, mont: true, resto: true, color: 'rem', hex: '#2563EB' }; } })(), xray: true, labels: true, animStep: 0, playTimer: null, activeStep: -1,
+      restGray: false, capa: (function () { var d = { sum: true, mont: true, resto: true, color: 'rem', hex: '#2563EB', mcolor: 'fecha', mhex: '#16A34A', fechas: {} }; try { return Object.assign(d, JSON.parse(localStorage.getItem('plat_mont_capas') || '{}')); } catch (e) { return d; } })(), xray: true, labels: true, animStep: 0, playTimer: null, activeStep: -1,
       mounted: new Map(),      // uid -> {uid, kind, key, ids, mark, weightKg, color, date}
       seq: [],                 // [{ items: [unit] }]  (varios items = grupo que se monta como un solo elemento)
       seqOf: new Map(),        // uid -> índice de paso
@@ -6635,7 +6661,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         var C = MT.capa, uno = { rgb: rgb(C.hex || '#2563EB'), alpha: 1 }; MT.sumIds = new Set();
         getSeries('rem').forEach(function (st) { var o = C.color === 'uno' ? uno : { rgb: rgb(st.color || '#2563EB'), alpha: 1 }; st.ids.forEach(function (i) { MT.sumIds.add(i); if (C.sum) MT.ov.set(i, o); }); });
         MT.mounted.forEach(function (m) { m.ids.forEach(function (i) { MT.sumIds.add(i); }); });
-        if (C.mont) MT.mounted.forEach(function (m) { var o = { rgb: rgb(m.color), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
+        if (C.mont) MT.mounted.forEach(function (m) { var o = { rgb: rgb(C.mcolor === 'uno' ? (C.mhex || '#16A34A') : colorFecha(m)), alpha: 1 }; m.ids.forEach(function (i) { MT.ov.set(i, o); }); });
       } else if (MT.view === 'supply') {
         getSeries('rem').forEach(function (st) { var o = { rgb: rgb(st.color || '#2563EB'), alpha: 1 }; st.ids.forEach(function (i) { MT.ov.set(i, o); }); });
       } else if (MT.view === 'anim') {
@@ -6727,7 +6753,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var strip = function (u) { return { uid: u.uid, kind: u.kind, key: u.key, ids: u.ids, mark: u.mark, weightKg: u.weightKg }; };
       return {
         version: 1, ifc: window.ifcFileName || '', savedAt: new Date().toISOString(),
-        mountColor: MT.mountColor, seqColor: MT.seqColor, groupBy: MT.groupBy, mGroupBy: MT.mGroupBy, groupColors: MT.groupColors, supply: MT.supply,
+        mountColor: MT.mountColor, capa: MT.capa, seqColor: MT.seqColor, groupBy: MT.groupBy, mGroupBy: MT.mGroupBy, groupColors: MT.groupColors, supply: MT.supply,
         mounted: Array.from(MT.mounted.values()).map(function (m) { var o = strip(m); o.color = m.color; o.date = m.date; return o; }),
         asig: Array.from(MT.asig.values()).filter(function (a) { return a.g; }).map(function (a) { var o = strip(a.u); o.g = a.g; return o; }),
         seq: MT.seq.map(function (st) { var o = { id: pasoId(st), date: st.date || '', items: st.items.map(strip) }; if (st.fase) o.fase = st.fase; if (st.fin) o.fin = st.fin; if (st.dur) o.dur = st.dur; if (st.nombre) o.nombre = st.nombre; if (st.pred && st.pred.length) o.pred = st.pred; return o; }),
@@ -6757,6 +6783,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       MT.mGroupBy = data.mGroupBy || 'none'; var msel = $('mtMGroupBy'); if (msel) msel.value = MT.mGroupBy;
       invalidate();
       if (data.mountColor) { MT.mountColor = data.mountColor; $('mtMountColor').value = data.mountColor; }
+      if (data.capa && typeof data.capa === 'object') { MT.capa = Object.assign(MT.capa, data.capa); MT.capa.fechas = Object.assign({}, data.capa.fechas || {}); try { localStorage.setItem('plat_mont_capas', JSON.stringify(MT.capa)); } catch (e) {} }
       if (data.seqColor) { MT.seqColor = data.seqColor; $('mtSeqColor').value = data.seqColor; }
       MT.animStep = 0; MT.activeStep = MT.seq.length - 1;
       return true;
@@ -6779,7 +6806,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       var on = function (id, v) { var e = $(id); if (e) e.classList.toggle('active-mode', v); };
       var C = MT.capa, act = MT.view === 'mont';
       [['mcSum', 'sum'], ['mcMont', 'mont'], ['mcResto', 'resto']].forEach(function (x) { var e = $(x[0]); if (e) { e.classList.toggle('on', act && !!C[x[1]]); e.setAttribute('aria-pressed', act && C[x[1]] ? 'true' : 'false'); } });
-      on('mcColRem', C.color !== 'uno'); on('mcColUno', C.color === 'uno'); var ch = $('mcColor'); if (ch) { ch.value = C.hex || '#2563EB'; ch.style.opacity = C.color === 'uno' ? 1 : 0.45; }
+      on('mcColRem', C.color !== 'uno'); on('mcColUno', C.color === 'uno'); on('mcMColFecha', C.mcolor !== 'uno'); on('mcMColUno', C.mcolor === 'uno');
+      [['mcColor', C.hex || '#2563EB', C.color === 'uno'], ['mcMColor', C.mhex || '#16A34A', C.mcolor === 'uno']].forEach(function (x) { var ch = $(x[0]); if (!ch) return; ch.value = x[1]; var sw = ch.parentNode; sw.style.setProperty('--sw', x[1]); sw.classList.toggle('apagado', !x[2]); });
+      pintaFechas();
       on('mtViewColorS', MT.view === 'color'); on('mtViewSeq', MT.view === 'seq');
       on('mtSrcPlan', MT.source === 'plan'); on('mtSrcRem', MT.source === 'rem'); on('mtSrcMont', MT.source === 'mont');
       var bar = $('mtAnimBar'); if (bar) bar.style.outline = MT.view === 'anim' ? '2px solid #D97706' : 'none';
@@ -7671,13 +7700,33 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       status(n ? ((s === 'plan' ? 'Planeada' : s === 'rem' ? 'Remisiones' : 'Montaje') + ': ' + n + ' pasos.') : (s === 'plan' ? 'Aún no hay secuencia planeada.' : s === 'rem' ? 'No hay remisiones ligadas al modelo.' : 'Aún no hay piezas montadas.'), !n);
     };
     window.mtSetRestGray = function (on) { MT.restGray = !!on; applyView(); };
-    function guardaCapas() { try { localStorage.setItem('plat_mont_capas', JSON.stringify(MT.capa)); } catch (e) {} }
+    function guardaCapas() { try { localStorage.setItem('plat_mont_capas', JSON.stringify(MT.capa)); } catch (e) {} if (typeof persist === 'function') try { persist(); } catch (e) {} }
     window.mtCapa = function (k) {
       if (MT.view !== 'mont') { mtAnimPause(); setViewState('mont'); } else MT.capa[k] = !MT.capa[k];
       guardaCapas(); applyView(); renderAll(); updateViewButtons();
       var C = MT.capa, n = [C.sum && 'suministro', C.mont && 'montaje', C.resto && 'no suministrado (gris)'].filter(Boolean);
       status(n.length ? 'Se ve: ' + n.join(' + ') + '.' : 'Todo apagado: enciende Suministro, Montaje o No suministrado.');
     };
+    // (V04.95) color de cada fecha de montaje: el que se registró ese día; si no, uno de la paleta. Se puede cambiar y se guarda.
+    var PAL_F = ['#16A34A', '#2563EB', '#F59E0B', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#B45309'];
+    function colorFecha(m) {
+      var f = m.date || 'sin fecha', F = MT.capa.fechas = MT.capa.fechas || {};
+      if (!F[f]) { F[f] = m.color && m.color !== '#16A34A' ? m.color : PAL_F[Object.keys(F).length % PAL_F.length]; }
+      return F[f];
+    }
+    function pintaFechas() {
+      var box = $('mcFechas'); if (!box) return;
+      var C = MT.capa, fs = {}; MT.mounted.forEach(function (m) { var f = m.date || 'sin fecha'; fs[f] = (fs[f] || 0) + 1; });
+      var ks = Object.keys(fs).sort();
+      if (MT.view !== 'mont' || !C.mont || C.mcolor !== 'fecha' || !ks.length) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = '<span class="mc-l">Fechas de montaje:</span>' + ks.map(function (f) {
+        var c = colorFecha({ date: f === 'sin fecha' ? '' : f, color: (Array.from(MT.mounted.values()).find(function (m) { return (m.date || 'sin fecha') === f; }) || {}).color });
+        return '<label class="mc-fc" title="Cambia el color de lo montado el ' + f + '"><input type="color" value="' + c + '" data-f="' + f + '"><b>' + f + '</b><small>' + fs[f] + ' pz</small></label>';
+      }).join('');
+      box.querySelectorAll('input[data-f]').forEach(function (i) { i.onchange = function () { MT.capa.fechas[i.dataset.f] = i.value; guardaCapas(); applyView(); }; });
+    }
+    window.mtCapaMont = function (m, hex) { MT.capa.mcolor = m === 'uno' ? 'uno' : 'fecha'; if (hex) MT.capa.mhex = hex; if (MT.view !== 'mont') setViewState('mont'); guardaCapas(); applyView(); updateViewButtons(); };
     window.mtCapaColor = function (m, hex) { MT.capa.color = m === 'uno' ? 'uno' : 'rem'; if (hex) MT.capa.hex = hex; if (MT.view !== 'mont') setViewState('mont'); guardaCapas(); applyView(); updateViewButtons(); };
     window.mtCapasEstado = function () { return JSON.parse(JSON.stringify(MT.capa)); };
     window.mtSetXray = function (on) {

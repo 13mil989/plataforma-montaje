@@ -89,4 +89,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
   Requiere los archivos del OCR en /tmp/tess (npm pack tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/eng y descomprimir cada uno en x_<archivo>.tgz/) y pdf.js en /tmp/pdfjs (npm pack pdfjs-dist@3.11.174). Datos: pruebas/datos/ocr/ y pruebas/datos/nave_ocr.ifc.
 - t103: varios archivos a la vez (formato Tekla: cantidad y marca juntas/separadas, marcas que empiezan con número «2AR-19», encabezado de 2 renglones con «Peso Total»), escaneada 2AR por OCR, PDF sin piezas → remisión vacía, mensajes y avance visibles
 - t104: área de extracción por página (la tabla cambia de lugar en cada hoja): áreas propias, páginas sin área heredan la anterior u se omiten, desglose por página, se recuerdan al reabrir
-- t105: Montaje — botones combinables Suministro / Montaje / No suministrado (encender-apagar) y color del suministro por remisión o de un solo color; se recuerdan
+- t105: Montaje — panel de visibilidad: Suministro / Montaje / No suministrado combinables; color del suministro por remisión o uno; color del montaje por fecha (editable por fecha) o uno; se guardan con la obra
