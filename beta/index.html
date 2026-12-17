@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217041651" />
+  <meta name="plataforma-build" content="20261217042354" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.87</title>
+  <title>PLATAFORMA DE MONTAJE V04.88</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2975,7 +2975,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.87 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.88 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4487,9 +4487,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const fmtN = (v, d) => v > 0 ? v.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
       const celdasPL = (it) => {
         const d = E && E.datos(it.mark);
-        if (!d) return '<td class="rem-n rem-nd">—</td><td class="rem-n rem-nd">—</td><td class="rem-n rem-nd">—</td>';
-        const lt = d.lU > 0 ? (d.lMax - d.lMin > 1 ? fmtN(d.lMin, 0) + '–' + fmtN(d.lMax, 0) : fmtN(d.lU, 0)) : '—';
-        return '<td class="rem-n" title="' + (d.lMax - d.lMin > 1 ? 'Las piezas con esta marca tienen longitudes distintas en el modelo' : 'Longitud según el modelo') + '">' + lt + '</td><td class="rem-n">' + fmtN(d.kgU, 1) + '</td><td class="rem-n"><b>' + fmtN(d.kgU * (Number(it.qty) || 0), 1) + '</b></td>';
+        if (!d) return '<td class="rem-n rem-nd">—</td><td class="rem-n rem-nd">—</td>';
+        return '<td class="rem-n">' + fmtN(d.kgU, 2) + '</td><td class="rem-n"><b>' + fmtN(d.kgU * (Number(it.qty) || 0), 2) + '</b></td>';
       };
       const opt = (v, t) => '<option value="' + v + '"' + (V.orden === v ? ' selected' : '') + '>' + t + '</option>';
       const barra = '<div class="rem-tools">' +
@@ -4560,7 +4559,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                       <th style="width:11.875rem;">Marca Exacta</th>
                       <th style="width:3.75rem;">Cant.</th>
                       <th>Notas / Perfil</th>
-                      <th class="rem-n" title="Longitud del ensamble en el modelo (la pieza más larga del ensamble)">Long. (mm)</th>
                       <th class="rem-n" title="Peso de un ensamble según el modelo">Peso unit. (kg)</th>
                       <th class="rem-n" title="Peso unitario × cantidad remitida">Peso total (kg)</th>
                       <th style="width:5.5rem;">En modelo</th>
@@ -4568,7 +4566,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                     </tr>
                   </thead>
                   <tbody>${rowsHtml}</tbody>
-                  ${E ? `<tfoot><tr><td></td><td><b>Total</b></td><td class="rem-n"><b>${totalPzs}</b></td><td></td><td></td><td></td><td class="rem-n"><b>${fmtN(blk.items.reduce((a, it) => { const d = E.datos(it.mark); return a + (d && it.checked ? d.kgU * (Number(it.qty) || 0) : 0); }, 0), 1)}</b></td><td></td><td></td></tr></tfoot>` : ''}
+                  ${E ? `<tfoot><tr><td></td><td><b>Total</b></td><td class="rem-n"><b>${totalPzs}</b></td><td></td><td></td><td class="rem-n"><b>${fmtN(blk.items.reduce((a, it) => { const d = E.datos(it.mark); return a + (d && it.checked ? d.kgU * (Number(it.qty) || 0) : 0); }, 0), 2)}</b></td><td></td><td></td></tr></tfoot>` : ''}
                 </table>
                 <button type="button" class="btn-xs rem-add" onclick="remAgregarPartida(${bIdx})" title="Agrega una marca a esta remisión (por si el PDF no la trajo o se leyó mal)">＋ Agregar partida</button>
               </div>
