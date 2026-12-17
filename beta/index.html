@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217071802" />
+  <meta name="plataforma-build" content="20261217074401" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.98</title>
+  <title>PLATAFORMA DE MONTAJE V04.99</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3049,7 +3049,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.98 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.99 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3205,10 +3205,6 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                   <button type="button" class="mc-btn" onclick="mtUnmountSelection()" title="Quita el estado de montada a la selección">↩ <span class="lg">Quitar montaje</span><span class="ct">Quitar</span></button>
                 </div>
               </div>
-              <div class="mc-g mc-g-fechas">
-                <div class="mc-t">Fechas de montaje</div>
-                <div class="mc-f mc-fechas" id="mcFechas"></div>
-              </div>
               <div class="mc-g">
                 <div class="mc-t">Visibilidad (ver)</div>
                 <div class="mc-f">
@@ -3227,7 +3223,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               <div class="mc-g">
                 <div class="mc-t">Color del montaje</div>
                 <div class="mc-f">
-                  <div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Cada fecha de montaje con su color (cámbialo en «Fechas de montaje»)">📅 <span class="lg">Por fecha</span><span class="ct">Fecha</span></button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Todo lo montado de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
+                  <div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Cada fecha de montaje con su color (el que se registró al marcarla)">📅 <span class="lg">Por fecha</span><span class="ct">Fecha</span></button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Todo lo montado de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
                   <label class="mc-sw" title="Color del montaje («Un color»)"><input type="color" id="mcMColor" value="#16A34A" onchange="mtCapaMont('uno', this.value)" /><span></span></label>
                 </div>
               </div>

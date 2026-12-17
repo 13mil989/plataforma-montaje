@@ -23,9 +23,10 @@ with sync_playwright() as p:
     pg.evaluate("mtCapa('mont'); mtCapa('resto')"); E=ver('todo, suministro de un color')
     # ---- V04.95: color del montaje por fecha / un color, colores editables y guardados con la obra ----
     MC="""(()=>{ const s=new Set(); montajeState.mounted.forEach(m=>m.ids.forEach(i=>{ const o=__mtOverride(+i); if(o&&!o.hide&&!o.soft) s.add(o.rgb.map(v=>Math.round(v*255)).join(',')); })); return [...s]; })()"""
-    pg.evaluate("mtCapaMont('fecha')"); f=pg.evaluate(MC); print('montaje por fecha → colores:', f, '· fechas:', pg.evaluate("[...document.querySelectorAll('#mcFechas .mc-fc')].map(x=>x.textContent)"))
+    pg.evaluate("mtCapaMont('fecha')"); f=pg.evaluate(MC); print('montaje por fecha → colores:', f, '· grupo «Fechas de montaje» quitado:', not pg.evaluate("!!document.getElementById('mcFechas')"))
+    if pg.evaluate("!!document.getElementById('mcFechas')"): errs.append('el grupo de fechas debía quitarse')
     if len(f)!=2: errs.append('por fecha: deben ser 2 colores (2 fechas)')
-    pg.evaluate("const i=document.querySelector('#mcFechas input[data-f]'); i.value='#ff00aa'; i.onchange()"); f2=pg.evaluate(MC); print('cambio de color de una fecha →', f2)
+    pg.evaluate("montajeState.capa.fechas[Object.keys(montajeState.capa.fechas).sort()[0]]='#ff00aa'; mtCapaMont('fecha')"); f2=pg.evaluate(MC); print('cambio de color de una fecha →', f2)
     lin=lambda h: pg.evaluate("(h)=>window.__mtViewerApi.hexToRgb(h).map(v=>Math.round(v*255)).join(',')", h)
     if lin('#ff00aa') not in f2: errs.append('cambiar color de una fecha')
     pg.evaluate("mtCapaMont('uno','#123456')"); u=pg.evaluate(MC); print('montaje de un color →', u)
