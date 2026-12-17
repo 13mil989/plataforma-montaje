@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217042354" />
+  <meta name="plataforma-build" content="20261217043355" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.88</title>
+  <title>PLATAFORMA DE MONTAJE V04.89</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1588,6 +1588,25 @@
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
     .rem-emb td { padding: 0.25rem 0.375rem; border-bottom: 1px solid #E5E7EB; } .rem-emb .r { text-align: right; } .rem-emb tbody tr:hover { background: #F8FAFC; }
     .rem-emb tfoot td { background: #F1F5F9; font-weight: 700; } .rem-sw { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; border: 1px solid #111827; vertical-align: middle; }
+    /* (V04.89) remisión validada y área de extracción */
+    .remision-block-card.rem-val { border-color: #16A34A; box-shadow: 0 0 0 1px #16A34A33; }
+    .remision-block-card.rem-val .remision-block-head { background: #ECFDF5; }
+    .rem-val .btn-danger, .rem-val .rem-add, .rem-val .remision-block-head > div:last-child > button[onclick^="toggleBlockAllChecked"] { display: none !important; }
+    .rem-sello { display: inline-block; font-size: 0.6875rem; font-weight: 700; color: #166534; background: #DCFCE7; border: 1px solid #86EFAC; border-radius: 0.5rem; padding: 0 0.375rem; white-space: nowrap; }
+    .rem-valbtn { background: #16A34A !important; color: #fff !important; border-color: #15803D !important; }
+    .ra-fondo { position: fixed; inset: 0; z-index: 2147483200; background: rgba(15,23,42,.5); display: flex; align-items: flex-start; justify-content: center; padding: 3vh 10px; }
+    .ra-caja { background: #fff; color: #0f172a; border-radius: 12px; width: min(1400px, 100%); max-height: 94vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15,23,42,.35); font: 12px/1.35 Inter, system-ui, sans-serif; }
+    .ra-top { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; } .ra-top b { font-size: 14px; white-space: nowrap; } .ra-top span { flex: 1; color: #64748b; }
+    .ra-cuerpo { display: flex; min-height: 0; flex: 1; } .ra-izq { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid #e2e8f0; }
+    .ra-nav { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; } .ra-chk { display: inline-flex; gap: 4px; align-items: center; margin-left: 10px; }
+    .ra-hoja { overflow: auto; padding: 4px; background: #e5e7eb; flex: 1; min-height: 0; } .ra-lienzo { position: relative; display: inline-block; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .ra-lienzo canvas { display: block; background: #fff; } .ra-cap { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+    .ra-rect { position: absolute; border: 2px solid #ea580c; background: rgba(234,88,12,.12); box-shadow: 0 0 0 9999px rgba(15,23,42,.28); pointer-events: none; }
+    .ra-der { width: 360px; flex: none; display: flex; flex-direction: column; min-height: 0; } .ra-st { font-weight: 700; padding: 8px 10px 4px; color: #334155; text-transform: uppercase; font-size: 11px; }
+    .ra-res { flex: 1; overflow: auto; padding: 0 10px; } .ra-vacio { color: #64748b; padding: 12px 2px; } .ra-err { color: #b91c1c; } .ra-sum { padding: 4px 0 6px; } .ra-sum span { color: #64748b; }
+    .ra-tab { width: 100%; border-collapse: collapse; } .ra-tab th { text-align: left; background: #f1f5f9; padding: 3px 5px; position: sticky; top: 0; } .ra-tab td { padding: 3px 5px; border-bottom: 1px solid #f1f5f9; } .ra-tab .r { text-align: right; }
+    .ra-pie { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #e2e8f0; flex-wrap: wrap; }
+    @media (max-width: 900px) { .ra-cuerpo { flex-direction: column; } .ra-der { width: auto; max-height: 40vh; } }
     .mt-fase.sub { background: #F5F3FF; } .mt-pl { border: 0; background: none; cursor: pointer; font-size: 0.8rem; width: 1.1rem; padding: 0; color: #475569; flex: none; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
     .mt-hi { font-size: 0.6875rem; color: #94A3B8; } .mt-hi.ok { color: #15803D; } .mt-hi.tarde { color: #B91C1C; }
     #mtGanttM .gt-c.gp { width: min(1500px, 100%); max-height: 92vh; }
@@ -2975,7 +2994,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.88 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.89 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4238,6 +4257,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             (extracted.__estricto ? ' · lectura estricta de la tabla' + (st.ignoradas ? ' (' + st.ignoradas + ' renglones fuera de la tabla no se tomaron)' : '') : '') + '.');
           const blk = createBlockFromExtractedItems(baseTitle, extracted);
           // el archivo original (PDF o foto) se guarda en la nube y queda vinculado a su remisión
+          if (blk && /\.(pdf|png|jpe?g|webp)$/i.test(lower)) { (window.__remArchivos = window.__remArchivos || {})[blk.id] = file; renderRemisionBlocks(); }   // (V04.89) para «Área de extracción»
           if (blk && /\.(pdf|png|jpe?g)$/i.test(lower) && window.__remDocGuardar) window.__remDocGuardar(blk, file);
         } catch (err) {
           logMsg(`Error leyendo "${file.name}": ${err.message}`, true);
@@ -14850,6 +14870,220 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 </script>
 
 <script>
+/* ===== (V04.89) Remisiones: ÁREA DE EXTRACCIÓN sobre el PDF y REMISIÓN VALIDADA =====
+   · «🎯 Área» abre el PDF (o la foto) de la remisión: se dibuja un rectángulo sobre la tabla de piezas y solo se lee lo de adentro
+     (en todas las páginas o solo en una). En documentos escaneados se hace OCR solo del área. El área se recuerda para reutilizarla.
+   · «✅ Validar» congela la remisión: ya no se puede editar, borrar ni limpiar; queda registrada con fecha y usuario y se guarda en la nube. */
+(function () {
+  'use strict';
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var B = function () { return window.remisionBlocks || []; };
+  var log = function (m, e) { if (window.logMsg) window.logMsg(m, !!e); };
+  var quien = function () { try { return (window.__cloudUsuario && window.__cloudUsuario()) || ''; } catch (e) { return ''; } };
+  var repinta = function () { if (window.applyReconciliationAndGpuPaint) window.applyReconciliationAndGpuPaint(); };
+  var guardarNube = function () { try { if (window.__cloudSave) window.__cloudSave(); } catch (e) {} };
+
+  /* ---------------- validación ---------------- */
+  var validada = function (i) { var b = B()[i]; return !!(b && b.validada); };
+  var aviso = function (i) { var b = B()[i]; log('La remisión «' + (b && b.name) + '» está validada: quita la validación para modificarla.', true); try { renderRemisionBlocks(); } catch (e) {} };
+  ['toggleSingleMarkChecked', 'updateMarkField', 'removeMarkFromBlock', 'updateBlockColor', 'updateBlockName', 'updateBlockDate', 'removeRemisionBlock', 'toggleBlockAllChecked', 'setBlockCheckedState', 'remAgregarPartida'].forEach(function (n) {
+    var f = window[n]; if (typeof f !== 'function') return;
+    window[n] = function (bIdx) { if (validada(bIdx)) { aviso(bIdx); return; } return f.apply(this, arguments); };
+  });
+  window.setAllRemisionMarksChecked = async function (v) {
+    var n = 0; B().forEach(function (b) { if (b.validada) return; (b.items || []).forEach(function (it) { it.checked = !!v; n++; }); });
+    renderRemisionBlocks(); log((v ? 'Activadas' : 'Desactivadas') + ' ' + n + ' partidas (las remisiones validadas no cambian).'); repinta();
+  };
+  window.clearAllRemisionBlocks = async function () {
+    var bl = B(), quitar = bl.filter(function (b) { return !b.validada; }), quedan = bl.length - quitar.length; if (!quitar.length) { log('Todas las remisiones están validadas: no se quitó ninguna.', true); return; }
+    if (!(await window.__dlg.confirmar('¿Quitar ' + quitar.length + ' remisiones?' + (quedan ? '\n\nLas ' + quedan + ' validadas se conservan.' : '') + '\n\nQuedan en la papelera de remisiones: puedes recuperarlas con «🕘 Historial».'))) return;
+    quitar.forEach(function (b) { if (window.__remPapelera) window.__remPapelera(b, 'Limpiar todo'); });
+    window.remisionBlocks = bl.filter(function (b) { return b.validada; }); renderRemisionBlocks(); repinta();
+    log('Remisiones quitadas: ' + quitar.length + (quedan ? ' · validadas conservadas: ' + quedan : '') + '.');
+  };
+  var addMan = window.addManualMarkFromForm;
+  window.addManualMarkFromForm = function () {
+    var nom = ((document.getElementById('manBlockName') || {}).value || '').trim().toLowerCase();
+    var b = B().find(function (x) { return String(x.name || '').toLowerCase() === nom; });
+    if (b && b.validada) { log('«' + b.name + '» está validada: captura la marca en otra remisión o quita la validación.', true); return; }
+    return addMan.apply(this, arguments);
+  };
+  window.remValidar = async function (bIdx) {
+    var b = B()[bIdx]; if (!b || b.validada) return;
+    var pz = (b.items || []).reduce(function (a, it) { return a + (Number(it.qty) || 0); }, 0), E = window.__remEstado && window.__remEstado(), e = E && E.blk[b.id];
+    var falta = e && e.pedidas && e.enc < e.pedidas ? '\n\n⚠ Solo ' + e.enc + ' de ' + e.pedidas + ' piezas se encontraron en el modelo.' : '';
+    if (!(await window.__dlg.confirmar('¿Validar la remisión «' + b.name + '»?\n\n' + (b.items || []).length + ' marcas · ' + pz + ' piezas' + (b.date ? ' · suministro ' + b.date : ' · SIN fecha de suministro') + falta + '\n\nYa no se podrá editar ni borrar (hasta quitar la validación).'))) return;
+    b.validada = { en: new Date().toISOString(), por: quien() };
+    (b.valHist = b.valHist || []).push({ acc: 'validó', en: b.validada.en, por: b.validada.por });
+    b.collapsed = true; renderRemisionBlocks(); log('Remisión «' + b.name + '» validada.'); guardarNube();
+  };
+  window.remQuitarValidacion = async function (bIdx) {
+    var b = B()[bIdx]; if (!b || !b.validada) return;
+    if (!(await window.__dlg.confirmar('¿Quitar la validación de «' + b.name + '»?\n\nSe podrá volver a editar. Queda anotado en su historial.'))) return;
+    delete b.validada; (b.valHist = b.valHist || []).push({ acc: 'quitó validación', en: new Date().toISOString(), por: quien() });
+    renderRemisionBlocks(); log('Se quitó la validación de «' + b.name + '».'); guardarNube();
+  };
+  // en la lista: botones, sello y bloqueo de los campos
+  var fecha = function (t) { try { return new Date(t).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return t; } };
+  var tieneArchivo = function (b) { return !!((window.__remArchivos || {})[b.id] || (window.__remDocTiene && window.__remDocTiene(b.id))); };
+  var rr = window.renderRemisionBlocks;
+  window.renderRemisionBlocks = function () {
+    var r = rr.apply(this, arguments);
+    document.querySelectorAll('#remisionBlocksList .remision-block-card').forEach(function (c) {
+      var i = +c.dataset.b, b = B()[i]; if (!b) return;
+      var izq = c.querySelector('.block-head-left'), der = c.querySelector('.remision-block-head > div:last-child'); if (!izq || !der) return;
+      if (b.validada) {
+        c.classList.add('rem-val');
+        c.querySelectorAll('input, select, textarea').forEach(function (x) { x.disabled = true; });
+        izq.insertAdjacentHTML('beforeend', '<span class="rem-sello" title="Validada ' + esc(fecha(b.validada.en)) + (b.validada.por ? ' por ' + esc(b.validada.por) : '') + '">✅ Validada · ' + esc(fecha(b.validada.en)) + (b.validada.por ? ' · ' + esc(b.validada.por) : '') + '</span>');
+        der.insertAdjacentHTML('afterbegin', '<button type="button" class="btn-xs rem-desval" onclick="remQuitarValidacion(' + i + ')" title="Permite volver a editar esta remisión">🔓 Quitar validación</button>');
+      } else {
+        der.insertAdjacentHTML('afterbegin', (tieneArchivo(b) ? '<button type="button" class="btn-xs rem-area" onclick="remArea(' + i + ')" title="Marca sobre el PDF el área de la tabla de piezas y vuelve a extraerlas solo de ahí">🎯 Área de extracción</button>' : '') +
+          '<button type="button" class="btn-xs rem-valbtn" onclick="remValidar(' + i + ')" title="Congela la remisión: ya no se puede editar ni borrar y queda guardada">✅ Validar</button>');
+      }
+    });
+    document.querySelectorAll('#remisionBlocksList .rem-emb tbody tr').forEach(function (tr) {
+      var m = (tr.querySelector('[onclick^="remVerDetalle("]') || {}).getAttribute && tr.querySelector('[onclick^="remVerDetalle("]').getAttribute('onclick').match(/\d+/), b = m && B()[+m[0]];
+      if (b && b.validada && tr.cells[1]) tr.cells[1].insertAdjacentHTML('beforeend', ' <span class="rem-sello" title="Validada">✅</span>');
+    });
+    return r;
+  };
+
+  /* ---------------- área de extracción ---------------- */
+  var M = null, A = null;     // A: { bIdx, file, pdf, img, pag, n, esc, rect:[x0,y0,x1,y1] (0..1), todas, items }
+  function cerrar() { if (M) M.remove(); M = null; A = null; document.removeEventListener('keydown', tecla, true); }
+  function tecla(e) { if (e.key === 'Escape' && M) { e.stopPropagation(); cerrar(); } }
+  async function archivo(b) {
+    var f = (window.__remArchivos || {})[b.id];
+    if (!f && window.__remDocArchivo) { f = await window.__remDocArchivo(b.id); if (f) (window.__remArchivos = window.__remArchivos || {})[b.id] = f; }
+    return f || null;
+  }
+  async function dibujar() {
+    var cv = M.querySelector('canvas'), ctx = cv.getContext('2d'), ancho = Math.min(900, M.querySelector('.ra-hoja').clientWidth - 8 || 860);
+    if (A.pdf) {
+      var pg = await A.pdf.getPage(A.pag), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: ancho / v1.width });
+      cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    } else { cv.width = ancho; cv.height = Math.round(A.img.height * ancho / A.img.width); ctx.drawImage(A.img, 0, 0, cv.width, cv.height); }
+    M.querySelector('.ra-pag').textContent = A.pdf ? 'Página ' + A.pag + ' de ' + A.n : 'Imagen';
+    marco();
+  }
+  function marco() {
+    var r = A.rect, el = M.querySelector('.ra-rect'), cv = M.querySelector('canvas');
+    if (!r) { el.hidden = true; return; }
+    el.hidden = false; el.style.left = (r[0] * cv.width) + 'px'; el.style.top = (r[1] * cv.height) + 'px'; el.style.width = ((r[2] - r[0]) * cv.width) + 'px'; el.style.height = ((r[3] - r[1]) * cv.height) + 'px';
+  }
+  function arrastre() {
+    var cv = M.querySelector('canvas'), cap = M.querySelector('.ra-cap'), p0 = null;
+    var pos = function (e) { var b = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), Math.max(0, Math.min(1, (e.clientY - b.top) / b.height))]; };
+    cap.addEventListener('pointerdown', function (e) { p0 = pos(e); cap.setPointerCapture(e.pointerId); A.rect = [p0[0], p0[1], p0[0], p0[1]]; marco(); });
+    cap.addEventListener('pointermove', function (e) { if (!p0) return; var p = pos(e); A.rect = [Math.min(p0[0], p[0]), Math.min(p0[1], p[1]), Math.max(p0[0], p[0]), Math.max(p0[1], p[1])]; marco(); });
+    cap.addEventListener('pointerup', function () { if (!p0) return; p0 = null; if (A.rect[2] - A.rect[0] < 0.01 || A.rect[3] - A.rect[1] < 0.005) A.rect = null; marco(); if (A.rect) extraer(); });
+  }
+  async function textoDePagina(pdf, n, r) {
+    var pg = await pdf.getPage(n), v = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent(), dentro = [], total = 0;
+    (tc.items || []).forEach(function (it) {
+      if (!String(it.str || '').trim()) return; total++;
+      var t = it.transform || [1, 0, 0, 1, 0, 0], h = Math.abs(t[3]) || 8, c = v.convertToViewportPoint(t[4] + (it.width || 0) / 2, t[5] + h * 0.35);
+      var fx = c[0] / v.width, fy = c[1] / v.height;
+      if (fx >= r[0] && fx <= r[2] && fy >= r[1] && fy <= r[3]) dentro.push(it);
+    });
+    if (total >= 5) return window.__pdfFilasATexto(dentro);
+    // página escaneada: OCR solo del área
+    var vp = pg.getViewport({ scale: 2.5 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    return ocrRecorte(cv, r);
+  }
+  async function ocrRecorte(src, r) {
+    if (!(await window.__lib('tesseract').catch(function () { return null; }))) throw new Error('no se pudo cargar el lector OCR');
+    var x = Math.round(r[0] * src.width), y = Math.round(r[1] * src.height), w = Math.max(8, Math.round((r[2] - r[0]) * src.width)), h = Math.max(8, Math.round((r[3] - r[1]) * src.height));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, w, h);
+    var res = await window.Tesseract.recognize(c, 'spa+eng'); return (res && res.data && res.data.text) || '';
+  }
+  async function extraer() {
+    if (!A || !A.rect) return;
+    var out = M.querySelector('.ra-res'); out.innerHTML = '<div class="ra-vacio">Leyendo el área…</div>';
+    try {
+      var txt = '';
+      if (A.pdf) { var pags = A.todas ? Array.from({ length: A.n }, function (_, k) { return k + 1; }) : [A.pag]; for (var k = 0; k < pags.length; k++) txt += (await textoDePagina(A.pdf, pags[k], A.rect)) + '\n'; }
+      else { var c = document.createElement('canvas'); c.width = A.img.width; c.height = A.img.height; c.getContext('2d').drawImage(A.img, 0, 0); txt = await ocrRecorte(c, A.rect); }
+      A.texto = txt; A.items = window.parseRemisionMotor(txt);
+      pintaRes();
+    } catch (e) { out.innerHTML = '<div class="ra-vacio ra-err">No se pudo leer el área: ' + esc(e && e.message || e) + '</div>'; }
+  }
+  function pintaRes() {
+    var out = M.querySelector('.ra-res'), its = A.items || [], set = window.__marcasModelo ? new Set(window.__marcasModelo()) : null, b = B()[A.bIdx];
+    var pz = its.reduce(function (a, it) { return a + it.qty; }, 0), pz0 = (b.items || []).reduce(function (a, it) { return a + (Number(it.qty) || 0); }, 0);
+    out.innerHTML = !its.length ? '<div class="ra-vacio">No se encontraron piezas en el área. Incluye el encabezado de la tabla (CANT, MARCA…) y las filas.</div>' :
+      '<div class="ra-sum"><b>' + its.length + ' marcas · ' + pz + ' piezas</b> <span>(ahora: ' + (b.items || []).length + ' marcas · ' + pz0 + ' pz)</span>' + (its.__estricto ? ' <span class="rem-st ok">tabla</span>' : '') + '</div>' +
+      '<table class="ra-tab"><thead><tr><th>Marca</th><th>Cant.</th><th>Notas</th><th></th></tr></thead><tbody>' + its.map(function (it) {
+        var en = !set || !set.size ? '' : set.has(String(it.mark).toUpperCase()) ? '<span class="rem-st ok">✔</span>' : '<span class="rem-st no">✖</span>';
+        return '<tr><td><b>' + esc(it.mark) + '</b></td><td class="r">' + it.qty + '</td><td>' + esc(String(it.notes || '').replace(/ · No está en el modelo|No está en el modelo/, '')) + '</td><td>' + en + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    M.querySelector('.ra-ok').disabled = !its.length; M.querySelector('.ra-otras').disabled = !its.length;
+  }
+  function aplicaA(b, items, area) {
+    if (window.__remPapelera && (b.items || []).length) window.__remPapelera({ id: b.id, name: b.name, color: b.color, date: b.date, items: b.items }, 'Reemplazada por área de extracción');
+    b.items = items.map(function (it) { return { id: it.id, mark: it.mark, qty: it.qty, notes: it.notes || '', checked: true }; });
+    b.area = area; b.collapsed = false;
+  }
+  window.remArea = async function (bIdx) {
+    var b = B()[bIdx]; if (!b) return; if (b.validada) { aviso(bIdx); return; }
+    var f; try { f = await archivo(b); } catch (e) { log('No se pudo descargar el archivo de «' + b.name + '»: ' + (e && e.message || e), true); return; }
+    if (!f) { log('«' + b.name + '» no tiene PDF: adjúntalo con «📎 Adjuntar PDF».', true); return; }
+    cerrar();
+    var guardada = null; try { guardada = JSON.parse(localStorage.getItem('plat_rem_area') || 'null'); } catch (e) {}
+    A = { bIdx: bIdx, file: f, pag: 1, n: 1, todas: b.area ? b.area.todas !== false : true, rect: b.area ? b.area.r.slice() : guardada ? guardada.r.slice() : null };
+    M = document.createElement('div'); M.className = 'ra-fondo'; M.id = 'remAreaM';
+    M.innerHTML = '<div class="ra-caja" role="dialog" aria-label="Área de extracción"><div class="ra-top"><b>🎯 Área de extracción · ' + esc(b.name) + '</b><span>Dibuja un rectángulo sobre la tabla de piezas, incluyendo su encabezado (CANT, MARCA…). Solo se lee lo que queda adentro.</span><button type="button" class="btn-xs ra-x" title="Cerrar (Esc)">✕</button></div>' +
+      '<div class="ra-cuerpo"><div class="ra-izq"><div class="ra-nav"><button type="button" class="btn-xs ra-ant">◀</button><span class="ra-pag"></span><button type="button" class="btn-xs ra-sig">▶</button>' +
+      '<label class="ra-chk"><input type="checkbox" class="ra-todas"' + (A.todas ? ' checked' : '') + '> Misma área en todas las páginas</label><button type="button" class="btn-xs ra-limpia">Borrar área</button></div>' +
+      '<div class="ra-hoja"><div class="ra-lienzo"><canvas></canvas><div class="ra-rect" hidden></div><div class="ra-cap"></div></div></div></div>' +
+      '<div class="ra-der"><div class="ra-st">Piezas encontradas en el área</div><div class="ra-res"><div class="ra-vacio">Dibuja el área sobre el documento.</div></div>' +
+      '<div class="ra-pie"><button type="button" class="btn-xs btn-success ra-ok" disabled title="Reemplaza las partidas de esta remisión (las anteriores van a la papelera)">✔ Reemplazar partidas</button>' +
+      '<button type="button" class="btn-xs ra-otras" disabled title="Usa esta misma área en las demás remisiones sin validar que tengan PDF (mismo formato de proveedor)">Aplicar a las demás sin validar</button></div></div></div></div>';
+    document.body.appendChild(M); document.addEventListener('keydown', tecla, true);
+    M.addEventListener('click', function (e) { if (e.target === M) cerrar(); });
+    M.querySelector('.ra-x').onclick = cerrar;
+    M.querySelector('.ra-ant').onclick = function () { if (A.pdf && A.pag > 1) { A.pag--; dibujar(); if (!A.todas) extraer(); } };
+    M.querySelector('.ra-sig').onclick = function () { if (A.pdf && A.pag < A.n) { A.pag++; dibujar(); if (!A.todas) extraer(); } };
+    M.querySelector('.ra-todas').onchange = function () { A.todas = this.checked; extraer(); };
+    M.querySelector('.ra-limpia').onclick = function () { A.rect = null; A.items = null; marco(); M.querySelector('.ra-res').innerHTML = '<div class="ra-vacio">Dibuja el área sobre el documento.</div>'; M.querySelector('.ra-ok').disabled = M.querySelector('.ra-otras').disabled = true; };
+    M.querySelector('.ra-ok').onclick = function () {
+      var bb = B()[A.bIdx]; if (!bb || !A.items || !A.items.length) return;
+      var area = { r: A.rect.slice(), todas: A.todas, pag: A.pag };
+      aplicaA(bb, A.items, area); try { localStorage.setItem('plat_rem_area', JSON.stringify(area)); } catch (e) {}
+      log('Remisión «' + bb.name + '»: ' + A.items.length + ' marcas tomadas del área marcada (las anteriores quedan en la papelera).');
+      cerrar(); renderRemisionBlocks(); repinta();
+    };
+    M.querySelector('.ra-otras').onclick = async function () {
+      var area = { r: A.rect.slice(), todas: A.todas, pag: A.pag }, hechas = [], sin = [];
+      var lista = B().map(function (x, i) { return i; }).filter(function (i) { return i !== A.bIdx && !B()[i].validada; });
+      if (!(await window.__dlg.confirmar('¿Usar esta área en ' + lista.length + ' remisiones sin validar?\n\nSe reemplazan sus partidas; las anteriores quedan en la papelera.'))) return;
+      this.disabled = true; this.textContent = 'Aplicando…';
+      for (var k = 0; k < lista.length; k++) {
+        var bb = B()[lista[k]];
+        try { var ff = await archivo(bb); if (!ff || !/\.pdf$/i.test(ff.name)) { sin.push(bb.name); continue; }
+          var pdf = await window.pdfjsLib.getDocument({ data: await ff.arrayBuffer() }).promise, txt = '', pags = area.todas ? pdf.numPages : 1;
+          for (var q = 1; q <= pags; q++) txt += (await textoDePagina(pdf, area.todas ? q : Math.min(area.pag, pdf.numPages), area.r)) + '\n';
+          var its = window.parseRemisionMotor(txt); if (its.length) { aplicaA(bb, its, area); hechas.push(bb.name + ' (' + its.length + ')'); } else sin.push(bb.name);
+        } catch (e) { sin.push(bb.name); }
+      }
+      var ok = B()[A.bIdx]; if (ok && A.items && A.items.length) aplicaA(ok, A.items, area);
+      try { localStorage.setItem('plat_rem_area', JSON.stringify(area)); } catch (e) {}
+      log('Área aplicada: ' + (hechas.length ? hechas.join(', ') : 'ninguna') + (sin.length ? ' · sin cambios (sin PDF o sin piezas en el área): ' + sin.join(', ') : '') + '.', !!sin.length && !hechas.length);
+      cerrar(); renderRemisionBlocks(); repinta();
+    };
+    arrastre();
+    try {
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { await window.__lib('pdf'); A.pdf = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; A.n = A.pdf.numPages; if (b.area && b.area.pag && !A.todas) A.pag = Math.min(b.area.pag, A.n); }
+      else { A.img = await new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = URL.createObjectURL(f); }); M.querySelector('.ra-todas').closest('label').hidden = true; }
+      await dibujar(); if (A.rect) extraer();
+    } catch (e) { log('No se pudo abrir el documento: ' + (e && e.message || e), true); cerrar(); }
+  };
+  window.__remAreaApi = { estado: function () { return A; }, fijar: function (r) { A.rect = r; marco(); return extraer(); }, aplicar: function () { M.querySelector('.ra-ok').click(); }, cerrar: cerrar };
+})();
+</script>
+<script>
 (function () {
   'use strict';
   var ctx = 'visor', saved = {};
@@ -22798,7 +23032,14 @@ self.onmessage = async (ev) => {
       if (S.user && S.obra && canEdit()) return '<label class="btn-xs" style="cursor:pointer" title="Vincular el PDF de esta remisión">📎 Adjuntar PDF<input type="file" accept=".pdf,.png,.jpg,.jpeg" hidden onchange="window.__remDocAdjuntar(' + bIdx + ', this)" /></label>';
       return '';
     };
-    window.__remDocAdjuntar = function (bIdx, inp) { var f = inp.files && inp.files[0], blk = window.remisionBlocks && window.remisionBlocks[bIdx]; inp.value = ''; if (f && blk) window.__remDocGuardar(blk, f); };
+    window.__remDocAdjuntar = function (bIdx, inp) { var f = inp.files && inp.files[0], blk = window.remisionBlocks && window.remisionBlocks[bIdx]; inp.value = ''; if (f && blk) { (window.__remArchivos = window.__remArchivos || {})[blk.id] = f; window.__remDocGuardar(blk, f); } };
+    // (V04.89) archivo original de la remisión desde la nube, para marcar el área de extracción
+    window.__remDocTiene = function (ref) { return !!(S.docs && S.docs[ref]); };
+    window.__remDocArchivo = async function (ref) {
+      var d = S.docs && S.docs[ref]; if (!d) return null;
+      var r = await S.sb.storage.from(DOCS).download(d.path); if (r.error || !r.data) throw r.error || new Error('sin archivo');
+      return new File([r.data], d.nombre, { type: r.data.type || (/\.pdf$/i.test(d.nombre) ? 'application/pdf' : 'image/jpeg') });
+    };
     window.__remDocVer = async function (ref) {
       var d = S.docs[ref]; if (!d) return;
       var w = window.open('', '_blank');                          // se abre de inmediato para que el navegador no lo bloquee
