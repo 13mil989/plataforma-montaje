@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217051709" />
+  <meta name="plataforma-build" content="20261217053958" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.90</title>
+  <title>PLATAFORMA DE MONTAJE V04.91</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1584,6 +1584,10 @@
     .block-items-table .rem-n { width: 5.25rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-right: 0.375rem; }
     .block-items-table .rem-nd { color: #94A3B8; } .block-items-table tfoot td { background: #F1F5F9; border-top: 1px solid #CBD5E1; padding: 0.1875rem 0.25rem; }
     .block-items-table tr.rem-rev td, .ra-tab tr.rem-rev td { background: #FEF9C3; } .block-items-table tr.rem-rev td:first-child { box-shadow: inset 3px 0 #EAB308; }
+    .rem-prog { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.375rem; padding: 0.3125rem 0.5rem; background: #EFF6FF; border: 1px solid #93C5FD; border-radius: 0.375rem; font-size: 0.75rem; color: #1E3A8A; }
+    .rem-prog-bar { flex: 0 0 12rem; height: 0.5rem; background: #DBEAFE; border-radius: 0.25rem; overflow: hidden; } .rem-prog-bar span { display: block; height: 100%; width: 0; background: #2563EB; transition: width .2s; }
+    .rem-logwrap { margin: 0 0 0.375rem; border: 1px solid #CBD5E1; border-radius: 0.375rem; background: #F8FAFC; } .rem-loghead { display: flex; justify-content: space-between; align-items: center; padding: 0.1875rem 0.5rem; font-size: 0.6875rem; color: #334155; border-bottom: 1px solid #E2E8F0; }
+    .rem-log { max-height: 6.5rem; overflow: auto; padding: 0.25rem 0.5rem; font: 0.6875rem/1.45 ui-monospace, Consolas, monospace; }
     .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
     .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
@@ -2624,6 +2628,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               </div>
             </div>
 
+            <!-- (V04.91) avance y mensajes de la lectura de remisiones (antes se escribían en una caja que no existía) -->
+            <div id="remProg" class="rem-prog" hidden><div class="rem-prog-bar"><span></span></div><b></b></div>
+            <div class="rem-logwrap" id="remLogWrap" hidden><div class="rem-loghead"><b>Mensajes de la lectura</b><button type="button" class="btn-xs" onclick="document.getElementById('processLogBox').innerHTML='';document.getElementById('remLogWrap').hidden=true">Limpiar</button></div><div id="processLogBox" class="rem-log"></div></div>
             <div id="pasteRemisionPanel" style="display:none;background:#ECE9D8;border:1px solid #7F9DB9;padding:0.375rem;border-radius:0.1875rem;margin-bottom:0.5rem;">
               <div style="font-size:0.6562rem;font-weight:700;color:#003399;margin-bottom:0.25rem;">Pega aquí el contenido de la remisión (se respetará la nomenclatura exacta de cada pieza):</div>
               <textarea id="pasteRemisionTextarea" rows="3" style="width:100%;resize:vertical;" placeholder="Ej:
@@ -2995,7 +3002,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.90 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.91 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3831,7 +3838,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       line.style.color = isError ? '#B91C1C' : '#111827';
       line.textContent = `[${now}] ${msg}`;
       box.appendChild(line);
+      while (box.childNodes.length > 200) box.removeChild(box.firstChild);
       box.scrollTop = box.scrollHeight;
+      const wr = document.getElementById('remLogWrap'); if (wr) wr.hidden = false;
       if (isError) console.error('[PLATAFORMA DE MONTAJE V04.43]', msg);
     }
     window.logMsg = logMsg;
@@ -4084,6 +4093,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     const celdas = (line) => (line.indexOf('\t') >= 0 ? line.split('\t') : /\s{2,}|[;|]/.test(line) ? line.split(/\s{2,}|\s*[;|]\s*/) : line.split(',')).map((c) => c.trim());
     const esEncabezado = (cs) => { const iq = cs.findIndex((c) => CANT_RX.test(c)), im = cs.findIndex((c) => MARCA_RX.test(c)); return iq >= 0 && im >= 0 && iq !== im ? { q: iq, m: im, n: cs.length } : null; };
     const esTotal = (c) => /^(SUB ?)?TOTAL(ES)?\b|^GRAN TOTAL\b|^SUMA\b/i.test(String(c || '').trim());
+    // (V04.91) renglón de totales: trae «TOTAL» y algún número (el 2º renglón del encabezado «Peso Total» NO es total)
+    const filaTotal = (cs) => cs.some(esTotal) && cs.some((c) => /\d/.test(c)) && !esEncabezado(cs);
     // cantidad de una celda: «4», «4.00», «4 PZS»
     const cantDe = (v) => { const m = String(v || '').trim().match(/^(\d{1,4})(?:[.,]0+)?(?:\s*(?:PZS?|PZAS?|PIEZAS?|UND|EA|U)\.?)?$/i); return m && +m[1] > 0 ? +m[1] : null; };
     window.__marcasModelo = function () { return Array.from(marcasDelModelo() || []); };
@@ -4110,12 +4121,15 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         // ¿encabezado de tabla?
         const enc = esEncabezado(cs);
         if (enc) { tabla = enc; continue; }
-        if (cs.some(esTotal)) { tabla = null; continue; }
+        if (filaTotal(cs)) { tabla = null; continue; }
         if (HARDWARE_LINE_REGEX.test(line)) continue;
         // fila de la tabla: cantidad y marca de su columna
         const alineada = line.indexOf('\t') >= 0;
         if (tabla && cs.length >= Math.max(tabla.q, tabla.m) + 1 && (alineada || Math.abs(cs.length - tabla.n) <= 1)) {
-          const qn = cantDe(cs[tabla.q]), mv = (cs[tabla.m] || '').trim();
+          let qn = cantDe(cs[tabla.q]), mv = (cs[tabla.m] || '').trim();
+          // cantidad y marca pegadas en una celda («1 2AR-19»): se separan
+          const pegado = (v) => String(v || '').trim().match(/^(\d{1,4})(?:[.,]0+)?\s+(\S.*)$/);
+          if (!qn) { const p1 = pegado(mv) || pegado(cs[tabla.q]); if (p1 && (isValidStructuralMarkToken(p1[2].split(/\s+/)[0]) || marcaReconocida(p1[2].split(/\s+/)[0], set))) { qn = +p1[1]; mv = p1[2]; } }
           const resto = () => cs.filter((c, i) => i !== tabla.q && i !== tabla.m && c && !/^[\d.,]+$/.test(c)).join(' ');
           if (qn && mv) {
             let r = marcaReconocida(mv, set);
@@ -4164,9 +4178,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     window.__pdfFilasATexto = function (items) {
       const its = [];
       (items || []).forEach((it) => {
-        const str = String(it.str || '').replace(/\s+/g, ' ').trim(); if (!str) return;
-        const t = it.transform || [1, 0, 0, 1, 0, 0], h = Math.abs(t[3]) || Math.abs(t[0]) || it.height || 8;
-        its.push({ x: t[4], y: t[5], w: it.width || str.length * h * 0.5, h, str });
+        const crudo = String(it.str || ''); if (!crudo.trim()) return;
+        const t = it.transform || [1, 0, 0, 1, 0, 0], h = Math.abs(t[3]) || Math.abs(t[0]) || it.height || 8, W = it.width || crudo.length * h * 0.5;
+        // un mismo texto con varios espacios («1      2AR-19») son varias celdas: se reparten por su posición
+        const re = /\S+(?:\s\S+)*/g, partes = crudo.split(/\s{2,}/).length > 1 ? [...crudo.matchAll(/\S+(?: \S+)*/g)] : null;
+        if (partes && partes.length > 1) partes.forEach((m) => its.push({ x: t[4] + W * m.index / crudo.length, y: t[5], w: W * m[0].length / crudo.length, h, str: m[0] }));
+        else { const str = crudo.replace(/\s+/g, ' ').trim(); its.push({ x: t[4], y: t[5], w: W, h, str }); }
       });
       its.sort((a, b) => b.y - a.y || a.x - b.x);
       const rows = [];
@@ -4189,7 +4206,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       return filas.map((cells) => {
         const txt = cells.map((c) => c.str);
         if (esEncabezado(txt)) { cols = cells.map((c) => ({ x0: c.x0, x1: c.x1, c: (c.x0 + c.x1) / 2 })); return txt.join('\t'); }
-        if (txt.some(esTotal)) { cols = null; return txt.join('\t'); }
+        if (filaTotal(txt)) { cols = null; return txt.join('\t'); }
         if (!cols) return txt.join('\t');
         // cada celda va a la columna del encabezado con la que más se traslapa (o la más cercana)
         const out = cols.map(() => []);
@@ -4222,7 +4239,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           const v1 = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: Math.min(5, 3400 / v1.width) });
           const canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height;
           await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-          const R = await window.__ocrRemision(canvas, null, (i, n) => { if (i === 1 || i % 10 === 0) logMsg(`Página ${p}/${pdfDoc.numPages} de "${file.name}" escaneada · leyendo renglón ${i} de ${n}...`); });
+          const R = await window.__ocrRemision(canvas, null, (i, n) => { if (window.__remAvanceArchivo) window.__remAvanceArchivo(`página ${p} de ${pdfDoc.numPages} (escaneada) · ${Math.round(i / n * 100)}%`); if (i === 1) logMsg(`Página ${p}/${pdfDoc.numPages} de "${file.name}" escaneada: leyendo renglón por renglón...`); });
           acum.push(R); txtPag = '';
         }
 
@@ -4242,8 +4259,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
     function createBlockFromExtractedItems(baseTitle, extractedItems) {
       if (!extractedItems || extractedItems.length === 0) {
-        logMsg(`No se detectaron marcas estructurales válidas en "${baseTitle}".`, true);
-        return;
+        // (V04.91) la remisión se crea igual (vacía, con su archivo) para marcarle el área de extracción
+        logMsg(`«${baseTitle}»: no se encontraron piezas automáticamente. Se agregó vacía: usa «🎯 Área de extracción» o captura las partidas.`, true);
+        extractedItems = [];
       }
       const idx = window.remisionBlocks.length;
       window.remisionBlocks.push({
@@ -4255,12 +4273,29 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       });
       renderRemisionBlocks();
       const totalPzs = extractedItems.reduce((acc, it) => acc + it.qty, 0);
-      logMsg(`Bloque "${baseTitle}" agregado: ${extractedItems.length} marcas (${totalPzs} piezas).`);
+      if (extractedItems.length) logMsg(`Bloque "${baseTitle}" agregado: ${extractedItems.length} marcas (${totalPzs} piezas).`);
       return window.remisionBlocks[idx];
     }
 
+    // (V04.91) los archivos se leen de uno en uno (también si se sueltan más mientras se leen) y se ve el avance
+    let __colaRem = Promise.resolve(), __pendRem = 0, __hechosRem = 0;
+    function avanceRem(txt, pct) {
+      const b = document.getElementById('remProg'); if (!b) return;
+      if (txt == null) { b.hidden = true; return; }
+      b.hidden = false; b.querySelector('b').textContent = txt; b.querySelector('span').style.width = Math.max(2, Math.min(100, pct || 0)) + '%';
+    }
+    window.__avanceRem = avanceRem;
     async function handleRemisionFiles(files) {
+      files = Array.from(files || []); __pendRem += files.length;
+      const tarea = __colaRem.then(() => leerRemisionesCola(files));
+      __colaRem = tarea.catch(() => {});
+      return tarea;
+    }
+    async function leerRemisionesCola(files) {
       for (const file of files) {
+        const totalR = __pendRem, nR = ++__hechosRem;
+        avanceRem(`Leyendo ${nR} de ${totalR}: ${file.name}…`, (nR - 1) / totalR * 100);
+        window.__remAvanceArchivo = (txt) => avanceRem(`Leyendo ${nR} de ${totalR}: ${file.name} · ${txt}`, (nR - 1) / totalR * 100);
         const baseTitle = file.name.replace(/\.[^.]+$/, '');
         try {
           let rawText = '';
@@ -4298,6 +4333,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           logMsg(`Error leyendo "${file.name}": ${err.message}`, true);
         }
       }
+      if (__hechosRem >= __pendRem) { avanceRem(null); __hechosRem = 0; __pendRem = 0; window.__remAvanceArchivo = null; }
 
       if (window.rawIfcText && typeof window.applyReconciliationAndGpuPaint === 'function') {
         await window.applyReconciliationAndGpuPaint();
