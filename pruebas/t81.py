@@ -34,5 +34,6 @@ with sync_playwright() as p:
         if not vis: errs.append('la barra de sub-pestañas no se ve en %s' % k)
         if bar=='PANE' and pa[0]!='tabPaneMontadas': errs.append('en el álbum la barra debería ir arriba')
         if bar and bar!='PANE' and pa[0]!=bar: errs.append('en %s la barra no entró a su renglón (%s)' % (k, pa))
-        if bar is None and 'mt-bar' not in pa[1]: errs.append('en Montaje la barra no entró a su renglón')
+        # (V04.98) en Montaje la barra va completa (cinta oscura) y las sub-pestañas quedan justo arriba de ella
+        if bar is None and not pg.evaluate("(()=>{const sb=document.getElementById('mtSubBar');return sb.nextElementSibling&&sb.nextElementSibling.id==='mtMontBar'})()"): errs.append('en Montaje las sub-pestañas deben ir arriba de la cinta')
     print('errors', errs)
