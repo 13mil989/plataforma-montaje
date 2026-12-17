@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217053958" />
+  <meta name="plataforma-build" content="20261217055948" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.91</title>
+  <title>PLATAFORMA DE MONTAJE V04.92</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1610,6 +1610,11 @@
     .ra-der { width: 360px; flex: none; display: flex; flex-direction: column; min-height: 0; } .ra-st { font-weight: 700; padding: 8px 10px 4px; color: #334155; text-transform: uppercase; font-size: 11px; }
     .ra-res { flex: 1; overflow: auto; padding: 0 10px; } .ra-vacio { color: #64748b; padding: 12px 2px; } .ra-err { color: #b91c1c; } .ra-sum { padding: 4px 0 6px; } .ra-sum span { color: #64748b; }
     .ra-tab { width: 100%; border-collapse: collapse; } .ra-tab th { text-align: left; background: #f1f5f9; padding: 3px 5px; position: sticky; top: 0; } .ra-tab td { padding: 3px 5px; border-bottom: 1px solid #f1f5f9; } .ra-tab .r { text-align: right; }
+    .ra-tira { display: flex; gap: 4px; flex-wrap: wrap; padding: 5px 10px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; }
+    .ra-pg { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 2px 8px; font: 600 11px Inter, system-ui, sans-serif; cursor: pointer; color: #334155; }
+    .ra-pg.propia { border-color: #ea580c; color: #9a3412; background: #fff7ed; } .ra-pg.hereda { border-style: dashed; color: #9a3412; } .ra-pg.sin { color: #94a3b8; }
+    .ra-pg.act { box-shadow: 0 0 0 2px #2563eb; } .ra-rect.heredada { border-style: dashed; background: rgba(234,88,12,.06); }
+    .ra-pp { padding: 2px 0 4px; color: #334155; } .ra-falta { color: #b91c1c; font-weight: 600; }
     .ra-pie { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #e2e8f0; flex-wrap: wrap; }
     @media (max-width: 900px) { .ra-cuerpo { flex-direction: column; } .ra-der { width: auto; max-height: 40vh; } }
     .mt-fase.sub { background: #F5F3FF; } .mt-pl { border: 0; background: none; cursor: pointer; font-size: 0.8rem; width: 1.1rem; padding: 0; color: #475569; flex: none; } .mt-fase.proy { background: #FFF7ED; font-weight: 600; }
@@ -3002,7 +3007,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.91 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.92 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -15484,17 +15489,32 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     M.querySelector('.ra-pag').textContent = A.pdf ? 'Página ' + A.pag + ' de ' + A.n : 'Imagen';
     marco();
   }
+  // (V04.92) área por página: cada página tiene la suya; las que no tienen usan la de la página anterior (si se permite)
+  function areaDeFn(areas, heredar) {
+    return function (p) { if (areas[p]) return { r: areas[p], de: p }; if (!heredar) return null; for (var q = p - 1; q >= 1; q--) if (areas[q]) return { r: areas[q], de: q }; return null; };
+  }
+  function areaEf(p) { return areaDeFn(A.areas, A.heredar)(p == null ? A.pag : p); }
+  function tira() {
+    var t = M.querySelector('.ra-tira'); if (!t) return;
+    if (!A.pdf || A.n < 2) { t.hidden = true; return; }
+    t.hidden = false; var porP = (A.items && A.items.__porPag) || {};
+    t.innerHTML = Array.from({ length: A.n }, function (_, k) {
+      var p = k + 1, e = areaEf(p), est = A.areas[p] ? 'propia' : e ? 'hereda' : 'sin', n = porP[p];
+      return '<button type="button" class="ra-pg ' + est + (p === A.pag ? ' act' : '') + '" data-p="' + p + '" title="' + (est === 'propia' ? 'Área propia' : est === 'hereda' ? 'Usa el área de la página ' + e.de : 'Sin área: no se lee') + '">Pág. ' + p + ' ' + (est === 'propia' ? '■' : est === 'hereda' ? '↺' : '—') + (n != null ? ' · ' + n + ' marcas' : '') + '</button>';
+    }).join('');
+  }
   function marco() {
-    var r = A.rect, el = M.querySelector('.ra-rect'), cv = M.querySelector('canvas');
+    var e = areaEf(), r = e && e.r, el = M.querySelector('.ra-rect'), cv = M.querySelector('canvas'); tira();
+    el.classList.toggle('heredada', !!(e && e.de !== A.pag)); el.title = e && e.de !== A.pag ? 'Área heredada de la página ' + e.de + ' (dibuja otra para esta página)' : '';
     if (!r) { el.hidden = true; return; }
     el.hidden = false; el.style.left = (r[0] * cv.width) + 'px'; el.style.top = (r[1] * cv.height) + 'px'; el.style.width = ((r[2] - r[0]) * cv.width) + 'px'; el.style.height = ((r[3] - r[1]) * cv.height) + 'px';
   }
   function arrastre() {
     var cv = M.querySelector('canvas'), cap = M.querySelector('.ra-cap'), p0 = null;
     var pos = function (e) { var b = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), Math.max(0, Math.min(1, (e.clientY - b.top) / b.height))]; };
-    cap.addEventListener('pointerdown', function (e) { p0 = pos(e); cap.setPointerCapture(e.pointerId); A.rect = [p0[0], p0[1], p0[0], p0[1]]; marco(); });
-    cap.addEventListener('pointermove', function (e) { if (!p0) return; var p = pos(e); A.rect = [Math.min(p0[0], p[0]), Math.min(p0[1], p[1]), Math.max(p0[0], p[0]), Math.max(p0[1], p[1])]; marco(); });
-    cap.addEventListener('pointerup', function () { if (!p0) return; p0 = null; if (A.rect[2] - A.rect[0] < 0.01 || A.rect[3] - A.rect[1] < 0.005) A.rect = null; marco(); if (A.rect) extraer(); });
+    cap.addEventListener('pointerdown', function (e) { p0 = pos(e); cap.setPointerCapture(e.pointerId); A.areas[A.pag] = [p0[0], p0[1], p0[0], p0[1]]; marco(); });
+    cap.addEventListener('pointermove', function (e) { if (!p0) return; var p = pos(e); A.areas[A.pag] = [Math.min(p0[0], p[0]), Math.min(p0[1], p[1]), Math.max(p0[0], p[0]), Math.max(p0[1], p[1])]; marco(); });
+    cap.addEventListener('pointerup', function () { if (!p0) return; p0 = null; var r = A.areas[A.pag]; if (r[2] - r[0] < 0.01 || r[3] - r[1] < 0.005) delete A.areas[A.pag]; marco(); extraer(); });
   }
   // texto de la página dentro del área; si la página es escaneada, lee con el lector OCR de tablas
   async function textoDePagina(pdf, n, r, avance) {
@@ -15513,28 +15533,35 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
   function juntar(listas) {      // suma cantidades de la misma marca
     var m = new Map(); listas.forEach(function (l) { (l || []).forEach(function (it) { var k = String(it.mark).toUpperCase(), e = m.get(k); if (e) e.qty += it.qty; else m.set(k, Object.assign({}, it)); }); }); return Array.from(m.values());
   }
-  async function leerArea(pdfOImg, r, todas, pag, avance) {
-    var textos = '', ocr = [], filas = 0, leidas = 0;
-    if (pdfOImg.numPages) {
-      var pags = todas ? Array.from({ length: pdfOImg.numPages }, function (_, k) { return k + 1; }) : [pag];
-      for (var k = 0; k < pags.length; k++) { var x = await textoDePagina(pdfOImg, pags[k], r, avance && function (i, n) { avance(pags[k], i, n); }); if (x.texto) textos += x.texto + '\n'; else { ocr.push(x.ocr.items); filas += x.ocr.filas; leidas += x.ocr.leidas; } }
-    } else { var c = document.createElement('canvas'); c.width = pdfOImg.width; c.height = pdfOImg.height; c.getContext('2d').drawImage(pdfOImg, 0, 0); var o = await window.__ocrRemision(c, r, avance && function (i, n) { avance(1, i, n); }); ocr.push(o.items); filas += o.filas; leidas += o.leidas; }
-    var its = juntar([textos.trim() ? window.parseRemisionMotor(textos) : []].concat(ocr));
-    its.__estricto = !ocr.length; its.__ocr = ocr.length ? { filas: filas, leidas: leidas } : null; return its;
+  // lee el documento con el área de cada página (areaDe(p) → {r} o null) y junta lo de todas las páginas
+  async function leerArea(doc, areaDe, avance) {
+    var textos = '', listas = [], filas = 0, leidas = 0, porPag = {}, hayOcr = false;
+    var cuenta = function (p, its) { porPag[p] = (its || []).length; };
+    if (doc.numPages) {
+      for (var p = 1; p <= doc.numPages; p++) {
+        var e = areaDe(p); if (!e) continue;
+        var x = await textoDePagina(doc, p, e.r, avance && function (i, n) { avance(p, i, n); });
+        if (x.texto != null) { var it = x.texto.trim() ? window.parseRemisionMotor(x.texto) : []; cuenta(p, it); listas.push(it); textos += x.texto + '\n'; }
+        else { hayOcr = true; cuenta(p, x.ocr.items); listas.push(x.ocr.items); filas += x.ocr.filas; leidas += x.ocr.leidas; }
+      }
+    } else { var e1 = areaDe(1); if (e1) { var c = document.createElement('canvas'); c.width = doc.width; c.height = doc.height; c.getContext('2d').drawImage(doc, 0, 0); var o = await window.__ocrRemision(c, e1.r, avance && function (i, n) { avance(1, i, n); }); hayOcr = true; cuenta(1, o.items); listas.push(o.items); filas += o.filas; leidas += o.leidas; } }
+    var its = juntar(listas); its.__estricto = !hayOcr; its.__ocr = hayOcr ? { filas: filas, leidas: leidas } : null; its.__porPag = porPag; return its;
   }
   async function extraer() {
-    if (!A || !A.rect) return;
-    var out = M.querySelector('.ra-res'), turno = (A.turno = (A.turno || 0) + 1); out.innerHTML = '<div class="ra-vacio">Leyendo el área…</div>';
+    var out = M.querySelector('.ra-res');
+    if (!A || !Object.keys(A.areas).length) { A.items = null; if (out) out.innerHTML = '<div class="ra-vacio">Dibuja el área sobre la tabla.' + (A && A.n > 1 ? ' En documentos de varias páginas, cada página puede tener su propia área.' : '') + '</div>'; M.querySelector('.ra-ok').disabled = M.querySelector('.ra-otras').disabled = true; tira(); return; }
+    var turno = (A.turno = (A.turno || 0) + 1); out.innerHTML = '<div class="ra-vacio">Leyendo el área…</div>';
     try {
-      var its = await leerArea(A.pdf || A.img, A.rect, A.todas, A.pag, function (pg, i, n) { if (A && A.turno === turno) out.innerHTML = '<div class="ra-vacio">Leyendo documento escaneado · página ' + pg + ' · renglón ' + i + ' de ' + n + '…</div>'; });
+      var its = await leerArea(A.pdf || A.img, areaDeFn(A.areas, A.heredar), function (pg, i, n) { if (A && A.turno === turno) out.innerHTML = '<div class="ra-vacio">Leyendo documento escaneado · página ' + pg + ' · renglón ' + i + ' de ' + n + '…</div>'; });
       if (!A || A.turno !== turno) return;
-      A.items = its; pintaRes();
+      A.items = its; pintaRes(); tira();
     } catch (e) { out.innerHTML = '<div class="ra-vacio ra-err">No se pudo leer el área: ' + esc(e && e.message || e) + '</div>'; }
   }
   function pintaRes() {
     var out = M.querySelector('.ra-res'), its = A.items || [], set = window.__marcasModelo ? new Set(window.__marcasModelo()) : null, b = B()[A.bIdx];
     var pz = its.reduce(function (a, it) { return a + it.qty; }, 0), pz0 = (b.items || []).reduce(function (a, it) { return a + (Number(it.qty) || 0); }, 0);
     out.innerHTML = !its.length ? '<div class="ra-vacio">No se encontraron piezas en el área. Incluye el encabezado de la tabla (CANT, MARCA…) y las filas.</div>' :
+      (A.pdf && A.n > 1 ? '<div class="ra-pp">' + Object.keys(its.__porPag || {}).map(function (p) { return 'Pág. ' + p + ': <b>' + its.__porPag[p] + '</b>'; }).join(' · ') + (Array.from({ length: A.n }, function (_, k) { return k + 1; }).filter(function (p) { return !areaEf(p); }).length ? ' · <span class="ra-falta">sin área: pág. ' + Array.from({ length: A.n }, function (_, k) { return k + 1; }).filter(function (p) { return !areaEf(p); }).join(', ') + '</span>' : '') + '</div>' : '') +
       '<div class="ra-sum"><b>' + its.length + ' marcas · ' + pz + ' piezas</b> <span>(ahora: ' + (b.items || []).length + ' marcas · ' + pz0 + ' pz)</span>' + (its.__ocr ? ' <span class="rem-st par" title="Documento escaneado: leído renglón por renglón">OCR · ' + its.__ocr.leidas + ' renglones con marca</span>' : ' <span class="rem-st ok">texto</span>') +
       (its.filter(function (it) { return /Revisar/.test(it.notes || ''); }).length ? ' <span class="rem-st no" title="Confirma estas partidas con el documento">' + its.filter(function (it) { return /Revisar/.test(it.notes || ''); }).length + ' por revisar</span>' : '') + '</div>' +
       '<table class="ra-tab"><thead><tr><th>Marca</th><th>Cant.</th><th>Notas</th><th></th></tr></thead><tbody>' + its.map(function (it) {
@@ -15554,11 +15581,14 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     if (!f) { log('«' + b.name + '» no tiene PDF: adjúntalo con «📎 Adjuntar PDF».', true); return; }
     cerrar();
     var guardada = null; try { guardada = JSON.parse(localStorage.getItem('plat_rem_area') || 'null'); } catch (e) {}
-    A = { bIdx: bIdx, file: f, pag: 1, n: 1, todas: b.area ? b.area.todas !== false : true, rect: b.area ? b.area.r.slice() : guardada ? guardada.r.slice() : null };
+    var desde = b.area || guardada, areas = {}, heredar = true;
+    if (desde && desde.porPag) { Object.keys(desde.porPag).forEach(function (k) { areas[k] = desde.porPag[k].slice(); }); heredar = desde.heredar !== false; }
+    else if (desde && desde.r) { areas[desde.todas === false ? (desde.pag || 1) : 1] = desde.r.slice(); heredar = desde.todas !== false; }
+    A = { bIdx: bIdx, file: f, pag: 1, n: 1, areas: areas, heredar: heredar };
     M = document.createElement('div'); M.className = 'ra-fondo'; M.id = 'remAreaM';
     M.innerHTML = '<div class="ra-caja" role="dialog" aria-label="Área de extracción"><div class="ra-top"><b>🎯 Área de extracción · ' + esc(b.name) + '</b><span>Dibuja un rectángulo sobre la tabla de piezas, incluyendo su encabezado (CANT, MARCA…). Solo se lee lo que queda adentro.</span><button type="button" class="btn-xs ra-x" title="Cerrar (Esc)">✕</button></div>' +
       '<div class="ra-cuerpo"><div class="ra-izq"><div class="ra-nav"><button type="button" class="btn-xs ra-ant">◀</button><span class="ra-pag"></span><button type="button" class="btn-xs ra-sig">▶</button>' +
-      '<label class="ra-chk"><input type="checkbox" class="ra-todas"' + (A.todas ? ' checked' : '') + '> Misma área en todas las páginas</label><button type="button" class="btn-xs ra-limpia">Borrar área</button></div>' +
+      '<label class="ra-chk" title="Las páginas sin área propia usan la de la página anterior"><input type="checkbox" class="ra-todas"' + (A.heredar ? ' checked' : '') + '> Páginas sin área usan la anterior</label><button type="button" class="btn-xs ra-limpia" title="Borra el área de esta página">Borrar área de esta página</button><button type="button" class="btn-xs ra-limpiat">Borrar todas</button></div><div class="ra-tira" hidden></div>' +
       '<div class="ra-hoja"><div class="ra-lienzo"><canvas></canvas><div class="ra-rect" hidden></div><div class="ra-cap"></div></div></div></div>' +
       '<div class="ra-der"><div class="ra-st">Piezas encontradas en el área</div><div class="ra-res"><div class="ra-vacio">Dibuja el área sobre el documento.</div></div>' +
       '<div class="ra-pie"><button type="button" class="btn-xs btn-success ra-ok" disabled title="Reemplaza las partidas de esta remisión (las anteriores van a la papelera)">✔ Reemplazar partidas</button>' +
@@ -15566,19 +15596,23 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     document.body.appendChild(M); document.addEventListener('keydown', tecla, true);
     M.addEventListener('click', function (e) { if (e.target === M) cerrar(); });
     M.querySelector('.ra-x').onclick = cerrar;
-    M.querySelector('.ra-ant').onclick = function () { if (A.pdf && A.pag > 1) { A.pag--; dibujar(); if (!A.todas) extraer(); } };
-    M.querySelector('.ra-sig').onclick = function () { if (A.pdf && A.pag < A.n) { A.pag++; dibujar(); if (!A.todas) extraer(); } };
-    M.querySelector('.ra-todas').onchange = function () { A.todas = this.checked; extraer(); };
-    M.querySelector('.ra-limpia').onclick = function () { A.rect = null; A.items = null; marco(); M.querySelector('.ra-res').innerHTML = '<div class="ra-vacio">Dibuja el área sobre el documento.</div>'; M.querySelector('.ra-ok').disabled = M.querySelector('.ra-otras').disabled = true; };
+    var irPag = function (p) { if (!A.pdf || p < 1 || p > A.n || p === A.pag) return; A.pag = p; dibujar(); };
+    M.querySelector('.ra-ant').onclick = function () { irPag(A.pag - 1); };
+    M.querySelector('.ra-sig').onclick = function () { irPag(A.pag + 1); };
+    M.querySelector('.ra-tira').addEventListener('click', function (e) { var bt = e.target.closest('[data-p]'); if (bt) irPag(+bt.dataset.p); });
+    M.querySelector('.ra-todas').onchange = function () { A.heredar = this.checked; marco(); extraer(); };
+    M.querySelector('.ra-limpia').onclick = function () { delete A.areas[A.pag]; marco(); extraer(); };
+    M.querySelector('.ra-limpiat').onclick = function () { A.areas = {}; marco(); extraer(); };
+    A.irPag = irPag;
     M.querySelector('.ra-ok').onclick = function () {
       var bb = B()[A.bIdx]; if (!bb || !A.items || !A.items.length) return;
-      var area = { r: A.rect.slice(), todas: A.todas, pag: A.pag };
+      var area = { porPag: JSON.parse(JSON.stringify(A.areas)), heredar: A.heredar };
       aplicaA(bb, A.items, area); try { localStorage.setItem('plat_rem_area', JSON.stringify(area)); } catch (e) {}
       log('Remisión «' + bb.name + '»: ' + A.items.length + ' marcas tomadas del área marcada (las anteriores quedan en la papelera).');
       cerrar(); renderRemisionBlocks(); repinta();
     };
     M.querySelector('.ra-otras').onclick = async function () {
-      var area = { r: A.rect.slice(), todas: A.todas, pag: A.pag }, hechas = [], sin = [];
+      var area = { porPag: JSON.parse(JSON.stringify(A.areas)), heredar: A.heredar }, hechas = [], sin = [];
       var lista = B().map(function (x, i) { return i; }).filter(function (i) { return i !== A.bIdx && !B()[i].validada; });
       if (!(await window.__dlg.confirmar('¿Usar esta área en ' + lista.length + ' remisiones sin validar?\n\nSe reemplazan sus partidas; las anteriores quedan en la papelera.'))) return;
       this.disabled = true; this.textContent = 'Aplicando…';
@@ -15586,7 +15620,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         var bb = B()[lista[k]];
         try { var ff = await archivo(bb); if (!ff || !/\.pdf$/i.test(ff.name)) { sin.push(bb.name); continue; }
           var pdf = await window.pdfjsLib.getDocument({ data: await ff.arrayBuffer() }).promise;
-          var its = await leerArea(pdf, area.r, area.todas, Math.min(area.pag || 1, pdf.numPages)); if (its.length) { aplicaA(bb, its, area); hechas.push(bb.name + ' (' + its.length + ')'); } else sin.push(bb.name);
+          var its = await leerArea(pdf, areaDeFn(area.porPag, area.heredar)); if (its.length) { aplicaA(bb, its, area); hechas.push(bb.name + ' (' + its.length + ')'); } else sin.push(bb.name);
         } catch (e) { sin.push(bb.name); }
       }
       var ok = B()[A.bIdx]; if (ok && A.items && A.items.length) aplicaA(ok, A.items, area);
@@ -15596,12 +15630,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
     };
     arrastre();
     try {
-      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { await window.__lib('pdf'); A.pdf = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; A.n = A.pdf.numPages; if (b.area && b.area.pag && !A.todas) A.pag = Math.min(b.area.pag, A.n); }
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { await window.__lib('pdf'); A.pdf = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; A.n = A.pdf.numPages; Object.keys(A.areas).forEach(function (k) { if (+k > A.n) delete A.areas[k]; }); }
       else { A.img = await new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = URL.createObjectURL(f); }); M.querySelector('.ra-todas').closest('label').hidden = true; }
-      await dibujar(); if (A.rect) extraer();
+      await dibujar(); extraer();
     } catch (e) { log('No se pudo abrir el documento: ' + (e && e.message || e), true); cerrar(); }
   };
-  window.__remAreaApi = { estado: function () { return A; }, fijar: function (r) { A.rect = r; marco(); return extraer(); }, aplicar: function () { M.querySelector('.ra-ok').click(); }, cerrar: cerrar };
+  window.__remAreaApi = { estado: function () { return A; }, fijar: function (r, p) { if (p) A.pag = p; if (r) A.areas[A.pag] = r; else delete A.areas[A.pag]; marco(); return extraer(); }, pagina: function (p) { A.irPag(p); }, heredar: function (v) { M.querySelector('.ra-todas').checked = !!v; M.querySelector('.ra-todas').onchange(); }, aplicar: function () { M.querySelector('.ra-ok').click(); }, cerrar: cerrar };
 })();
 </script>
 <script>
