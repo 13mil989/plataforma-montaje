@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217035708" />
+  <meta name="plataforma-build" content="20261217041651" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V04.86</title>
+  <title>PLATAFORMA DE MONTAJE V04.87</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1581,6 +1581,8 @@
     .rem-st { display: inline-block; font-size: 0.6562rem; font-weight: 700; padding: 0 0.3125rem; border-radius: 0.5rem; border: 1px solid; white-space: nowrap; }
     .rem-st.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; } .rem-st.par { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
     .rem-st.no { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; } .rem-st.nd { background: #F1F5F9; color: #64748B; border-color: #CBD5E1; }
+    .block-items-table .rem-n { width: 5.25rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-right: 0.375rem; }
+    .block-items-table .rem-nd { color: #94A3B8; } .block-items-table tfoot td { background: #F1F5F9; border-top: 1px solid #CBD5E1; padding: 0.1875rem 0.25rem; }
     .rem-add { margin: 0.25rem 0 0.125rem 0.25rem; }
     .rem-emb { width: 100%; border-collapse: collapse; font-size: 0.75rem; background: #fff; }
     .rem-emb th { text-align: left; background: #E2E8F0; padding: 0.25rem 0.375rem; font-size: 0.6875rem; position: sticky; top: 2.3rem; }
@@ -2973,7 +2975,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.86 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V04.87 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -4482,6 +4484,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (e.enc >= e.pedidas) return '<span class="rem-st ok" title="Encontradas en el modelo">✔ ' + e.enc + '/' + e.pedidas + '</span>';
         return '<span class="rem-st par" title="' + (e.enModelo >= e.pedidas ? 'Las demás ya están asignadas a remisiones anteriores' : 'El modelo solo tiene ' + e.enModelo) + '">⚠ ' + e.enc + '/' + e.pedidas + '</span>';
       };
+      const fmtN = (v, d) => v > 0 ? v.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+      const celdasPL = (it) => {
+        const d = E && E.datos(it.mark);
+        if (!d) return '<td class="rem-n rem-nd">—</td><td class="rem-n rem-nd">—</td><td class="rem-n rem-nd">—</td>';
+        const lt = d.lU > 0 ? (d.lMax - d.lMin > 1 ? fmtN(d.lMin, 0) + '–' + fmtN(d.lMax, 0) : fmtN(d.lU, 0)) : '—';
+        return '<td class="rem-n" title="' + (d.lMax - d.lMin > 1 ? 'Las piezas con esta marca tienen longitudes distintas en el modelo' : 'Longitud según el modelo') + '">' + lt + '</td><td class="rem-n">' + fmtN(d.kgU, 1) + '</td><td class="rem-n"><b>' + fmtN(d.kgU * (Number(it.qty) || 0), 1) + '</b></td>';
+      };
       const opt = (v, t) => '<option value="' + v + '"' + (V.orden === v ? ' selected' : '') + '>' + t + '</option>';
       const barra = '<div class="rem-tools">' +
         '<button type="button" class="btn-xs" onclick="remCondensarTodas(true)" title="Condensa todas las remisiones (cada una se puede extender sola)">⊟ Condensar todas</button>' +
@@ -4516,6 +4525,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             <td>
               <input type="text" value="${escapeHtml(it.notes)}" onchange="updateMarkField(${bIdx}, ${iIdx}, 'notes', this.value)" style="width:100%;" />
             </td>
+            ${celdasPL(it)}
             <td style="width:5.5rem;white-space:nowrap;">${pillIt(blk, it)}</td>
             <td style="width:5rem;white-space:nowrap;">
               <button type="button" class="btn-xs" onclick="focusMarkInViewer('${escapeHtml(it.mark)}')" title="Ubicar y acercar marca en 3D">3D</button>
@@ -4550,11 +4560,15 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                       <th style="width:11.875rem;">Marca Exacta</th>
                       <th style="width:3.75rem;">Cant.</th>
                       <th>Notas / Perfil</th>
+                      <th class="rem-n" title="Longitud del ensamble en el modelo (la pieza más larga del ensamble)">Long. (mm)</th>
+                      <th class="rem-n" title="Peso de un ensamble según el modelo">Peso unit. (kg)</th>
+                      <th class="rem-n" title="Peso unitario × cantidad remitida">Peso total (kg)</th>
                       <th style="width:5.5rem;">En modelo</th>
                       <th style="width:5rem;">Acción</th>
                     </tr>
                   </thead>
                   <tbody>${rowsHtml}</tbody>
+                  ${E ? `<tfoot><tr><td></td><td><b>Total</b></td><td class="rem-n"><b>${totalPzs}</b></td><td></td><td></td><td></td><td class="rem-n"><b>${fmtN(blk.items.reduce((a, it) => { const d = E.datos(it.mark); return a + (d && it.checked ? d.kgU * (Number(it.qty) || 0) : 0); }, 0), 1)}</b></td><td></td><td></td></tr></tfoot>` : ''}
                 </table>
                 <button type="button" class="btn-xs rem-add" onclick="remAgregarPartida(${bIdx})" title="Agrega una marca a esta remisión (por si el PDF no la trajo o se leyó mal)">＋ Agregar partida</button>
               </div>
@@ -4592,7 +4606,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const m = new Map();
       const reg = (r) => { if (!r) return; const ks = new Set(); [r.mark, r.assemblyPos, r.castUnitMark, r.partPos].forEach((v) => { const n = normalizeMark(v); if (n) ks.add(n); });
         [r.name, r.tag].forEach((v) => { if (v && v.length <= 20 && !/\s/.test(String(v).trim())) ks.add(normalizeMark(v)); });
-        ks.forEach((n) => { const e = m.get(n) || { n: 0, kg: 0 }; e.n++; e.kg += Number(r.weightKg) || 0; m.set(n, e); }); };
+        const L = Number(r.lengthMm) || 0, W = Number(r.weightKg) || 0;
+        ks.forEach((n) => { const e = m.get(n) || { n: 0, kg: 0, nL: 0, sL: 0, minL: Infinity, maxL: 0, perfil: '' }; e.n++; e.kg += W;
+          if (L > 0) { e.nL++; e.sL += L; e.minL = Math.min(e.minL, L); e.maxL = Math.max(e.maxL, L); }
+          if (!e.perfil && r.profile && String(r.profile).length <= 30) e.perfil = String(r.profile); m.set(n, e); }); };
       ix.assemblies.forEach(reg); ix.parts.forEach((r) => { if (!r.parentAssemblyId) reg(r); });
       __idxMarcas = { k, m }; return m;
     }
@@ -4616,7 +4633,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         });
       });
       blk.__total = tot;
-      return { it, blk, kg, real: usoReal };
+      const datos = (mark) => { const e = m.get(normalizeMark(mark)); return e && e.n ? { kgU: e.kg / e.n, lU: e.nL ? e.sL / e.nL : 0, lMin: e.nL ? e.minL : 0, lMax: e.maxL } : null; };
+      return { it, blk, kg, real: usoReal, datos };
     };
 
     window.toggleBlockAllChecked = async function(bIdx) {

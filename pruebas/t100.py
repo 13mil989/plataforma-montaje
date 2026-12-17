@@ -55,5 +55,15 @@ with sync_playwright() as p:
     print('marca capturada a mano:', pg.evaluate("remisionBlocks[0].items[2].mark"))
     if pg.evaluate("remisionBlocks[0].items[2].mark")!='V1': errs.append('editar partida agregada')
     pg.evaluate("remVista({orden:'carga', inv:false})")
+    # ---- V04.87: peso y longitud del ensamble según el modelo ----
+    pg.evaluate("""()=>{ const ix=window.ifcIndex; let k=0;
+      ix.parts.forEach(r=>{ if(r.parentAssemblyId) return; if(r.name==='C1'){ r.weightKg=250; r.lengthMm=6000+(k++%2)*500; } if(r.name==='V1'){ r.weightKg=120.5; r.lengthMm=8000; } });
+      window.__ifcVer=(window.__ifcVer||'')+'p'; renderRemisionBlocks(); }""")
+    F=pg.evaluate("[...document.querySelectorAll('#remisionBlocksList .remision-block-card')][0]&&[...document.querySelectorAll('#remisionBlocksList .remision-block-card')][0].innerText")
+    filas=pg.evaluate("[...document.querySelectorAll('.remision-block-card[data-b=\"0\"] tbody tr')].map(r=>[...r.querySelectorAll('.rem-n')].map(c=>c.textContent.trim()))")
+    tot=pg.evaluate("document.querySelector('.remision-block-card[data-b=\"0\"] tfoot').innerText.replace(/\\s+/g,' ')")
+    print('R-01 long / peso unit / peso total:', filas, '| pie:', tot)
+    if filas[0]!=['6,000–6,500','250.0','1,000.0'] or filas[1]!=['8,000','120.5','361.5']: errs.append('peso y longitud por marca')
+    if '1,482.0' not in tot: errs.append('peso total de la remisión')
     pg.screenshot(path='/tmp/rem_det.png')
     print('errors', errs)

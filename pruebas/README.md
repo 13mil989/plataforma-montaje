@@ -83,4 +83,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t98.py — V04.77: «⟲ Reiniciar planeación» solo con la palabra BORRAR; borra grupos, maniobras y asignaciones; no toca lo montado
 - t99.py — V04.83: dos entornos con el mismo archivo: raíz → montaje70 (autorizada), beta/ → montaje70-pruebas con aviso 🧪; carga librerías en ambos
 - t87.py — V04.84: barra del visor tipo cinta (grupos, íconos, menús ▾, acomodo por ancho, ningún botón perdido) y ruedas N/M de 2 capas × 8 gajos
-- t100: remisiones PDF — lectura estricta de la tabla y reparto exclusivo en el modelo (la última remisión ya no se queda con las faltantes); lista: condensar/extender todas, solo embarques, ordenar, agregar partida, estado en el modelo
+- t100: remisiones PDF — lectura estricta de la tabla y reparto exclusivo en el modelo (la última remisión ya no se queda con las faltantes); lista: condensar/extender todas, solo embarques, ordenar, agregar partida, estado en el modelo; V04.87 columnas de longitud y peso (unitario y total) del ensamble según el modelo
