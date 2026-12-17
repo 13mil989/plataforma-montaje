@@ -91,3 +91,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t104: área de extracción por página (la tabla cambia de lugar en cada hoja): áreas propias, páginas sin área heredan la anterior u se omiten, desglose por página, se recuerdan al reabrir
 - t105: Montaje — panel de visibilidad: Suministro / Montaje / No suministrado combinables; color del suministro por remisión o uno; color del montaje por fecha (editable por fecha) o uno; se guardan con la obra
 - t106: Suministro — al seleccionar piezas en el modelo el panel abre su remisión, resalta el renglón y dice en qué envío llegó (o que no está suministrada)
+- t107: al abrir la obra en otra sesión, lo guardado (remisiones, validación y suministro aplicado) se recupera y NO aparece como «cambios sin aplicar»; el modelo sale pintado
