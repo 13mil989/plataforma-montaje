@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218044635" />
+  <meta name="plataforma-build" content="20261218051119" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.11</title>
+  <title>PLATAFORMA DE MONTAJE V05.12</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -975,6 +975,11 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .fz-cab { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.125rem 0 0.25rem; border-bottom: 1px solid #E5E7EB; margin-bottom: 0.125rem; }
+    .fz-cab .layer-mini-btn { width: auto; padding: 0 0.5rem; font-weight: 600; } .fz-cab .fz-on { background: #b4532a; color: #fff; border-color: #b4532a; }
+    .fz-nota { flex-basis: 100%; font-size: 10.5px; color: #92400E; }
+    .fz-sw { position: relative; display: inline-flex; align-items: center; justify-content: center; } .fz-sw input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .fz-sw span { width: 0.75rem; height: 0.75rem; border-radius: 0.1875rem; background: var(--c); border: 1px solid rgba(0,0,0,.25); }
     .layer-mini-btn {
       padding: 1px 0.3125rem;
       font-size: 0.6562rem;
@@ -2871,6 +2876,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                     <option value="category" selected>Por Categoría IFC (Vigas, Col...)</option>
                     <option value="prefix">Por Familia / Prefijo (AR-, MT-...)</option>
                     <option value="cad">Por Capa CAD (IfcPresentationLayer)</option>
+                    <option value="phase">Por Fase (PHASE del IFC)</option>
                   </select>
                   <button type="button" class="btn-xs" onclick="resetAllIfcLayersVisibility()" title="Mostrar todas las capas en sólido">🔄 Todo</button>
                   <div id="panelIfcLayers" class="vmz-pop" style="display:none;">
@@ -3074,7 +3080,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.11 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.12 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -10663,6 +10669,54 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         needsRender = true;
       };
 
+      // (V05.12) fase de cada pieza: propiedad PHASE / FASE del IFC (Tekla), de la pieza o de su ensamble
+      function faseDeElemento(id) {
+        const X = window.ifcIndex; if (!X) return 'Sin fase';
+        const one = i => X.assemblies.get(i) || X.parts.get(i) || (X.otherElements && X.otherElements.get(i));
+        const busca = i => {
+          const r = one(i), L = [].concat((r && r.allProps) || [], (X.extraProps && X.extraProps.get(i)) || []);
+          for (const p of L) {
+            if (!/^(PHASE|FASE|PHASE[ _]?NUMBER|NUMERO[ _]?DE[ _]?FASE)$/i.test(String(p.name || '').trim())) continue;
+            const v = String(p.value == null ? '' : p.value).trim().replace(/^'(.*)'$/, '$1').trim();
+            if (v && v !== '$') return v;
+          }
+          return null;
+        };
+        let v = busca(id);
+        const r = one(id);
+        if (v === null && r && r.parentAssemblyId) v = busca(r.parentAssemblyId);
+        if (v === null && X.parentOf) { let p = X.parentOf.get(id), n = 0; while (v === null && p && n++ < 4) { v = busca(p); p = X.parentOf.get(p); } }
+        return v === null ? 'Sin fase' : 'Fase ' + v;
+      }
+      // colores por fase («identificar») y su capa de color sobre el visor
+      const FZ = { on: false, col: (() => { try { return JSON.parse(localStorage.getItem('plat_fase_col') || '{}'); } catch (e) { return {}; } })(), def: {}, rgb: new Map() };
+      const FZ_PAL = ['#2563EB', '#16A34A', '#F59E0B', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#B45309', '#9333EA', '#0EA5E9', '#E11D48'];
+      const fzNum = (a) => { const m = String(a).match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : Infinity; };
+      const fzOrden = (a, b) => (a === 'Sin fase') - (b === 'Sin fase') || fzNum(a) - fzNum(b) || String(a).localeCompare(String(b), 'es');
+      function fzColor(name) { return FZ.col[name] || FZ.def[name] || '#94A3B8'; }
+      function fzRecalc() { FZ.rgb = new Map(); Object.keys(FZ.def).forEach(n => { const c = new THREE.Color(fzColor(n)); FZ.rgb.set(n, [c.r, c.g, c.b]); }); }
+      function fzFases() {
+        const m = new Map();
+        expressIdRanges.forEach((_, id) => { const f = resolveElementLayerKeys(id).phase; let e = m.get(f); if (!e) { e = []; m.set(f, e); } e.push(id); });
+        const ks = Array.from(m.keys()).sort(fzOrden); FZ.def = {}; ks.forEach((k, i) => { FZ.def[k] = k === 'Sin fase' ? '#94A3B8' : FZ_PAL[i % FZ_PAL.length]; });
+        fzRecalc(); return { ks, m };
+      }
+      (window.__capasColor = window.__capasColor || []).push(id => { if (!FZ.on) return undefined; const k = expressIdLayerKeys.get(id) || resolveElementLayerKeys(id), c = FZ.rgb.get(k.phase); return c ? { rgb: c } : undefined; });
+      window.faseIdentificar = function (on) {
+        FZ.on = on === undefined ? !FZ.on : !!on; if (FZ.on) fzFases();
+        window.renderIfcLayersPanel(); window.updateGpuVertexColorsInstant(currentDisplayMode);
+      };
+      window.faseColor = function (name, hex) { FZ.col[name] = hex; try { localStorage.setItem('plat_fase_col', JSON.stringify(FZ.col)); } catch (e) {} fzRecalc(); if (!FZ.on) FZ.on = true; window.renderIfcLayersPanel(); window.updateGpuVertexColorsInstant(currentDisplayMode); };
+      window.faseSeleccionar = function (name) {
+        const ids = []; expressIdRanges.forEach((_, id) => { if (resolveElementLayerKeys(id).phase === name) ids.push(id); });
+        if (!ids.length) return;
+        const k = 'phase::' + name; if (layerStateMap.get(k) === 'hidden') { layerStateMap.delete(k); window.updateGpuVertexColorsInstant(currentDisplayMode); }
+        window.__mtViewerApi.select(ids); window.__mtViewerApi.focus();
+        if (typeof nvxToast === 'function') nvxToast(name + ': ' + ids.length + ' elementos seleccionados.');
+        window.renderIfcLayersPanel();
+      };
+      window.faseEstado = function () { const r = fzFases(); return { on: FZ.on, fases: r.ks.map(k => ({ fase: k, n: r.m.get(k).length, color: fzColor(k), estado: layerStateMap.get('phase::' + k) || 'solid' })) }; };
+
       function resolveElementLayerKeys(expressID) {
         if (expressIdLayerKeys.has(expressID)) return expressIdLayerKeys.get(expressID);
 
@@ -10692,7 +10746,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (mPref) prefix = `Familia ${mPref[1].toUpperCase()}-*`;
         }
 
-        const keys = { category, prefix, cad };
+        const keys = { category, prefix, cad, phase: faseDeElemento(expressID) };
         expressIdLayerKeys.set(expressID, keys);
         return keys;
       }
@@ -10717,9 +10771,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           countsMap.set(keyName, (countsMap.get(keyName) || 0) + 1);
         });
 
-        const sortedLayers = Array.from(countsMap.entries()).sort((a, b) => b[1] - a[1]);
+        const esFase = groupMode === 'phase';
+        const sortedLayers = Array.from(countsMap.entries()).sort(esFase ? (a, b) => fzOrden(a[0], b[0]) : (a, b) => b[1] - a[1]);
+        if (esFase) fzFases();
+        const cabFase = esFase ? `<div class="fz-cab">
+            <button type="button" class="layer-mini-btn fz-id ${FZ.on ? 'fz-on' : ''}" onclick="faseIdentificar()" title="Pinta cada fase con su color para identificarlas en el modelo">🎨 Identificar por color${FZ.on ? ' ✓' : ''}</button>
+            <button type="button" class="layer-mini-btn" onclick="resetAllIfcLayersVisibility()" title="Muestra todas las fases en sólido">👁️ Todas</button>
+            ${countsMap.size === 1 && countsMap.has('Sin fase') ? '<div class="fz-nota">El modelo no trae la propiedad PHASE: todas las piezas quedan en «Sin fase».</div>' : ''}
+          </div>` : '';
 
-        container.innerHTML = sortedLayers.map(([layerName, count]) => {
+        container.innerHTML = cabFase + sortedLayers.map(([layerName, count]) => {
           const stateKey = `${groupMode}::${layerName}`;
           const st = layerStateMap.get(stateKey) || 'solid';
           const safeKey = escapeHtml(stateKey);
@@ -10734,6 +10795,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <button type="button" class="layer-mini-btn ${st === 'hidden' ? 'hidden-on' : ''}" onclick="toggleIfcLayerState('${safeKey}', 'hidden')" title="Mostrar / Ocultar capa sin rastro">${st === 'hidden' ? '🚫' : '👁️'}</button>
                 <button type="button" class="layer-mini-btn ${st === 'ghost' ? 'ghost-on' : ''}" onclick="toggleIfcLayerState('${safeKey}', 'ghost')" title="Modo Fantasma / Rayos X en esta capa">👻</button>
                 <button type="button" class="layer-mini-btn" onclick="isolateIfcLayerWithGhost('${safeKey}')" title="Aislar esta capa en sólido y poner el resto en modo fantasma">🎯</button>
+                ${esFase ? `<button type="button" class="layer-mini-btn" onclick="faseSeleccionar('${escapeHtml(layerName)}')" title="Identificar: selecciona las piezas de esta fase y las encuadra">🔍</button>
+                <label class="layer-mini-btn fz-sw" title="Color de esta fase («Identificar por color»)" style="--c:${fzColor(layerName)}"><input type="color" value="${fzColor(layerName)}" onchange="faseColor('${escapeHtml(layerName)}', this.value)"><span></span></label>` : ''}
               </div>
             </div>
           `;
@@ -11160,9 +11223,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const sCat = layerStateMap.get(`category::${keys.category}`) || 'solid';
         const sPref = layerStateMap.get(`prefix::${keys.prefix}`) || 'solid';
         const sCad = layerStateMap.get(`cad::${keys.cad}`) || 'solid';
+        const sFase = layerStateMap.get(`phase::${keys.phase}`) || 'solid';   // (V05.12) grupos por fase
 
-        if (sCat === 'hidden' || sPref === 'hidden' || sCad === 'hidden') return 'hidden';
-        if (sCat === 'ghost' || sPref === 'ghost' || sCad === 'ghost') return 'ghost';
+        if (sCat === 'hidden' || sPref === 'hidden' || sCad === 'hidden' || sFase === 'hidden') return 'hidden';
+        if (sCat === 'ghost' || sPref === 'ghost' || sCad === 'ghost' || sFase === 'ghost') return 'ghost';
         return 'solid';
       }
 
@@ -11172,7 +11236,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         const keys = resolveElementLayerKeys(expressID);
         return layerStateMap.get(`category::${keys.category}`) === 'solid' ||
                layerStateMap.get(`prefix::${keys.prefix}`) === 'solid' ||
-               layerStateMap.get(`cad::${keys.cad}`) === 'solid';
+               layerStateMap.get(`cad::${keys.cad}`) === 'solid' ||
+               layerStateMap.get(`phase::${keys.phase}`) === 'solid';
       }
 
       window.updateGpuVertexColorsInstant = function(mode = currentDisplayMode) {
