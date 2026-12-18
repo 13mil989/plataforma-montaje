@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218072028" />
+  <meta name="plataforma-build" content="20261218073209" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.18</title>
+  <title>PLATAFORMA DE MONTAJE V05.19</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3081,7 +3081,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.18 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.19 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -28886,7 +28886,6 @@ self.onmessage = async (ev) => {
   .fz2-bar .fz2-paso { color: #e5e7eb; font: 600 11px Inter, system-ui, sans-serif; white-space: nowrap; min-width: 6rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
   .fz2-bar #fz2Vel { height: 1.625rem; font-size: 11px; background: #3a414d; color: #e5e7eb; border: 1px solid #586172; border-radius: 0.375rem; }
   .fz2-bar .mc-btn.is-on { background: #b4532a; border-color: #d06a3d; color: #fff; }
-  #tabPaneSecuencia.fz2 .mt-workspace { --side-w: 0px; }
   .fz2-bar .fz2-drop { min-width: 15rem; max-width: 22rem; justify-content: flex-start; gap: 0.375rem; background: #3a414d; }
   .fz2-bar .fz2-drop .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--c, #94A3B8); flex: none; border: 1px solid rgba(255,255,255,.4); font-style: normal; }
   .fz2-bar .fz2-drop b { color: #fff; font-size: 12px; } .fz2-bar .fz2-drop small { color: #9aa4b2; font-size: 10.5px; font-weight: 600; margin-left: auto; } .fz2-bar .fz2-drop .car { color: #c3cad5; }
@@ -28918,6 +28917,11 @@ self.onmessage = async (ev) => {
   .fz2-etq span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 4px; background: rgba(15,23,42,.82); color: #fff; font: 700 11px Inter, system-ui, sans-serif; white-space: nowrap; }
   .fz2-etq span.cur { background: #DC2626; }
   html[data-dark] .fz2-m { background: #1f2937; border-color: #374151; } html[data-dark] .fz2-m.sel { background: #3b1d1d; } html[data-dark] .fz2-m .bt button { background: #374151; border-color: #4b5563; color: #e5e7eb; }
+  .fz2-bar .fz2-chk { display: inline-flex; align-items: center; gap: 0.25rem; color: #c3cad5; font: 600 10.5px Inter, system-ui, sans-serif; white-space: nowrap; } .fz2-bar .fz2-chk input { accent-color: #b4532a; margin: 0; }
+  .fz2-side .fz2-ord { font-size: 11px; color: #4B5563; display: flex; gap: 0.25rem; align-items: center; } .fz2-side .fz2-ord button { font-size: 11px; padding: 0.0625rem 0.5rem; border-radius: 999px; border: 1px solid #D1D5DB; background: #F9FAFB; cursor: pointer; } .fz2-side .fz2-ord button.active-mode { background: #b4532a !important; color: #fff !important; border-color: #b4532a; }
+  .fz2-side .fz2-lista { flex: 1 1 auto; overflow: auto; min-height: 6rem; display: flex; flex-direction: column; gap: 0.1875rem; }
+  .fz2-ps-h { display: flex; align-items: baseline; gap: 0.375rem; padding: 0.25rem 0.375rem; margin-top: 0.25rem; border-radius: 0.25rem; background: #F1F5F9; border-left: 4px solid var(--c); position: sticky; top: 0; z-index: 1; } .fz2-ps-h b { font-size: 12px; } .fz2-ps-h small { margin-left: auto; color: #6B7280; font-size: 10.5px; }
+  html[data-dark] .fz2-ps-h { background: #1f2937; }
   .fz2-side { display: flex; flex-direction: column; gap: 0.3125rem; min-height: 0; }
   .fz2-side .fz2-bus { width: 100%; box-sizing: border-box; }
   .fz2-lista { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.1875rem; min-height: 6rem; }
@@ -29112,7 +29116,7 @@ self.onmessage = async (ev) => {
   var hint = document.createElement('div');
   hint.className = 'mt-hint fz2-hint';
   hint.innerHTML = '<b>Fases de suministro:</b> la planeación viene en el IFC, en la propiedad <b>PHASE</b> de cada pieza o ensamble. En «Fase» elige la fase en la lista desplegable (con sus piezas, peso y avance real) y trabájala: ' +
-    '👁 muestra u oculta · 🎯 aísla · 🔍 selecciona y encuadra · ✨ resalta · ■ su color. <b>Secuencia:</b> ▶ Reproducir enciende las fases en orden (la que entra, en rojo); la barra deja ver «hasta» una fase.';
+    '👁 muestra u oculta · 🎯 aísla · 🔍 selecciona y encuadra · ✨ resalta · ■ su color. <b>Pasos de montaje:</b> con «🔢 Asignar pasos», cada clic en una pieza es el siguiente paso de su fase (14-1, 14-2…); Ctrl + clic la agrupa en el paso actual; Alt + clic la quita; la secuencia queda en el panel de la derecha. <b>Secuencia:</b> ▶ Reproducir enciende las fases en orden (la que entra, en rojo); la barra deja ver «hasta» una fase.';
   var grupo = pane.querySelector(':scope > .xp-group'), arm = $('mtArmar');
   grupo.insertBefore(bar, arm); grupo.insertBefore(hint, arm);
   // la lista desplegable (fuera de la cinta, para que no la recorte nada)
@@ -29229,12 +29233,12 @@ self.onmessage = async (ev) => {
     var pes = e.u.filter(function (u) { return pesada(u, D); }), lig = e.u.filter(function (u) { return !pesada(u, D); });
     var I = infoMan(f).filter(function (m) { return m.pz; }), maxKg = null, maxL = null;
     I.forEach(function (m) { if (!maxKg || m.kg > maxKg.kg) maxKg = m; if (!maxL || m.len > maxL.len) maxL = m; });
-    return { pes: pes, lig: lig, asig: asig, sin: pes.filter(function (u) { return !asig.has(u.uid); }), I: I, maxKg: maxKg, maxL: maxL };
+    return { pes: pes, lig: lig, asig: asig, asigTodo: asig.size, sin: e.u.filter(function (u) { return !asig.has(u.uid); }), I: I, maxKg: maxKg, maxL: maxL };
   }
   // ensambles de la selección del modelo que pertenecen a la fase elegida
   function deSeleccion(f, msg) {
     var D = datos(), M = unidades(D), api = API(), set = new Set(), otra = 0, lig = 0;
-    api.getSelection().raw.forEach(function (r) { var uid = D.idUid.get(Number(r)); if (!uid) return; var u = M.get(uid); if (u.fase !== f) { otra++; return; } if (!pesada(u, D)) { lig++; return; } set.add(uid); });
+    api.getSelection().raw.forEach(function (r) { var uid = D.idUid.get(Number(r)); if (!uid) return; var u = M.get(uid); if (u.fase !== f) { otra++; return; } set.add(uid); });
     var ns = []; if (otra) ns.push(otra + ' de otra fase'); if (lig) ns.push(lig + ' de estructura ligera'); if (ns.length && msg) aviso('Se omiten piezas: ' + ns.join(' · ') + '.');
     return Array.from(set);
   }
@@ -29246,9 +29250,9 @@ self.onmessage = async (ev) => {
     manVer: function (on) { F.verMan = on === undefined ? !F.verMan : !!on; if (F.verMan) { pararPlay(); F.hasta = null; } pinta(); render(); },
     manNueva: function () {
       var f = F.sel; if (!f) return; var u = deSeleccion(f, true);
-      if (!u.length) { aviso('Selecciona en el modelo uno o más ensambles de ' + f + ' (no ligeros) y pulsa «Nueva maniobra».'); return; }
+      if (!u.length) { aviso('Selecciona en el modelo una o más piezas de ' + f + ' y pulsa «Paso con selección».'); return; }
       sacar(f, u); (F.man[f] = F.man[f] || []).push(u); limpia(f); F.manSel = F.man[f].length - 1; F.verMan = true; cambio(); API().select([]); pinta(); render();
-      aviso('Maniobra ' + nomMan(f, F.manSel) + ': ' + u.length + ' ensamble(s).');
+      aviso('Paso ' + nomMan(f, F.manSel) + ': ' + u.length + ' ensamble(s).');
     },
     manAgregar: function () {
       var f = F.sel, L = F.man[f] || []; if (!L.length) return A.manNueva();
@@ -29258,28 +29262,28 @@ self.onmessage = async (ev) => {
     },
     manQuitar: function () { var f = F.sel, u = deSeleccion(f, false); if (!u.length) { aviso('Selecciona en el modelo los ensambles que quieres quitar de su maniobra.'); return; } sacar(f, u); limpia(f); cambio(); pinta(); render(); aviso(u.length + ' ensamble(s) sin maniobra.'); },
     manAuto: function () {
-      var f = F.sel, R = resumenFase(f); if (!R.sin.length) { aviso('Todos los ensambles de ' + f + ' ya tienen maniobra.'); return; }
+      var f = F.sel, R = resumenFase(f); if (!R.sin.length) { aviso('Todos los ensambles de ' + f + ' ya tienen paso.'); return; }
       // una maniobra por ensamble: de abajo hacia arriba y a lo largo del eje principal
       var bx = R.sin.map(function (u) { return { u: u, b: API().boxLocal(u.ids) || [0, 0, 0, 0, 0, 0] }; });
       var ext = [0, 1, 2].map(function (c) { var a = Infinity, z = -Infinity; bx.forEach(function (o) { a = Math.min(a, o.b[c]); z = Math.max(z, o.b[c + 3]); }); return z - a; });
       var eje = ext[0] >= ext[2] ? 0 : 2, otro = eje === 0 ? 2 : 0, tolY = 0.5;
       bx.sort(function (a, b) { var dy = a.b[1] - b.b[1]; if (Math.abs(dy) > tolY) return dy; var dx = (a.b[eje] + a.b[eje + 3]) - (b.b[eje] + b.b[eje + 3]); if (Math.abs(dx) > 0.05) return dx; return (a.b[otro] + a.b[otro + 3]) - (b.b[otro] + b.b[otro + 3]); });
       F.man[f] = (F.man[f] || []).concat(bx.map(function (o) { return [o.u.uid]; })); limpia(f); F.verMan = true; cambio(); pinta(); render();
-      aviso(bx.length + ' maniobras propuestas en ' + f + ' (una por ensamble, de abajo hacia arriba). Júntalas o reordénalas como se monten.');
+      aviso(bx.length + ' pasos propuestos en ' + f + ' (uno por ensamble, de abajo hacia arriba). Júntalos (Ctrl + clic) o reordénalos (↑ ↓) como se monten.');
     },
-    manBorrar: function () { var f = F.sel; if (!(F.man[f] || []).length) return; if (!confirm('¿Borrar las ' + F.man[f].length + ' maniobras de ' + f + '?')) return; F.man[f] = []; F.manSel = 0; cambio(); pinta(); render(); aviso('Maniobras de ' + f + ' borradas.'); },
+    manBorrar: function () { var f = F.sel; if (!(F.man[f] || []).length) return; if (!confirm('¿Borrar los ' + F.man[f].length + ' pasos de ' + f + '?')) return; F.man[f] = []; F.manSel = 0; cambio(); pinta(); render(); aviso('Pasos de ' + f + ' borrados.'); },
     manElegir: function (k) { F.manSel = k; render(); },
-    manSeleccionar: function (k) { var f = F.sel, g = (F.man[f] || [])[k]; if (!g) return; F.manSel = k; var D = datos(), M = unidades(D), ids = []; g.forEach(function (x) { var u = M.get(x); if (u) ids = ids.concat(u.ids); }); API().select(ids); API().focus(); render(); aviso('Maniobra ' + nomMan(f, k) + ' seleccionada.'); },
+    manSeleccionar: function (k) { var f = F.sel, g = (F.man[f] || [])[k]; if (!g) return; F.manSel = k; var D = datos(), M = unidades(D), ids = []; g.forEach(function (x) { var u = M.get(x); if (u) ids = ids.concat(u.ids); }); API().select(ids); API().focus(); render(); aviso('Paso ' + nomMan(f, k) + ' seleccionado.'); },
     manMover: function (k, d) { var f = F.sel, L = F.man[f] || [], j = k + d; if (j < 0 || j >= L.length) return; var t = L[k]; L[k] = L[j]; L[j] = t; F.manSel = j; cambio(); pinta(); render(); },
     manEliminar: function (k) { var f = F.sel, L = F.man[f] || []; if (!L[k]) return; L.splice(k, 1); limpia(f); cambio(); pinta(); render(); },
     manUmbral: function (v) { v = Math.max(0, Number(v) || 0); F.umbral = v; cambio(); F.datos && (F.datos.uidMap = null); pinta(); render(); },
     manOrden: function (o) { F.manOrden = o; render(); },
     manLista: function (on) { abreMan(on); },
     manCsv: function () {
-      var D = datos(); if (!D) return; var rows = ['FASE,MANIOBRA,ENSAMBLES,PESO_KG,LONG_MAX_M,MARCAS'];
+      var D = datos(); if (!D) return; var rows = ['FASE,PASO,ENSAMBLES,PESO_KG,LONG_MAX_M,MARCAS'];
       D.orden.forEach(function (f) { infoMan(f).forEach(function (m) { if (m.pz) rows.push(['"' + f + '"', m.nom, m.pz, m.kg.toFixed(1), m.len.toFixed(2), '"' + m.marcas + '"'].join(',')); }); });
       var a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-      a.href = u; a.download = 'Maniobras_' + (window.ifcFileName || 'modelo').replace(/\.ifc$/i, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
+      a.href = u; a.download = 'Secuencia_montaje_' + (window.ifcFileName || 'modelo').replace(/\.ifc$/i, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
     },
     manEstado: function (f) { f = f || F.sel; var R = resumenFase(f); return { fase: f, maniobras: R.I.map(function (m) { return { nom: m.nom, pz: m.pz, kg: m.kg, len: m.len, uids: m.uids }; }), pesadas: R.pes.length, ligeras: R.lig.length, sin: R.sin.length, masPesada: R.maxKg && R.maxKg.nom, masLarga: R.maxL && R.maxL.nom, umbral: F.umbral }; }
   });
@@ -29288,7 +29292,6 @@ self.onmessage = async (ev) => {
   function vistaMan(id, f) {
     if (f !== F.sel) return F.ghostOv || (F.ghostOv = fantasma());
     var D = F.datos; unidades(D); var uid = D.idUid.get(id); if (!uid) return { rgb: rgb('#CBD5E1'), alpha: 1 };
-    var u = D.uidMap.get(uid); if (!pesada(u, D)) return { rgb: rgb('#94A3B8'), alpha: 0.22, ghost: true };       // estructura ligera
     var L = F.man[f] || []; for (var k = 0; k < L.length; k++) if (L[k].indexOf(uid) >= 0) return { rgb: rgb(k === F.manSel ? '#DC2626' : PAL_M[k % PAL_M.length]), alpha: 1 };
     return { rgb: rgb('#E2E8F0'), alpha: 1 };   // pesada sin maniobra
   }
@@ -29298,7 +29301,7 @@ self.onmessage = async (ev) => {
   var etq = document.createElement('div'); etq.className = 'fz2-etq'; etq.id = 'fz2Etq';
   function etiquetas() {
     requestAnimationFrame(etiquetas);
-    var host = pane.querySelector('.viewer-canvas-wrap'), on = F.verMan && activa() && host && F.datos;
+    var host = pane.querySelector('.viewer-canvas-wrap'), on = (F.verMan || F.num) && activa() && host && F.datos;
     if (!on) { if (etq.childNodes.length) etq.innerHTML = ''; return; }
     if (etq.parentNode !== host) host.appendChild(etq);
     var f = F.sel, L = F.man[f] || [];
@@ -29312,72 +29315,89 @@ self.onmessage = async (ev) => {
   }
   requestAnimationFrame(etiquetas);
 
-  // ---- interfaz: apartado «Maniobras» en la cinta y su lista desplegable ----
+  // ---- (V05.19) interfaz: PASOS DE MONTAJE (fase-paso) · cinta + panel lateral con la secuencia ----
   var gM = document.createElement('div'); gM.className = 'mc-g fz2-gm';
-  gM.innerHTML = '<div class="mc-t" id="fz2MT">Maniobras</div><div class="mc-f">' +
-    '<button type="button" class="mc-btn" id="fz2MVer" title="Ver la fase elegida por maniobras (las demás fases en fantasma), con su número en el modelo">🏗 Ver maniobras</button>' +
-    '<button type="button" class="mc-btn fz2-drop fz2-mdrop" id="fz2MDrop" title="Lista de maniobras de la fase"><b id="fz2MDropN">—</b><small id="fz2MDropI"></small><span class="car">▾</span></button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.manNueva()" title="Crea la siguiente maniobra con los ensambles seleccionados en el modelo (Ctrl + clic para juntar varios)">➕ Nueva</button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.manAgregar()" title="Suma los ensambles seleccionados a la maniobra elegida (grupo)">＋ A la maniobra</button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.manQuitar()" title="Quita de su maniobra los ensambles seleccionados">➖ Quitar</button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.manAuto()" title="Propone una maniobra por cada ensamble sin maniobra, de abajo hacia arriba">⚡ Auto</button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.manBorrar()" title="Borra las maniobras de esta fase">🗑</button>' +
-    '<span class="fz2-mk" id="fz2MKg" title="Maniobra más pesada de la fase (clic: seleccionarla)"></span>' +
-    '<span class="fz2-mk" id="fz2MLen" title="Maniobra con la pieza o grupo más largo (clic: seleccionarla)"></span>' +
-    '<label class="fz2-um" title="Estructura ligera (montenes de faldón o cubierta): por debajo de este peso no entra en maniobras ni en la clasificación">Ligera &lt; <input type="number" id="fz2MUm" min="0" step="50" onchange="fz2.manUmbral(this.value)"> kg <small id="fz2MLig"></small></label>' +
+  gM.innerHTML = '<div class="mc-t" id="fz2MT">Pasos de montaje</div><div class="mc-f">' +
+    '<button type="button" class="mc-btn" id="fz2MAsig" title="Clic en una pieza: siguiente paso de su fase · Ctrl + clic: la suma al paso actual (grupo) · Alt + clic: la quita · Esc: salir">🔢 Asignar pasos</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manNueva()" title="Crea un paso con todas las piezas seleccionadas (grupo)">➕ Paso con selección</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manAuto()" title="Propone un paso por cada ensamble sin paso de la fase, de abajo hacia arriba">⚡ Auto</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manBorrar()" title="Borra los pasos de esta fase">🗑 Borrar pasos</button>' +
+    '<label class="fz2-chk" title="Número de cada paso sobre el modelo"><input type="checkbox" id="fz2MNum" checked> Números 3D</label>' +
     '</div>';
   bar.insertBefore(gM, bar.children[1]);
-  var popM = document.createElement('div'); popM.className = 'fz2-pop fz2-popm'; popM.id = 'fz2PopM'; popM.hidden = true;
-  popM.innerHTML = '<div class="fz2-ph"><b id="fz2PMT">Maniobras</b><span id="fz2PMTot"></span></div>' +
-    '<div class="fz2-ord">Ordenar: <button type="button" data-o="num">N.º</button><button type="button" data-o="kg">⚖ Peso</button><button type="button" data-o="len">📏 Longitud</button></div>' +
-    '<div class="fz2-lista" id="fz2MLista"></div>' +
-    '<div class="fz2-pf"><button type="button" class="btn-xs" onclick="fz2.manCsv()" title="Todas las maniobras de todas las fases: ensambles, peso, longitud y marcas">📄 Maniobras (CSV)</button></div>';
-  document.body.appendChild(popM);
-  function ubicaM() { var r = $('fz2MDrop').getBoundingClientRect(); popM.style.left = Math.max(6, Math.min(r.left, innerWidth - popM.offsetWidth - 6)) + 'px'; popM.style.top = (r.bottom + 4) + 'px'; popM.style.maxHeight = Math.max(220, innerHeight - r.bottom - 16) + 'px'; }
-  function abreMan(on) { popM.hidden = on === undefined ? !popM.hidden : !on; $('fz2MDrop').classList.toggle('is-on', !popM.hidden); if (!popM.hidden) { render(); ubicaM(); } }
-  $('fz2MDrop').onclick = function (ev) { ev.stopPropagation(); abreMan(); };
-  $('fz2MVer').onclick = function () { A.manVer(); };
-  $('fz2MKg').onclick = function () { var R = resumenFase(F.sel); if (R.maxKg) A.manSeleccionar(R.maxKg.k); };
-  $('fz2MLen').onclick = function () { var R = resumenFase(F.sel); if (R.maxL) A.manSeleccionar(R.maxL.k); };
-  document.addEventListener('mousedown', function (ev) { if (!popM.hidden && !popM.contains(ev.target) && !$('fz2MDrop').contains(ev.target)) abreMan(false); }, true);
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && !popM.hidden) abreMan(false);
-    // Enter en «Ver maniobras»: nueva maniobra con la selección
-    if (ev.key === 'Enter' && F.verMan && activa() && !/INPUT|SELECT|TEXTAREA/.test((ev.target && ev.target.tagName) || '')) { ev.preventDefault(); A.manNueva(); }
-  });
-  popM.querySelectorAll('.fz2-ord button').forEach(function (b) { b.onclick = function () { A.manOrden(b.dataset.o); }; });
-  $('fz2MLista').addEventListener('click', function (ev) {
-    var row = ev.target.closest('.fz2-m'); if (!row) return; var k = Number(row.dataset.k), a = ev.target.closest('[data-a]'), q = a && a.dataset.a;
-    if (q === 'sel') return A.manSeleccionar(k); if (q === 'up') return A.manMover(k, -1); if (q === 'dn') return A.manMover(k, 1); if (q === 'del') return A.manEliminar(k);
-    A.manElegir(k); A.manSeleccionar(k);
+  F.num = true;
+  $('fz2MAsig').onclick = function () { A.manVer(); };
+  $('fz2MNum').onchange = function () { F.num = this.checked; F.cenCache = null; };
+  // clics sobre el modelo en «Asignar pasos»
+  var hook0 = window.__mtClickHook;
+  window.__mtClickHook = function (ev, raw) {
+    if (!(F.verMan && activa())) return hook0 ? hook0.apply(this, arguments) : false;
+    var D = datos(); if (!D) return true; unidades(D);
+    var uid = D.idUid.get(Number(raw)); if (!uid) return true;
+    var u = D.uidMap.get(uid), f = u.fase;
+    if (f !== F.sel) { F.sel = f; F.manSel = Math.max(0, (F.man[f] || []).length - 1); }
+    var L = F.man[f] = F.man[f] || [];
+    var en = -1; L.forEach(function (g, k) { if (g.indexOf(uid) >= 0) en = k; });
+    if (ev.altKey) { if (en >= 0) { L[en].splice(L[en].indexOf(uid), 1); limpia(f); cambio(); aviso('«' + u.mark + '» sin paso.'); } pinta(); render(); return true; }
+    if (en >= 0 && !(ev.ctrlKey || ev.metaKey)) { F.manSel = en; render(); pinta(); aviso('«' + u.mark + '» ya está en el paso ' + nomMan(f, en) + ' (Alt + clic para quitarla).'); return true; }
+    if ((ev.ctrlKey || ev.metaKey) && L.length) {
+      var k = Math.min(F.manSel, L.length - 1); if (en === k) return true;
+      if (en >= 0) L[en].splice(L[en].indexOf(uid), 1);
+      L[k].push(uid); limpia(f); F.manSel = Math.max(0, F.man[f].indexOf(L[k])); aviso('«' + u.mark + '» agrupada en el paso ' + nomMan(f, F.manSel) + ' (' + F.man[f][F.manSel].length + ' piezas).');
+    } else {
+      L.push([uid]); F.manSel = L.length - 1; aviso('Paso ' + nomMan(f, F.manSel) + ': ' + u.mark);
+    }
+    cambio(); pinta(); render(); return true;
+  };
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && F.verMan && activa() && !/INPUT|SELECT|TEXTAREA/.test((ev.target && ev.target.tagName) || '')) A.manVer(false); });
+
+  // panel lateral: la secuencia registrada
+  var side = document.createElement('div');
+  side.className = 'mt-side fz2-side'; side.id = 'fz2Side';
+  side.innerHTML =
+    '<div class="mt-kpis"><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KPas" style="color:#B45309;">0</div><div class="p4-kpi-lbl">Pasos</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KEns">0/0</div><div class="p4-kpi-lbl">Ensambles</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KKg">0.00 t</div><div class="p4-kpi-lbl">Peso con paso</div></div></div>' +
+    '<strong style="color:#003399;">🧮 Secuencia de montaje (fase-paso)</strong>' +
+    '<div class="fz2-ord" id="fz2Alc">Ver: <button type="button" data-v="fase">Fase elegida</button><button type="button" data-v="todas">Todas las fases</button></div>' +
+    '<div class="fz2-lista" id="fz2Pasos"></div>' +
+    '<div class="mt-foot"><button type="button" class="btn-xs" onclick="fz2.manCsv()" title="Todos los pasos de todas las fases: ensambles, peso, longitud y marcas">📄 Secuencia (CSV)</button></div>';
+  var ws = pane.querySelector('.mt-workspace'); if (ws) ws.appendChild(side);
+  F.alcance = 'fase';
+  side.querySelectorAll('#fz2Alc button').forEach(function (b) { b.onclick = function () { F.alcance = b.dataset.v; render(); }; });
+  $('fz2Pasos').addEventListener('click', function (ev) {
+    var row = ev.target.closest('.fz2-m'); if (!row) return;
+    var f = row.dataset.f, k = Number(row.dataset.k), a = ev.target.closest('[data-a]'), q = a && a.dataset.a;
+    if (f !== F.sel) F.sel = f;
+    if (q === 'up') return A.manMover(k, -1); if (q === 'dn') return A.manMover(k, 1); if (q === 'del') return A.manEliminar(k);
+    A.manSeleccionar(k);
   });
 
   function renderMan(D) {
     var f = F.sel, hayF = !!(D && f && D.fases.has(f));
-    gM.style.display = 'none'; F.verMan = false; return;   // (V05.17) apartado «Maniobras» retirado de la cinta (el código y las maniobras guardadas se conservan)
-    if (!hayF) return;
-    var R = resumenFase(f), t = function (kg) { return nf(kg / 1000, 2) + ' t'; }, L = R.I;
+    gM.style.display = hayF ? '' : 'none';
+    $('fz2MAsig').classList.toggle('is-on', F.verMan); $('fz2MAsig').textContent = F.verMan ? '🔢 Asignando… (Esc)' : '🔢 Asignar pasos';
+    var lista = $('fz2Pasos'); if (!hayF) { lista.innerHTML = '<div class="fz2-vacio">Carga un .IFC en la pestaña 1.</div>'; return; }
+    var t = function (kg) { return nf(kg / 1000, 2) + ' t'; }, R = resumenFase(f), nE = D.fases.get(f).u.length;
     if (F.manSel >= (F.man[f] || []).length) F.manSel = Math.max(0, (F.man[f] || []).length - 1);
-    $('fz2MT').textContent = 'Maniobras · ' + f + ' · ' + L.length + ' maniobras · ' + R.asig.size + '/' + R.pes.length + ' ensambles';
-    $('fz2MVer').classList.toggle('is-on', F.verMan);
-    var cur = L.filter(function (m) { return m.k === F.manSel; })[0];
-    $('fz2MDropN').textContent = cur ? cur.nom : 'Sin maniobras'; $('fz2MDropI').textContent = cur ? cur.pz + ' ens.' + (D.conPeso ? ' · ' + t(cur.kg) : '') : '';
-    $('fz2MKg').textContent = R.maxKg && D.conPeso ? '⚖ ' + R.maxKg.nom + ' · ' + t(R.maxKg.kg) : ''; $('fz2MKg').style.display = R.maxKg && D.conPeso ? '' : 'none';
-    $('fz2MLen').textContent = R.maxL && R.maxL.len ? '📏 ' + R.maxL.nom + ' · ' + nf(R.maxL.len, 2) + ' m' : ''; $('fz2MLen').style.display = R.maxL && R.maxL.len ? '' : 'none';
-    var um = $('fz2MUm'); if (document.activeElement !== um) um.value = F.umbral; um.disabled = !D.conPeso;
-    $('fz2MLig').textContent = D.conPeso ? '(' + R.lig.length + ' pz ligeras)' : '(el modelo no trae pesos)';
-    if (popM.hidden) return;
-    $('fz2PMT').textContent = '🏗 Maniobras · ' + f; $('fz2PMTot').textContent = L.length + ' maniobras · ' + R.sin.length + ' ensambles sin maniobra · ' + R.lig.length + ' ligeros fuera';
-    popM.querySelectorAll('.fz2-ord button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.o === F.manOrden); });
-    var lista = L.slice(); if (F.manOrden === 'kg') lista.sort(function (a, b) { return b.kg - a.kg; }); else if (F.manOrden === 'len') lista.sort(function (a, b) { return b.len - a.len; });
-    $('fz2MLista').innerHTML = !lista.length ? '<div class="fz2-vacio">Aún no hay maniobras en ' + E(f) + '. Selecciona ensambles en el modelo y pulsa <b>➕ Nueva</b> (o <b>Enter</b> en «Ver maniobras»), o usa <b>⚡ Auto</b> para proponer una por ensamble.</div>' :
-      lista.map(function (m) {
-        var c = PAL_M[m.k % PAL_M.length], tags = (R.maxKg && R.maxKg.k === m.k && D.conPeso ? '<i class="tg">⚖ más pesada</i>' : '') + (R.maxL && R.maxL.k === m.k && m.len ? '<i class="tg">📏 más larga</i>' : '');
-        return '<div class="fz2-m' + (m.k === F.manSel ? ' sel' : '') + '" data-k="' + m.k + '" style="--c:' + c + '"><div class="r1"><b>' + E(m.nom) + '</b>' + tags + '<small>' + m.pz + ' ens.' + (D.conPeso ? ' · ' + t(m.kg) : '') + (m.len ? ' · L ' + nf(m.len, 2) + ' m' : '') + '</small>' +
-          '<span class="bt"><button type="button" data-a="sel" title="Seleccionar y encuadrar">🔍</button><button type="button" data-a="up" title="Subir (montar antes)">↑</button><button type="button" data-a="dn" title="Bajar (montar después)">↓</button><button type="button" data-a="del" title="Deshacer esta maniobra">🗑</button></span></div>' +
+    $('fz2MT').textContent = 'Pasos de montaje · ' + f + ' · ' + R.I.length + ' pasos';
+    var kgP = 0; R.I.forEach(function (m) { kgP += m.kg; });
+    $('fz2KPas').textContent = R.I.length; $('fz2KEns').textContent = R.asigTodo + '/' + nE; $('fz2KKg').textContent = D.conPeso ? t(kgP) : '—';
+    side.querySelectorAll('#fz2Alc button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.v === F.alcance); });
+    var fases = F.alcance === 'todas' ? D.orden.filter(function (x) { return (F.man[x] || []).some(function (g) { return g.length; }) || x === f; }) : [f];
+    lista.innerHTML = fases.map(function (x) {
+      var I = infoMan(x).filter(function (m) { return m.pz; }), Rx = x === f ? R : resumenFase(x);
+      var cab = '<div class="fz2-ps-h" style="--c:' + colorDe(x) + '"><b>' + E(x) + '</b><small>' + I.length + ' pasos · ' + Rx.asigTodo + '/' + D.fases.get(x).u.length + ' ens.</small></div>';
+      if (!I.length) return cab + '<div class="fz2-vacio">Sin pasos todavía. Pulsa <b>🔢 Asignar pasos</b> y da clic en las piezas en el orden de montaje: cada clic es el siguiente paso (' + E(numFase(x)) + '-1, ' + E(numFase(x)) + '-2…). <b>Ctrl + clic</b> agrupa en el paso actual · <b>Alt + clic</b> quita.</div>';
+      return cab + I.map(function (m) {
+        var c = PAL_M[m.k % PAL_M.length], cur = x === f && m.k === F.manSel;
+        return '<div class="fz2-m' + (cur ? ' sel' : '') + '" data-f="' + E(x) + '" data-k="' + m.k + '" style="--c:' + c + '"><div class="r1"><b>' + E(m.nom) + '</b>' + (m.pz > 1 ? '<i class="tg">grupo · ' + m.pz + '</i>' : '') + '<small>' + (D.conPeso ? t(m.kg) : '') + (m.len ? ' · L ' + nf(m.len, 2) + ' m' : '') + '</small>' +
+          '<span class="bt"><button type="button" data-a="up" title="Subir (montar antes)">↑</button><button type="button" data-a="dn" title="Bajar (montar después)">↓</button><button type="button" data-a="del" title="Deshacer este paso">🗑</button></span></div>' +
           '<div class="mk">' + E(m.marcas) + '</div></div>';
       }).join('');
+    }).join('');
+    var s = lista.querySelector('.fz2-m.sel'); if (s && F.verMan) s.scrollIntoView({ block: 'nearest' });
   }
+
+  function abreMan() {}
 
   // ---------- al entrar a la pestaña 2 ----------
   function alEntrar() {

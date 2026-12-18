@@ -10,8 +10,7 @@ with sync_playwright() as p:
     vis=pg.evaluate("""()=>({vieja: getComputedStyle(document.getElementById('mtArmar')).display, ladoViejo: getComputedStyle(document.querySelector('#tabPaneSecuencia .mt-side:not(.fz2-side)')).display, cinta: !!document.getElementById('fz2Bar').offsetParent, lado: !!document.getElementById('fz2Side'),
       margen: getComputedStyle(document.querySelector('#tabPaneSecuencia .viewer-canvas-wrap')).marginRight, drop: document.getElementById('fz2DropN').textContent})""")
     print('pantalla:', vis)
-    if vis['vieja']!='none' or vis['ladoViejo']!='none' or not vis['cinta'] or vis['lado']: errs.append('la planeación vieja debe ocultarse; la lista va en la cinta (sin panel lateral)')
-    if vis['margen'] not in ('0px',): errs.append('el visor debe usar todo el ancho: '+vis['margen'])
+    if vis['vieja']!='none' or vis['ladoViejo']!='none' or not vis['cinta'] or not vis['lado']: errs.append('la planeación vieja debe ocultarse; cinta nueva y panel lateral de la secuencia (V05.19)')
     if vis['drop']!='Fase 1': errs.append('la fase inicial en la cinta debe ser la primera')
     pg.click('#fz2Drop'); pg.wait_for_timeout(300)
     if pg.evaluate("document.getElementById('fz2Pop').hidden"): errs.append('la lista desplegable no abre')
