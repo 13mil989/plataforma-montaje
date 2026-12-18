@@ -1,0 +1,113 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePruebasReleaseBuild UP-TO-DATE
+> Task :app:generatePruebasReleaseBuildConfig
+> Task :app:javaPreCompilePruebasRelease
+> Task :app:checkPruebasReleaseAarMetadata
+> Task :app:generatePruebasReleaseResValues
+> Task :app:mapPruebasReleaseSourceSetPaths
+> Task :app:generatePruebasReleaseResources
+> Task :app:packagePruebasReleaseResources
+> Task :app:mergePruebasReleaseResources
+> Task :app:createPruebasReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksPruebasRelease
+> Task :app:parsePruebasReleaseLocalResources
+> Task :app:processPruebasReleaseMainManifest
+> Task :app:processPruebasReleaseManifest
+> Task :app:extractProguardFiles
+> Task :app:mergePruebasReleaseJniLibFolders
+> Task :app:mergePruebasReleaseNativeLibs NO-SOURCE
+> Task :app:stripPruebasReleaseDebugSymbols NO-SOURCE
+> Task :app:extractPruebasReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergePruebasReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:processPruebasReleaseManifestForPackage
+> Task :app:checkPruebasReleaseDuplicateClasses
+> Task :app:desugarPruebasReleaseFileDependencies
+> Task :app:mergePruebasReleaseStartupProfile
+> Task :app:mergePruebasReleaseArtProfile
+> Task :app:mergePruebasReleaseShaders
+> Task :app:compilePruebasReleaseShaders NO-SOURCE
+> Task :app:generatePruebasReleaseAssets UP-TO-DATE
+> Task :app:mergePruebasReleaseAssets
+> Task :app:compressPruebasReleaseAssets
+> Task :app:processPruebasReleaseResources
+> Task :app:extractPruebasReleaseVersionControlInfo
+> Task :app:mergeExtDexPruebasRelease
+> Task :app:compilePruebasReleaseJavaWithJavac
+> Task :app:generatePruebasReleaseLintVitalReportModel
+> Task :app:dexBuilderPruebasRelease
+> Task :app:processPruebasReleaseJavaRes NO-SOURCE
+> Task :app:mergePruebasReleaseGlobalSynthetics
+> Task :app:mergePruebasReleaseJavaResource
+> Task :app:collectPruebasReleaseDependencies
+> Task :app:mergeDexPruebasRelease
+> Task :app:sdkPruebasReleaseDependencyData
+> Task :app:compilePruebasReleaseArtProfile
+> Task :app:validateSigningPruebasRelease
+> Task :app:writePruebasReleaseAppMetadata
+> Task :app:writePruebasReleaseSigningConfigVersions
+> Task :app:preUsuariosReleaseBuild UP-TO-DATE
+> Task :app:generateUsuariosReleaseBuildConfig
+> Task :app:optimizePruebasReleaseResources
+> Task :app:javaPreCompileUsuariosRelease
+> Task :app:checkUsuariosReleaseAarMetadata
+> Task :app:generateUsuariosReleaseResValues
+> Task :app:mapUsuariosReleaseSourceSetPaths
+> Task :app:generateUsuariosReleaseResources
+> Task :app:packageUsuariosReleaseResources
+> Task :app:parseUsuariosReleaseLocalResources
+> Task :app:createUsuariosReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksUsuariosRelease
+> Task :app:processUsuariosReleaseMainManifest
+> Task :app:processUsuariosReleaseManifest
+> Task :app:processUsuariosReleaseManifestForPackage
+> Task :app:packagePruebasRelease
+> Task :app:createPruebasReleaseApkListingFileRedirect
+> Task :app:mergeUsuariosReleaseJniLibFolders
+> Task :app:mergeUsuariosReleaseResources
+> Task :app:mergeUsuariosReleaseNativeLibs NO-SOURCE
+> Task :app:stripUsuariosReleaseDebugSymbols NO-SOURCE
+> Task :app:extractUsuariosReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeUsuariosReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkUsuariosReleaseDuplicateClasses
+> Task :app:desugarUsuariosReleaseFileDependencies
+> Task :app:mergeUsuariosReleaseStartupProfile
+> Task :app:mergeUsuariosReleaseArtProfile
+> Task :app:processUsuariosReleaseResources
+> Task :app:mergeUsuariosReleaseShaders
+> Task :app:mergeExtDexUsuariosRelease
+> Task :app:compileUsuariosReleaseJavaWithJavac
+> Task :app:generateUsuariosReleaseLintVitalReportModel
+> Task :app:dexBuilderUsuariosRelease
+> Task :app:mergeUsuariosReleaseGlobalSynthetics
+> Task :app:mergeDexUsuariosRelease
+> Task :app:compileUsuariosReleaseShaders NO-SOURCE
+> Task :app:compileUsuariosReleaseArtProfile
+> Task :app:generateUsuariosReleaseAssets UP-TO-DATE
+> Task :app:mergeUsuariosReleaseAssets
+> Task :app:compressUsuariosReleaseAssets
+> Task :app:extractUsuariosReleaseVersionControlInfo
+> Task :app:processUsuariosReleaseJavaRes NO-SOURCE
+> Task :app:optimizeUsuariosReleaseResources
+> Task :app:collectUsuariosReleaseDependencies
+> Task :app:mergeUsuariosReleaseJavaResource
+> Task :app:sdkUsuariosReleaseDependencyData
+> Task :app:validateSigningUsuariosRelease
+> Task :app:writeUsuariosReleaseAppMetadata
+> Task :app:writeUsuariosReleaseSigningConfigVersions
+> Task :app:packageUsuariosRelease
+> Task :app:createUsuariosReleaseApkListingFileRedirect
+> Task :app:lintVitalAnalyzePruebasRelease
+> Task :app:lintVitalAnalyzeUsuariosRelease
+> Task :app:lintVitalReportPruebasRelease
+> Task :app:lintVitalPruebasRelease
+> Task :app:assemblePruebasRelease
+> Task :app:lintVitalReportUsuariosRelease
+> Task :app:lintVitalUsuariosRelease
+> Task :app:assembleUsuariosRelease
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797556312823.json
+
+BUILD SUCCESSFUL in 21s
+87 actionable tasks: 87 executed
