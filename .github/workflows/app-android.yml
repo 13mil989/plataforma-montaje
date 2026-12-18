@@ -1,5 +1,6 @@
 # Compila la app Android (APK) de la Plataforma de Montaje y la publica en
-#   https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje.apk
+#   https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje.apk          (usuarios)
+#   https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje-PRUEBAS.apk  (beta)
 # La app solo es la «ventana» a la plataforma: la plataforma se sigue actualizando sola en la web;
 # el APK solo se vuelve a compilar cuando cambia la carpeta android/.
 name: App Android
@@ -42,15 +43,16 @@ jobs:
           [ -z "$KS_PASS" ] && unset KS_PASS; [ -z "$KS_ALIAS" ] && unset KS_ALIAS
           set -o pipefail
           gradle --no-daemon assembleRelease 2>&1 | tee "$RUNNER_TEMP/compilacion.log"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/PlataformaMontaje.apk"
-          ls -la "$RUNNER_TEMP/PlataformaMontaje.apk"
+          cp app/build/outputs/apk/usuarios/release/app-usuarios-release.apk "$RUNNER_TEMP/PlataformaMontaje.apk"
+          cp app/build/outputs/apk/pruebas/release/app-pruebas-release.apk "$RUNNER_TEMP/PlataformaMontaje-PRUEBAS.apk"
+          ls -la "$RUNNER_TEMP"/PlataformaMontaje*.apk
       - name: Publicar en «Releases»
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view app-android >/dev/null 2>&1 || gh release create app-android --title "App Android · Plataforma de Montaje" --notes "Descarga PlataformaMontaje.apk desde el teléfono e instálala (permite instalar apps de esta fuente)." --latest=false
-          gh release upload app-android "$RUNNER_TEMP/PlataformaMontaje.apk" --clobber
-          gh release edit app-android --notes "Versión 1.0.${{ github.run_number }} · $(date -u +%Y-%m-%d). Descarga PlataformaMontaje.apk desde el teléfono e instálala (permite instalar apps de esta fuente)."
+          gh release upload app-android "$RUNNER_TEMP/PlataformaMontaje.apk" "$RUNNER_TEMP/PlataformaMontaje-PRUEBAS.apk" --clobber
+          gh release edit app-android --notes "Versión 1.0.${{ github.run_number }} · $(date -u +%Y-%m-%d). PlataformaMontaje.apk = versión de los usuarios; PlataformaMontaje-PRUEBAS.apk = beta (base de pruebas), se instala junto a la otra. Descárgala desde el teléfono e instálala (permite instalar apps de esta fuente)."
       - name: Guardar el registro de la compilación (rama apk-registro)
         if: always()
         run: |

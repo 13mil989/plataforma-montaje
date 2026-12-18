@@ -37,7 +37,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="13mil989.github.io" android:pathPrefix="/plataforma-montaje" />
+                <data android:scheme="https" android:host="13mil989.github.io" android:pathPrefix="${rutaLinks}" />
             </intent-filter>
         </activity>
     </application>

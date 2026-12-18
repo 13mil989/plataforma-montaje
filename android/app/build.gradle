@@ -24,6 +24,25 @@ android {
         debug { signingConfig signingConfigs.firma }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+    // Dos apps que se instalan juntas: la de los usuarios (versión autorizada) y la de PRUEBAS (abre /beta/, base de pruebas)
+    flavorDimensions 'sitio'
+    productFlavors {
+        usuarios {
+            dimension 'sitio'
+            buildConfigField 'String', 'INICIO', '"https://13mil989.github.io/plataforma-montaje/"'
+            resValue 'string', 'app_name', 'Plataforma de Montaje'
+            manifestPlaceholders = [rutaLinks: '/plataforma-montaje']
+        }
+        pruebas {
+            dimension 'sitio'
+            applicationIdSuffix '.pruebas'
+            versionNameSuffix '-pruebas'
+            buildConfigField 'String', 'INICIO', '"https://13mil989.github.io/plataforma-montaje/beta/"'
+            resValue 'string', 'app_name', 'Montaje PRUEBAS'
+            manifestPlaceholders = [rutaLinks: '/plataforma-montaje/beta']
+        }
+    }
 }
 
 dependencies {

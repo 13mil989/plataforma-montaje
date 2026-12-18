@@ -1,0 +1,4 @@
+<resources>
+    <!-- app de PRUEBAS: ícono con fondo morado para distinguirla -->
+    <color name="ic_fondo">#6D28D9</color>
+</resources>

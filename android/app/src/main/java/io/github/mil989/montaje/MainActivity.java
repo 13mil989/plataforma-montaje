@@ -55,7 +55,7 @@ import java.util.List;
  */
 public class MainActivity extends Activity {
 
-    static final String INICIO = "https://13mil989.github.io/plataforma-montaje/";
+    static final String INICIO = BuildConfig.INICIO;   // usuarios: /plataforma-montaje/ · pruebas: /plataforma-montaje/beta/
     static final String HOST = "13mil989.github.io";
     static final String RUTA = "/plataforma-montaje";
     static final int VERSION_PUENTE = 2;          // sube cuando cambie lo que la app le ofrece a la página

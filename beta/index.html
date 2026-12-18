@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261217222225" />
+  <meta name="plataforma-build" content="20261218010414" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.04</title>
+  <title>PLATAFORMA DE MONTAJE V05.05</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3053,7 +3053,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.04 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.05 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -28402,7 +28402,8 @@ self.onmessage = async (ev) => {
    iPhone/iPad: Apple solo deja instalar apps de la App Store; la forma sin tienda es Safari › Compartir › «Agregar a pantalla de inicio»,
    que abre la plataforma a pantalla completa, sin el navegador. */
 (function () {
-  var APK = 'https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje.apk';
+  // (V05.05) desde la beta se descarga la app de PRUEBAS (abre /beta/ y se instala junto a la de los usuarios)
+  var BETA = /\/beta(\/|$)/.test(location.pathname), APK = 'https://github.com/13mil989/plataforma-montaje/releases/download/app-android/PlataformaMontaje' + (BETA ? '-PRUEBAS' : '') + '.apk';
   var aviso = null;                                   // evento de Chrome para instalar desde el navegador
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); aviso = e; });
   window.__enApp = function () {
@@ -28414,7 +28415,7 @@ self.onmessage = async (ev) => {
     cerrar();
     var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/.test(ua);
     var pasoA = '<h4>🤖 Android</h4><a class="ai-b" href="' + APK + '">⬇ Descargar app (APK)</a>' +
-      '<ol><li>Descarga el archivo <b>PlataformaMontaje.apk</b>.</li><li>Ábrelo. Si el teléfono lo pide, permite <b>«Instalar apps desconocidas»</b> para Chrome (o tu navegador) y vuelve.</li>' +
+      '<ol><li>Descarga el archivo <b>PlataformaMontaje' + (BETA ? '-PRUEBAS' : '') + '.apk</b>' + (BETA ? ' (app de pruebas: abre la beta y se instala junto a la normal)' : '') + '.</li><li>Ábrelo. Si el teléfono lo pide, permite <b>«Instalar apps desconocidas»</b> para Chrome (o tu navegador) y vuelve.</li>' +
       '<li>Toca <b>Instalar</b> y abre <b>Plataforma de Montaje</b> desde el menú de apps.</li></ol>' +
       (aviso ? '<p class="ai-o">O sin APK: <button type="button" class="ai-c" id="aiChrome">Instalar desde Chrome</button></p>' : '<p class="ai-o">Sin APK también puedes: menú ⋮ de Chrome › <b>Instalar app</b>.</p>');
     var pasoI = '<h4>🍎 iPhone / iPad</h4><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadro con la flecha ⬆).</li>' +
