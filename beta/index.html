@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218163051" />
+  <meta name="plataforma-build" content="20261218200042" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.30</title>
+  <title>PLATAFORMA DE MONTAJE V05.31</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2894,6 +2894,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 </div>
 <div class="viewer-toolbar nvx-selbar">
 <button type="button" id="btnToggleGrid" class="btn-xs active-toggle" onclick="toggleGroundGrid()">⊞ Rejilla</button>
+<button type="button" id="btnEjesIfc" class="btn-xs active-toggle" onclick="toggleEjesIfc()" disabled title="Este IFC no trae ejes (IfcGrid)">Ejes</button>
 <button type="button" id="btnGhostOthers" class="btn-xs" onclick="toggleGhostUnpainted()" title="Modo Rayos X: vuelve translúcido el resto de la nave mientras resalta las piezas pintadas">👻 Fantasma</button>
 <button type="button" id="btnOnlyPainted" class="btn-xs" onclick="toggleOnlyPainted()">🎯 Solo Pintadas</button>
 <button type="button" id="btnToggleEdges" class="btn-xs" onclick="toggleEdges()">📐 Aristas</button>
@@ -3081,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.30 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.31 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -10677,6 +10678,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         clearGroupChildren(autoDimGroup);
         wkReset(); lvReset(); if (CL.ver !== -1) { if (CL.busy) clStop(); CL.ver = -1; setTimeout(clRender, 0); }
         gpuBatches.length = 0; elems = []; elemById.clear(); selMarks = []; builtIfcVer = -1;
+        try { ejesConstruir([], null); } catch (e) {}
         if (modelSt) { modelSt.dispose(); modelSt = null; }
         expressIdRanges.clear();
         expressIdBoxesMap.clear();
@@ -11017,7 +11019,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (geoW) { try { geoW.terminate(); } catch (e) {} geoW = null; }
           let w;
           try {
-            const src = document.getElementById('geoWorkerSrc').textContent.replace('/*__PVCOMPUTE__*/', document.getElementById('pvComputeSrc').textContent).replace('__WEBIFC_API__', wDir + 'web-ifc-api.js').replace('__WEBIFC_DIR__', wDir);
+            const src = document.getElementById('geoWorkerSrc').textContent.replace('/*__PVCOMPUTE__*/', document.getElementById('pvComputeSrc').textContent).replace('/*__EJES__*/', document.getElementById('ejesSrc').textContent.replace(/^\s*<\/?script[^>]*>/g, '')).replace('__WEBIFC_API__', wDir + 'web-ifc-api.js').replace('__WEBIFC_DIR__', wDir);
             w = geoW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
           } catch (e) { reject(e); return; }
           const out = { pieces: [], pv: null }, t0 = performance.now();
@@ -11033,7 +11035,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               const pct = d.pv ? 33 : Math.min(32, 8 + Math.round(24 * (1 - Math.exp(-d.n / 4000))));
               window.setProgressBar(pct, d.pv ? 'Calculando vista 3D…' : (d.n ? 'Triangulando: ' + d.n.toLocaleString('es-MX') + ' elementos' : 'Abriendo el modelo…') + ' (' + s + ' s)', true);
             } else if (d.t === 'c') { for (const q of d.pieces) out.pieces.push(q); window.setProgressBar(34, 'Recibiendo geometría: ' + out.pieces.length.toLocaleString('es-MX') + ' piezas…', true); }
-            else if (d.t === 'ok') { out.gmin = d.gmin; out.gmax = d.gmax; out.pv = d.pv; fin(resolve, out); }
+            else if (d.t === 'ok') { out.gmin = d.gmin; out.gmax = d.gmax; out.pv = d.pv; out.ejes = d.ejes || []; fin(resolve, out); }
             else if (d.t === 'err') fin(started ? reject : reject, new Error(d.msg));
           };
           const bytes = new TextEncoder().encode(text);
@@ -11095,7 +11097,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           const globalBox = new THREE.Box3();
           const tmpMat4 = new THREE.Matrix4(), tmpVec = new THREE.Vector3(), tmpNorm = new THREE.Vector3(), normalMat = new THREE.Matrix3(), tmpNativeColor = new THREE.Color();
           // 1) Triangular en un hilo aparte (la página no se congela ni sale «La página no responde»)
-          let W = null;
+          let W = null, ejesRaw = [];
           try { W = await geoEnHilo(window.rawIfcText || ifcString, !!window.__pvSkipNext, token); } catch (e) { console.warn('Triangulación en hilo no disponible; se hace en la página:', e); W = null; }
           if (token !== buildToken) return;
           if (W) {
@@ -11157,8 +11159,10 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
               geom.delete();
             }
           });
+          try { const fe = window.__ejesIfc || (window.__ejesIfc = new Function(document.getElementById('ejesSrc').textContent + '\nreturn ejesIfc;')()); ejesRaw = fe(api, modelID); } catch (e) { ejesRaw = []; }
           api.CloseModel(modelID);
           }
+          if (W) ejesRaw = W.ejes || [];
 
           const center = new THREE.Vector3(), span = new THREE.Vector3(1, 1, 1);
           if (!globalBox.isEmpty()) {
@@ -11177,6 +11181,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           rawPieces.sort((a, b) => a.cls - b.cls || a.key - b.key || a.expressID - b.expressID);
           await window.yieldToBrowser(); if (token !== buildToken) return;
           expressIdBoxesMap.forEach(box => box.translate(modelCenterOffset));
+          try { ejesConstruir(ejesRaw, span); } catch (e) { console.warn('Ejes del IFC no dibujados:', e); }
           if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; }
           else if (W) { window.__ifcPreview = W.pv ? { ver, n: W.pv.n, buffer: W.pv.buf } : null; pvGuardar = W.pv ? { n: W.pv.n, buf: W.pv.buf } : null; }
           else try {
@@ -11398,6 +11403,54 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         window.centerOrbitPivotOnSelection(true);
       };
 
+      // (V05.31) ejes del IFC: líneas punto y raya con su globo de rótulo en cada extremo
+      let ejesG = null;
+      const ejesGrupo = { get g() { const P = modelGroup || scene; if (!P) return null; if (!ejesG) { ejesG = new THREE.Group(); ejesG.name = 'ejesIfc'; ejesG.renderOrder = 5; } if (ejesG.parent !== P) P.add(ejesG); return ejesG; } };
+      let ejesOn = (() => { try { return localStorage.getItem('plat_ejes') !== '0'; } catch (e) { return true; } })();
+      const ejesTex = new Map();
+      function ejesGlobo(t) {
+        if (ejesTex.has(t)) return ejesTex.get(t);
+        const c = document.createElement('canvas'), n = 128; c.width = c.height = n; const g = c.getContext('2d');
+        g.beginPath(); g.arc(n / 2, n / 2, n / 2 - 6, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#dc2626'; g.stroke();
+        g.fillStyle = '#7f1d1d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = 'bold ' + (t.length > 3 ? 34 : t.length > 2 ? 44 : 58) + 'px system-ui, sans-serif'; g.fillText(t, n / 2, n / 2 + 3, n - 20);
+        const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; ejesTex.set(t, tx); return tx;
+      }
+      function ejesConstruir(lista, span) {
+        const G = ejesGrupo.g; if (!G) return;
+        G.children.slice().forEach((o) => { G.remove(o); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        window.__ejesN = 0;
+        const b = document.getElementById('btnEjesIfc');
+        if (!lista || !lista.length) { if (b) { b.disabled = true; b.title = 'Este IFC no trae ejes (IfcGrid)'; } G.visible = false; needsRender = true; return; }
+        const o = modelCenterOffset, pos = [];
+        lista.forEach((e) => { pos.push(e.a[0] + o.x, e.a[1] + o.y, e.a[2] + o.z, e.b[0] + o.x, e.b[1] + o.y, e.b[2] + o.z); });
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        const m = Math.max(span ? Math.max(span.x, span.z) : 10, 1);
+        const lin = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xdc2626, dashSize: m * 0.012, gapSize: m * 0.005, transparent: true, opacity: 0.9, depthWrite: false }));
+        lin.computeLineDistances(); lin.renderOrder = 5; G.add(lin);
+        // globos: uno en cada punta del eje (sin repetir si dos tramos comparten punta)
+        const vistos = new Set();
+        lista.forEach((e) => {
+          if (!e.t) return;
+          [[e.a, e.f], [e.b, e.l]].forEach(([q, punta]) => {
+            if (!punta) return;
+            const k = e.t + '|' + q.map((v) => v.toFixed(2)).join(','); if (vistos.has(k)) return; vistos.add(k);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ejesGlobo(e.t), sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true }));
+            sp.position.set(q[0] + o.x, q[1] + o.y, q[2] + o.z); sp.scale.set(0.045, 0.045, 1); sp.renderOrder = 6; sp.userData.eje = e.t; G.add(sp);
+          });
+        });
+        window.__ejesN = new Set(lista.map((e) => e.k + e.t)).size;
+        if (b) { b.disabled = false; b.title = 'Mostrar u ocultar los ejes del IFC (' + window.__ejesN + ')'; }
+        G.visible = ejesOn; b && b.classList.toggle('active-toggle', ejesOn); needsRender = true;
+      }
+      window.toggleEjesIfc = function (v) {
+        ejesOn = typeof v === 'boolean' ? v : !ejesOn;
+        try { localStorage.setItem('plat_ejes', ejesOn ? '1' : '0'); } catch (e) {}
+        const G = ejesGrupo.g; if (G) G.visible = ejesOn && G.children.length > 0;
+        document.getElementById('btnEjesIfc')?.classList.toggle('active-toggle', ejesOn);
+        needsRender = true;
+      };
+      window.__ejesInfo = () => { const G = ejesG; return { n: window.__ejesN || 0, on: ejesOn, visible: !!(G && G.visible), rotulos: G ? G.children.filter((c) => c.isSprite).map((c) => c.userData.eje) : [], seg: G && G.children[0] && G.children[0].geometry ? Array.from(G.children[0].geometry.attributes.position.array) : [] }; };
       window.toggleGroundGrid = function() {
         if (!gridHelper) return;
         gridHelper.visible = !gridHelper.visible;
@@ -17001,6 +17054,7 @@ window.__refreshVisibleKpis = function () {
     fantasma: 'M6 20V10a6 6 0 0 1 12 0v10l-2-2-2 2-2-2-2 2-2-2z M10 10.5h.01 M14 10.5h.01',
     aristas: 'M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M3.5 7.3L12 12l8.5-4.7 M12 12v9.5',
     rejilla: 'M3 3h18v18H3z M3 9h18 M3 15h18 M9 3v18 M15 3v18',
+    ejes: 'M8 7v14 M16 7v14 M5 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M13 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M4 14h16',
     pintadas: 'M12 3a9 9 0 1 0 0.01 0 M12 7a5 5 0 1 0 0.01 0 M12 11a1 1 0 1 0 0.01 0',
     regla: 'M3 16.5L16.5 3 21 7.5 7.5 21z M7 12.5l2 2 M10 9.5l2 2 M13 6.5l2 2',
     cotas: 'M4 7v10 M20 7v10 M4 12h16 M7.5 9L4 12l3.5 3 M16.5 9l3.5 3-3.5 3',
@@ -17074,7 +17128,7 @@ window.__refreshVisibleKpis = function () {
     ['Navegación', [['L', 'nvxNavOrbit', 'orbita', 'Órbita'], ['L', 'nvxNavPan', 'mover', 'Desplazar'], ['L', 'nvxNavZoomWin', 'zoom', 'Zoom'], ['L', 'nvxNavWalk', 'caminar', 'Caminar'], ['L', 'nvxNavLook', 'ojo', 'Mirar'], ['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbVInf', 'rbFrontal', 'rbVPost', 'rbVDer', 'rbVIzq', 'rbLateral', 'nvxStdViewSel']], ['M', null, 'vistasG', 'Mis vistas', ['rbMisVistas', 'btnVistas'], null, 'rbMisVistasBtn'],
       ['S', 'rbEncuadrar', 'encuadrar', 'Encuadrar'], ['S', 'rbEnfocarSel', 'enfocarSel', 'Enfocar sel.'], ['S', 'nvxFocusSel', 'enfocar', 'Enfocar']]],
     ['Visibilidad', [['L', 'nvxHide', 'ocultar', 'Ocultar'], ['L', 'nvxIsolate', 'aislar', 'Aislar'], ['L', 'nvxShowAll', 'todo', 'Mostrar todo'], ['L', 'btnGhostOthers', 'fantasma', 'Fantasma'], ['L', 'btnToggleEdges', 'aristas', 'Aristas'],
-      ['L', 'btnToggleGrid', 'rejilla', 'Rejilla'], ['L', 'btnOnlyPainted', 'pintadas', 'Solo pintadas']]],
+      ['L', 'btnEjesIfc', 'ejes', 'Ejes'], ['L', 'btnToggleGrid', 'rejilla', 'Rejilla'], ['L', 'btnOnlyPainted', 'pintadas', 'Solo pintadas']]],
     ['Medir & Marcar', [['M', 'btnMeasureDist', 'regla', 'Medir', ['btnMeasureDist', 'btnMeasureAngle', 'nvxMeasureBtn', 'nvxMeasureKind', 'btnClearMeasures'], 'Acotar (distancia)'],
       ['L', 'btnToggleAutoDims', 'cotas', 'Cotas Auto'], ['M', 'nvxPenKind', 'lapiz', null, ['nvxPenKind', 'nvxPenColor', 'rbBorrarMarcas']], ['L', 'nvxPenBtn', 'marcar', 'Marcar'],
       ['M', 'nvxCutBtn', 'corte', 'Corte', ['nvxCutBtn', 'rbQuitarCortes'], 'Corte y caja de sección'], ['S', 'btnComentarios', 'comentario', 'Comentarios'], ['S', 'btnClash', 'choques', 'Choques']]],
@@ -20909,6 +20963,57 @@ function pvCompute(pieces, off) {
   return { buffer: buf, n: ni, protos: np, uniqueTris: used, renderTris: rendered };
 }
 </script>
+<script type="text/plain" id="ejesSrc">
+// (V05.31) Ejes del IFC (IfcGrid → IfcGridAxis): web-ifc no los triangula porque son líneas, así que se leen aparte.
+// Devuelve [{t: rótulo, k: 'U'|'V'|'W', a: [x,y,z], b: [x,y,z]}] en las mismas coordenadas que las mallas (metros, Y arriba).
+function ejesIfc(api, id) {
+  const out = [], T_GRID = 3009204131, T_SI = 448429030, T_CONV = 2889183280;
+  const val = (x) => (x && typeof x === 'object' && 'value' in x) ? x.value : x;
+  let ids; try { ids = api.GetLineIDsWithType(id, T_GRID); } catch (e) { return out; }
+  if (!ids || !ids.size()) return out;
+  // unidad de longitud del archivo → metros (la geometría de web-ifc ya viene en metros)
+  let esc = 1;
+  try {
+    const P = { EXA: 1e18, PETA: 1e15, TERA: 1e12, GIGA: 1e9, MEGA: 1e6, KILO: 1e3, HECTO: 100, DECA: 10, DECI: 0.1, CENTI: 0.01, MILLI: 0.001, MICRO: 1e-6, NANO: 1e-9 };
+    const su = api.GetLineIDsWithType(id, T_SI); let hay = false;
+    for (let i = 0; i < su.size(); i++) { const u = api.GetLine(id, su.get(i)); if (val(u.UnitType) === 'LENGTHUNIT') { esc = P[val(u.Prefix)] || 1; hay = true; break; } }
+    if (!hay) { const cu = api.GetLineIDsWithType(id, T_CONV); for (let i = 0; i < cu.size(); i++) { const u = api.GetLine(id, cu.get(i)); if (val(u.UnitType) === 'LENGTHUNIT') { const n = String(val(u.Name) || '').toUpperCase(); esc = n.indexOf('INCH') >= 0 ? 0.0254 : n.indexOf('FOOT') >= 0 || n.indexOf('FEET') >= 0 ? 0.3048 : 1; break; } } }
+  } catch (e) {}
+  const nums = (p) => ((p && (p.Coordinates || p.DirectionRatios)) || []).map((c) => +val(c) || 0);
+  const nor = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const mul = (A, B) => { const C = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += A[k * 4 + r] * B[c * 4 + k]; C[c * 4 + r] = s; } return C; };
+  const ap = (M, p) => [M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13], M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14]];
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const ax2 = (a) => {             // IfcAxis2Placement3D / 2D → matriz (columnas)
+    if (!a) return I;
+    const o = nums(a.Location); while (o.length < 3) o.push(0);
+    const z = a.Axis ? nor(nums(a.Axis).concat([0, 0, 0]).slice(0, 3)) : [0, 0, 1];
+    let x = a.RefDirection ? nums(a.RefDirection).concat([0, 0, 0]).slice(0, 3) : [1, 0, 0];
+    const d = x[0] * z[0] + x[1] * z[1] + x[2] * z[2]; x = nor([x[0] - d * z[0], x[1] - d * z[1], x[2] - d * z[2]]);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, o[0] * esc, o[1] * esc, o[2] * esc, 1];
+  };
+  const lp = (l, n) => (!l || n > 40) ? I : mul(lp(l.PlacementRelTo, n + 1), ax2(l.RelativePlacement));
+  const YUP = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];   // IFC Z arriba → visor Y arriba (x, z, −y), igual que web-ifc
+  let C = I; try { const c = api.GetCoordinationMatrix(id); if (c && c.length === 16) C = Array.from(c); } catch (e) {}
+  for (let g = 0; g < ids.size(); g++) {
+    let G; try { G = api.GetLine(id, ids.get(g), true); } catch (e) { continue; }
+    const M = mul(C, mul(YUP, lp(G.ObjectPlacement, 0)));
+    [['U', G.UAxes], ['V', G.VAxes], ['W', G.WAxes]].forEach(([k, L]) => (L || []).forEach((x) => {
+      try {
+        const c = x.AxisCurve; let pts = null;
+        if (c && c.Points) pts = c.Points.map(nums);
+        else if (c && c.Pnt && c.Dir) { const p0 = nums(c.Pnt), dv = nums(c.Dir.Orientation), m = +val(c.Dir.Magnitude) || 1, u = nor(dv.concat([0, 0, 0]).slice(0, 3)); pts = [p0, [p0[0] + u[0] * m, (p0[1] || 0) + u[1] * m, (p0[2] || 0) + u[2] * m]]; }
+        if (!pts || pts.length < 2) return;
+        const w = pts.map((p) => ap(M, [(p[0] || 0) * esc, (p[1] || 0) * esc, (p[2] || 0) * esc]));
+        if (!w.every((q) => q.every(isFinite))) return;
+        for (let i = 0; i + 1 < w.length; i++) out.push({ t: String(val(x.AxisTag) || ''), k, a: w[i], b: w[i + 1], f: i === 0, l: i + 2 === w.length });
+      } catch (e) {}
+    }));
+  }
+  return out;
+}
+</script>
 <script type="text/plain" id="geoWorkerSrc">
 // Triangulación del IFC fuera de la página: la ventana sigue respondiendo mientras se arma un modelo grande.
 import * as WebIFC from '__WEBIFC_API__';
@@ -20963,6 +21068,7 @@ self.onmessage = async (ev) => {
       }
       cnt++; const t = Date.now(); if (t - last > 250) { last = t; self.postMessage({ t: 'p', n: cnt }); }
     });
+    let ejes = []; try { ejes = ejesIfc(api, id); } catch (e) { ejes = []; }
     api.CloseModel(id);
     let pv = null;
     if (!ev.data.skipPv && pieces.length) {
@@ -20975,10 +21081,11 @@ self.onmessage = async (ev) => {
       while (i < pieces.length && bytes < 24e6) { const p = pieces[i++]; part.push(p); tr.push(p.pos.buffer, p.nrm.buffer); bytes += p.pos.byteLength + p.nrm.byteLength; }
       self.postMessage({ t: 'c', pieces: part }, tr);
     }
-    self.postMessage({ t: 'ok', gmin, gmax, pv }, pv ? [pv.buf] : []);
+    self.postMessage({ t: 'ok', gmin, gmax, pv, ejes }, pv ? [pv.buf] : []);
   } catch (e) { self.postMessage({ t: 'err', msg: String(e && e.message || e) }); }
 };
 /*__PVCOMPUTE__*/
+/*__EJES__*/
 </script>
 <script type="text/plain" id="pvWorkerSrc">
 import * as WebIFC from '__WEBIFC_API__';
