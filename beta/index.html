@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218075925" />
+  <meta name="plataforma-build" content="20261218080748" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.23</title>
+  <title>PLATAFORMA DE MONTAJE V05.24</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3085,7 +3085,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.23 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.24 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29655,6 +29655,202 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN BARRA DE PESTAÑAS ===================== -->
+
+<!-- ===================== (V05.24) INFORME DE SUMINISTRO EN PDF · pestaña 3 Remisiones · versión cliente o gerencial ===================== -->
+<style>
+  #irMenu { position: fixed; z-index: 100060; width: 21rem; background: #fff; color: #111827; border: 1px solid #CBD5E1; border-radius: 0.625rem; box-shadow: 0 14px 34px rgba(15,23,42,.28); padding: 0.625rem; font: 12px Inter, system-ui, sans-serif; }
+  #irMenu[hidden] { display: none; }
+  #irMenu h4 { margin: 0 0 0.375rem; font-size: 13px; }
+  #irMenu .ir-op { display: block; width: 100%; text-align: left; padding: 0.5rem 0.625rem; margin-bottom: 0.375rem; border: 1px solid #CBD5E1; border-radius: 0.5rem; background: #F8FAFC; cursor: pointer; font: 12px Inter, system-ui, sans-serif; }
+  #irMenu .ir-op b { display: block; font-size: 12.5px; margin-bottom: 0.125rem; } #irMenu .ir-op span { color: #6B7280; font-size: 11px; }
+  #irMenu .ir-op:hover { border-color: #b4532a; background: #FFF7ED; }
+  #irMenu label { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; font-size: 11.5px; }
+  html[data-dark] #irMenu { background: #111827; color: #e5e7eb; border-color: #374151; } html[data-dark] #irMenu .ir-op { background: #1f2937; color: #e5e7eb; border-color: #4b5563; } html[data-dark] #irMenu .ir-op:hover { background: #3b2a20; }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW && window.__MW !== 'remisiones') { /* las ventanas separadas de otras pestañas no llevan el botón */ }
+  var ref = document.querySelector('button[onclick*="__remHistorial"]'); if (!ref) return;
+  var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn-xs'; btn.id = 'irBtn';
+  btn.title = 'Informe de suministro en PDF: para el cliente o gerencial'; btn.textContent = '📊 Informe PDF ▾';
+  ref.parentNode.insertBefore(btn, ref);
+  var menu = document.createElement('div'); menu.id = 'irMenu'; menu.hidden = true;
+  menu.innerHTML = '<h4>📊 Informe de suministro (PDF)</h4>' +
+    '<button type="button" class="ir-op" data-v="cliente"><b>👷 Para el cliente</b><span>Resumen, remisiones recibidas y avance por fase, con firmas de entrega y recepción.</span></button>' +
+    '<button type="button" class="ir-op" data-v="gerencial"><b>📈 Gerencial</b><span>Todo lo anterior más las aclaraciones con el fabricante (marcas que no están en el modelo, piezas de más, remisiones sin validar).</span></button>' +
+    '<label><input type="checkbox" id="irAnexo"> Incluir anexo con el detalle de cada remisión</label>';
+  document.body.appendChild(menu);
+  function abre(on) { menu.hidden = on === undefined ? !menu.hidden : !on; if (!menu.hidden) { var r = btn.getBoundingClientRect(); menu.style.top = (r.bottom + 4) + 'px'; menu.style.left = Math.max(6, Math.min(r.left, innerWidth - menu.offsetWidth - 6)) + 'px'; } }
+  btn.onclick = function (e) { e.stopPropagation(); abre(); };
+  document.addEventListener('mousedown', function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) abre(false); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) abre(false); });
+  menu.addEventListener('click', function (e) { var b = e.target.closest('.ir-op'); if (!b) return; abre(false); window.informeSuministro(b.dataset.v, document.getElementById('irAnexo').checked); });
+
+  var log = function (m, err) { if (window.logMsg) window.logMsg(m, !!err); };
+  window.informeSuministro = function (version, anexo) {
+    var w = window.open('', '_blank');
+    if (!w) { log('El navegador bloqueó la ventana del informe: permite ventanas emergentes para esta página.', true); alert('El navegador bloqueó la ventana del informe: permite ventanas emergentes.'); return; }
+    try { w.document.write('<p style="font-family:Arial,sans-serif;padding:24px">Preparando el informe de suministro…</p>'); } catch (e) {}
+    var html; try { html = informeHtml(version === 'gerencial' ? 'gerencial' : 'cliente', !!anexo); } catch (e) { console.error(e); html = '<p style="font-family:Arial,sans-serif;padding:24px;color:#b91c1c">No se pudo generar el informe: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</p>'; }
+    w.document.open(); w.document.write(html); w.document.close();
+  };
+  window.__informeSuministroHtml = function (v, a) { return informeHtml(v || 'gerencial', !!a); };   // para las pruebas
+
+  function informeHtml(version, anexo) {
+    var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+    var pc = function (a, b) { return b > 0 ? a / b * 100 : 0; };
+    var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    var dia = function (s) { var p = String(s || '').split('-'); if (p.length !== 3) return null; var v = Date.UTC(+p[0], +p[1] - 1, +p[2]); return isNaN(v) ? null : Math.round(v / 86400000); };
+    var iso = function (n) { var d = new Date(n * 86400000); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+    var fF = function (s) { var n = dia(s); if (n === null) return '—'; var d = new Date(n * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '-' + MES[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(2); };
+    var hoyD = new Date(), hoyS = hoyD.getFullYear() + '-' + String(hoyD.getMonth() + 1).padStart(2, '0') + '-' + String(hoyD.getDate()).padStart(2, '0'), hoy = dia(hoyS);
+    var gerencial = version === 'gerencial';
+
+    // ---- modelo: ensambles, peso, suministro y fase ----
+    var U = window.__mtUnidadesTodas ? window.__mtUnidadesTodas() : [];
+    var conPeso = U.some(function (u) { return u.weightKg > 0; }), UN = conPeso ? 't' : 'pz';
+    if (!conPeso) U.forEach(function (u) { u.weightKg = 1; });
+    var t = function (kg) { return conPeso ? nf(kg / 1000, 2) : nf(kg, 0); };
+    var sum = function (a) { return a.reduce(function (s, u) { return s + (u.weightKg || 0); }, 0); };
+    var M = window.montajeState || {}, bloques = ((M.supply && M.supply.blocks) || []).slice().sort(function (a, b) { var x = a.date || '9999', y = b.date || '9999'; return x < y ? -1 : x > y ? 1 : 0; });
+    var remDe = new Map(); bloques.forEach(function (b) { (b.ids || []).forEach(function (i) { i = Number(i); if (!remDe.has(i)) remDe.set(i, b); }); });
+    U.forEach(function (u) { var b = null; for (var k = 0; k < u.ids.length && !b; k++) b = remDe.get(Number(u.ids[k])) || null; u.rem = b; u.sum = !!b || !!u.suministrada || !!u.montada; u.fase = window.__faseDe ? (window.__faseDe(u.ids[0]) || 'Sin fase') : 'Sin fase'; });
+    var Us = U.filter(function (u) { return u.sum; }), Up = U.filter(function (u) { return !u.sum; });
+    var T = { n: U.length, kg: sum(U) }, K = { s: sum(Us), p: sum(Up) };
+
+    // ---- remisiones ----
+    var B = (window.remisionBlocks || []).slice().sort(function (a, b) { var x = a.date || '9999', y = b.date || '9999'; return x < y ? -1 : x > y ? 1 : 0; });
+    var est = null; try { est = window.__remEstado ? window.__remEstado() : null; } catch (e) {}
+    var norm = function (m) { try { return window.__normalizeMark ? window.__normalizeMark(m) : String(m || '').toUpperCase(); } catch (e) { return String(m || ''); } };
+    var incid = [];
+    var filas = B.map(function (b) {
+      var its = (b.items || []).filter(function (x) { return x.checked; }), pz = its.reduce(function (s, x) { return s + (Number(x.qty) || 0); }, 0);
+      var eb = est && est.blk[b.id], enc = eb ? eb.enc : null, noMod = 0;
+      if (est) its.forEach(function (x) { var r = est.it[b.id + '|' + norm(x.mark)]; if (r && !r.enModelo) { noMod += Number(x.qty) || 0; incid.push({ rem: b.name, fecha: b.date, marca: x.mark, n: Number(x.qty) || 0, tipo: 'No está en el modelo' }); } });
+      var demas = enc !== null ? Math.max(0, pz - enc - noMod) : 0;
+      if (demas) incid.push({ rem: b.name, fecha: b.date, marca: '—', n: demas, tipo: 'Piezas de más (el modelo no tiene tantas)' });
+      if (!b.validada) incid.push({ rem: b.name, fecha: b.date, marca: '—', n: pz, tipo: 'Remisión sin validar' });
+      var kg = est && est.kg[b.id] ? est.kg[b.id] : 0; if (!conPeso) kg = pz;
+      var estado = !its.length ? 'Vacía' : noMod ? 'No en modelo: ' + noMod : demas ? 'Revisar: ' + demas : 'Completa';
+      return { b: b, its: its, marcas: its.length, pz: pz, kg: kg, estado: estado, ok: estado === 'Completa', val: !!b.validada };
+    });
+    var totR = { pz: 0, kg: 0, val: 0 }; filas.forEach(function (r) { totR.pz += r.pz; totR.kg += r.kg; if (r.val) totR.val++; });
+    var ultima = filas.length ? filas.filter(function (r) { return r.b.date; }).map(function (r) { return r.b.date; }).sort().pop() : null;
+
+    // ---- acumulado por fecha y por semana ----
+    var porDia = new Map(); Us.forEach(function (u) { var n = dia(u.rem && u.rem.date); if (n === null) return; porDia.set(n, (porDia.get(n) || 0) + u.weightKg); });
+    var lunes = function (n) { return n - ((new Date(n * 86400000).getUTCDay() + 6) % 7); };
+    var sem = new Map(); porDia.forEach(function (v, n) { var l = lunes(n); sem.set(l, (sem.get(l) || 0) + v); });
+    var semanas = Array.from(sem.keys()).sort(function (a, b) { return a - b; }).slice(-14);
+
+    // ---- por fase ----
+    var fases = new Map(); U.forEach(function (u) { var e = fases.get(u.fase); if (!e) { e = { n: 0, kg: 0, ns: 0, kgs: 0 }; fases.set(u.fase, e); } e.n++; e.kg += u.weightKg; if (u.sum) { e.ns++; e.kgs += u.weightKg; } });
+    var ordF = Array.from(fases.keys()).sort(window.__faseOrden || undefined);
+    var hayFases = !(ordF.length === 1 && ordF[0] === 'Sin fase');
+    var completas = ordF.filter(function (f) { var e = fases.get(f); return f !== 'Sin fase' && e.kgs >= e.kg - 1e-6; }).length;
+
+    // ---- gráficas ----
+    var C = { s: '#2563EB', p: '#CBD5E1', tot: '#0F172A' };
+    function curva() {
+      var ks = Array.from(porDia.keys()).sort(function (a, b) { return a - b; });
+      if (!ks.length) return '<p class="m">Aún no hay suministro con fecha aplicado al modelo («Actualizar remisiones»).</p>';
+      var W = 700, H = 220, L = 50, R = 26, Tp = 12, Bt = 28, iw = W - L - R, ih = H - Tp - Bt, d0 = Math.min(ks[0], hoy) - 2, d1 = Math.max(hoy, ks[ks.length - 1]) + 2, max = Math.max(T.kg, 1);
+      var x = function (n) { return L + (n - d0) / Math.max(1, d1 - d0) * iw; }, y = function (v) { return Tp + ih - v / max * ih; };
+      var g = '', eje = function (v) { var m = max / (conPeso ? 1000 : 1); return nf(v / (conPeso ? 1000 : 1), m < 4 ? 2 : m < 40 ? 1 : 0); };
+      for (var i = 0; i <= 4; i++) { var v = max * i / 4; g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E2E8F0"/><text x="' + (L - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end" font-size="9" fill="#64748B">' + eje(v) + ' ' + UN + '</text>'; }
+      var paso = Math.max(1, Math.ceil((d1 - d0) / 8)); for (var n = d0; n <= d1; n += paso) g += '<text x="' + x(n) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="9" fill="#64748B">' + fF(iso(n)) + '</text>';
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(T.kg) + '" y2="' + y(T.kg) + '" stroke="#0F172A" stroke-dasharray="2 3"/><text x="' + (W - R) + '" y="' + (y(T.kg) - 4) + '" text-anchor="end" font-size="9">Total del modelo ' + t(T.kg) + ' ' + UN + '</text>';
+      g += '<line x1="' + x(hoy) + '" x2="' + x(hoy) + '" y1="' + Tp + '" y2="' + (Tp + ih) + '" stroke="#DC2626" stroke-dasharray="3 3"/><text x="' + (x(hoy) - 4) + '" y="' + (Tp + 10) + '" text-anchor="end" font-size="9" fill="#DC2626" font-weight="700">Hoy</text>';
+      var a = 0, pts = [[x(d0), y(0)]]; ks.forEach(function (n) { pts.push([x(n), y(a)]); a += porDia.get(n); pts.push([x(n), y(a)]); }); pts.push([x(Math.max(hoy, ks[ks.length - 1])), y(a)]);
+      g += '<polygon fill="rgba(37,99,235,.10)" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + ' ' + pts[pts.length - 1][0].toFixed(1) + ',' + y(0) + '"/><polyline fill="none" stroke="' + C.s + '" stroke-width="2.4" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>';
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' + g + '</svg>';
+    }
+    function barras() {
+      if (!semanas.length) return '<p class="m">Sin embarques con fecha.</p>';
+      var W = 700, H = 170, L = 44, R = 8, Tp = 10, Bt = 26, iw = W - L - R, ih = H - Tp - Bt, bw = iw / semanas.length, max = Math.max.apply(null, semanas.map(function (k) { return sem.get(k); }).concat([1])), g = '';
+      for (var i = 0; i <= 3; i++) { var v = max * i / 3, yy = Tp + ih - v / max * ih; g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#E2E8F0"/><text x="' + (L - 5) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="9" fill="#64748B">' + t(v) + '</text>'; }
+      semanas.forEach(function (k, i) { var h = sem.get(k) / max * ih; g += '<rect x="' + (L + i * bw + bw * 0.2).toFixed(1) + '" y="' + (Tp + ih - h).toFixed(1) + '" width="' + (bw * 0.6).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + C.s + '" rx="2"/><text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="8.5" fill="#64748B">' + fF(iso(k)).slice(0, 6) + '</text>'; });
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' + g + '</svg>';
+    }
+    var semaf = function (c, txt) { return '<span class="s s-' + c + '">' + txt + '</span>'; };
+    var kpi = function (tit, val, sub, col) { return '<div class="k" style="border-top-color:' + col + '"><small>' + tit + '</small><b>' + val + '</b><span>' + sub + '</span></div>'; };
+    var td = function (v, r) { return '<td' + (r ? ' class="r"' : '') + '>' + v + '</td>'; };
+    var tabla = function (cab, f, vacio) { return f.length ? '<table><thead><tr>' + cab.map(function (c) { return '<th' + (c[1] ? ' class="r"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + f.join('') + '</tbody></table>' : '<p class="m">' + vacio + '</p>'; };
+
+    // ---- foto del modelo (si el visor está a la vista) ----
+    var foto = null; try { var api = window.__mtViewerApi; if (api && api.captura) foto = api.captura(1300); } catch (e) {}
+
+    var o = null; try { o = window.__cloudObra ? window.__cloudObra() : null; } catch (e) {}
+    var obraN = o && o.nombre ? o.nombre : (window.ifcFileName || 'Obra').replace(/\.ifc$/i, ''), ubic = o && o.ubicacion ? o.ubicacion : '', gen = new Date().toLocaleString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    var enc = function (sub) { return '<div class="hd"><div><div class="tt">INFORME DE SUMINISTRO DE ESTRUCTURA</div><div class="ob">' + E(obraN) + '</div><div class="m">' + E([ubic, window.ifcFileName && 'Modelo: ' + window.ifcFileName].filter(Boolean).join(' · ')) + '</div></div><div class="hr"><div class="sub">' + sub + '</div><div>Corte: <b>' + fF(hoyS) + '</b></div><div class="m">Generado: ' + E(gen) + '</div></div></div>'; };
+
+    var notas = [];
+    notas.push('Se ha recibido el <b>' + nf(pc(K.s, T.kg), 1) + '%</b> de la estructura (' + t(K.s) + ' de ' + t(T.kg) + ' ' + UN + '), en <b>' + filas.length + ' remisiones</b>' + (ultima ? '; la última el ' + fF(ultima) : '') + '.');
+    notas.push('Pendiente por recibir: <b>' + t(K.p) + ' ' + UN + '</b> (' + nf(Up.length) + ' piezas).');
+    if (hayFases) notas.push(completas + ' de ' + ordF.filter(function (f) { return f !== 'Sin fase'; }).length + ' fases recibidas completas.');
+    if (gerencial) { var sv = filas.filter(function (r) { return !r.val; }).length, nm = incid.filter(function (x) { return x.tipo === 'No está en el modelo'; }).length; if (sv) notas.push(sv + ' remisión(es) sin validar.'); if (nm) notas.push(nm + ' marca(s) de remisión que no están en el modelo: aclarar con el fabricante.'); }
+
+    var css = '@page{size:letter;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#0F172A;margin:0;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.pg{padding:14px 18px;page-break-after:always}.pg:last-of-type{page-break-after:auto}' +
+      '.hd{display:flex;justify-content:space-between;gap:14px;border-bottom:3px solid #0F172A;padding-bottom:8px;margin-bottom:10px}.tt{font-size:10px;letter-spacing:1.5px;color:#b4532a;font-weight:700}.ob{font-size:19px;font-weight:800;margin:2px 0}' +
+      '.hr{text-align:right;font-size:11px}.sub{display:inline-block;background:#0F172A;color:#fff;font-weight:700;padding:3px 10px;border-radius:3px;margin-bottom:4px;font-size:10.5px;letter-spacing:.5px}.m{color:#64748B}' +
+      'h2{page-break-after:avoid;break-after:avoid;font-size:12.5px;margin:14px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #CBD5E1;text-transform:uppercase;letter-spacing:.6px}' +
+      '.ks{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.k{border:1px solid #E2E8F0;border-top:4px solid;border-radius:4px;padding:6px 8px}.k small{display:block;color:#64748B;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px}.k b{display:block;font-size:19px;margin:2px 0}.k span{font-size:10px;color:#334155}' +
+      '.bar{display:flex;height:20px;border-radius:4px;overflow:hidden;background:#E2E8F0;margin-top:8px}.bar i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:700;font-size:10px}' +
+      '.ley{display:flex;gap:16px;flex-wrap:wrap;margin-top:5px;font-size:10px}.ley b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}' +
+      '.dos{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:start}.nota{background:#F8FAFC;border-left:4px solid #b4532a;padding:7px 10px 7px 22px;margin:0}.nota li{margin:3px 0}.foto{width:100%;border:1px solid #CBD5E1;border-radius:4px}' +
+      'table{width:100%;border-collapse:collapse;font-size:10px}tr{page-break-inside:avoid}th,td{border-bottom:1px solid #E2E8F0;padding:3.5px 5px;text-align:left;vertical-align:top}th{background:#F1F5F9;font-size:9.5px;text-transform:uppercase;letter-spacing:.3px}td.r,th.r{text-align:right}tbody tr:nth-child(even) td{background:#FAFBFC}tfoot td{font-weight:700;border-top:1.5px solid #94A3B8}' +
+      '.s{display:inline-block;padding:1px 6px;border-radius:9px;font-size:9.5px;font-weight:700;white-space:nowrap}.s-r{background:#FEE2E2;color:#991B1B}.s-n{background:#FFEDD5;color:#9A3412}.s-v{background:#DCFCE7;color:#166534}.s-g{background:#F1F5F9;color:#475569}' +
+      '.fb{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#E2E8F0;min-width:90px}.fb i{display:block;background:#2563EB}' +
+      '.firmas{display:flex;gap:40px;margin-top:40px}.firmas div{flex:1;border-top:1px solid #0F172A;text-align:center;padding-top:4px;font-size:10px}' +
+      '.np{position:sticky;top:0;background:#0F172A;color:#fff;padding:8px 18px;display:flex;gap:10px;align-items:center;z-index:2}.np button{font-size:13px;padding:6px 14px;border:0;border-radius:5px;background:#b4532a;color:#fff;cursor:pointer}' +
+      '@media print{.np{display:none}.pg{padding:0}}';
+
+    var sub = gerencial ? 'GERENCIAL' : 'PARA EL CLIENTE';
+    var h = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe de suministro · ' + E(obraN) + ' · ' + fF(hoyS) + '</title><style>' + css + '</style></head><body>' +
+      '<div class="np"><button onclick="print()">🖨 Imprimir / Guardar PDF</button><span>Informe de suministro (' + sub.toLowerCase() + ') · ' + E(obraN) + '</span></div>';
+
+    // ---- hoja 1: resumen ----
+    h += '<section class="pg">' + enc('RESUMEN · ' + sub) + (conPeso ? '' : '<p class="m" style="margin:0 0 6px">⚠ El modelo IFC no trae pesos: el avance se mide en piezas.</p>') +
+      '<div class="ks">' + kpi('Estructura (modelo)', t(T.kg) + ' ' + UN, nf(T.n) + ' piezas', C.tot) + kpi('Recibido', nf(pc(K.s, T.kg), 1) + '%', t(K.s) + ' ' + UN + ' · ' + nf(Us.length) + ' pz', C.s) +
+      kpi('Pendiente', t(K.p) + ' ' + UN, nf(Up.length) + ' piezas', '#94A3B8') + kpi('Remisiones', nf(filas.length), totR.val + ' validadas' + (ultima ? ' · última ' + fF(ultima) : ''), '#b4532a') + '</div>' +
+      '<div class="bar">' + (pc(K.s, T.kg) > 0 ? '<i style="width:' + pc(K.s, T.kg).toFixed(2) + '%;background:' + C.s + '">' + (pc(K.s, T.kg) >= 7 ? nf(pc(K.s, T.kg), 1) + '%' : '') + '</i>' : '') + '</div>' +
+      '<div class="ley"><span><b style="background:' + C.s + '"></b>Recibido · ' + t(K.s) + ' ' + UN + '</span><span><b style="background:' + C.p + '"></b>Pendiente · ' + t(K.p) + ' ' + UN + '</span></div>' +
+      '<h2>Suministro acumulado (' + (conPeso ? 'toneladas' : 'piezas') + ')</h2>' + curva() +
+      '<div class="dos"><div><h2>Resumen</h2><ul class="nota">' + notas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div><div><h2>Modelo 3D</h2>' +
+      (foto ? '<img class="foto" src="' + foto + '"><p class="m" style="margin:3px 0 0">Vista del modelo al generar el informe.</p>' : '<p class="m">Para incluir la vista 3D, genera el informe con el visor a la vista (por ejemplo, desde la pestaña 4 Suministro).</p>') + '</div></div></section>';
+
+    // ---- hoja 2: remisiones ----
+    h += '<section class="pg">' + enc('REMISIONES' + (hayFases ? ' Y FASES' : '') + ' · ' + sub) +
+      '<h2>Remisiones recibidas</h2>' + tabla([['Remisión'], ['Fecha'], ['Marcas', 1], ['Piezas', 1], ['Peso ' + UN, 1], ['Estado'], ['Validada']], filas.map(function (r) {
+        return '<tr>' + td(E(r.b.name)) + td(fF(r.b.date)) + td(nf(r.marcas), 1) + td(nf(r.pz), 1) + td(t(r.kg), 1) + td(gerencial || r.ok ? semaf(r.ok ? 'v' : 'n', E(r.estado)) : semaf('g', 'Recibida')) + td(r.val ? semaf('v', 'Sí') : semaf('g', 'No')) + '</tr>'; }), 'No hay remisiones cargadas.') +
+      (filas.length ? '<table><tfoot><tr><td>Total</td><td></td><td class="r"></td><td class="r">' + nf(totR.pz) + '</td><td class="r">' + t(totR.kg) + '</td><td></td><td>' + totR.val + '/' + filas.length + '</td></tr></tfoot></table>' : '') +
+      '<h2>Embarques por semana (' + UN + ')</h2>' + barras();
+
+    // ---- hoja 3: avance por fase ----
+    if (hayFases) h += '<h2>Suministro por fase (PHASE del modelo)</h2>' + tabla([['Fase'], ['Piezas', 1], ['Total ' + UN, 1], ['Recibido ' + UN, 1], ['Pendiente ' + UN, 1], ['Avance'], ['%', 1]], ordF.map(function (f) {
+        var e = fases.get(f), p = pc(e.kgs, e.kg); return '<tr>' + td('<b>' + E(f) + '</b>') + td(nf(e.n), 1) + td(t(e.kg), 1) + td(t(e.kgs), 1) + td(t(e.kg - e.kgs), 1) + td('<span class="fb"><i style="width:' + p.toFixed(1) + '%"></i></span>') + td(p >= 99.95 ? semaf('v', '100%') : nf(p, 0) + '%', 1) + '</tr>'; }), '');
+
+    // ---- hoja 4 (gerencial): aclaraciones ----
+    if (gerencial) h += '<h2>Aclaraciones con el fabricante</h2>' + tabla([['Remisión'], ['Fecha'], ['Marca'], ['Piezas', 1], ['Observación']], incid.map(function (x) { return '<tr>' + td(E(x.rem)) + td(fF(x.fecha)) + td(E(x.marca)) + td(nf(x.n), 1) + td(E(x.tipo)) + '</tr>'; }), 'Sin aclaraciones: todas las remisiones coinciden con el modelo y están validadas.');
+    h += '</section>';
+
+    // ---- anexo: detalle de cada remisión ----
+    if (anexo) h += '<section class="pg">' + enc('ANEXO · DETALLE DE REMISIONES') + filas.map(function (r) {
+      return '<h2>' + E(r.b.name) + ' · ' + fF(r.b.date) + ' · ' + nf(r.pz) + ' pz · ' + t(r.kg) + ' ' + UN + '</h2>' + tabla([['Marca'], ['Cantidad', 1], ['Peso unit. kg', 1], ['Peso total kg', 1]], r.its.map(function (x) {
+        var d = est && est.datos ? est.datos(x.mark) : null, kgU = d ? d.kgU : 0; return '<tr>' + td(E(x.mark)) + td(nf(x.qty), 1) + td(kgU ? nf(kgU, 1) : '—', 1) + td(kgU ? nf(kgU * (Number(x.qty) || 0), 1) : '—', 1) + '</tr>'; }), 'Sin marcas.');
+    }).join('') + '</section>';
+
+    h = h.replace(/<\/section>(?![\s\S]*<\/section>)/, (gerencial ? '<div class="firmas"><div>Supervisión de montaje</div><div>Gerencia de proyecto</div></div>' : '<div class="firmas"><div>Entrega · Supervisión de montaje</div><div>Recibe · Cliente</div></div>') +
+      '<p class="m" style="margin-top:10px;font-size:9px">Pesos del modelo IFC; suministro según las remisiones aplicadas al modelo. Generado por la Plataforma de Montaje.</p></section>');
+    h += '<script>window.onload=function(){setTimeout(function(){try{print()}catch(e){}},500)}<\/script></body></html>';
+    return h;
+  }
+})();
+</script>
+<!-- ===================== FIN INFORME DE SUMINISTRO ===================== -->
 
 </body>
 </html>
