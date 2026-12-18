@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218041358" />
+  <meta name="plataforma-build" content="20261218042659" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.09</title>
+  <title>PLATAFORMA DE MONTAJE V05.10</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1622,19 +1622,22 @@
     .mc-cinta .ct, .mc-cinta .ct2 { display: none; }
     /* (V05.07) cada capa: botón largo para ver / no ver y, debajo, sus opciones */
     .mc-cinta .mc-g-capas .mc-f { gap: 0.375rem; align-items: stretch; }
-    .mc-cinta .mc-k { display: inline-flex; flex-direction: column; align-items: stretch; gap: 0.1875rem; padding: 0.1875rem; border: 1px solid #4a5260; border-radius: 0.5rem; background: rgba(255,255,255,.03); flex: none; }
+    .mc-cinta .mc-k { display: inline-flex; flex-direction: column; align-items: stretch; gap: 0.125rem; padding: 0.125rem; border: 1px solid #4a5260; border-radius: 0.5rem; background: rgba(255,255,255,.03); flex: none; }
     .mc-cinta .mc-k-sum { border-color: #3f4b8f; } .mc-cinta .mc-k-mont { border-color: #2f6544; }
-    .mc-cinta .mc-k > .mc-b { width: 100%; justify-content: center; height: 1.5rem; font-size: 11.5px; }
+    .mc-cinta .mc-k > .mc-b { width: 100%; justify-content: center; height: 1.3125rem; font-size: 11px; }
     .mc-cinta .mc-k > .mc-b::before { position: absolute; left: 0.5rem; } .mc-cinta .mc-k > .mc-b { position: relative; padding: 0 1.375rem; }
     .mc-cinta .mc-o { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; }
-    .mc-cinta .mc-o .mc-seg, .mc-cinta .mc-o .mc-sw { height: 1.375rem; } .mc-cinta .mc-o .mc-seg button { font-size: 10.5px; }
+    .mc-cinta .mc-o .mc-seg, .mc-cinta .mc-o .mc-sw { height: 1.25rem; } .mc-cinta .mc-o .mc-seg button { font-size: 10px; padding: 0 0.4375rem; }
     .mc-cinta .mc-ol { color: #9aa4b2; font: 600 10.5px Inter, system-ui, sans-serif; }
     .mc-cinta .mc-k .lg2, .mc-cinta.c3 .mc-k .lg2, .mc-cinta .mc-k .lg3 { display: inline; }
     .mc-cinta .mc-k-sum .mc-b, .mc-cinta .mc-k-mont .mc-b { min-width: 0; }
     .mc-cinta.c3 .mc-k > .mc-b { padding: 0 1.25rem; }
     .mc-cinta .mc-k-marcar { border-color: #2f6544; }
-    .mc-cinta .mc-k > .mc-ok-l { width: 100%; justify-content: center; height: 1.5rem; font-size: 11.5px; }
-    .mc-cinta .mc-o .mc-fecha, .mc-cinta .mc-o .mc-btn, .mc-cinta .mc-o .mc-sw-solo { height: 1.375rem; } .mc-cinta .mc-o .mc-btn { font-size: 10.5px; }
+    .mc-cinta .mc-k > .mc-ok-l { width: 100%; justify-content: center; height: 1.3125rem; font-size: 11px; }
+    .mc-cinta .mc-o .mc-fecha, .mc-cinta .mc-o .mc-btn, .mc-cinta .mc-o .mc-sw-solo { height: 1.25rem; } .mc-cinta .mc-o .mc-btn { font-size: 10px; padding: 0 0.4375rem; } .mc-cinta .mc-o .mc-fecha { font-size: 10px; width: 7.25rem; min-width: 7.25rem; flex: none; padding: 0 0.25rem; }
+    /* (V05.10) Reportes: botones en dos renglones, del mismo alto que las capas */
+    .mc-cinta .mc-rep { display: grid; grid-template-columns: auto auto; gap: 0.125rem 0.1875rem; }
+    .mc-cinta .mc-rep .mc-btn { height: 1.3125rem; font-size: 10.5px; padding: 0 0.5rem; justify-content: flex-start; }
     .mc-cinta.c1 .mc-g-fechas { max-width: 13rem; } .mc-cinta.c1 .mt-status { max-width: 11rem; } .mc-cinta.c1 .mc-g { padding: 0 0.4375rem; }
     .mc-cinta.c2 .lg { display: none; } .mc-cinta.c2 .ct { display: inline; } .mc-cinta.c2 #mcResto .ct2 { display: inline; } .mc-cinta.c2 .mt-status { max-width: 8rem; }
     .mc-cinta.c3 .mc-b .ct2, .mc-cinta.c3 .lg2 { display: none; }
@@ -3068,7 +3071,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.09 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.10 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3220,7 +3223,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div class="mc-f">
                   <!-- (V05.09) mismo acomodo que «Ver y colores»: botón largo arriba, opciones debajo -->
                   <div class="mc-k mc-k-marcar">
-                    <button type="button" class="mc-ok mc-ok-l" onclick="mtMountSelection()" title="Marca la selección actual como montada, con el color y la fecha indicados">✓ <span class="lg3">Marcar selección como montada</span></button>
+                    <button type="button" class="mc-ok mc-ok-l" onclick="mtMountSelection()" title="Marca la selección actual como montada, con el color y la fecha indicados">✓ <span class="lg">Marcar selección como montada</span><span class="ct">Marcar montada</span></button>
                     <div class="mc-o"><label class="mc-sw mc-sw-solo" title="Color con que se registran las piezas montadas"><input type="color" id="mtMountColor" value="#16A34A" onchange="mtSetMountColor(this.value); this.parentNode.style.setProperty('--sw', this.value)" /><span></span></label><input type="date" id="mtDate" class="mc-fecha" title="Fecha de montaje a registrar" /><button type="button" class="mc-btn" onclick="mtUnmountSelection()" title="Quita el estado de montada a la selección">↩ <span class="lg">Quitar montaje</span><span class="ct">Quitar</span></button></div>
                   </div>
                 </div>
@@ -3242,6 +3245,17 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                   <div class="mc-k mc-k-resto" title="Lo POR SUMINISTRAR (aún no llega a obra)">
                     <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo POR SUMINISTRAR (aún no llega a obra)"><i>⬜</i><span class="lg3">Por suministrar</span></button>
                     <div class="mc-o"><span class="mc-ol">En conjunto</span><label class="mc-sw" title="Color de lo por suministrar"><input type="color" id="mcRColor" value="#D9DCE1" onchange="mtCapaResto(this.value)" /><span></span></label></div>
+                  </div>
+                </div>
+              </div>
+              <div class="mc-g mc-g-rep">
+                <div class="mc-t">Reportes</div>
+                <div class="mc-f">
+                  <div class="mc-rep">
+                    <button type="button" class="mc-btn" onclick="mtExportCsv()" title="Reporte de piezas montadas y secuencia en CSV (abre en Excel)">📄 <span class="lg">Montadas CSV</span><span class="ct">CSV</span></button>
+                    <button type="button" class="mc-btn vx-dl" data-tab="montadas" onclick="downloadViewIfc(this)" title="Descarga el .IFC como se ve ahora en este visor: colores, rayos X y piezas apagadas">🎨 <span class="lg">IFC pintado</span><span class="ct">IFC</span></button>
+                    <button type="button" class="mc-btn" onclick="mtExportJson()" title="Guardar montaje y secuencia en un archivo .json">💾 Guardar</button>
+                    <button type="button" class="mc-btn" onclick="document.getElementById('mtImportInput').click()" title="Cargar un archivo .json de montaje">📂 Cargar</button>
                   </div>
                 </div>
               </div>
