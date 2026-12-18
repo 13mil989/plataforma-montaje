@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218064857" />
+  <meta name="plataforma-build" content="20261218070533" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.15</title>
+  <title>PLATAFORMA DE MONTAJE V05.16</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3080,7 +3080,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.15 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.16 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -6828,6 +6828,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         mounted: Array.from(MT.mounted.values()).map(function (m) { var o = strip(m); o.color = m.color; o.date = m.date; return o; }),
         asig: Array.from(MT.asig.values()).filter(function (a) { return a.g; }).map(function (a) { var o = strip(a.u); o.g = a.g; return o; }),
         seq: MT.seq.map(function (st) { var o = { id: pasoId(st), date: st.date || '', items: st.items.map(strip) }; if (st.fase) o.fase = st.fase; if (st.fin) o.fin = st.fin; if (st.dur) o.dur = st.dur; if (st.nombre) o.nombre = st.nombre; if (st.pred && st.pred.length) o.pred = st.pred; return o; }),
+        maniobras: window.__fz2ManGet ? window.__fz2ManGet() : undefined,   // (V05.16) maniobras por fase
         fases: (MT.fases || []).map(function (f) { var o = { id: f.id, nombre: f.nombre, tipo: f.tipo, color: f.color }; ['padre', 'ini', 'fin', 'dur'].forEach(function (k) { if (f[k]) o[k] = f[k]; }); if (f.pred && f.pred.length) o.pred = f.pred; return o; })
       };
     }
@@ -6857,6 +6858,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       if (data.capa && typeof data.capa === 'object') { MT.capa = Object.assign(MT.capa, data.capa); MT.capa.fechas = Object.assign({}, data.capa.fechas || {}); try { localStorage.setItem('plat_mont_capas', JSON.stringify(MT.capa)); } catch (e) {} }
       if (data.seqColor) { MT.seqColor = data.seqColor; $('mtSeqColor').value = data.seqColor; }
       MT.animStep = 0; MT.activeStep = MT.seq.length - 1;
+      if (window.__fz2ManSet) window.__fz2ManSet(data.maniobras || null); else window.__fz2ManPend = data.maniobras || null;   // (V05.16)
       return true;
     }
 
@@ -28891,6 +28893,22 @@ self.onmessage = async (ev) => {
   .fz2-pop .fz2-f .r1 b { cursor: pointer; } .fz2-pop .fz2-f.sel { box-shadow: 0 0 0 2px #2563EB; background: #EFF6FF; }
   .fz2-pop .fz2-pf { display: flex; justify-content: flex-end; }
   html[data-dark] .fz2-pop { background: #111827; border-color: #374151; } html[data-dark] .fz2-pop .fz2-f.sel { background: #1e3a5f; }
+  .fz2-bar .fz2-mdrop { min-width: 9rem; max-width: 13rem; } .fz2-bar .fz2-mdrop b { color: #fff; }
+  .fz2-bar .fz2-mk { display: inline-flex; align-items: center; height: 1.625rem; padding: 0 0.5rem; border-radius: 0.375rem; border: 1px solid #4f6fa8; background: #24324d; color: #bcd2ff; font: 600 10.5px Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+  .fz2-bar .fz2-um { display: inline-flex; align-items: center; gap: 0.25rem; color: #c3cad5; font: 600 10.5px Inter, system-ui, sans-serif; white-space: nowrap; }
+  .fz2-bar .fz2-um input { width: 3.75rem; height: 1.5rem; background: #3a414d !important; color: #e5e7eb !important; border: 1px solid #586172 !important; border-radius: 0.3125rem; padding: 0 0.25rem; font-size: 11px; } .fz2-bar .fz2-um small { color: #9aa4b2; font-weight: 500; }
+  .fz2-popm { width: 34rem; }
+  .fz2-pop .fz2-ord { font-size: 11px; color: #4B5563; display: flex; gap: 0.25rem; align-items: center; } .fz2-pop .fz2-ord button { font-size: 11px; padding: 0.0625rem 0.5rem; border-radius: 999px; border: 1px solid #D1D5DB; background: #F9FAFB; cursor: pointer; } .fz2-pop .fz2-ord button.active-mode { background: #b4532a !important; color: #fff !important; border-color: #b4532a; }
+  .fz2-m { border: 1px solid #E5E7EB; border-left: 4px solid var(--c); border-radius: 0.375rem; padding: 0.25rem 0.375rem; cursor: pointer; background: #fff; }
+  .fz2-m.sel { box-shadow: 0 0 0 2px #DC2626; background: #FEF2F2; }
+  .fz2-m .r1 { display: flex; align-items: center; gap: 0.3125rem; } .fz2-m .r1 b { font-size: 12.5px; } .fz2-m .r1 small { margin-left: auto; color: #4B5563; font-size: 10.5px; white-space: nowrap; }
+  .fz2-m .tg { font-style: normal; font-size: 9.5px; font-weight: 700; padding: 0 0.375rem; border-radius: 999px; background: #FEF3C7; color: #92400E; white-space: nowrap; }
+  .fz2-m .bt { display: flex; gap: 0.125rem; } .fz2-m .bt button { border: 1px solid #D1D5DB; background: #F9FAFB; border-radius: 0.25rem; font-size: 11px; height: 1.375rem; min-width: 1.5rem; padding: 0 0.25rem; cursor: pointer; }
+  .fz2-m .mk { font-size: 10.5px; color: #6B7280; margin-top: 0.125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fz2-etq { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+  .fz2-etq span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 4px; background: rgba(15,23,42,.82); color: #fff; font: 700 11px Inter, system-ui, sans-serif; white-space: nowrap; }
+  .fz2-etq span.cur { background: #DC2626; }
+  html[data-dark] .fz2-m { background: #1f2937; border-color: #374151; } html[data-dark] .fz2-m.sel { background: #3b1d1d; } html[data-dark] .fz2-m .bt button { background: #374151; border-color: #4b5563; color: #e5e7eb; }
   .fz2-side { display: flex; flex-direction: column; gap: 0.3125rem; min-height: 0; }
   .fz2-side .fz2-bus { width: 100%; box-sizing: border-box; }
   .fz2-lista { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.1875rem; min-height: 6rem; }
@@ -28973,6 +28991,7 @@ self.onmessage = async (ev) => {
   function vista(id) {
     var D = F.datos; if (!D) return undefined;
     var f = D.porId.get(id); if (f === undefined) return undefined;
+    if (F.verMan && F.vistaMan) return F.vistaMan(id, f);
     var fuera = function () { return F.resto === 'hide' ? OV.hide : (F.ghostOv || (F.ghostOv = fantasma())); };
     if (F.ocultas.has(f)) return OV.hide;
     if (F.aislar && F.aislar.size && !F.aislar.has(f)) return fuera();
@@ -29133,6 +29152,7 @@ self.onmessage = async (ev) => {
     $('fz2BVer').textContent = oc ? '🚫' : '👁'; $('fz2BVer').classList.toggle('is-on', oc); $('fz2BAis').classList.toggle('is-on', !!ai);
     $('fz2BCol').value = cs; $('fz2BCol').parentNode.style.setProperty('--sw', cs);
     var av = $('fz2BAv'); av.querySelector('.m').style.width = ps.m.toFixed(1) + '%'; av.querySelector('.s').style.width = Math.max(0, ps.s - ps.m).toFixed(1) + '%'; av.querySelector('small').textContent = 'Sum. ' + nf(ps.s, 0) + '% · Mont. ' + nf(ps.m, 0) + '%';
+    if (typeof renderMan === 'function') renderMan(D);
     // la lista desplegable
     if (pop.hidden) return;
     var vis = visiblesEnLista(), sinFases = D.orden.length === 1 && D.orden[0] === 'Sin fase';
@@ -29161,6 +29181,194 @@ self.onmessage = async (ev) => {
   });
   $('fz2Lista').addEventListener('change', function (ev) { var i = ev.target; if (i.dataset.a !== 'col') return; var row = i.closest('.fz2-f'); F.sel = row.dataset.f; A.color(row.dataset.f, i.value); });
 
+  // =====================================================================================
+  // (V05.16) MANIOBRAS DENTRO DE CADA FASE · nomenclatura «fase-maniobra» (14-1, 14-2…)
+  // Cada fase empieza en la maniobra 1. La estructura ligera (montenes de faldón o cubierta, por debajo del
+  // umbral de peso, 500 kg por omisión) queda fuera de las maniobras y de su clasificación.
+  // =====================================================================================
+  F.man = {}; F.umbral = 500; F.verMan = false; F.manSel = 0; F.manOrden = 'num';
+  var PAL_M = ['#2563EB', '#16A34A', '#F59E0B', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#B45309'];
+  var numFase = function (f) { var m = String(f).match(/-?\d+(\.\d+)?/); return m ? m[0] : String(f); };
+  var nomMan = function (f, k) { return numFase(f) + '-' + (k + 1); };
+  var cambio = function () { F.manVer = (F.manVer || 0) + 1; F.cenCache = null; if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} };
+  // guardado con la obra (montajeState › serialize / loadState)
+  window.__fz2ManGet = function () { var o = {}; Object.keys(F.man).forEach(function (f) { var L = F.man[f].filter(function (g) { return g.length; }); if (L.length) o[f] = L; }); return Object.keys(o).length || F.umbral !== 500 ? { umbral: F.umbral, fases: o } : undefined; };
+  window.__fz2ManSet = function (d) { F.man = {}; F.umbral = 500; if (d && typeof d === 'object') { if (Number(d.umbral) >= 0) F.umbral = Number(d.umbral); var fs = d.fases || {}; Object.keys(fs).forEach(function (f) { if (Array.isArray(fs[f])) F.man[f] = fs[f].filter(Array.isArray).map(function (g) { return g.map(String); }); }); } F.manSel = 0; F.cenCache = null; if (activa()) { render(); pinta(); } };
+  if (window.__fz2ManPend !== undefined) { window.__fz2ManSet(window.__fz2ManPend); delete window.__fz2ManPend; }
+
+  // ---- datos de cada ensamble: peso, longitud, altura ----
+  var lenCache = new Map();
+  function lenDe(u) {
+    if (lenCache.has(u.uid)) return lenCache.get(u.uid);
+    var X = window.ifcIndex || {}, key = Number(String(u.uid).slice(1)), r = (X.assemblies && X.assemblies.get(key)) || (X.parts && X.parts.get(key)), L = 0;
+    ((r && r.allProps) || []).some(function (p) { if (!/^(LENGTH|LONGITUD|LARGO)$/i.test(String(p.name || '').trim())) return false; var v = parseFloat(String(p.value).replace(',', '.')); if (v > 0) { L = v > 200 ? v / 1000 : v; return true; } return false; });
+    if (!L) { var b = API().boxLocal(u.ids); if (b) { L = Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]); if (L > 200) L /= 1000; } }
+    lenCache.set(u.uid, L); return L;
+  }
+  var pesada = function (u, D) { return !D.conPeso || (u.weightKg || 0) >= F.umbral; };
+  function unidades(D) { if (!D.uidMap) { D.uidMap = new Map(); D.idUid = new Map(); D.fases.forEach(function (e, f) { e.u.forEach(function (u) { u.fase = f; D.uidMap.set(u.uid, u); u.ids.forEach(function (i) { D.idUid.set(Number(i), u.uid); }); }); }); } return D.uidMap; }
+  // maniobras de una fase, sin ensambles que ya no existan
+  function mans(f) { var D = datos(); if (!D) return []; var M = unidades(D); return (F.man[f] || []).map(function (g) { return g.filter(function (uid) { return M.has(uid); }); }); }
+  function infoMan(f) {
+    var D = datos(), M = unidades(D);
+    return mans(f).map(function (g, k) { var us = g.map(function (x) { return M.get(x); }), kg = 0, len = 0; us.forEach(function (u) { kg += u.weightKg || 0; len = Math.max(len, lenDe(u)); });
+      var mk = {}; us.forEach(function (u) { mk[u.mark] = (mk[u.mark] || 0) + 1; });
+      return { k: k, nom: nomMan(f, k), uids: g, pz: us.length, kg: kg, len: len, marcas: Object.keys(mk).sort().map(function (m) { return mk[m] > 1 ? mk[m] + '× ' + m : m; }).join(', ') }; });
+  }
+  function resumenFase(f) {
+    var D = datos(), e = D.fases.get(f), asig = new Set(); mans(f).forEach(function (g) { g.forEach(function (x) { asig.add(x); }); });
+    var pes = e.u.filter(function (u) { return pesada(u, D); }), lig = e.u.filter(function (u) { return !pesada(u, D); });
+    var I = infoMan(f).filter(function (m) { return m.pz; }), maxKg = null, maxL = null;
+    I.forEach(function (m) { if (!maxKg || m.kg > maxKg.kg) maxKg = m; if (!maxL || m.len > maxL.len) maxL = m; });
+    return { pes: pes, lig: lig, asig: asig, sin: pes.filter(function (u) { return !asig.has(u.uid); }), I: I, maxKg: maxKg, maxL: maxL };
+  }
+  // ensambles de la selección del modelo que pertenecen a la fase elegida
+  function deSeleccion(f, msg) {
+    var D = datos(), M = unidades(D), api = API(), set = new Set(), otra = 0, lig = 0;
+    api.getSelection().raw.forEach(function (r) { var uid = D.idUid.get(Number(r)); if (!uid) return; var u = M.get(uid); if (u.fase !== f) { otra++; return; } if (!pesada(u, D)) { lig++; return; } set.add(uid); });
+    var ns = []; if (otra) ns.push(otra + ' de otra fase'); if (lig) ns.push(lig + ' de estructura ligera'); if (ns.length && msg) aviso('Se omiten piezas: ' + ns.join(' · ') + '.');
+    return Array.from(set);
+  }
+  var sacar = function (f, uids) { var s = new Set(uids); F.man[f] = (F.man[f] || []).map(function (g) { return g.filter(function (x) { return !s.has(x); }); }); };
+  var limpia = function (f) { var L = (F.man[f] || []), n0 = L.length; F.man[f] = L.filter(function (g) { return g.length; }); if (F.manSel >= F.man[f].length) F.manSel = Math.max(0, F.man[f].length - 1); return n0 !== F.man[f].length; };
+  function centroDe(uids) { var D = datos(), M = unidades(D), ids = []; uids.forEach(function (x) { ids = ids.concat(M.get(x).ids); }); return API().boxLocal(ids); }
+
+  Object.assign(A, {
+    manVer: function (on) { F.verMan = on === undefined ? !F.verMan : !!on; if (F.verMan) { pararPlay(); F.hasta = null; } pinta(); render(); },
+    manNueva: function () {
+      var f = F.sel; if (!f) return; var u = deSeleccion(f, true);
+      if (!u.length) { aviso('Selecciona en el modelo uno o más ensambles de ' + f + ' (no ligeros) y pulsa «Nueva maniobra».'); return; }
+      sacar(f, u); (F.man[f] = F.man[f] || []).push(u); limpia(f); F.manSel = F.man[f].length - 1; F.verMan = true; cambio(); API().select([]); pinta(); render();
+      aviso('Maniobra ' + nomMan(f, F.manSel) + ': ' + u.length + ' ensamble(s).');
+    },
+    manAgregar: function () {
+      var f = F.sel, L = F.man[f] || []; if (!L.length) return A.manNueva();
+      var u = deSeleccion(f, true); if (!u.length) { aviso('Selecciona ensambles de ' + f + ' para sumarlos a la maniobra ' + nomMan(f, F.manSel) + '.'); return; }
+      sacar(f, u); var dest = F.man[f][Math.min(F.manSel, F.man[f].length - 1)]; u.forEach(function (x) { dest.push(x); }); limpia(f); F.manSel = Math.max(0, F.man[f].indexOf(dest)); cambio(); API().select([]); pinta(); render();
+      aviso(u.length + ' ensamble(s) sumados a la maniobra ' + nomMan(f, F.manSel) + '.');
+    },
+    manQuitar: function () { var f = F.sel, u = deSeleccion(f, false); if (!u.length) { aviso('Selecciona en el modelo los ensambles que quieres quitar de su maniobra.'); return; } sacar(f, u); limpia(f); cambio(); pinta(); render(); aviso(u.length + ' ensamble(s) sin maniobra.'); },
+    manAuto: function () {
+      var f = F.sel, R = resumenFase(f); if (!R.sin.length) { aviso('Todos los ensambles de ' + f + ' ya tienen maniobra.'); return; }
+      // una maniobra por ensamble: de abajo hacia arriba y a lo largo del eje principal
+      var bx = R.sin.map(function (u) { return { u: u, b: API().boxLocal(u.ids) || [0, 0, 0, 0, 0, 0] }; });
+      var ext = [0, 1, 2].map(function (c) { var a = Infinity, z = -Infinity; bx.forEach(function (o) { a = Math.min(a, o.b[c]); z = Math.max(z, o.b[c + 3]); }); return z - a; });
+      var eje = ext[0] >= ext[2] ? 0 : 2, otro = eje === 0 ? 2 : 0, tolY = 0.5;
+      bx.sort(function (a, b) { var dy = a.b[1] - b.b[1]; if (Math.abs(dy) > tolY) return dy; var dx = (a.b[eje] + a.b[eje + 3]) - (b.b[eje] + b.b[eje + 3]); if (Math.abs(dx) > 0.05) return dx; return (a.b[otro] + a.b[otro + 3]) - (b.b[otro] + b.b[otro + 3]); });
+      F.man[f] = (F.man[f] || []).concat(bx.map(function (o) { return [o.u.uid]; })); limpia(f); F.verMan = true; cambio(); pinta(); render();
+      aviso(bx.length + ' maniobras propuestas en ' + f + ' (una por ensamble, de abajo hacia arriba). Júntalas o reordénalas como se monten.');
+    },
+    manBorrar: function () { var f = F.sel; if (!(F.man[f] || []).length) return; if (!confirm('¿Borrar las ' + F.man[f].length + ' maniobras de ' + f + '?')) return; F.man[f] = []; F.manSel = 0; cambio(); pinta(); render(); aviso('Maniobras de ' + f + ' borradas.'); },
+    manElegir: function (k) { F.manSel = k; render(); },
+    manSeleccionar: function (k) { var f = F.sel, g = (F.man[f] || [])[k]; if (!g) return; F.manSel = k; var D = datos(), M = unidades(D), ids = []; g.forEach(function (x) { var u = M.get(x); if (u) ids = ids.concat(u.ids); }); API().select(ids); API().focus(); render(); aviso('Maniobra ' + nomMan(f, k) + ' seleccionada.'); },
+    manMover: function (k, d) { var f = F.sel, L = F.man[f] || [], j = k + d; if (j < 0 || j >= L.length) return; var t = L[k]; L[k] = L[j]; L[j] = t; F.manSel = j; cambio(); pinta(); render(); },
+    manEliminar: function (k) { var f = F.sel, L = F.man[f] || []; if (!L[k]) return; L.splice(k, 1); limpia(f); cambio(); pinta(); render(); },
+    manUmbral: function (v) { v = Math.max(0, Number(v) || 0); F.umbral = v; cambio(); F.datos && (F.datos.uidMap = null); pinta(); render(); },
+    manOrden: function (o) { F.manOrden = o; render(); },
+    manLista: function (on) { abreMan(on); },
+    manCsv: function () {
+      var D = datos(); if (!D) return; var rows = ['FASE,MANIOBRA,ENSAMBLES,PESO_KG,LONG_MAX_M,MARCAS'];
+      D.orden.forEach(function (f) { infoMan(f).forEach(function (m) { if (m.pz) rows.push(['"' + f + '"', m.nom, m.pz, m.kg.toFixed(1), m.len.toFixed(2), '"' + m.marcas + '"'].join(',')); }); });
+      var a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.href = u; a.download = 'Maniobras_' + (window.ifcFileName || 'modelo').replace(/\.ifc$/i, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
+    },
+    manEstado: function (f) { f = f || F.sel; var R = resumenFase(f); return { fase: f, maniobras: R.I.map(function (m) { return { nom: m.nom, pz: m.pz, kg: m.kg, len: m.len, uids: m.uids }; }), pesadas: R.pes.length, ligeras: R.lig.length, sin: R.sin.length, masPesada: R.maxKg && R.maxKg.nom, masLarga: R.maxL && R.maxL.nom, umbral: F.umbral }; }
+  });
+
+  // ---- cómo se ve la fase en «Ver maniobras» ----
+  function vistaMan(id, f) {
+    if (f !== F.sel) return F.ghostOv || (F.ghostOv = fantasma());
+    var D = F.datos; unidades(D); var uid = D.idUid.get(id); if (!uid) return { rgb: rgb('#CBD5E1'), alpha: 1 };
+    var u = D.uidMap.get(uid); if (!pesada(u, D)) return { rgb: rgb('#94A3B8'), alpha: 0.22, ghost: true };       // estructura ligera
+    var L = F.man[f] || []; for (var k = 0; k < L.length; k++) if (L[k].indexOf(uid) >= 0) return { rgb: rgb(k === F.manSel ? '#DC2626' : PAL_M[k % PAL_M.length]), alpha: 1 };
+    return { rgb: rgb('#E2E8F0'), alpha: 1 };   // pesada sin maniobra
+  }
+  F.vistaMan = vistaMan;
+
+  // ---- etiquetas 3D «14-3» ----
+  var etq = document.createElement('div'); etq.className = 'fz2-etq'; etq.id = 'fz2Etq';
+  function etiquetas() {
+    requestAnimationFrame(etiquetas);
+    var host = pane.querySelector('.viewer-canvas-wrap'), on = F.verMan && activa() && host && F.datos;
+    if (!on) { if (etq.childNodes.length) etq.innerHTML = ''; return; }
+    if (etq.parentNode !== host) host.appendChild(etq);
+    var f = F.sel, L = F.man[f] || [];
+    if (!F.cenCache || F.cenCache.f !== f || F.cenCache.n !== L.length) { F.cenCache = { f: f, n: L.length, c: L.map(function (g) { var b = g.length ? centroDe(g) : null; return b ? [(b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2] : null; }) }; etq.innerHTML = L.map(function (g, k) { return '<span data-k="' + k + '">' + E(nomMan(f, k)) + '</span>'; }).join(''); }
+    var api = API(), r = host.getBoundingClientRect(), hijos = etq.children;
+    for (var k = 0; k < hijos.length; k++) {
+      var c = F.cenCache.c[k], p = c && api.localToClient(c), el = hijos[k];
+      if (!p) { el.style.display = 'none'; continue; }
+      el.style.display = ''; el.style.transform = 'translate(' + (p.x - r.left).toFixed(0) + 'px,' + (p.y - r.top).toFixed(0) + 'px) translate(-50%,-120%)'; el.classList.toggle('cur', k === F.manSel);
+    }
+  }
+  requestAnimationFrame(etiquetas);
+
+  // ---- interfaz: apartado «Maniobras» en la cinta y su lista desplegable ----
+  var gM = document.createElement('div'); gM.className = 'mc-g fz2-gm';
+  gM.innerHTML = '<div class="mc-t" id="fz2MT">Maniobras</div><div class="mc-f">' +
+    '<button type="button" class="mc-btn" id="fz2MVer" title="Ver la fase elegida por maniobras (las demás fases en fantasma), con su número en el modelo">🏗 Ver maniobras</button>' +
+    '<button type="button" class="mc-btn fz2-drop fz2-mdrop" id="fz2MDrop" title="Lista de maniobras de la fase"><b id="fz2MDropN">—</b><small id="fz2MDropI"></small><span class="car">▾</span></button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manNueva()" title="Crea la siguiente maniobra con los ensambles seleccionados en el modelo (Ctrl + clic para juntar varios)">➕ Nueva</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manAgregar()" title="Suma los ensambles seleccionados a la maniobra elegida (grupo)">＋ A la maniobra</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manQuitar()" title="Quita de su maniobra los ensambles seleccionados">➖ Quitar</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manAuto()" title="Propone una maniobra por cada ensamble sin maniobra, de abajo hacia arriba">⚡ Auto</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.manBorrar()" title="Borra las maniobras de esta fase">🗑</button>' +
+    '<span class="fz2-mk" id="fz2MKg" title="Maniobra más pesada de la fase (clic: seleccionarla)"></span>' +
+    '<span class="fz2-mk" id="fz2MLen" title="Maniobra con la pieza o grupo más largo (clic: seleccionarla)"></span>' +
+    '<label class="fz2-um" title="Estructura ligera (montenes de faldón o cubierta): por debajo de este peso no entra en maniobras ni en la clasificación">Ligera &lt; <input type="number" id="fz2MUm" min="0" step="50" onchange="fz2.manUmbral(this.value)"> kg <small id="fz2MLig"></small></label>' +
+    '</div>';
+  bar.insertBefore(gM, bar.children[1]);
+  var popM = document.createElement('div'); popM.className = 'fz2-pop fz2-popm'; popM.id = 'fz2PopM'; popM.hidden = true;
+  popM.innerHTML = '<div class="fz2-ph"><b id="fz2PMT">Maniobras</b><span id="fz2PMTot"></span></div>' +
+    '<div class="fz2-ord">Ordenar: <button type="button" data-o="num">N.º</button><button type="button" data-o="kg">⚖ Peso</button><button type="button" data-o="len">📏 Longitud</button></div>' +
+    '<div class="fz2-lista" id="fz2MLista"></div>' +
+    '<div class="fz2-pf"><button type="button" class="btn-xs" onclick="fz2.manCsv()" title="Todas las maniobras de todas las fases: ensambles, peso, longitud y marcas">📄 Maniobras (CSV)</button></div>';
+  document.body.appendChild(popM);
+  function ubicaM() { var r = $('fz2MDrop').getBoundingClientRect(); popM.style.left = Math.max(6, Math.min(r.left, innerWidth - popM.offsetWidth - 6)) + 'px'; popM.style.top = (r.bottom + 4) + 'px'; popM.style.maxHeight = Math.max(220, innerHeight - r.bottom - 16) + 'px'; }
+  function abreMan(on) { popM.hidden = on === undefined ? !popM.hidden : !on; $('fz2MDrop').classList.toggle('is-on', !popM.hidden); if (!popM.hidden) { render(); ubicaM(); } }
+  $('fz2MDrop').onclick = function (ev) { ev.stopPropagation(); abreMan(); };
+  $('fz2MVer').onclick = function () { A.manVer(); };
+  $('fz2MKg').onclick = function () { var R = resumenFase(F.sel); if (R.maxKg) A.manSeleccionar(R.maxKg.k); };
+  $('fz2MLen').onclick = function () { var R = resumenFase(F.sel); if (R.maxL) A.manSeleccionar(R.maxL.k); };
+  document.addEventListener('mousedown', function (ev) { if (!popM.hidden && !popM.contains(ev.target) && !$('fz2MDrop').contains(ev.target)) abreMan(false); }, true);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !popM.hidden) abreMan(false);
+    // Enter en «Ver maniobras»: nueva maniobra con la selección
+    if (ev.key === 'Enter' && F.verMan && activa() && !/INPUT|SELECT|TEXTAREA/.test((ev.target && ev.target.tagName) || '')) { ev.preventDefault(); A.manNueva(); }
+  });
+  popM.querySelectorAll('.fz2-ord button').forEach(function (b) { b.onclick = function () { A.manOrden(b.dataset.o); }; });
+  $('fz2MLista').addEventListener('click', function (ev) {
+    var row = ev.target.closest('.fz2-m'); if (!row) return; var k = Number(row.dataset.k), a = ev.target.closest('[data-a]'), q = a && a.dataset.a;
+    if (q === 'sel') return A.manSeleccionar(k); if (q === 'up') return A.manMover(k, -1); if (q === 'dn') return A.manMover(k, 1); if (q === 'del') return A.manEliminar(k);
+    A.manElegir(k); A.manSeleccionar(k);
+  });
+
+  function renderMan(D) {
+    var f = F.sel, hayF = !!(D && f && D.fases.has(f));
+    gM.style.display = hayF ? '' : 'none'; if (!hayF) return;
+    var R = resumenFase(f), t = function (kg) { return nf(kg / 1000, 2) + ' t'; }, L = R.I;
+    if (F.manSel >= (F.man[f] || []).length) F.manSel = Math.max(0, (F.man[f] || []).length - 1);
+    $('fz2MT').textContent = 'Maniobras · ' + f + ' · ' + L.length + ' maniobras · ' + R.asig.size + '/' + R.pes.length + ' ensambles';
+    $('fz2MVer').classList.toggle('is-on', F.verMan);
+    var cur = L.filter(function (m) { return m.k === F.manSel; })[0];
+    $('fz2MDropN').textContent = cur ? cur.nom : 'Sin maniobras'; $('fz2MDropI').textContent = cur ? cur.pz + ' ens.' + (D.conPeso ? ' · ' + t(cur.kg) : '') : '';
+    $('fz2MKg').textContent = R.maxKg && D.conPeso ? '⚖ ' + R.maxKg.nom + ' · ' + t(R.maxKg.kg) : ''; $('fz2MKg').style.display = R.maxKg && D.conPeso ? '' : 'none';
+    $('fz2MLen').textContent = R.maxL && R.maxL.len ? '📏 ' + R.maxL.nom + ' · ' + nf(R.maxL.len, 2) + ' m' : ''; $('fz2MLen').style.display = R.maxL && R.maxL.len ? '' : 'none';
+    var um = $('fz2MUm'); if (document.activeElement !== um) um.value = F.umbral; um.disabled = !D.conPeso;
+    $('fz2MLig').textContent = D.conPeso ? '(' + R.lig.length + ' pz ligeras)' : '(el modelo no trae pesos)';
+    if (popM.hidden) return;
+    $('fz2PMT').textContent = '🏗 Maniobras · ' + f; $('fz2PMTot').textContent = L.length + ' maniobras · ' + R.sin.length + ' ensambles sin maniobra · ' + R.lig.length + ' ligeros fuera';
+    popM.querySelectorAll('.fz2-ord button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.o === F.manOrden); });
+    var lista = L.slice(); if (F.manOrden === 'kg') lista.sort(function (a, b) { return b.kg - a.kg; }); else if (F.manOrden === 'len') lista.sort(function (a, b) { return b.len - a.len; });
+    $('fz2MLista').innerHTML = !lista.length ? '<div class="fz2-vacio">Aún no hay maniobras en ' + E(f) + '. Selecciona ensambles en el modelo y pulsa <b>➕ Nueva</b> (o <b>Enter</b> en «Ver maniobras»), o usa <b>⚡ Auto</b> para proponer una por ensamble.</div>' :
+      lista.map(function (m) {
+        var c = PAL_M[m.k % PAL_M.length], tags = (R.maxKg && R.maxKg.k === m.k && D.conPeso ? '<i class="tg">⚖ más pesada</i>' : '') + (R.maxL && R.maxL.k === m.k && m.len ? '<i class="tg">📏 más larga</i>' : '');
+        return '<div class="fz2-m' + (m.k === F.manSel ? ' sel' : '') + '" data-k="' + m.k + '" style="--c:' + c + '"><div class="r1"><b>' + E(m.nom) + '</b>' + tags + '<small>' + m.pz + ' ens.' + (D.conPeso ? ' · ' + t(m.kg) : '') + (m.len ? ' · L ' + nf(m.len, 2) + ' m' : '') + '</small>' +
+          '<span class="bt"><button type="button" data-a="sel" title="Seleccionar y encuadrar">🔍</button><button type="button" data-a="up" title="Subir (montar antes)">↑</button><button type="button" data-a="dn" title="Bajar (montar después)">↓</button><button type="button" data-a="del" title="Deshacer esta maniobra">🗑</button></span></div>' +
+          '<div class="mk">' + E(m.marcas) + '</div></div>';
+      }).join('');
+  }
+
   // ---------- al entrar a la pestaña 2 ----------
   function alEntrar() {
     document.body.classList.add('fz2-act');
@@ -29170,7 +29378,7 @@ self.onmessage = async (ev) => {
   var sw = window.switchMainTab;
   if (sw) window.switchMainTab = function (t) {
     var r = sw.apply(this, arguments);
-    if (t === 'secuencia') setTimeout(alEntrar, 0); else { document.body.classList.remove('fz2-act'); pararPlay(); var pp = $('fz2Pop'); if (pp) pp.hidden = true; }
+    if (t === 'secuencia') setTimeout(alEntrar, 0); else { document.body.classList.remove('fz2-act'); pararPlay(); var pp = $('fz2Pop'); if (pp) pp.hidden = true; var pm = $('fz2PopM'); if (pm) pm.hidden = true; }
     return r;
   };
   // el modelo o el avance cambian: se recalcula al volver a pintar
