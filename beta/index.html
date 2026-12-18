@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218084751" />
+  <meta name="plataforma-build" content="20261218090459" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -9141,6 +9141,8 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         }
         return !inside;
       }
+      // (V05.26) «Solo la fase» es para seleccionar: medir, caminar o marcar niveles toman cualquier pieza visible
+      window.__medirActivo = () => { try { return activeMeasureTool !== 'none' || !!WK.pick || !!LV.pick; } catch (e) { return activeMeasureTool !== 'none'; } };
       function rayPick(ray) {
         if (!modelGroup || !gpuBatches.length) return null;
         flushState();
@@ -29478,7 +29480,7 @@ window.__despejar = function (L, dy) {
   F.soloFase = (function () { try { return localStorage.getItem('plat_fz2_solo') !== '0'; } catch (e) { return true; } })();
   F.agrupar = 'paso';
   // (V05.25) también en la pestaña 1 (visor) y la 5 (montaje): ahí el clic atraviesa lo que está en fantasma
-  window.__pickSolo = function () { var M = window.montajeState, t = M && M.tab; return !!(F.soloFase && ((activa() && F.datos) || t === 'visor' || t === 'montadas')); };
+  window.__pickSolo = function () { var M = window.montajeState, t = M && M.tab; if (window.__medirActivo && window.__medirActivo()) return false; return !!(F.soloFase && ((activa() && F.datos) || t === 'visor' || t === 'montadas')); };
   var botonSolo = function () { var b = document.getElementById('btnPickSolo'); if (b) b.classList.toggle('active-toggle', !!F.soloFase); };
   setTimeout(botonSolo, 0); setTimeout(botonSolo, 2000);
   window.__pickFiltro = function (id) {
