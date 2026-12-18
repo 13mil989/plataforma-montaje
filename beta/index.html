@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218161600" />
+  <meta name="plataforma-build" content="20261218161856" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.27</title>
+  <title>PLATAFORMA DE MONTAJE V05.28</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3076,7 +3076,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.27 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.28 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -17065,9 +17065,8 @@ window.__refreshVisibleKpis = function () {
   var badgeEl = $('manualPaintColor') ? $('manualPaintColor').closest('.sel-color-badge') : null;
   // ---- definición de la cinta: [grupo, [elementos]] · L = grande, S = chico (columna de 3), M = menú desplegable ----
   var G = [
-    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas'], ['L', 'rbDesel', 'desel', 'Deseleccionar'],
-      ['S', 'nvxSaveSel', 'guardar', 'Guardar sel.'], ['S', 'nvxSetsBtn', 'carpeta'], ['S', 'btnRepeatTool', 'repetir', 'Repetir'], ['S', 'btnPickSolo', 'fantasma', 'Solo la fase']]],
-    ['Navegación', [['L', 'nvxNavOrbit', 'orbita', 'Órbita'], ['L', 'nvxNavPan', 'mover', 'Desplazar'], ['L', 'nvxNavZoomWin', 'zoom', 'Zoom'], ['L', 'nvxNavWalk', 'caminar', 'Caminar'], ['L', 'nvxNavLook', 'ojo', 'Mirar'],
+    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas'], ['L', 'rbDesel', 'desel', 'Deseleccionar']]],
+    ['Navegación', [['L', 'nvxNavOrbit', 'orbita', 'Órbita'], ['L', 'nvxNavPan', 'mover', 'Desplazar'], ['L', 'nvxNavZoomWin', 'zoom', 'Zoom'], ['L', 'nvxNavWalk', 'caminar', 'Caminar'], ['L', 'nvxNavLook', 'ojo', 'Mirar'], ['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbFrontal', 'rbLateral', 'nvxStdViewSel']],
       ['S', 'rbEncuadrar', 'encuadrar', 'Encuadrar'], ['S', 'rbEnfocarSel', 'enfocarSel', 'Enfocar sel.'], ['S', 'nvxFocusSel', 'enfocar', 'Enfocar']]],
     ['Visibilidad', [['L', 'nvxHide', 'ocultar', 'Ocultar'], ['L', 'nvxIsolate', 'aislar', 'Aislar'], ['L', 'nvxShowAll', 'todo', 'Mostrar todo'], ['L', 'btnGhostOthers', 'fantasma', 'Fantasma'], ['L', 'btnToggleEdges', 'aristas', 'Aristas'],
       ['S', 'btnToggleGrid', 'rejilla', 'Rejilla'], ['S', 'btnOnlyPainted', 'pintadas', 'Solo pintadas']]],
@@ -17077,8 +17076,9 @@ window.__refreshVisibleKpis = function () {
     ['Modelo & Capas', [['M', 'btnToggleLayersPanel', 'capas', 'Capas IFC', ['vmzLayersGroup', 'btnToggleLayersPanel'], 'Lista de capas y ensambles'], ['L', tPint, 'pincel'], ['L', badgeEl, null], ['L', 'rbAplicar', 'aplicar', 'Aplicar'],
       ['S', 'rbRestPint', 'restablecer', 'Quitar color'], ['S', 'btnVistas', 'vistasG', 'Vistas guardadas'], ['S', 'btnFaseEtq', 'categoria', 'Letreros fase']]],
     ['Obra', [['S', 'btnWalk3', 'recorrido', 'Recorrido'], ['S', 'btnLevels', 'niveles', 'Niveles'], ['S', 'btnToggleOrthoPanel', 'mapa', 'Ortofoto TIF'], ['S', 'btnToggleGpsPanel', 'satelite', 'Satélite GPS']]],
-    ['Entorno & Sistema', [['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbFrontal', 'rbLateral', 'nvxStdViewSel']], ['M', null, 'fondo', 'Fondo', ['skyBgSelect', 'viewerBgColor']],
-      ['L', 'btnRuedaNav', 'rueda', 'Ruedas N·M'], ['L', 'btnFsToolbar', 'pantalla', 'Pantalla completa'], ['L', 'btnExitFsToolbar', 'salirPantalla', 'Salir pantalla'], ['S', 'fsFireflyAccessWrap']]]
+    ['Entorno & Sistema', [['M', null, 'fondo', 'Fondo', ['skyBgSelect', 'viewerBgColor']],
+      ['L', 'btnRuedaNav', 'rueda', 'Ruedas N·M'], ['L', 'btnFsToolbar', 'pantalla', 'Pantalla completa'], ['L', 'btnExitFsToolbar', 'salirPantalla', 'Salir pantalla'], ['S', 'fsFireflyAccessWrap'],
+      ['S', 'nvxSaveSel', 'guardar', 'Guardar sel.'], ['S', 'nvxSetsBtn', 'carpeta'], ['S', 'btnRepeatTool', 'repetir', 'Repetir'], ['S', 'btnPickSolo', 'fantasma', 'Solo la fase']]]
   ];
   // íconos y nombres de lo que va dentro de los menús
   var ICM = { btnMeasureAngle: 'angulo', nvxMeasureBtn: 'regla', btnClearMeasures: 'limpiar', rbBorrarMarcas: 'limpiar', rbQuitarCortes: 'limpiar', rbIso: 'cubo', rbPlanta: 'planta', rbFrontal: 'frontal', rbLateral: 'lateral' };
