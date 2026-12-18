@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218033524" />
+  <meta name="plataforma-build" content="20261218035045" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.06</title>
+  <title>PLATAFORMA DE MONTAJE V05.07</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1620,12 +1620,18 @@
     .mc-pill { display: inline-flex; align-items: center; padding: 0 0.5rem; border-radius: 0.375rem; border: 1px solid #4f6fa8; background: #24324d; color: #bcd2ff; font: 600 10.5px Inter, system-ui, sans-serif; white-space: nowrap; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
     #tabPaneMontadas .xp-group > #mtSubBar { display: inline-flex; margin: 0 0 0.3125rem; }
     .mc-cinta .ct, .mc-cinta .ct2 { display: none; }
-    .mc-cinta .mc-g-capas .mc-f { gap: 0.375rem; }
-    .mc-cinta .mc-k { display: inline-flex; align-items: center; gap: 0.1875rem; padding: 0.125rem; border: 1px solid #4a5260; border-radius: 0.5rem; background: rgba(255,255,255,.03); flex: none; }
+    /* (V05.07) cada capa: botón largo para ver / no ver y, debajo, sus opciones */
+    .mc-cinta .mc-g-capas .mc-f { gap: 0.375rem; align-items: stretch; }
+    .mc-cinta .mc-k { display: inline-flex; flex-direction: column; align-items: stretch; gap: 0.1875rem; padding: 0.1875rem; border: 1px solid #4a5260; border-radius: 0.5rem; background: rgba(255,255,255,.03); flex: none; }
     .mc-cinta .mc-k-sum { border-color: #3f4b8f; } .mc-cinta .mc-k-mont { border-color: #2f6544; }
-    .mc-cinta .mc-k .mc-b, .mc-cinta .mc-k .mc-seg, .mc-cinta .mc-k .mc-sw { height: 1.5rem; }
-    .mc-cinta .mc-k .mc-b { min-width: 6.25rem; }
-    .mc-cinta.c3 .mc-k .mc-b { min-width: 0; }
+    .mc-cinta .mc-k > .mc-b { width: 100%; justify-content: center; height: 1.5rem; font-size: 11.5px; }
+    .mc-cinta .mc-k > .mc-b::before { position: absolute; left: 0.5rem; } .mc-cinta .mc-k > .mc-b { position: relative; padding: 0 1.375rem; }
+    .mc-cinta .mc-o { display: flex; align-items: center; justify-content: center; gap: 0.1875rem; }
+    .mc-cinta .mc-o .mc-seg, .mc-cinta .mc-o .mc-sw { height: 1.375rem; } .mc-cinta .mc-o .mc-seg button { font-size: 10.5px; }
+    .mc-cinta .mc-ol { color: #9aa4b2; font: 600 10.5px Inter, system-ui, sans-serif; }
+    .mc-cinta .mc-k .lg2, .mc-cinta.c3 .mc-k .lg2, .mc-cinta .mc-k .lg3 { display: inline; }
+    .mc-cinta .mc-k-sum .mc-b, .mc-cinta .mc-k-mont .mc-b { min-width: 0; }
+    .mc-cinta.c3 .mc-k > .mc-b { padding: 0 1.25rem; }
     .mc-cinta.c1 .mc-g-fechas { max-width: 13rem; } .mc-cinta.c1 .mt-status { max-width: 11rem; } .mc-cinta.c1 .mc-g { padding: 0 0.4375rem; }
     .mc-cinta.c2 .lg { display: none; } .mc-cinta.c2 .ct { display: inline; } .mc-cinta.c2 #mcResto .ct2 { display: inline; } .mc-cinta.c2 .mt-status { max-width: 8rem; }
     .mc-cinta.c3 .mc-b .ct2, .mc-cinta.c3 .lg2 { display: none; }
@@ -3059,7 +3065,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.06 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.07 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3221,17 +3227,17 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div class="mc-f">
                   <div class="mc-k mc-k-sum" title="Lo SUMINISTRADO (lo que ya llegó a obra)">
                     <button type="button" class="mc-b" id="mcSum" onclick="mtCapa('sum')" title="Encender / apagar lo SUMINISTRADO (lo que ya llegó a obra)"><i>🚚</i><span class="lg2">Suministro</span></button>
-                    <div class="mc-seg"><button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Suministro: cada remisión con su color">🎨 <span class="lg">Por remisión</span><span class="ct">Remisión</span></button><button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Suministro: todo de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
-                    <label class="mc-sw" title="Color del suministro («Un color»)"><input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" /><span></span></label>
+                    <div class="mc-o"><div class="mc-seg"><button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Suministro: cada remisión con su color">🎨 <span class="lg">Por remisión</span><span class="ct">Remisión</span></button><button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Suministro: todo de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
+                    <label class="mc-sw" title="Color del suministro («Un color»)"><input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" /><span></span></label></div>
                   </div>
                   <div class="mc-k mc-k-mont" title="Lo MONTADO">
                     <button type="button" class="mc-b" id="mcMont" onclick="mtCapa('mont')" title="Encender / apagar lo MONTADO"><i>🏗</i><span class="lg2">Montaje</span></button>
-                    <div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Montaje: cada fecha con su color (el que se registró al marcarla)">📅 <span class="lg">Por fecha</span><span class="ct">Fecha</span></button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Montaje: todo de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
-                    <label class="mc-sw" title="Color del montaje («Un color»)"><input type="color" id="mcMColor" value="#16A34A" onchange="mtCapaMont('uno', this.value)" /><span></span></label>
+                    <div class="mc-o"><div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Montaje: cada fecha con su color (el que se registró al marcarla)">📅 <span class="lg">Por fecha</span><span class="ct">Fecha</span></button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Montaje: todo de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
+                    <label class="mc-sw" title="Color del montaje («Un color»)"><input type="color" id="mcMColor" value="#16A34A" onchange="mtCapaMont('uno', this.value)" /><span></span></label></div>
                   </div>
                   <div class="mc-k mc-k-resto" title="Lo POR SUMINISTRAR (aún no llega a obra)">
-                    <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo POR SUMINISTRAR (aún no llega a obra)"><i>⬜</i><span class="lg">Por suministrar</span><span class="ct2">Por sum.</span></button>
-                    <label class="mc-sw" title="Color de lo por suministrar"><input type="color" id="mcRColor" value="#D9DCE1" onchange="mtCapaResto(this.value)" /><span></span></label>
+                    <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo POR SUMINISTRAR (aún no llega a obra)"><i>⬜</i><span class="lg3">Por suministrar</span></button>
+                    <div class="mc-o"><span class="mc-ol">Color</span><label class="mc-sw" title="Color de lo por suministrar"><input type="color" id="mcRColor" value="#D9DCE1" onchange="mtCapaResto(this.value)" /><span></span></label></div>
                   </div>
                 </div>
               </div>
