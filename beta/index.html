@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218051119" />
+  <meta name="plataforma-build" content="20261218055737" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.12</title>
+  <title>PLATAFORMA DE MONTAJE V05.13</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2478,7 +2478,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
      ===================================================================== */
   (function () {
     'use strict';
-    var TITLES = { visor: '1. IFC', secuencia: '2. Planeación de montaje', remisiones: '3. Remisiones', suministro: '4. Suministro',
+    var TITLES = { visor: '1. IFC', secuencia: '2. Planeación por fases', remisiones: '3. Remisiones', suministro: '4. Suministro',
       montadas: '5. Montaje', resultados: '6. Tablas de Resultados', patio: '7. Estructura en piso', comparativo: '8. Simulador' };
     var kids = {};                                        // solo en la ventana principal: clave de pestaña -> ventana
     window.__mwKids = kids;
@@ -2650,7 +2650,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         <span class="xp-tab-group"><button type="button" id="tabBtnVisor" class="xp-tab-btn active-tab" role="tab" aria-selected="true" onclick="switchMainTab('visor')"><span class="tab-lbl">🌐 1. IFC</span> <span id="tabBadgeVisor" class="tab-counter-pill">0</span>
         </button>
         <button type="button" class="xp-tab-pop" id="tabPopVisor" title="Abrir esta pestaña en otra ventana" onclick="togglePopOutTab('visor')">⧉</button></span>
-        <span class="xp-tab-group"><button type="button" id="tabBtnSecuencia" class="xp-tab-btn" role="tab" aria-selected="false" onclick="switchMainTab('secuencia')" title="Planea la secuencia de montaje y agrúpala por día, semana o mes para pedir piezas a suministro"><span class="tab-lbl">🧮 2. Planeación de montaje</span> <span id="tabBadgeSecuencia" class="tab-counter-pill tab-counter-secuencia">0</span>
+        <span class="xp-tab-group"><button type="button" id="tabBtnSecuencia" class="xp-tab-btn" role="tab" aria-selected="false" onclick="switchMainTab('secuencia')" title="Planeación de suministro por fases (PHASE del IFC): ver, aislar, seleccionar y resaltar cada fase"><span class="tab-lbl">🏁 2. Planeación por fases</span> <span id="tabBadgeSecuencia" class="tab-counter-pill tab-counter-secuencia">0</span><span id="tabBadgeFases" class="tab-counter-pill tab-counter-secuencia" title="Fases del modelo">0</span>
         </button>
         <button type="button" class="xp-tab-pop" id="tabPopSecuencia" title="Abrir esta pestaña en otra ventana" onclick="togglePopOutTab('secuencia')">⧉</button></span>
         <span class="xp-tab-group"><button type="button" id="tabBtnRemisiones" class="xp-tab-btn" role="tab" aria-selected="false" onclick="switchMainTab('remisiones')"><span class="tab-lbl">📋 3. Remisiones</span> <span id="tabBadgeRemisiones" class="tab-counter-pill ">0</span>
@@ -3080,7 +3080,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.12 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.13 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -10715,6 +10715,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (typeof nvxToast === 'function') nvxToast(name + ': ' + ids.length + ' elementos seleccionados.');
         window.renderIfcLayersPanel();
       };
+      // (V05.13) para el módulo de Fases (pestaña 2): fase de cada pieza, orden y colores compartidos con este panel
+      window.__faseDe = (id) => (expressIdLayerKeys.get(Number(id)) || resolveElementLayerKeys(Number(id))).phase;
+      window.__faseReleer = () => { expressIdLayerKeys.clear(); if (window.__fz2) window.__fz2.datos = null; };   // vuelve a leer las fases (p. ej. si cambian las propiedades)
+      window.__faseOrden = fzOrden; window.__fasePaleta = FZ_PAL; window.__faseColores = FZ.col;
+      window.__faseGuardaColores = () => { try { localStorage.setItem('plat_fase_col', JSON.stringify(FZ.col)); } catch (e) {} fzRecalc(); };
       window.faseEstado = function () { const r = fzFases(); return { on: FZ.on, fases: r.ks.map(k => ({ fase: k, n: r.m.get(k).length, color: fzColor(k), estado: layerStateMap.get('phase::' + k) || 'solid' })) }; };
 
       function resolveElementLayerKeys(expressID) {
@@ -28856,5 +28861,301 @@ self.onmessage = async (ev) => {
   html[data-dark] .pal-pop { background: #1f2530; color: #e5e7eb; border-color: #454d5a; } html[data-dark] .pal-t, html[data-dark] .pal-hex { color: #9aa4b2; }
   html[data-dark] .pal-pie { border-color: #3a414d; } html[data-dark] .pal-mas { background: #2c323c; border-color: #586172; color: #dbe1ea; }
 </style>
+<!-- ===================== (V05.13) PESTAÑA 2 · FASES DE SUMINISTRO (PHASE del IFC) =====================
+     Reemplaza la planeación anterior (que queda oculta, sin borrar). La planeación de suministro viene en el IFC,
+     en la propiedad PHASE de cada pieza/ensamble. Este módulo vive aparte del visor: cinta arriba y panel a la derecha. -->
+<style>
+  #tabPaneSecuencia.fz2 #mtArmar, #tabPaneSecuencia.fz2 > .xp-group > .mt-hint:not(.fz2-hint), #tabPaneSecuencia.fz2 .mt-workspace > .mt-side:not(.fz2-side) { display: none !important; }
+  body.fz2-act #mtLabelsOverlay, #tabBadgeSecuencia { display: none !important; }
+  .fz2-bar .mc-btn.is-on:hover { background: #c25e33; color: #fff; }
+  .fz2-bar { margin-bottom: 0.3125rem; }
+  #tabPaneSecuencia .fz2-bar.mt-bar.mc-cinta { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.25rem 0; padding: 0.3125rem 0.5rem 0.375rem; background: #2b3039; border: 1px solid #1d2128; border-radius: 0.5rem; }
+  .fz2-bar .mc-seg button.active-mode { background: #b4532a; color: #fff; }
+  .fz2-bar .fz2-rng { width: 8rem; accent-color: #b4532a; }
+  .fz2-bar .fz2-paso { color: #e5e7eb; font: 600 11px Inter, system-ui, sans-serif; white-space: nowrap; min-width: 6rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
+  .fz2-bar #fz2Vel { height: 1.625rem; font-size: 11px; background: #3a414d; color: #e5e7eb; border: 1px solid #586172; border-radius: 0.375rem; }
+  .fz2-bar .mc-btn.is-on { background: #b4532a; border-color: #d06a3d; color: #fff; }
+  .fz2-side { display: flex; flex-direction: column; gap: 0.3125rem; min-height: 0; }
+  .fz2-side .fz2-bus { width: 100%; box-sizing: border-box; }
+  .fz2-lista { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.1875rem; min-height: 6rem; }
+  .fz2-f { border: 1px solid #E5E7EB; border-left: 4px solid var(--c); border-radius: 0.375rem; padding: 0.25rem 0.375rem; background: #fff; cursor: pointer; }
+  .fz2-f.off { opacity: .45; } .fz2-f.cur { box-shadow: 0 0 0 2px #b4532a; } .fz2-f.mk { background: #FFF7ED; }
+  .fz2-f .r1 { display: flex; align-items: center; gap: 0.3125rem; }
+  .fz2-f .r1 b { font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fz2-f .r1 small { color: #6B7280; font-size: 10.5px; white-space: nowrap; }
+  .fz2-f .r2 { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.1875rem; }
+  .fz2-f .av { flex: 1; height: 6px; border-radius: 3px; background: #E5E7EB; overflow: hidden; display: flex; }
+  .fz2-f .av i { display: block; height: 100%; } .fz2-f .av .m { background: #16A34A; } .fz2-f .av .s { background: #60A5FA; }
+  .fz2-f .pct { font-size: 10px; color: #374151; white-space: nowrap; min-width: 6.5rem; text-align: right; }
+  .fz2-f .bt { display: flex; gap: 0.125rem; }
+  .fz2-f .bt button, .fz2-f .bt label { border: 1px solid #D1D5DB; background: #F9FAFB; border-radius: 0.25rem; font-size: 11px; height: 1.375rem; min-width: 1.5rem; padding: 0 0.25rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+  .fz2-f .bt button.is-on { background: #b4532a; color: #fff; border-color: #b4532a; }
+  .fz2-f .bt label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .fz2-f .bt label span { width: 0.75rem; height: 0.75rem; border-radius: 0.1875rem; background: var(--c); border: 1px solid rgba(0,0,0,.25); }
+  .fz2-f input[type=checkbox] { margin: 0; accent-color: #b4532a; }
+  .fz2-vacio { color: #6B7280; font-size: 12px; padding: 0.5rem; }
+  .fz2-ley { display: flex; gap: 0.625rem; font-size: 10.5px; color: #4B5563; flex-wrap: wrap; } .fz2-ley i { display: inline-block; width: 0.625rem; height: 0.375rem; border-radius: 2px; margin-right: 0.1875rem; }
+  html[data-dark] .fz2-f { background: #1f2937; border-color: #374151; } html[data-dark] .fz2-f.mk { background: #3b2a20; } html[data-dark] .fz2-f .pct { color: #d1d5db; }
+  html[data-dark] .fz2-f .bt button, html[data-dark] .fz2-f .bt label { background: #374151; border-color: #4b5563; color: #e5e7eb; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('tabPaneSecuencia'); if (!pane) return;
+  var API = function () { return window.__mtViewerApi || null; };
+  var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var LS = 'plat_fases_v1';
+  var guardado = (function () { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
+
+  // ---------- estado del módulo ----------
+  var F = {
+    modo: guardado.modo || 'fase',          // fase · estado · uno · orig
+    resto: guardado.resto || 'ghost',       // cómo se ven las fases apagadas / fuera del aislado: ghost · hide
+    hex: guardado.hex || '#2563EB',          // color en modo «uno»
+    ocultas: new Set(), marcadas: new Set(), aislar: null, hasta: null, actual: null, brillo: null,
+    datos: null, sig: '', play: null, vel: guardado.vel || 900, buscar: ''
+  };
+  var guarda = function () { try { localStorage.setItem(LS, JSON.stringify({ modo: F.modo, resto: F.resto, hex: F.hex, vel: F.vel })); } catch (e) {} };
+  var activa = function () { var M = window.montajeState; return !!(M && M.tab === 'secuencia'); };
+
+  // ---------- datos: fases, sus piezas y su avance real ----------
+  function datos() {
+    var api = API(); if (!api || !api.hasModel || !api.hasModel() || !window.__faseDe) return null;
+    var ids = api.allIds(), sig = (window.ifcFileName || '') + '|' + ids.length + '|' + (window.__ifcVer || 0);
+    var M = window.montajeState || {}, supp = M.suppSet || new Set();
+    var est = (M.mounted ? M.mounted.size : 0) + '|' + supp.size;
+    if (F.datos && F.sig === sig && F.datos.est === est) return F.datos;
+    var porId = new Map(), fases = new Map();
+    ids.forEach(function (raw) { var id = Number(raw), f = window.__faseDe(id) || 'Sin fase'; porId.set(id, f); var e = fases.get(f); if (!e) { e = { nombre: f, ids: [], u: [], kg: 0, kgS: 0, kgM: 0, nS: 0, nM: 0 }; fases.set(f, e); } e.ids.push(id); });
+    // piezas (ensambles) con peso, suministro y montaje, repartidas por fase
+    var U = window.__mtUnidadesTodas ? window.__mtUnidadesTodas() : [], estado = new Map();
+    U.forEach(function (u) {
+      var f = porId.get(Number(u.ids[0])); if (!f) return; var e = fases.get(f);
+      var mont = !!u.montada, sum = mont || !!u.suministrada;
+      e.u.push(u); e.kg += u.weightKg || 0;
+      if (sum) { e.kgS += u.weightKg || 0; e.nS++; } if (mont) { e.kgM += u.weightKg || 0; e.nM++; }
+      u.ids.forEach(function (i) { estado.set(Number(i), mont ? 'm' : sum ? 's' : 'p'); });
+    });
+    var orden = Array.from(fases.keys()).sort(window.__faseOrden || undefined);
+    var pal = window.__fasePaleta || ['#2563EB'], def = {};
+    orden.forEach(function (k, i) { def[k] = k === 'Sin fase' ? '#94A3B8' : pal[i % pal.length]; });
+    F.datos = { sig: sig, est: est, porId: porId, fases: fases, orden: orden, def: def, estado: estado, idx: new Map(orden.map(function (k, i) { return [k, i]; })), conPeso: U.some(function (u) { return u.weightKg > 0; }) };
+    F.sig = sig; F.rgb = null;
+    // lo que ya no existe en el modelo nuevo se olvida
+    ['ocultas', 'marcadas'].forEach(function (k) { F[k].forEach(function (f) { if (!fases.has(f)) F[k].delete(f); }); });
+    if (F.aislar) F.aislar.forEach(function (f) { if (!fases.has(f)) F.aislar.delete(f); });
+    return F.datos;
+  }
+  var colorDe = function (f) { var C = window.__faseColores || {}, D = F.datos; return C[f] || (D && D.def[f]) || '#94A3B8'; };
+  var rgbCache = {};
+  var rgb = function (hex) { var a = API(); return rgbCache[hex] || (rgbCache[hex] = a.hexToRgb(hex)); };
+
+  // ---------- cómo se ve cada pieza (capa de color de esta pestaña) ----------
+  var OV = { hide: { hide: true }, orig: {} };
+  var fantasma = function () { var dk = document.documentElement.hasAttribute('data-dark'); return { rgb: rgb('#94A3B8'), alpha: dk ? 0.18 : 0.12, ghost: true }; };
+  function vista(id) {
+    var D = F.datos; if (!D) return undefined;
+    var f = D.porId.get(id); if (f === undefined) return undefined;
+    var fuera = function () { return F.resto === 'hide' ? OV.hide : (F.ghostOv || (F.ghostOv = fantasma())); };
+    if (F.ocultas.has(f)) return OV.hide;
+    if (F.aislar && F.aislar.size && !F.aislar.has(f)) return fuera();
+    if (F.hasta !== null) { var i = D.idx.get(f); if (i > F.hasta) return fuera(); if (i === F.hasta && F.play) return { rgb: rgb('#DC2626'), alpha: 1 }; }
+    if (F.brillo && F.brillo.fases.has(f)) return F.brillo.on ? { rgb: rgb('#FACC15'), alpha: 1 } : { rgb: rgb('#F97316'), alpha: 1 };
+    if (F.modo === 'orig') return OV.orig;
+    if (F.modo === 'uno') return { rgb: rgb(F.hex), alpha: 1 };
+    if (F.modo === 'estado') { var e = D.estado.get(id); return e === 'm' ? { rgb: rgb('#16A34A'), alpha: 1 } : e === 's' ? { rgb: rgb('#2563EB'), alpha: 1 } : { rgb: rgb('#D9DCE1'), alpha: 1 }; }
+    return { rgb: rgb(colorDe(f)), alpha: 1 };
+  }
+  (window.__capasColor = window.__capasColor || []).unshift(function (id) { if (!activa() || !F.datos) return undefined; return vista(Number(id)); });
+  function pinta() { F.ghostOv = fantasma(); if (window.updateGpuVertexColorsInstant) window.updateGpuVertexColorsInstant(); }
+
+  // ---------- acciones ----------
+  var idsDe = function (fs) { var D = datos(), out = []; if (!D) return out; fs.forEach(function (f) { var e = D.fases.get(f); if (e) out = out.concat(e.ids); }); return out; };
+  var objetivo = function (f) { return f ? [f] : Array.from(F.marcadas); };
+  function aviso(m) { if (typeof window.nvxToast === 'function') window.nvxToast(m); var s = $('fz2Estado'); if (s) { s.textContent = m; s.title = m; } }
+  var A = window.fz2 = {
+    modo: function (m) { F.modo = m; guarda(); pinta(); render(); },
+    resto: function (r) { F.resto = r; guarda(); pinta(); render(); },
+    hex: function (h) { F.hex = h; F.modo = 'uno'; guarda(); pinta(); render(); },
+    ver: function (f) { if (F.ocultas.has(f)) F.ocultas.delete(f); else F.ocultas.add(f); pinta(); render(); },
+    verTodas: function () { F.ocultas.clear(); F.aislar = null; F.hasta = null; pararPlay(); pinta(); render(); aviso('Todas las fases visibles.'); },
+    aislar: function (f) {
+      var fs = objetivo(f); if (!fs.length) { aviso('Marca una o más fases (casilla) o usa 🎯 en la fase.'); return; }
+      var igual = F.aislar && F.aislar.size === fs.length && fs.every(function (x) { return F.aislar.has(x); });
+      F.aislar = igual ? null : new Set(fs); fs.forEach(function (x) { F.ocultas.delete(x); });
+      pinta(); render(); aviso(F.aislar ? 'Aisladas: ' + fs.join(', ') : 'Sin aislar.');
+    },
+    seleccionar: function (f, sumar) {
+      var fs = objetivo(f); if (!fs.length) { aviso('Marca una o más fases para seleccionarlas.'); return; }
+      fs.forEach(function (x) { F.ocultas.delete(x); }); if (F.aislar && !fs.every(function (x) { return F.aislar.has(x); })) F.aislar = null; pinta();
+      var api = API(), ids = idsDe(fs); if (sumar && api.getSelection) ids = ids.concat(api.getSelection().raw.map(Number));
+      api.select(ids); api.focus(); render(); aviso(fs.join(', ') + ': ' + ids.length + ' elementos seleccionados.');
+    },
+    resaltar: function (f) {
+      var fs = objetivo(f); if (!fs.length) { aviso('Marca una o más fases para resaltarlas.'); return; }
+      fs.forEach(function (x) { F.ocultas.delete(x); });
+      if (F.brillo) clearInterval(F.brillo.t);
+      var n = 0; F.brillo = { fases: new Set(fs), on: true, t: setInterval(function () { if (!F.brillo) return; F.brillo.on = !F.brillo.on; pinta(); if (++n >= 9) { clearInterval(F.brillo.t); F.brillo = null; pinta(); } }, 320) };
+      pinta(); aviso('Resaltando: ' + fs.join(', '));
+    },
+    marcar: function (f, on) { if (on) F.marcadas.add(f); else F.marcadas.delete(f); render(); },
+    marcarTodas: function (on) { var D = datos(); F.marcadas = on && D ? new Set(visiblesEnLista()) : new Set(); render(); },
+    color: function (f, hex) { var C = window.__faseColores; if (C) { C[f] = hex; if (window.__faseGuardaColores) window.__faseGuardaColores(); } pinta(); render(); },
+    hasta: function (i) { var D = datos(); if (!D) return; i = Math.max(-1, Math.min(D.orden.length - 1, Number(i))); F.hasta = i; F.actual = D.orden[i] || null; pinta(); render(); },
+    paso: function (d) { var D = datos(); if (!D) return; pararPlay(); A.hasta((F.hasta === null ? -1 : F.hasta) + d); },
+    play: function () {
+      var D = datos(); if (!D) return;
+      if (F.play) { pararPlay(); render(); return; }
+      if (F.hasta === null || F.hasta >= D.orden.length - 1) F.hasta = -1;
+      F.play = setInterval(function () { var D2 = datos(); if (!D2 || F.hasta >= D2.orden.length - 1) { pararPlay(); pinta(); render(); return; } A.hasta(F.hasta + 1); }, F.vel);
+      A.hasta(F.hasta + 1);
+    },
+    vel: function (v) { F.vel = Number(v) || 900; guarda(); if (F.play) { pararPlay(); A.play(); } },
+    salirSecuencia: function () { pararPlay(); F.hasta = null; F.actual = null; pinta(); render(); },
+    buscar: function (q) { F.buscar = String(q || '').trim(); render(); },
+    csv: function () {
+      var D = datos(); if (!D) return;
+      var rows = ['FASE,MARCA,PIEZAS,PESO_KG,SUMINISTRADAS,MONTADAS'];
+      D.orden.forEach(function (f) {
+        var g = new Map(); D.fases.get(f).u.forEach(function (u) { var e = g.get(u.mark) || { n: 0, kg: 0, s: 0, m: 0 }; e.n++; e.kg += u.weightKg || 0; if (u.montada || u.suministrada) e.s++; if (u.montada) e.m++; g.set(u.mark, e); });
+        Array.from(g.keys()).sort().forEach(function (mk) { var e = g.get(mk); rows.push(['"' + f + '"', '"' + mk + '"', e.n, e.kg.toFixed(1), e.s, e.m].join(',')); });
+      });
+      var a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.href = u; a.download = 'Fases_' + (window.ifcFileName || 'modelo').replace(/\.ifc$/i, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
+    },
+    // la fase de lo seleccionado en el modelo
+    deSeleccion: function () {
+      var api = API(), D = datos(); if (!api || !D) return;
+      var fs = new Set(); api.getSelection().raw.forEach(function (r) { var f = D.porId.get(Number(r)); if (f) fs.add(f); });
+      if (!fs.size) { aviso('Selecciona piezas en el modelo para ver a qué fase pertenecen.'); return; }
+      F.marcadas = fs; render(); aviso('Fase de la selección: ' + Array.from(fs).join(', '));
+      var el = document.querySelector('.fz2-f[data-f="' + CSS.escape(Array.from(fs)[0]) + '"]'); if (el) el.scrollIntoView({ block: 'nearest' });
+    },
+    estado: function () { var D = datos(); return D ? { orden: D.orden, ocultas: Array.from(F.ocultas), aislar: F.aislar ? Array.from(F.aislar) : null, hasta: F.hasta, modo: F.modo, resto: F.resto, marcadas: Array.from(F.marcadas),
+      fases: D.orden.map(function (f) { var e = D.fases.get(f); return { fase: f, elementos: e.ids.length, piezas: e.u.length, kg: e.kg, kgS: e.kgS, kgM: e.kgM, color: colorDe(f) }; }) } : null; }
+  };
+  function pararPlay() { if (F.play) { clearInterval(F.play); F.play = null; } }
+  function visiblesEnLista() {
+    var D = F.datos; if (!D) return [];
+    var q = F.buscar.toLowerCase(); if (!q) return D.orden.slice();
+    return D.orden.filter(function (f) { return f.toLowerCase().indexOf(q) >= 0 || D.fases.get(f).u.some(function (u) { return String(u.mark).toLowerCase().indexOf(q) >= 0; }); });
+  }
+
+  // ---------- interfaz ----------
+  var bar = document.createElement('div');
+  bar.className = 'mt-bar mc-cinta fz2-bar'; bar.id = 'fz2Bar';
+  bar.innerHTML =
+    '<div class="mc-g"><div class="mc-t">Ver fases</div><div class="mc-f">' +
+      '<div class="mc-seg" id="fz2Modo"><button type="button" data-m="fase" title="Cada fase con su color">🎨 <span class="lg">Por fase</span><span class="ct">Fase</span></button><button type="button" data-m="estado" title="Avance real: montado (verde), suministrado (azul), pendiente (gris)">📦 <span class="lg">Avance real</span><span class="ct">Avance</span></button><button type="button" data-m="uno" title="Todas las fases de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button><button type="button" data-m="orig" title="Colores originales del modelo">◻ <span class="lg">Original</span><span class="ct">Orig.</span></button></div>' +
+      '<label class="mc-sw" title="Color en «Un color»"><input type="color" id="fz2Hex" onchange="fz2.hex(this.value)" /><span></span></label>' +
+    '</div></div>' +
+    '<div class="mc-g"><div class="mc-t">Lo apagado</div><div class="mc-f"><div class="mc-seg" id="fz2Resto"><button type="button" data-r="ghost" title="Fases apagadas o fuera del aislado en fantasma">👻 Fantasma</button><button type="button" data-r="hide" title="Fases apagadas o fuera del aislado ocultas">🚫 Oculto</button></div></div></div>' +
+    '<div class="mc-g"><div class="mc-t">Fases marcadas ☑</div><div class="mc-f">' +
+      '<button type="button" class="mc-btn" id="fz2BtnAislar" onclick="fz2.aislar()" title="Muestra solo las fases marcadas (el resto como se elija en «Lo apagado se ve»)">🎯 Aislar</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.seleccionar()" title="Selecciona en el modelo las piezas de las fases marcadas y las encuadra">🔍 Seleccionar</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.resaltar()" title="Hace parpadear las fases marcadas para ubicarlas">✨ Resaltar</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.deSeleccion()" title="Marca la fase de las piezas seleccionadas en el modelo">🖱 ¿Qué fase?</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.verTodas()" title="Muestra todas las fases, quita el aislado y la secuencia">👁 Todas</button>' +
+    '</div></div>' +
+    '<div class="mc-g"><div class="mc-t">Secuencia por fase</div><div class="mc-f">' +
+      '<button type="button" class="mc-btn" onclick="fz2.hasta(-1)" title="Inicio: ninguna fase">⏮</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.paso(-1)" title="Fase anterior">◀</button>' +
+      '<button type="button" class="mc-btn" id="fz2Play" onclick="fz2.play()" title="Enciende las fases una por una, en orden">▶ Reproducir</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.paso(1)" title="Siguiente fase">▶</button>' +
+      '<input type="range" class="fz2-rng" id="fz2Rng" min="-1" max="0" value="0" oninput="fz2.hasta(this.value)" title="Hasta qué fase se ve" />' +
+      '<span class="fz2-paso" id="fz2Paso">Todas</span>' +
+      '<select id="fz2Vel" onchange="fz2.vel(this.value)" title="Velocidad"><option value="1600">0.5x</option><option value="900">1x</option><option value="450">2x</option><option value="200">5x</option></select>' +
+      '<button type="button" class="mc-btn" onclick="fz2.salirSecuencia()" title="Sale de la secuencia y muestra todo">✕</button>' +
+    '</div></div>' +
+    '<div class="mc-g mc-g-estado"><div class="mc-t">Estado y ayuda</div><div class="mc-f"><span class="mc-pill" id="fz2Estado">Fases del IFC (PHASE)</span><button type="button" class="mc-btn vx-help" onclick="this.closest(\'.xp-group\').classList.toggle(\'vx-hint-on\')" title="Mostrar u ocultar la ayuda">❓ Ayuda</button></div></div>';
+  var hint = document.createElement('div');
+  hint.className = 'mt-hint fz2-hint';
+  hint.innerHTML = '<b>Fases de suministro:</b> la planeación viene en el IFC, en la propiedad <b>PHASE</b> de cada pieza o ensamble. A la derecha está cada fase con sus piezas, peso y avance real (suministrado y montado). ' +
+    '<b>Por fase:</b> 👁 muestra u oculta · 🎯 aísla · 🔍 selecciona y encuadra · ✨ resalta · ■ su color. <b>Varias a la vez:</b> marca las casillas ☑ y usa los botones de «Fases marcadas». ' +
+    '<b>Secuencia:</b> ▶ Reproducir enciende las fases en orden (la que entra, en rojo); la barra deja ver «hasta» una fase. «🖱 ¿De qué fase?» marca la fase de las piezas seleccionadas en el modelo.';
+  var grupo = pane.querySelector(':scope > .xp-group'), arm = $('mtArmar');
+  grupo.insertBefore(bar, arm); grupo.insertBefore(hint, arm);
+  var side = document.createElement('div');
+  side.className = 'mt-side fz2-side'; side.id = 'fz2Side';
+  side.innerHTML =
+    '<div class="mt-kpis"><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KF" style="color:#B45309;">0</div><div class="p4-kpi-lbl">Fases</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KP">0</div><div class="p4-kpi-lbl">Piezas</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KW">0.00 t</div><div class="p4-kpi-lbl">Peso</div></div></div>' +
+    '<strong style="color:#003399;">🏁 Fases de suministro (PHASE)</strong>' +
+    '<input type="search" class="fz2-bus" id="fz2Bus" placeholder="Buscar fase o marca…" oninput="fz2.buscar(this.value)" />' +
+    '<div style="display:flex;align-items:center;gap:0.375rem;font-size:11px;"><label><input type="checkbox" id="fz2Todas" onchange="fz2.marcarTodas(this.checked)" /> Marcar todas</label><span id="fz2NMarc" style="color:#6B7280;"></span></div>' +
+    '<div class="fz2-ley"><span><i style="background:#16A34A"></i>Montado</span><span><i style="background:#60A5FA"></i>Suministrado</span><span><i style="background:#E5E7EB"></i>Pendiente</span></div>' +
+    '<div class="fz2-lista" id="fz2Lista"><div class="fz2-vacio">Carga un .IFC en la pestaña 1.</div></div>' +
+    '<div class="mt-foot"><button type="button" class="btn-xs" onclick="fz2.csv()" title="Lista de marcas por fase, con piezas, peso, suministradas y montadas">📄 Lista por fase (CSV)</button></div>';
+  var ws = pane.querySelector('.mt-workspace'); if (ws) ws.appendChild(side);
+  pane.classList.add('fz2');
+  bar.querySelectorAll('#fz2Modo button').forEach(function (b) { b.onclick = function () { A.modo(b.dataset.m); }; });
+  bar.querySelectorAll('#fz2Resto button').forEach(function (b) { b.onclick = function () { A.resto(b.dataset.r); }; });
+
+  function render() {
+    var D = datos(), t = function (kg) { return nf(kg / 1000, 2) + ' t'; };
+    bar.querySelectorAll('#fz2Modo button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.m === F.modo); });
+    bar.querySelectorAll('#fz2Resto button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.r === F.resto); });
+    var hx = $('fz2Hex'); hx.value = F.hex; hx.parentNode.style.setProperty('--sw', F.hex);
+    $('fz2Vel').value = String(F.vel); $('fz2BtnAislar').classList.toggle('is-on', !!(F.aislar && F.aislar.size));
+    $('fz2Play').textContent = F.play ? '⏸ Pausa' : '▶ Reproducir'; $('fz2Play').classList.toggle('is-on', !!F.play);
+    var lista = $('fz2Lista');
+    if (!D) { lista.innerHTML = '<div class="fz2-vacio">Carga un .IFC en la pestaña 1.</div>'; return; }
+    var rng = $('fz2Rng'); rng.max = String(D.orden.length - 1); rng.value = String(F.hasta === null ? D.orden.length - 1 : F.hasta);
+    $('fz2Paso').textContent = F.hasta === null ? 'Todas las fases' : F.hasta < 0 ? 'Ninguna fase' : 'Hasta: ' + D.orden[F.hasta] + ' (' + (F.hasta + 1) + '/' + D.orden.length + ')';
+    var tot = { n: 0, kg: 0 }; D.fases.forEach(function (e) { tot.n += e.u.length; tot.kg += e.kg; });
+    var nF = D.orden.filter(function (f) { return f !== 'Sin fase'; }).length; $('fz2KF').textContent = nF; var tb = $('tabBadgeFases'); if (tb) tb.textContent = nF; $('fz2KP').textContent = nf(tot.n); $('fz2KW').textContent = D.conPeso ? t(tot.kg) : '—';
+    $('fz2NMarc').textContent = F.marcadas.size ? F.marcadas.size + ' marcada(s)' : '';
+    var vis = visiblesEnLista();
+    $('fz2Todas').checked = vis.length > 0 && vis.every(function (f) { return F.marcadas.has(f); });
+    var sinFases = D.orden.length === 1 && D.orden[0] === 'Sin fase';
+    lista.innerHTML = (sinFases ? '<div class="fz2-vacio">⚠ Este modelo no trae la propiedad <b>PHASE</b>: todas las piezas quedan en «Sin fase». Asigna las fases en Tekla y vuelve a exportar el IFC.</div>' : '') +
+      vis.map(function (f) {
+        var e = D.fases.get(f), c = colorDe(f), base = D.conPeso ? e.kg : e.u.length, pM = base ? (D.conPeso ? e.kgM : e.nM) / base * 100 : 0, pS = base ? (D.conPeso ? e.kgS : e.nS) / base * 100 : 0;
+        var off = F.ocultas.has(f) || (F.aislar && F.aislar.size && !F.aislar.has(f)) || (F.hasta !== null && D.idx.get(f) > F.hasta);
+        var ais = F.aislar && F.aislar.size === 1 && F.aislar.has(f);
+        return '<div class="fz2-f' + (off ? ' off' : '') + (F.actual === f && F.hasta !== null ? ' cur' : '') + (F.marcadas.has(f) ? ' mk' : '') + '" data-f="' + E(f) + '" style="--c:' + c + '">' +
+          '<div class="r1"><input type="checkbox" data-a="mk"' + (F.marcadas.has(f) ? ' checked' : '') + ' title="Marcar para acciones en grupo"><b title="' + E(f) + '">' + E(f) + '</b><small>' + nf(e.u.length) + ' pz' + (D.conPeso ? ' · ' + t(e.kg) : '') + '</small>' +
+            '<span class="bt"><button type="button" data-a="ver" class="' + (F.ocultas.has(f) ? 'is-on' : '') + '" title="Mostrar / ocultar esta fase">' + (F.ocultas.has(f) ? '🚫' : '👁') + '</button>' +
+            '<button type="button" data-a="ais" class="' + (ais ? 'is-on' : '') + '" title="Aislar esta fase">🎯</button>' +
+            '<button type="button" data-a="sel" title="Seleccionar y encuadrar esta fase">🔍</button>' +
+            '<button type="button" data-a="res" title="Resaltar (parpadea)">✨</button>' +
+            '<label title="Color de esta fase"><input type="color" data-a="col" value="' + c + '"><span></span></label></span></div>' +
+          '<div class="r2"><span class="av"><i class="m" style="width:' + pM.toFixed(1) + '%"></i><i class="s" style="width:' + Math.max(0, pS - pM).toFixed(1) + '%"></i></span><span class="pct">Sum. ' + nf(pS, 0) + '% · Mont. ' + nf(pM, 0) + '%</span></div></div>';
+      }).join('');
+  }
+  $('fz2Lista').addEventListener('click', function (ev) {
+    var row = ev.target.closest('.fz2-f'); if (!row) return; var f = row.dataset.f, a = ev.target.closest('[data-a]'), k = a && a.dataset.a;
+    if (k === 'mk') { A.marcar(f, a.checked); return; }
+    if (k === 'col') return;
+    if (k === 'ver') return A.ver(f); if (k === 'ais') return A.aislar(f); if (k === 'sel') return A.seleccionar(f, ev.ctrlKey || ev.metaKey); if (k === 'res') return A.resaltar(f);
+    // clic en la fila: marcar / desmarcar
+    A.marcar(f, !F.marcadas.has(f));
+  });
+  $('fz2Lista').addEventListener('change', function (ev) { var i = ev.target; if (i.dataset.a !== 'col') return; var row = i.closest('.fz2-f'); A.color(row.dataset.f, i.value); });
+
+  // ---------- al entrar a la pestaña 2 ----------
+  function alEntrar() {
+    document.body.classList.add('fz2-act');
+    if (window.montajeState && window.montajeState.mode === 'sequence' && window.mtSetMode) try { window.mtSetMode('select'); } catch (e) {}
+    datos(); render(); pinta();
+  }
+  var sw = window.switchMainTab;
+  if (sw) window.switchMainTab = function (t) {
+    var r = sw.apply(this, arguments);
+    if (t === 'secuencia') setTimeout(alEntrar, 0); else { document.body.classList.remove('fz2-act'); pararPlay(); }
+    return r;
+  };
+  // el modelo o el avance cambian: se recalcula al volver a pintar
+  setInterval(function () {
+    if (document.hidden) return;
+    var s0 = F.sig, e0 = F.datos && F.datos.est, D = datos(); if (!D || (D.sig === s0 && D.est === e0)) return;
+    var tb = $('tabBadgeFases'); if (tb) tb.textContent = D.orden.filter(function (f) { return f !== 'Sin fase'; }).length;   // el contador de la pestaña, aunque no se esté en ella
+    if (activa()) { render(); pinta(); }
+  }, 1500);
+  window.__fz2 = F;
+})();
+</script>
+<!-- ===================== FIN FASES DE SUMINISTRO ===================== -->
+
 </body>
 </html>

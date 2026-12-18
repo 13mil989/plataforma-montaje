@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg.context.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
     pg.evaluate("switchMainTab('visor')"); pg.wait_for_timeout(800)
     # fases como las trae Tekla (Pset «Tekla Assembly» › PHASE) en los ensambles
-    n=pg.evaluate("""()=>{ let k=0; const X=window.ifcIndex; const L=X.assemblies.size?X.assemblies:X.parts; L.forEach(a=>{ a.allProps=(a.allProps||[]).filter(p=>p.name!=='PHASE'); if(k%10!==9) a.allProps.push({set:'Tekla Assembly',name:'PHASE',value:String(1+(k%3)*6)}); k++; }); return k; }""")
+    n=pg.evaluate("""()=>{ let k=0; const X=window.ifcIndex; const L=X.assemblies.size?X.assemblies:X.parts; L.forEach(a=>{ a.allProps=(a.allProps||[]).filter(p=>p.name!=='PHASE'); if(k%10!==9) a.allProps.push({set:'Tekla Assembly',name:'PHASE',value:String(1+(k%3)*6)}); k++; }); window.__faseReleer && window.__faseReleer(); return k; }""")
     print('ensambles con fase:', n)
     pg.evaluate("toggleRightSubPanel('panelIfcLayers')"); pg.wait_for_timeout(300)
     print('panel visible:', pg.evaluate("getComputedStyle(document.getElementById('panelIfcLayers')).display"))
