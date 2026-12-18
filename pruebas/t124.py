@@ -43,8 +43,17 @@ with sync_playwright() as p:
     pg.evaluate("fz2.vel(200)"); pg.evaluate("fz2.hasta(-1)"); pg.click('#fz2Play'); pg.wait_for_timeout(1600)
     S=pg.evaluate("fz2.secEstado()"); print('al terminar:', S['i'], '/', S['n'])
     if S['i']!=3: errs.append('reproducir no llegó al final: %s'%S['i'])
+    # (V05.34) al terminar sale sola de la secuencia: todo visible otra vez
+    pg.wait_for_timeout(2200)
+    S=pg.evaluate("fz2.secEstado()"); print('después de terminar:', S['i'], est(f15[0]))
+    if S['i'] is not None or est(f15[0]) in ('fantasma','oculta'): errs.append('no salió sola de la secuencia al terminar')
+    # modo «Fases completas» también
+    pg.click('#fz2SM button[data-m=fases]'); pg.wait_for_timeout(150); pg.click('#fz2Play'); pg.wait_for_timeout(900)
+    pg.wait_for_timeout(2200)
+    if pg.inner_text('#fz2Paso')!='Todas las fases': errs.append('fases completas: no salió sola (%s)'%pg.inner_text('#fz2Paso'))
+    pg.click('#fz2SM button[data-m=pasos]'); pg.wait_for_timeout(150)
     # --- modo «Pasos de la fase»: solo la Fase 14, la 15 siempre en fantasma
-    pg.click('#fz2SM button[data-m=pasosFase]'); pg.wait_for_timeout(150)
+    pg.evaluate("fz2.elegir('Fase 14')"); pg.click('#fz2SM button[data-m=pasosFase]'); pg.wait_for_timeout(150)
     pg.evaluate("fz2.hasta(2)"); pg.wait_for_timeout(150)
     S=pg.evaluate("fz2.secEstado()"); print('fase:', S['items'])
     if S['items']!=['Paso 14-1','Paso 14-2','Fase 14 · piezas sin paso']: errs.append('items fase: %s'%S['items'])

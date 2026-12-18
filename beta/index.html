@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218224946" />
+  <meta name="plataforma-build" content="20261218233801" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.33</title>
+  <title>PLATAFORMA DE MONTAJE V05.34</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.33 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.34 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29233,7 +29233,7 @@ window.__despejar = function (L, dy) {
       var D = datos(); if (!D) return;
       if (F.play) { pararPlay(); render(); return; }
       if (F.hasta === null || F.hasta >= D.orden.length - 1) F.hasta = -1;
-      F.play = setInterval(function () { var D2 = datos(); if (!D2 || F.hasta >= D2.orden.length - 1) { pararPlay(); pinta(); render(); return; } A.hasta(F.hasta + 1); }, F.vel);
+      F.play = setInterval(function () { var D2 = datos(); if (!D2 || F.hasta >= D2.orden.length - 1) { pararPlay(); pinta(); render(); if (F.finSec) F.finSec(); return; } A.hasta(F.hasta + 1); }, F.vel);
       A.hasta(F.hasta + 1);
     },
     vel: function (v) { F.vel = Number(v) || 900; guarda(); if (F.play) { pararPlay(); A.play(); } },
@@ -29536,15 +29536,22 @@ window.__despejar = function (L, dy) {
     pinta(); render();
   }
   var hasta0 = A.hasta, paso0 = A.paso, play0 = A.play, salir0 = A.salirSecuencia;
+  // (V05.34) al terminar de reproducir: se queda un momento en el último paso y sale sola de la secuencia
+  F.finSec = function () {
+    clearTimeout(F.finT);
+    F.finT = setTimeout(function () { if (F.play) return; if (F.hasta === null && !F.sp) return; A.salirSecuencia(); aviso('Secuencia terminada: el modelo vuelve a mostrarse completo.'); }, Math.max(1500, F.vel * 2));
+  };
+  var cancelaFin = function () { clearTimeout(F.finT); };
   Object.assign(A, {
     secModo: function (m) { m = m === 'pasos' || m === 'pasosFase' ? m : 'fases'; pararPlay(); F.hasta = null; F.sp = null; F.secModo = m; pinta(); render(); },
-    hasta: function (i) { if (F.secModo === 'fases') return hasta0(i); spHasta(i); },
-    paso: function (d) { if (F.secModo === 'fases') return paso0(d); pararPlay(); spHasta((F.sp ? F.sp.i : -1) + d); },
+    hasta: function (i) { cancelaFin(); if (F.secModo === 'fases') return hasta0(i); spHasta(i); },
+    paso: function (d) { cancelaFin(); if (F.secModo === 'fases') return paso0(d); pararPlay(); spHasta((F.sp ? F.sp.i : -1) + d); },
     play: function () {
+      cancelaFin();
       if (F.secModo === 'fases') return play0();
       if (F.play) { pararPlay(); render(); return; }
       if (!F.sp || F.sp.modo !== F.secModo || F.sp.ver !== F.manVer || F.sp.i >= F.sp.it.length - 1) { F.sp = spArmar(); if (!F.sp) return; }
-      F.play = setInterval(function () { if (!F.sp || F.sp.i >= F.sp.it.length - 1) { pararPlay(); pinta(); render(); return; } spHasta(F.sp.i + 1); }, F.vel);
+      F.play = setInterval(function () { if (!F.sp || F.sp.i >= F.sp.it.length - 1) { pararPlay(); pinta(); render(); F.finSec(); return; } spHasta(F.sp.i + 1); }, F.vel);
       spHasta(F.sp.i + 1);
     },
     salirSecuencia: function () { F.sp = null; salir0(); },
