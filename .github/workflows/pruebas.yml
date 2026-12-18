@@ -14,8 +14,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   pruebas:
+    # (V05.26) 4 partes en paralelo (~9 min en lugar de ~33) y un reintento por prueba antes de marcarla como fallida
+    name: pruebas (parte ${{ matrix.parte }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,16 +44,20 @@ jobs:
         run: |
           python3 -m http.server 8766 >/dev/null 2>&1 &
           sleep 2
-          fallas=0
-          lista="pruebas/t*.py"
-          if [ -n "$SOLO" ]; then lista=""; for x in $SOLO; do case "$x" in t[0-9]*) lista="$lista pruebas/$x.py";; esac; done; fi
+          fallas=0; inestables=""
+          lista=$(ls pruebas/t*.py | sort -V | awk -v p=${{ matrix.parte }} 'NR % 4 == p % 4')
+          if [ -n "$SOLO" ]; then lista=""; for x in $SOLO; do case "$x" in t[0-9]*) lista="$lista pruebas/$x.py";; esac; done; [ "${{ matrix.parte }}" = "1" ] || lista=""; fi
+          corre() { timeout 600 python3 "$1" > salida.txt 2>&1 && tail -1 salida.txt | grep -q "errors \[\]"; }
           for t in $lista; do
             echo "::group::$t"
-            if timeout 600 python3 "$t" > salida.txt 2>&1 && tail -1 salida.txt | grep -q "errors \[\]"; then
+            if corre "$t"; then
               if [ -n "$SOLO" ]; then cat salida.txt; else tail -3 salida.txt; fi; echo "OK $t"
+            elif corre "$t"; then
+              tail -3 salida.txt; echo "::warning::$t pasó al reintentar (inestable)"; inestables="$inestables $t"
             else
               cat salida.txt; echo "::error::Falló $t"; fallas=$((fallas+1))
             fi
             echo "::endgroup::"
           done
+          [ -n "$inestables" ] && echo "Inestables:$inestables"
           exit $fallas

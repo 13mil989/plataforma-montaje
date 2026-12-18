@@ -47,7 +47,12 @@ with sync_playwright() as p:
     entrar(pg); pg.wait_for_timeout(1500)
     print('otra vez dentro, modelo:', pg.evaluate("__mtViewerApi.hasModel()"), '· pestaña:', pg.evaluate("window.__curPaintTab()"))
     pg.evaluate("switchMainTab('montadas')"); pg.wait_for_timeout(1500)
-    s5=S(cols[0]); w=pg.evaluate("__wsGet()"); print('tras volver a entrar, pestaña 5:', s5, {k:w[k] for k in ('h','c','g')})
+    # (V05.26) en GitHub el equipo es más lento: espera hasta 15 s a que el espacio de trabajo de la nube se retome
+    for _ in range(30):
+        s5=S(cols[0]); w=pg.evaluate("__wsGet()")
+        if s5['state']==0 and w['g']==w5['g']: break
+        pg.wait_for_timeout(500)
+    print('tras volver a entrar, pestaña 5:', s5, {k:w[k] for k in ('h','c','g')})
     if s5['state']!=0: errs.append('al volver a entrar no se retomaron las piezas apagadas')
     if w['g']!=w5['g']: errs.append('al volver a entrar no se retomó la rejilla')
     if not w['c'] or any(abs(a-b)>0.05 for a,b in zip(w['c'][0]+w['c'][1], w5['c'][0]+w5['c'][1])): errs.append('al volver a entrar no se retomó la cámara')
