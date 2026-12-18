@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218055737" />
+  <meta name="plataforma-build" content="20261218064415" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.13</title>
+  <title>PLATAFORMA DE MONTAJE V05.14</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3080,7 +3080,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.13 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.14 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -28910,8 +28910,8 @@ self.onmessage = async (ev) => {
 
   // ---------- estado del módulo ----------
   var F = {
-    modo: guardado.modo || 'fase',          // fase · estado · uno · orig
-    resto: guardado.resto || 'ghost',       // cómo se ven las fases apagadas / fuera del aislado: ghost · hide
+    modo: 'fase',                           // (V05.14) siempre por fase (sin selector en la cinta)
+    resto: 'ghost',                         // (V05.14) lo apagado / fuera del aislado: siempre en fantasma
     hex: guardado.hex || '#2563EB',          // color en modo «uno»
     ocultas: new Set(), marcadas: new Set(), aislar: null, hasta: null, actual: null, brillo: null,
     datos: null, sig: '', play: null, vel: guardado.vel || 900, buscar: ''
@@ -29046,18 +29046,6 @@ self.onmessage = async (ev) => {
   var bar = document.createElement('div');
   bar.className = 'mt-bar mc-cinta fz2-bar'; bar.id = 'fz2Bar';
   bar.innerHTML =
-    '<div class="mc-g"><div class="mc-t">Ver fases</div><div class="mc-f">' +
-      '<div class="mc-seg" id="fz2Modo"><button type="button" data-m="fase" title="Cada fase con su color">🎨 <span class="lg">Por fase</span><span class="ct">Fase</span></button><button type="button" data-m="estado" title="Avance real: montado (verde), suministrado (azul), pendiente (gris)">📦 <span class="lg">Avance real</span><span class="ct">Avance</span></button><button type="button" data-m="uno" title="Todas las fases de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button><button type="button" data-m="orig" title="Colores originales del modelo">◻ <span class="lg">Original</span><span class="ct">Orig.</span></button></div>' +
-      '<label class="mc-sw" title="Color en «Un color»"><input type="color" id="fz2Hex" onchange="fz2.hex(this.value)" /><span></span></label>' +
-    '</div></div>' +
-    '<div class="mc-g"><div class="mc-t">Lo apagado</div><div class="mc-f"><div class="mc-seg" id="fz2Resto"><button type="button" data-r="ghost" title="Fases apagadas o fuera del aislado en fantasma">👻 Fantasma</button><button type="button" data-r="hide" title="Fases apagadas o fuera del aislado ocultas">🚫 Oculto</button></div></div></div>' +
-    '<div class="mc-g"><div class="mc-t">Fases marcadas ☑</div><div class="mc-f">' +
-      '<button type="button" class="mc-btn" id="fz2BtnAislar" onclick="fz2.aislar()" title="Muestra solo las fases marcadas (el resto como se elija en «Lo apagado se ve»)">🎯 Aislar</button>' +
-      '<button type="button" class="mc-btn" onclick="fz2.seleccionar()" title="Selecciona en el modelo las piezas de las fases marcadas y las encuadra">🔍 Seleccionar</button>' +
-      '<button type="button" class="mc-btn" onclick="fz2.resaltar()" title="Hace parpadear las fases marcadas para ubicarlas">✨ Resaltar</button>' +
-      '<button type="button" class="mc-btn" onclick="fz2.deSeleccion()" title="Marca la fase de las piezas seleccionadas en el modelo">🖱 ¿Qué fase?</button>' +
-      '<button type="button" class="mc-btn" onclick="fz2.verTodas()" title="Muestra todas las fases, quita el aislado y la secuencia">👁 Todas</button>' +
-    '</div></div>' +
     '<div class="mc-g"><div class="mc-t">Secuencia por fase</div><div class="mc-f">' +
       '<button type="button" class="mc-btn" onclick="fz2.hasta(-1)" title="Inicio: ninguna fase">⏮</button>' +
       '<button type="button" class="mc-btn" onclick="fz2.paso(-1)" title="Fase anterior">◀</button>' +
@@ -29067,13 +29055,12 @@ self.onmessage = async (ev) => {
       '<span class="fz2-paso" id="fz2Paso">Todas</span>' +
       '<select id="fz2Vel" onchange="fz2.vel(this.value)" title="Velocidad"><option value="1600">0.5x</option><option value="900">1x</option><option value="450">2x</option><option value="200">5x</option></select>' +
       '<button type="button" class="mc-btn" onclick="fz2.salirSecuencia()" title="Sale de la secuencia y muestra todo">✕</button>' +
-    '</div></div>' +
-    '<div class="mc-g mc-g-estado"><div class="mc-t">Estado y ayuda</div><div class="mc-f"><span class="mc-pill" id="fz2Estado">Fases del IFC (PHASE)</span><button type="button" class="mc-btn vx-help" onclick="this.closest(\'.xp-group\').classList.toggle(\'vx-hint-on\')" title="Mostrar u ocultar la ayuda">❓ Ayuda</button></div></div>';
+    '</div></div>';
   var hint = document.createElement('div');
   hint.className = 'mt-hint fz2-hint';
   hint.innerHTML = '<b>Fases de suministro:</b> la planeación viene en el IFC, en la propiedad <b>PHASE</b> de cada pieza o ensamble. A la derecha está cada fase con sus piezas, peso y avance real (suministrado y montado). ' +
-    '<b>Por fase:</b> 👁 muestra u oculta · 🎯 aísla · 🔍 selecciona y encuadra · ✨ resalta · ■ su color. <b>Varias a la vez:</b> marca las casillas ☑ y usa los botones de «Fases marcadas». ' +
-    '<b>Secuencia:</b> ▶ Reproducir enciende las fases en orden (la que entra, en rojo); la barra deja ver «hasta» una fase. «🖱 ¿De qué fase?» marca la fase de las piezas seleccionadas en el modelo.';
+    '<b>Por fase:</b> 👁 muestra u oculta · 🎯 aísla · 🔍 selecciona y encuadra · ✨ resalta · ■ su color. ' +
+    '<b>Secuencia:</b> ▶ Reproducir enciende las fases en orden (la que entra, en rojo); la barra deja ver «hasta» una fase.';
   var grupo = pane.querySelector(':scope > .xp-group'), arm = $('mtArmar');
   grupo.insertBefore(bar, arm); grupo.insertBefore(hint, arm);
   var side = document.createElement('div');
@@ -29082,7 +29069,6 @@ self.onmessage = async (ev) => {
     '<div class="mt-kpis"><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KF" style="color:#B45309;">0</div><div class="p4-kpi-lbl">Fases</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KP">0</div><div class="p4-kpi-lbl">Piezas</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KW">0.00 t</div><div class="p4-kpi-lbl">Peso</div></div></div>' +
     '<strong style="color:#003399;">🏁 Fases de suministro (PHASE)</strong>' +
     '<input type="search" class="fz2-bus" id="fz2Bus" placeholder="Buscar fase o marca…" oninput="fz2.buscar(this.value)" />' +
-    '<div style="display:flex;align-items:center;gap:0.375rem;font-size:11px;"><label><input type="checkbox" id="fz2Todas" onchange="fz2.marcarTodas(this.checked)" /> Marcar todas</label><span id="fz2NMarc" style="color:#6B7280;"></span></div>' +
     '<div class="fz2-ley"><span><i style="background:#16A34A"></i>Montado</span><span><i style="background:#60A5FA"></i>Suministrado</span><span><i style="background:#E5E7EB"></i>Pendiente</span></div>' +
     '<div class="fz2-lista" id="fz2Lista"><div class="fz2-vacio">Carga un .IFC en la pestaña 1.</div></div>' +
     '<div class="mt-foot"><button type="button" class="btn-xs" onclick="fz2.csv()" title="Lista de marcas por fase, con piezas, peso, suministradas y montadas">📄 Lista por fase (CSV)</button></div>';
@@ -29095,8 +29081,7 @@ self.onmessage = async (ev) => {
     var D = datos(), t = function (kg) { return nf(kg / 1000, 2) + ' t'; };
     bar.querySelectorAll('#fz2Modo button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.m === F.modo); });
     bar.querySelectorAll('#fz2Resto button').forEach(function (b) { b.classList.toggle('active-mode', b.dataset.r === F.resto); });
-    var hx = $('fz2Hex'); hx.value = F.hex; hx.parentNode.style.setProperty('--sw', F.hex);
-    $('fz2Vel').value = String(F.vel); $('fz2BtnAislar').classList.toggle('is-on', !!(F.aislar && F.aislar.size));
+    $('fz2Vel').value = String(F.vel);
     $('fz2Play').textContent = F.play ? '⏸ Pausa' : '▶ Reproducir'; $('fz2Play').classList.toggle('is-on', !!F.play);
     var lista = $('fz2Lista');
     if (!D) { lista.innerHTML = '<div class="fz2-vacio">Carga un .IFC en la pestaña 1.</div>'; return; }
@@ -29104,9 +29089,7 @@ self.onmessage = async (ev) => {
     $('fz2Paso').textContent = F.hasta === null ? 'Todas las fases' : F.hasta < 0 ? 'Ninguna fase' : 'Hasta: ' + D.orden[F.hasta] + ' (' + (F.hasta + 1) + '/' + D.orden.length + ')';
     var tot = { n: 0, kg: 0 }; D.fases.forEach(function (e) { tot.n += e.u.length; tot.kg += e.kg; });
     var nF = D.orden.filter(function (f) { return f !== 'Sin fase'; }).length; $('fz2KF').textContent = nF; var tb = $('tabBadgeFases'); if (tb) tb.textContent = nF; $('fz2KP').textContent = nf(tot.n); $('fz2KW').textContent = D.conPeso ? t(tot.kg) : '—';
-    $('fz2NMarc').textContent = F.marcadas.size ? F.marcadas.size + ' marcada(s)' : '';
     var vis = visiblesEnLista();
-    $('fz2Todas').checked = vis.length > 0 && vis.every(function (f) { return F.marcadas.has(f); });
     var sinFases = D.orden.length === 1 && D.orden[0] === 'Sin fase';
     lista.innerHTML = (sinFases ? '<div class="fz2-vacio">⚠ Este modelo no trae la propiedad <b>PHASE</b>: todas las piezas quedan en «Sin fase». Asigna las fases en Tekla y vuelve a exportar el IFC.</div>' : '') +
       vis.map(function (f) {
@@ -29114,7 +29097,7 @@ self.onmessage = async (ev) => {
         var off = F.ocultas.has(f) || (F.aislar && F.aislar.size && !F.aislar.has(f)) || (F.hasta !== null && D.idx.get(f) > F.hasta);
         var ais = F.aislar && F.aislar.size === 1 && F.aislar.has(f);
         return '<div class="fz2-f' + (off ? ' off' : '') + (F.actual === f && F.hasta !== null ? ' cur' : '') + (F.marcadas.has(f) ? ' mk' : '') + '" data-f="' + E(f) + '" style="--c:' + c + '">' +
-          '<div class="r1"><input type="checkbox" data-a="mk"' + (F.marcadas.has(f) ? ' checked' : '') + ' title="Marcar para acciones en grupo"><b title="' + E(f) + '">' + E(f) + '</b><small>' + nf(e.u.length) + ' pz' + (D.conPeso ? ' · ' + t(e.kg) : '') + '</small>' +
+          '<div class="r1"><b title="' + E(f) + '">' + E(f) + '</b><small>' + nf(e.u.length) + ' pz' + (D.conPeso ? ' · ' + t(e.kg) : '') + '</small>' +
             '<span class="bt"><button type="button" data-a="ver" class="' + (F.ocultas.has(f) ? 'is-on' : '') + '" title="Mostrar / ocultar esta fase">' + (F.ocultas.has(f) ? '🚫' : '👁') + '</button>' +
             '<button type="button" data-a="ais" class="' + (ais ? 'is-on' : '') + '" title="Aislar esta fase">🎯</button>' +
             '<button type="button" data-a="sel" title="Seleccionar y encuadrar esta fase">🔍</button>' +
@@ -29128,8 +29111,6 @@ self.onmessage = async (ev) => {
     if (k === 'mk') { A.marcar(f, a.checked); return; }
     if (k === 'col') return;
     if (k === 'ver') return A.ver(f); if (k === 'ais') return A.aislar(f); if (k === 'sel') return A.seleccionar(f, ev.ctrlKey || ev.metaKey); if (k === 'res') return A.resaltar(f);
-    // clic en la fila: marcar / desmarcar
-    A.marcar(f, !F.marcadas.has(f));
   });
   $('fz2Lista').addEventListener('change', function (ev) { var i = ev.target; if (i.dataset.a !== 'col') return; var row = i.closest('.fz2-f'); A.color(row.dataset.f, i.value); });
 

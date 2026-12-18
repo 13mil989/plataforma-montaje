@@ -98,5 +98,5 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t111: con conexión lenta la versión nueva llega al volver a abrir (el service worker ya no abandona la descarga; el aviso de versión nueva la deja guardada)
 - t112: Reporte de avance en PDF (gerencial: resumen ejecutivo, planta de producción, dirección de montaje); con o sin pesos en el modelo, con la foto del visor
 - t113: Capas IFC «Por Fase (PHASE del IFC)»: ocultar, fantasma, aislar, identificar (seleccionar y encuadrar) y colorear cada fase
-- t114: pestaña 2 «Planeación por fases» (PHASE del IFC): la planeación anterior queda oculta; ver por fase / avance real / un color, ocultar, aislar (una o varias), seleccionar, «¿Qué fase?», secuencia «hasta fase», resaltar
+- t114: pestaña 2 «Planeación por fases» (PHASE del IFC): la planeación anterior queda oculta; cinta solo con «Secuencia por fase»; por fase: ocultar, aislar, seleccionar, resaltar, color; «hasta fase N»
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)

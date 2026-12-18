@@ -25,13 +25,11 @@ with sync_playwright() as p:
     pg.click('.fz2-f[data-f="Fase 1"] [data-a="ver"]'); pg.click('.fz2-f[data-f="Fase 13"] [data-a="ais"]'); pg.wait_for_timeout(200)
     s13,s1=look(por['Fase 13'][0])['state'],look(por['Fase 1'][0])['state']; print('aislar 13:', s13, s1)
     if s13!=1 or s1!=2: errs.append('aislar en fantasma')
-    pg.click('#fz2Resto button[data-r="hide"]'); pg.wait_for_timeout(200)
-    if look(por['Fase 1'][0])['state']!=0: errs.append('resto oculto')
+    if pg.evaluate("!!document.getElementById('fz2Resto') || !!document.getElementById('fz2BtnAislar')"): errs.append('«Lo apagado» y «Fases marcadas» ya no van en la cinta')
     pg.evaluate("fz2.verTodas()")
     # marcadas: aislar varias y seleccionar
-    pg.click('.fz2-f[data-f="Fase 1"] input[data-a="mk"]'); pg.click('.fz2-f[data-f="Fase 7"] input[data-a="mk"]')
-    pg.click('#fz2BtnAislar'); pg.wait_for_timeout(200)
-    if look(por['Fase 13'][0])['state']!=0 or look(por['Fase 7'][0])['state']!=1: errs.append('aislar marcadas')
+    pg.evaluate("fz2.marcar('Fase 1', true); fz2.marcar('Fase 7', true); fz2.aislar()"); pg.wait_for_timeout(200)
+    if look(por['Fase 13'][0])['state']!=2 or look(por['Fase 7'][0])['state']!=1: errs.append('aislar varias')
     pg.evaluate("fz2.seleccionar()"); ns=pg.evaluate("window.__mtViewerApi.getSelection().raw.length"); print('seleccionadas 1+7:', ns, len(por['Fase 1'])+len(por['Fase 7']))
     if ns!=len(por['Fase 1'])+len(por['Fase 7']): errs.append('seleccionar marcadas')
     # ¿de qué fase? con una pieza de la fase 13 seleccionada
@@ -39,12 +37,12 @@ with sync_playwright() as p:
     if pg.evaluate("fz2.estado().marcadas")!=['Fase 13']: errs.append('¿de qué fase?')
     # secuencia: hasta la fase 7
     pg.evaluate("fz2.hasta(1)"); pg.wait_for_timeout(200)
-    if look(por['Fase 13'][0])['state']!=0 or look(por['Fase 7'][0])['state']!=1: errs.append('hasta fase')
+    if look(por['Fase 13'][0])['state']!=2 or look(por['Fase 7'][0])['state']!=1: errs.append('hasta fase')
     print('paso:', pg.inner_text('#fz2Paso'))
     pg.evaluate("fz2.salirSecuencia()")
     # avance real y resaltar sin errores
-    pg.click('#fz2Modo button[data-m="estado"]'); pg.wait_for_timeout(200); pg.evaluate("fz2.resaltar('Fase 7')"); pg.wait_for_timeout(500)
-    pg.click('#fz2Modo button[data-m="fase"]'); pg.click('#fz2Resto button[data-r="ghost"]'); pg.wait_for_timeout(3500)
+    if pg.evaluate("!!document.getElementById('fz2Modo')"): errs.append('«Ver fases» ya no va en la cinta')
+    pg.evaluate("fz2.resaltar('Fase 7')"); pg.wait_for_timeout(3500)
     pg.screenshot(path='/tmp/fz2.png')
     # al ir a otra pestaña, deja de pintar por fase
     pg.evaluate("switchMainTab('montadas')"); pg.wait_for_timeout(800)
