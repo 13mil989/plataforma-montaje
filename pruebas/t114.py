@@ -14,6 +14,12 @@ with sync_playwright() as p:
     if vis['drop']!='Fase 1': errs.append('la fase inicial en la cinta debe ser la primera')
     pg.click('#fz2Drop'); pg.wait_for_timeout(300)
     if pg.evaluate("document.getElementById('fz2Pop').hidden"): errs.append('la lista desplegable no abre')
+    # (V05.23) «Ninguna fase» / «Todas las fases»
+    pg.click('#fz2Ninguna'); pg.wait_for_timeout(200)
+    oc=pg.evaluate("fz2.estado().ocultas"); print('ninguna →', oc)
+    if len(oc)!=4: errs.append('ninguna fase')
+    pg.click('#fz2Todas2'); pg.wait_for_timeout(200)
+    if pg.evaluate("fz2.estado().ocultas"): errs.append('todas las fases')
     E=pg.evaluate("fz2.estado()"); print('fases:', [(f['fase'],f['elementos'],f['piezas']) for f in E['fases']])
     if E['orden'][:3]!=['Fase 1','Fase 7','Fase 13']: errs.append('orden de fases')
     filas=pg.evaluate("document.querySelectorAll('#fz2Lista .fz2-f').length"); print('filas:', filas)

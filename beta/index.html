@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218075102" />
+  <meta name="plataforma-build" content="20261218075925" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.22</title>
+  <title>PLATAFORMA DE MONTAJE V05.23</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3085,7 +3085,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.22 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.23 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -28905,6 +28905,8 @@ self.onmessage = async (ev) => {
   .fz2-pop[hidden] { display: none; }
   .fz2-pop .fz2-ph { display: flex; align-items: baseline; gap: 0.5rem; } .fz2-pop .fz2-ph b { color: #003399; font-size: 12.5px; } .fz2-pop .fz2-ph span { margin-left: auto; color: #6B7280; font-size: 11px; }
   .fz2-pop .fz2-bus { width: 100%; box-sizing: border-box; }
+  .fz2-pop .fz2-tn { display: flex; gap: 0.375rem; } .fz2-pop .fz2-tn button { flex: 1; font-size: 12px; font-weight: 600; padding: 0.3125rem 0.5rem; border-radius: 0.375rem; border: 1px solid #CBD5E1; background: #F8FAFC; cursor: pointer; }
+  .fz2-pop .fz2-tn button.active-mode { background: #b4532a !important; color: #fff !important; border-color: #b4532a; }
   .fz2-pop .fz2-lista { flex: 1 1 auto; min-height: 4rem; overflow: auto; }
   .fz2-pop .fz2-f .r1 b { cursor: pointer; } .fz2-pop .fz2-f.sel { box-shadow: 0 0 0 2px #2563EB; background: #EFF6FF; }
   .fz2-pop .fz2-pf { display: flex; justify-content: flex-end; }
@@ -29042,6 +29044,7 @@ self.onmessage = async (ev) => {
     hex: function (h) { F.hex = h; F.modo = 'uno'; guarda(); pinta(); render(); },
     ver: function (f) { if (F.ocultas.has(f)) F.ocultas.delete(f); else F.ocultas.add(f); pinta(); render(); },
     verTodas: function () { F.ocultas.clear(); F.aislar = null; F.hasta = null; pararPlay(); pinta(); render(); aviso('Todas las fases visibles.'); },
+    ninguna: function () { var D = datos(); if (!D) return; F.aislar = null; F.hasta = null; pararPlay(); F.ocultas = new Set(D.orden); pinta(); render(); aviso('Todas las fases ocultas: enciende las que necesites con 👁.'); },
     aislar: function (f) {
       var fs = objetivo(f); if (!fs.length) { aviso('Marca una o más fases (casilla) o usa 🎯 en la fase.'); return; }
       var igual = F.aislar && F.aislar.size === fs.length && fs.every(function (x) { return F.aislar.has(x); });
@@ -29138,6 +29141,7 @@ self.onmessage = async (ev) => {
   pop.className = 'fz2-pop'; pop.id = 'fz2Pop'; pop.hidden = true;
   pop.innerHTML =
     '<div class="fz2-ph"><b>🏁 Fases de suministro (PHASE)</b><span id="fz2Tot"></span></div>' +
+    '<div class="fz2-tn"><button type="button" id="fz2Todas2" onclick="fz2.verTodas()" title="Muestra todas las fases (quita aislados, ocultas y la secuencia)">👁 Todas las fases</button><button type="button" id="fz2Ninguna" onclick="fz2.ninguna()" title="Oculta todas las fases">🚫 Ninguna fase</button></div>' +
     '<input type="search" class="fz2-bus" id="fz2Bus" placeholder="Buscar fase o marca…" oninput="fz2.buscar(this.value)" />' +
     '<div class="fz2-ley"><span><i style="background:#16A34A"></i>Montado</span><span><i style="background:#60A5FA"></i>Suministrado</span><span><i style="background:#E5E7EB"></i>Pendiente</span><span style="margin-left:auto;color:#6B7280">Clic en el nombre: trabajar esa fase</span></div>' +
     '<div class="fz2-lista" id="fz2Lista"><div class="fz2-vacio">Carga un .IFC en la pestaña 1.</div></div>' +
@@ -29172,6 +29176,7 @@ self.onmessage = async (ev) => {
     var tot = { n: 0, kg: 0 }; D.fases.forEach(function (e) { tot.n += e.u.length; tot.kg += e.kg; });
     var nF = D.orden.filter(function (f) { return f !== 'Sin fase'; }).length, tb = $('tabBadgeFases'); if (tb) tb.textContent = nF;
     $('fz2Tot').textContent = nF + ' fases · ' + nf(tot.n) + ' pz' + (D.conPeso ? ' · ' + t(tot.kg) : '');
+    $('fz2Todas2').classList.toggle('active-mode', !F.ocultas.size && !(F.aislar && F.aislar.size) && F.hasta === null); $('fz2Ninguna').classList.toggle('active-mode', F.ocultas.size === D.orden.length);
     var pct = function (e) { var base = D.conPeso ? e.kg : e.u.length; return { m: base ? (D.conPeso ? e.kgM : e.nM) / base * 100 : 0, s: base ? (D.conPeso ? e.kgS : e.nS) / base * 100 : 0 }; };
     // la fase con que se trabaja, en la cinta
     var s = F.sel, es = D.fases.get(s), cs = colorDe(s), ps = pct(es), oc = F.ocultas.has(s), ai = F.aislar && F.aislar.size === 1 && F.aislar.has(s);
