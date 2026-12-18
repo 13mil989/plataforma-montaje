@@ -33,6 +33,7 @@ with sync_playwright() as p:
     filas=pg.evaluate("[...document.querySelectorAll('#fz2Pasos .fz2-m b')].map(b=>b.textContent)"); print('panel (fase):', filas)
     if filas!=['14-1','14-2','14-3']: errs.append('panel lateral fase')
     pg.click('#fz2Alc button[data-v="todas"]'); pg.wait_for_timeout(200)
+    pg.click('#fz2Pasos .fz2-tr-f[data-f="Fase 15"] [data-t=tog]'); pg.wait_for_timeout(200)   # (V05.35) árbol: las demás fases se abren con ▸
     filas=pg.evaluate("[...document.querySelectorAll('#fz2Pasos .fz2-m b')].map(b=>b.textContent)"); print('panel (todas):', filas)
     if filas!=['14-1','14-2','14-3','15-1','15-2','15-3']: errs.append('panel lateral todas')
     pg.wait_for_timeout(400)

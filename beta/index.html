@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218233801" />
+  <meta name="plataforma-build" content="20261218235512" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.34</title>
+  <title>PLATAFORMA DE MONTAJE V05.35</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.34 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.35 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29035,6 +29035,26 @@ window.__despejar = function (L, dy) {
   body.fz2-act #mtLabelsOverlay, #tabBadgeSecuencia { display: none !important; }
   .fz2-bar .mc-btn.is-on:hover { background: #c25e33; color: #fff; }
   .fz2-bar { margin-bottom: 0.3125rem; }
+  /* (V05.35) árbol del proyecto en el panel lateral */
+  .fz2-side .fz2-tr { display: flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.375rem; border-radius: 0.375rem; font: 12.5px Inter, system-ui, sans-serif; }
+  .fz2-side .fz2-tr b { white-space: nowrap; flex: none; }
+  .fz2-side .fz2-tr small { color: #64748b; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+  .fz2-side .fz2-m .r1 b { white-space: nowrap; }
+  .fz2-side .fz2-tr .bt { margin-left: auto; display: flex; gap: 3px; align-items: center; flex: none; }
+  .fz2-side .fz2-tr .bt button, .fz2-side .fz2-tr .tg { min-width: 1.5rem; height: 1.5rem; padding: 0 0.3125rem; border: 1px solid #d6dbe3; background: #fff; border-radius: 0.3125rem; cursor: pointer; font-size: 11.5px; line-height: 1; }
+  .fz2-side .fz2-tr .tg { border: 0; background: transparent; min-width: 1.125rem; padding: 0; color: #475569; }
+  .fz2-side .fz2-tr select { height: 1.5rem; max-width: 6.25rem; font-size: 11px; border: 1px solid #d6dbe3; border-radius: 0.3125rem; background: #fff; }
+  .fz2-side .fz2-tr-p { background: #0f172a; color: #fff; }
+  .fz2-side .fz2-tr-p small { color: #cbd5e1; }
+  .fz2-side .fz2-tr-p .bt button { background: #b4532a; color: #fff; border-color: #b4532a; font-weight: 700; }
+  .fz2-side .fz2-tr-e { background: #f1f5f9; border-left: 3px solid #b4532a; margin-top: 0.25rem; }
+  .fz2-side .fz2-tr-f { border-left: 3px solid var(--c, #94A3B8); background: #fafbfc; margin-top: 0.1875rem; }
+  .fz2-side .fz2-tr-f.sel { background: #fdf2ec; }
+  .fz2-side .fz2-tr-f b { cursor: pointer; }
+  .fz2-side .fz2-tr-in { margin-left: 0.75rem; padding-left: 0.375rem; border-left: 1px dashed #cbd5e1; }
+  .fz2-side .fz2-m .bt button[data-a=une], .fz2-side .fz2-m .bt button[data-a=sep] { font-weight: 700; }
+  html[data-dark] .fz2-side .fz2-tr-e { background: #1f2630; } html[data-dark] .fz2-side .fz2-tr-f { background: #1a2029; } html[data-dark] .fz2-side .fz2-tr-f.sel { background: #3a2a22; }
+  html[data-dark] .fz2-side .fz2-tr .bt button, html[data-dark] .fz2-side .fz2-tr select { background: #2b3039; color: #e5e7eb; border-color: #454c59; }
   /* (V05.32) tres apartados numerados, lado a lado, cada uno en dos filas */
   #tabPaneSecuencia .fz2-bar.mt-bar.mc-cinta { flex-wrap: wrap; gap: 0.375rem 0; }
   .fz2-bar > .mc-g { display: flex; flex-direction: column; justify-content: flex-start; padding: 0 0.75rem; border-left: 1px solid #454c59; min-width: 0; }
@@ -29391,18 +29411,21 @@ window.__despejar = function (L, dy) {
   var numFase = function (f) { var m = String(f).match(/-?\d+(\.\d+)?/); return m ? m[0] : String(f); };
   var nomMan = function (f, k) { return numFase(f) + '-' + (k + 1); };
   // (V05.25) historial para deshacer / rehacer (Ctrl + Z / Ctrl + Y)
-  var foto = function () { var o = {}; Object.keys(F.man).forEach(function (f) { o[f] = F.man[f].map(function (g) { return { u: g.slice(), d: g.fecha || '' }; }); }); return JSON.stringify(o); };
+  F.etapas = []; F.trAbiertas = new Set(); F.etCerradas = new Set();   // (V05.35) árbol: proyecto › etapas › fases › pasos
+  var foto = function () { var o = {}; Object.keys(F.man).forEach(function (f) { o[f] = F.man[f].map(function (g) { return { u: g.slice(), d: g.fecha || '' }; }); }); return JSON.stringify({ m: o, e: F.etapas }); };
   F.hist = []; F.fut = [];
   var marcaHist = function () { var x = foto(); if (F.hist[F.hist.length - 1] !== x) { F.hist.push(x); if (F.hist.length > 80) F.hist.shift(); F.fut = []; } };
   var cambio = function () { F.manVer = (F.manVer || 0) + 1; F.cenCache = null; marcaHist(); if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} };
-  var restaura = function (x) { var o = JSON.parse(x); F.man = {}; Object.keys(o).forEach(function (f) { F.man[f] = o[f].map(function (g) { var a = g.u.slice(); a.fecha = g.d || ''; return a; }); }); F.manVer = (F.manVer || 0) + 1; F.cenCache = null; if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} };
+  var restaura = function (x) { var o = JSON.parse(x); if (o && o.m) { F.etapas = (o.e || []).map(function (e) { return { n: e.n, f: e.f.slice() }; }); o = o.m; } F.man = {}; Object.keys(o).forEach(function (f) { F.man[f] = o[f].map(function (g) { var a = g.u.slice(); a.fecha = g.d || ''; return a; }); }); F.manVer = (F.manVer || 0) + 1; F.cenCache = null; if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} };
   // guardado con la obra (montajeState › serialize / loadState)
   // (V05.21) cada paso guarda sus piezas y su fecha: [uid…] o { u: [uid…], d: 'aaaa-mm-dd' }
   F.pColor = 'uno'; F.pHex = '#FACC15'; F.fechaNueva = '';
   var paso = function (uids, fecha) { var g = uids.slice(); g.fecha = fecha || ''; return g; };
   window.__fz2ManGet = function () { var o = {}; Object.keys(F.man).forEach(function (f) { var L = F.man[f].filter(function (g) { return g.length; }).map(function (g) { return g.fecha ? { u: g.slice(), d: g.fecha } : g.slice(); }); if (L.length) o[f] = L; });
-    return Object.keys(o).length || F.umbral !== 500 || F.pColor !== 'uno' || F.pHex !== '#FACC15' ? { umbral: F.umbral, color: F.pColor, hex: F.pHex, fases: o } : undefined; };
-  window.__fz2ManSet = function (d) { F.man = {}; F.umbral = 500; F.pColor = 'uno'; F.pHex = '#FACC15';
+    var et = F.etapas.filter(function (e) { return e && e.n; }).map(function (e) { return { n: e.n, f: e.f.slice() }; });
+    return Object.keys(o).length || et.length || F.umbral !== 500 || F.pColor !== 'uno' || F.pHex !== '#FACC15' ? Object.assign({ umbral: F.umbral, color: F.pColor, hex: F.pHex, fases: o }, et.length ? { etapas: et } : {}) : undefined; };
+  window.__fz2ManSet = function (d) { F.man = {}; F.umbral = 500; F.pColor = 'uno'; F.pHex = '#FACC15'; F.etapas = [];
+    if (d && Array.isArray(d.etapas)) F.etapas = d.etapas.filter(function (e) { return e && e.n && Array.isArray(e.f); }).map(function (e) { return { n: String(e.n), f: e.f.map(String) }; });
     if (d && typeof d === 'object') { if (Number(d.umbral) >= 0) F.umbral = Number(d.umbral); if (/^(uno|paso|fecha)$/.test(d.color)) F.pColor = d.color; if (/^#[0-9a-f]{6}$/i.test(d.hex || '')) F.pHex = d.hex;
       var fs = d.fases || {}; Object.keys(fs).forEach(function (f) { if (Array.isArray(fs[f])) F.man[f] = fs[f].map(function (g) { return Array.isArray(g) ? paso(g.map(String), '') : g && Array.isArray(g.u) ? paso(g.u.map(String), g.d || '') : null; }).filter(Boolean); }); }
     F.manSel = 0; F.cenCache = null; F.manVer = (F.manVer || 0) + 1; F.hist = [foto()]; F.fut = []; if (activa()) { render(); pinta(); } };
@@ -29503,7 +29526,7 @@ window.__despejar = function (L, dy) {
   F.secModo = 'fases';
   function spArmar() {
     var D = datos(); if (!D) return null; unidades(D);
-    var fases = F.secModo === 'pasosFase' ? (F.sel ? [F.sel] : []) : D.orden, it = [], mapa = new Map();
+    var fases = F.secModo === 'pasosFase' ? (F.sel ? [F.sel] : []) : (F.arbolOrden ? F.arbolOrden(D) : D.orden), it = [], mapa = new Map();
     fases.forEach(function (f) {
       var e = D.fases.get(f); if (!e) return;
       var L = (F.man[f] || []).filter(function (g) { return g.length; }), con = new Set();
@@ -29636,7 +29659,7 @@ window.__despejar = function (L, dy) {
   side.innerHTML =
     '<div class="mt-kpis"><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KPas" style="color:#B45309;">0</div><div class="p4-kpi-lbl">Pasos</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KEns">0/0</div><div class="p4-kpi-lbl">Ensambles</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KKg">0.00 t</div><div class="p4-kpi-lbl">Peso con paso</div></div></div>' +
     '<strong style="color:#003399;">🧮 Secuencia de montaje (fase-paso)</strong>' +
-    '<div class="fz2-ord" id="fz2Alc">Ver: <button type="button" data-v="fase">Fase elegida</button><button type="button" data-v="todas">Todas las fases</button></div>' +
+    '<div class="fz2-ord" id="fz2Alc">Ver: <button type="button" data-v="fase">Fase elegida</button><button type="button" data-v="todas" title="Proyecto › etapas › fases › pasos">🌳 Árbol del proyecto</button></div>' +
     '<div class="fz2-ord" id="fz2Agr">Agrupar: <button type="button" data-g="paso">Por paso</button><button type="button" data-g="fecha">Por fecha</button></div>' +
     '<div class="fz2-lista" id="fz2Pasos"></div>' +
     '<div class="mt-foot"><button type="button" class="btn-xs" onclick="fz2.manCsv()" title="Todos los pasos de todas las fases: ensambles, peso, longitud y marcas">📄 Secuencia (CSV)</button></div>';
@@ -29645,13 +29668,77 @@ window.__despejar = function (L, dy) {
   side.querySelectorAll('#fz2Alc button').forEach(function (b) { b.onclick = function () { F.alcance = b.dataset.v; render(); }; });
   side.querySelectorAll('#fz2Agr button').forEach(function (b) { b.onclick = function () { A.agrupar(b.dataset.g); }; });
   $('fz2Pasos').addEventListener('change', function (ev) { var i = ev.target; if (i.dataset.a !== 'fe') return; var row = i.closest('.fz2-m'); A.pasoFecha(Number(row.dataset.k), i.value, row.dataset.f); });
+  $('fz2Pasos').addEventListener('change', function (ev) { var sl = ev.target; if (sl.dataset.t !== 'fet') return; A.faseAEtapa(sl.closest('.fz2-tr-f').dataset.f, Number(sl.value)); });
   $('fz2Pasos').addEventListener('click', function (ev) {
+    var tb = ev.target.closest('[data-t]'), tr = ev.target.closest('.fz2-tr');
+    if (tr && tb && tb.tagName !== 'SELECT') {
+      var t = tb.dataset.t, fx = tr.dataset.f, ix = Number(tr.dataset.e);
+      if (t === 'enew') return A.etNueva();
+      if (t === 'etog') { if (F.etCerradas.has(ix)) F.etCerradas.delete(ix); else F.etCerradas.add(ix); return render(); }
+      if (t === 'eup') return A.etMover(ix, -1); if (t === 'edn') return A.etMover(ix, 1); if (t === 'eren') return A.etRenombrar(ix); if (t === 'edel') return A.etBorrar(ix);
+      if (t === 'tog') { var abierta = F.trAbiertas.has(fx) || (fx === F.sel && F.trCerrSel !== fx); if (abierta) { F.trAbiertas.delete(fx); if (fx === F.sel) F.trCerrSel = fx; } else { F.trAbiertas.add(fx); if (F.trCerrSel === fx) F.trCerrSel = null; } return render(); }
+      if (t === 'elige') { F.sel = fx; F.trCerrSel = null; F.trAbiertas.add(fx); return render(); }
+      if (t === 'fsal') return A.faseSalir(fx); if (t === 'fune') return A.faseUnirArriba(fx);
+      return;
+    }
     var row = ev.target.closest('.fz2-m'); if (!row) return;
     var f = row.dataset.f, k = Number(row.dataset.k), a = ev.target.closest('[data-a]'), q = a && a.dataset.a;
     if (q === 'fe') return;
     if (f !== F.sel) F.sel = f;
     if (q === 'up') return A.manMover(k, -1); if (q === 'dn') return A.manMover(k, 1); if (q === 'del') return A.manEliminar(k);
+    if (q === 'une') return A.pasoUnir(f, k); if (q === 'sep') return A.pasoSeparar(f, k);
     A.manSeleccionar(k);
+  });
+
+  // ---- (V05.35) árbol: PROYECTO › ETAPAS (agrupan fases) › FASES (agrupan pasos) › PASOS ----
+  function etapaDe(f) { for (var i = 0; i < F.etapas.length; i++) if (F.etapas[i].f.indexOf(f) >= 0) return i; return -1; }
+  function arbolOrden(D) {   // fases en el orden del árbol: por etapa y, dentro, en el orden del IFC; al final las que no tienen etapa
+    var out = [], vistas = new Set();
+    F.etapas.forEach(function (e) { D.orden.forEach(function (f) { if (e.f.indexOf(f) >= 0 && !vistas.has(f)) { vistas.add(f); out.push(f); } }); });
+    D.orden.forEach(function (f) { if (!vistas.has(f)) out.push(f); });
+    return out;
+  }
+  F.arbolOrden = arbolOrden;
+  function arbolHtml(D, fSel, filaPaso) {
+    var t = function (kg) { return nf(kg / 1000, 2) + ' t'; };
+    var tot = { p: 0, kg: 0 };
+    var fila = function (x) {
+      var I = infoMan(x).filter(function (m) { return m.pz; }), Rx = resumenFase(x), ab = F.trAbiertas.has(x) || (x === fSel && F.trCerrSel !== x), ei = etapaDe(x);
+      I.forEach(function (m) { tot.p++; tot.kg += m.kg; });
+      var sel = '<select data-t="fet" title="Unirse a una etapa (o quedar suelta en el proyecto)"><option value="-1">— sin etapa —</option>' + F.etapas.map(function (e, i) { return '<option value="' + i + '"' + (i === ei ? ' selected' : '') + '>' + E(e.n) + '</option>'; }).join('') + '</select>';
+      var h = '<div class="fz2-tr fz2-tr-f' + (x === fSel ? ' sel' : '') + '" data-f="' + E(x) + '" style="--c:' + colorDe(x) + '"><button type="button" class="tg" data-t="tog">' + (ab ? '▾' : '▸') + '</button><b data-t="elige">' + E(x) + '</b><small>' + I.length + (I.length === 1 ? ' paso · ' : ' pasos · ') + Rx.asigTodo + '/' + D.fases.get(x).u.length + ' ens.</small>' +
+        '<span class="bt">' + (ei >= 0 ? '<button type="button" data-t="fsal" title="Salir de la etapa «' + E(F.etapas[ei].n) + '» (queda directo en el proyecto)">⇤</button>' : '<button type="button" data-t="fune" title="Unirse a la etapa de arriba">⇥</button>') + sel + '</span></div>';
+      if (!ab) return h;
+      return h + '<div class="fz2-tr-in">' + (I.length ? I.map(function (m) { return filaPaso(x, m); }).join('') : '<div class="fz2-vacio">Sin pasos. Elige la fase y usa <b>🔢 Asignar pasos</b>.</div>') + '</div>';
+    };
+    var cuerpo = '', usadas = new Set();
+    F.etapas.forEach(function (e, i) {
+      var fs = D.orden.filter(function (f) { return e.f.indexOf(f) >= 0 && !usadas.has(f); }); fs.forEach(function (f) { usadas.add(f); });
+      var cerr = F.etCerradas.has(i), pz = 0; fs.forEach(function (f) { pz += infoMan(f).filter(function (m) { return m.pz; }).length; });
+      cuerpo += '<div class="fz2-tr fz2-tr-e" data-e="' + i + '"><button type="button" class="tg" data-t="etog">' + (cerr ? '▸' : '▾') + '</button><b>🗂 ' + E(e.n) + '</b><small>' + fs.length + (fs.length === 1 ? ' fase · ' : ' fases · ') + pz + (pz === 1 ? ' paso' : ' pasos') + '</small>' +
+        '<span class="bt"><button type="button" data-t="eup" title="Subir la etapa">↑</button><button type="button" data-t="edn" title="Bajar la etapa">↓</button><button type="button" data-t="eren" title="Cambiar el nombre">✏</button><button type="button" data-t="edel" title="Quitar la etapa (sus fases quedan directo en el proyecto)">🗑</button></span></div>';
+      if (!cerr) cuerpo += '<div class="fz2-tr-in">' + (fs.length ? fs.map(fila).join('') : '<div class="fz2-vacio">Etapa vacía: en una fase usa <b>⇥</b> o elige esta etapa en su lista.</div>') + '</div>';
+      else fs.forEach(function (f) { infoMan(f).forEach(function (m) { if (m.pz) { tot.p++; tot.kg += m.kg; } }); });
+    });
+    var sueltas = D.orden.filter(function (f) { return !usadas.has(f); });
+    cuerpo += sueltas.map(fila).join('');
+    var cab = '<div class="fz2-tr fz2-tr-p"><b>🏗 Proyecto</b><small>' + F.etapas.length + (F.etapas.length === 1 ? ' etapa · ' : ' etapas · ') + D.orden.length + ' fases · ' + tot.p + (tot.p === 1 ? ' paso' : ' pasos') + (D.conPeso ? ' · ' + t(tot.kg) : '') + '</small><span class="bt"><button type="button" data-t="enew" title="Nueva etapa (agrupa fases)">＋ Etapa</button></span></div>';
+    return cab + '<div class="fz2-tr-in">' + cuerpo + '</div>';
+  }
+  Object.assign(A, {
+    etNueva: async function (nombre) {
+      if (nombre === undefined) { nombre = window.__dlg ? await window.__dlg.pedir('Nombre de la etapa:', 'Etapa ' + (F.etapas.length + 1)) : 'Etapa ' + (F.etapas.length + 1); if (nombre == null) return; }
+      nombre = String(nombre).trim() || 'Etapa ' + (F.etapas.length + 1); F.etapas.push({ n: nombre, f: [] }); cambio(); render(); aviso('Etapa «' + nombre + '» creada: une fases con ⇥ o con su lista.');
+    },
+    etRenombrar: async function (i, nombre) { var e = F.etapas[i]; if (!e) return; if (nombre === undefined) { nombre = window.__dlg ? await window.__dlg.pedir('Nombre de la etapa:', e.n) : e.n; if (nombre == null) return; } e.n = String(nombre).trim() || e.n; cambio(); render(); },
+    etMover: function (i, d) { var j = i + d; if (!F.etapas[i] || j < 0 || j >= F.etapas.length) return; var x = F.etapas[i]; F.etapas[i] = F.etapas[j]; F.etapas[j] = x; cambio(); render(); },
+    etBorrar: function (i) { var e = F.etapas[i]; if (!e) return; F.etapas.splice(i, 1); F.etCerradas.clear(); cambio(); render(); aviso('Etapa «' + e.n + '» quitada: sus ' + e.f.length + ' fases quedan directo en el proyecto.'); },
+    faseAEtapa: function (f, i) { F.etapas.forEach(function (e) { var k = e.f.indexOf(f); if (k >= 0) e.f.splice(k, 1); }); if (i >= 0 && F.etapas[i]) F.etapas[i].f.push(f); cambio(); render(); aviso(i >= 0 && F.etapas[i] ? f + ' → etapa «' + F.etapas[i].n + '».' : f + ' queda directo en el proyecto.'); },
+    faseSalir: function (f) { A.faseAEtapa(f, -1); },
+    faseUnirArriba: function (f) { if (!F.etapas.length) { F.etapas.push({ n: 'Etapa 1', f: [] }); } A.faseAEtapa(f, F.etapas.length - 1); },
+    pasoUnir: function (f, k) { var L = F.man[f] || []; if (k < 1 || !L[k]) return; L[k].forEach(function (u) { L[k - 1].push(u); }); L.splice(k, 1); F.manSel = k - 1; cambio(); pinta(); render(); aviso('Paso unido a ' + nomMan(f, k - 1) + ' (mismo grupo).'); },
+    pasoSeparar: function (f, k) { var L = F.man[f] || [], g = L[k]; if (!g || g.length < 2) return; var nuevos = g.map(function (u) { return paso([u], g.fecha); }); L.splice.apply(L, [k, 1].concat(nuevos)); F.manSel = k; cambio(); pinta(); render(); aviso('Grupo separado: ' + nuevos.length + ' pasos (' + nomMan(f, k) + ' a ' + nomMan(f, k + nuevos.length - 1) + ').'); },
+    arbol: function () { var D = datos(); return D ? { etapas: F.etapas.map(function (e) { return { n: e.n, f: D.orden.filter(function (x) { return e.f.indexOf(x) >= 0; }) }; }), sueltas: D.orden.filter(function (x) { return etapaDe(x) < 0; }), orden: arbolOrden(D) } : null; }
   });
 
   function renderMan(D) {
@@ -29674,7 +29761,7 @@ window.__despejar = function (L, dy) {
     var filaPaso = function (x, m) {
       var c = F.pColor === 'paso' ? PAL_M[m.k % PAL_M.length] : F.pColor === 'fecha' ? (m.fecha ? colorFecha(m.fecha) : '#94A3B8') : F.pHex, cur = x === f && m.k === F.manSel;
       return '<div class="fz2-m' + (cur ? ' sel' : '') + '" draggable="' + (F.agrupar !== 'fecha') + '" data-f="' + E(x) + '" data-k="' + m.k + '" style="--c:' + c + '" title="Arrastra para cambiar el orden"><div class="r1"><b>' + E(m.nom) + '</b>' + (m.pz > 1 ? '<i class="tg">grupo · ' + m.pz + '</i>' : '') + '<small>' + (D.conPeso ? t(m.kg) : '') + (m.len ? ' · L ' + nf(m.len, 2) + ' m' : '') + '</small>' +
-        '<span class="bt"><button type="button" data-a="up" title="Subir (montar antes)">↑</button><button type="button" data-a="dn" title="Bajar (montar después)">↓</button><button type="button" data-a="del" title="Deshacer este paso">🗑</button></span></div>' +
+        '<span class="bt">' + (m.pz > 1 ? '<button type="button" data-a="sep" title="Salir del grupo: cada pieza de este paso pasa a su propio paso">⇤</button>' : '') + (m.k > 0 ? '<button type="button" data-a="une" title="Unirse al paso anterior (quedan en un mismo grupo)">⇥</button>' : '') + '<button type="button" data-a="up" title="Subir (montar antes)">↑</button><button type="button" data-a="dn" title="Bajar (montar después)">↓</button><button type="button" data-a="del" title="Deshacer este paso">🗑</button></span></div>' +
         '<div class="r3"><span class="mk">' + E(m.marcas) + '</span><input type="date" data-a="fe" value="' + E(m.fecha) + '" title="Fecha de este paso"></div></div>';
     };
     if (F.agrupar === 'fecha') {
@@ -29686,6 +29773,7 @@ window.__despejar = function (L, dy) {
       }).join('');
       return;
     }
+    if (F.alcance === 'todas') { lista.innerHTML = arbolHtml(D, f, filaPaso); var s0 = lista.querySelector('.fz2-m.sel'); if (s0 && F.verMan) s0.scrollIntoView({ block: 'nearest' }); return; }
     lista.innerHTML = fases.map(function (x) {
       var I = infoMan(x).filter(function (m) { return m.pz; }), Rx = x === f ? R : resumenFase(x);
       var cab = '<div class="fz2-ps-h" style="--c:' + colorDe(x) + '"><b>' + E(x) + '</b><small>' + I.length + ' pasos · ' + Rx.asigTodo + '/' + D.fases.get(x).u.length + ' ens.</small></div>';

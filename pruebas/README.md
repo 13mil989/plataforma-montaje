@@ -109,4 +109,5 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t122: menú «Vistas» con las 7 vistas sin repetidos; menú «Mis vistas» (cargar con un clic, propias y compartidas); la vista guarda y restaura la selección
 - t123: ejes del IFC (IfcGrid): posición sobre las columnas, globos, botón «Ejes»; también al abrir desde la copia local (y copias de antes, sin ejes); sin «Deseleccionar» en la cinta
 - t124: pestaña 2 en 3 apartados (Fases · Pasos de montaje · Reproducir secuencia) y reproducción por fases completas, pasos del proyecto o pasos de la fase
+- t125: árbol Proyecto › Etapas › Fases › Pasos; fase ⇤/⇥/lista de etapas; paso ⇥ (unir al anterior) y ⇤ (separar grupo); se guarda y se deshace
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)
