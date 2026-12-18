@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218223831" />
+  <meta name="plataforma-build" content="20261218224946" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.32</title>
+  <title>PLATAFORMA DE MONTAJE V05.33</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.32 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.33 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -10862,7 +10862,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       };
 
       // Malla de esta ventana, para que las ventanas extra la usen sin volver a leer el .IFC
-      window.__mwModel = () => (gpuBatches.length && builtIfcVer === (window.__ifcVer || 0) ? { ver: builtIfcVer, elems, off: modelCenterOffset.toArray(), slots: modelSt.data.length / 4,
+      window.__mwModel = () => (gpuBatches.length && builtIfcVer === (window.__ifcVer || 0) ? { ver: builtIfcVer, elems, off: modelCenterOffset.toArray(), slots: modelSt.data.length / 4, ejes: window.__ejesFinal || null,
         batches: gpuBatches.map(b => ({ pos: b.basePositions, nrm: b.nrm, slots: b.slots, ranges: b.ranges, detail: b.detail, shared: b.shared, sph: [...b.geo.boundingSphere.center.toArray(), b.geo.boundingSphere.radius] })) } : null);
       function adoptModelFromMain(painted) {
         const M = window.opener && window.opener.__mwModel && window.opener.__mwModel();
@@ -10888,6 +10888,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         if (P && O) { P.classList.toggle('active-mode', painted); O.classList.toggle('active-mode', !painted); }
         if (window.__mtOnModelBuilt) window.__mtOnModelBuilt();
         if (LV.on) window.lvToggle(true); if (WK.on) window.wkToggle(true);
+        try { if (Array.isArray(M.ejes)) ejesConstruir(M.ejes, null, true); } catch (e) { console.warn('Ejes del IFC no dibujados:', e); }
       }
 
       /* ---------- (V04.68) copia local del modelo YA PROCESADO (malla lista para la tarjeta de video) ----------
@@ -10936,7 +10937,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           for (let i = 0; i < E.ids.length; i++) { const k = i * 6, rs = []; for (let x = E.rs[i], f = x + E.rc[i]; x < f; x++) rs.push(rangos[E.ri[x]]);
             elems[i] = { id: E.ids[i], box: { min: { x: E.box[k], y: E.box[k + 1], z: E.box[k + 2] }, max: { x: E.box[k + 3], y: E.box[k + 4], z: E.box[k + 5] } }, ranges: rs }; }
           geoLruSet([clave].concat(geoLru().filter((k) => k !== clave)));
-          return { off: m.off, slots: m.slots, pv: o.pv || null, elems, batches: o.b.map((b, i) => ({ pos: b.pos, nrm: b.nrm, slots: b.slots, ranges: porLote[i], detail: b.detail, sph: b.sph, shared: {} })) };
+          return { off: m.off, slots: m.slots, pv: o.pv || null, ejes: m.ej, elems, batches: o.b.map((b, i) => ({ pos: b.pos, nrm: b.nrm, slots: b.slots, ranges: porLote[i], detail: b.detail, sph: b.sph, shared: {} })) };
         } catch (e) { console.warn('[malla local] no se pudo leer:', e); return null; }
       }
       async function podarGeo(clave) {
@@ -10947,6 +10948,30 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         while (est && est.quota && L.length > 1) { const u = (await navigator.storage.estimate()).usage; if (u <= est.quota * 0.8) break; await geoBorrar(L.pop()); geoLruSet(L); }
         return L;
       }
+      // (V05.33) ejes para una copia guardada antes de V05.31: se abre el IFC sin recentrar, se leen los ejes
+      // y se llevan a las coordenadas del visor con el mismo desplazamiento que mide __ifcViewOffset
+      async function ejesTarde(clave, token) {
+        try {
+          const txt = window.rawIfcText; if (!txt || !/IFCGRID\s*\(/i.test(txt)) { await ejesAnotar(clave, []); ejesConstruir([], null, true); return; }
+          const api = await ensureIfcApi(); if (token !== buildToken) return;
+          const id = api.OpenModel(new TextEncoder().encode(txt), { COORDINATE_TO_ORIGIN: false });
+          let crudo = [], box = new THREE.Box3();
+          try {
+            const fe = window.__ejesIfc || (window.__ejesIfc = new Function(document.getElementById('ejesSrc').textContent + '\nreturn ejesIfc;')());
+            crudo = fe(api, id, true);
+            if (crudo.length) {
+              const size = (e) => e.ranges.reduce((n, r) => n + r.vertCount, 0), e = elems.reduce((a, b) => (size(b) < size(a) ? b : a)), m = new THREE.Matrix4(), v = new THREE.Vector3();
+              api.StreamMeshes(id, [e.id], (fm) => { for (let i = 0; i < fm.geometries.size(); i++) { const pg = fm.geometries.get(i), ge = api.GetGeometry(id, pg.geometryExpressID); const vs = api.GetVertexArray(ge.GetVertexData(), ge.GetVertexDataSize()), ix = api.GetIndexArray(ge.GetIndexData(), ge.GetIndexDataSize()); m.fromArray(pg.flatTransformation); for (let k = 0; k < ix.length; k++) box.expandByPoint(v.set(vs[ix[k] * 6], vs[ix[k] * 6 + 1], vs[ix[k] * 6 + 2]).applyMatrix4(m)); ge.delete(); } });
+              if (box.isEmpty()) throw new Error('no se pudo medir la posición del modelo');
+              const C = e.box.min.clone().sub(box.min), mv = (q) => [q[0] + C.x, q[1] + C.y, q[2] + C.z];
+              crudo = crudo.map((x) => Object.assign({}, x, { a: mv(x.a), b: mv(x.b) }));
+            }
+          } finally { api.CloseModel(id); }
+          if (token !== buildToken) return;
+          ejesConstruir(crudo, null, true); await ejesAnotar(clave, crudo);
+        } catch (e) { console.warn('Ejes del IFC (copia local) no calculados:', e); }
+      }
+      async function ejesAnotar(clave, lista) { try { const m = await geoOp('readonly', (st) => st.get(clave)); if (m && m.fmt === GEO_FMT) { m.ej = lista; await geoOp('readwrite', (st) => st.put(m, clave)); } } catch (e) {} }
       async function geoGuardar(clave, pv) {
         try {
           const M = window.__mwModel && window.__mwModel(); if (!clave || !M) return;
@@ -10963,7 +10988,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           await podarGeo(clave);
           for (let i = 0; i < M.batches.length; i++) { const b = M.batches[i]; await geoOp('readwrite', (st) => st.put({ pos: b.pos, nrm: b.nrm, slots: b.slots, detail: b.detail, sph: b.sph }, clave + ':b:' + i)); }
           if (pv) await geoOp('readwrite', (st) => st.put({ n: pv.n, buf: pv.buf }, clave + ':pv'));
-          await geoOp('readwrite', (st) => st.put({ fmt: GEO_FMT, t: Date.now(), bytes, off: M.off, slots: M.slots, nb: M.batches.length, pv: !!pv, R, E }, clave));   // al final: sin él, la copia no cuenta
+          await geoOp('readwrite', (st) => st.put({ fmt: GEO_FMT, t: Date.now(), bytes, off: M.off, slots: M.slots, nb: M.batches.length, pv: !!pv, R, E, ej: Array.isArray(M.ejes) ? M.ejes : undefined }, clave));   // al final: sin él, la copia no cuenta
         } catch (e) { console.warn('[malla local] no se guardó:', e && (e.name + ': ' + e.message)); try { await geoBorrarMalla(clave); } catch (x) {} }
       }
       // el índice del IFC se guarda junto con la malla, con la misma huella
@@ -11078,10 +11103,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (R) {
             window.setProgressBar(60, 'Abriendo el modelo ya procesado en este equipo…', true); await window.yieldToBrowser();
             if (window.__pvSkipNext) { window.__pvSkipNext = false; window.__ifcPreview = null; } else window.__ifcPreview = R.pv ? { ver, n: R.pv.n, buffer: R.pv.buf } : null;
-            adoptarMalla({ ver, elems: R.elems, off: R.off, slots: R.slots, batches: R.batches }, isPaintedVersion);
+            adoptarMalla({ ver, elems: R.elems, off: R.off, slots: R.slots, batches: R.batches, ejes: R.ejes }, isPaintedVersion);
             if (selectedRawExpressIds.size > 0) refreshMultiSelectionFromSet();
             if (plantModeActive) buildPlantOvergrowthScenario();
-            window.__geoDesdeCache = true; return;
+            window.__geoDesdeCache = true;
+            if (!Array.isArray(R.ejes)) setTimeout(() => { if (token === buildToken) ejesTarde(huella, token); }, 600);
+            return;
           }
         } catch (e) { console.warn('[malla local] no se pudo leer:', e); }
         window.__geoDesdeCache = false;
@@ -11416,13 +11443,15 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         g.font = 'bold ' + (t.length > 3 ? 34 : t.length > 2 ? 44 : 58) + 'px system-ui, sans-serif'; g.fillText(t, n / 2, n / 2 + 3, n - 20);
         const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; ejesTex.set(t, tx); return tx;
       }
-      function ejesConstruir(lista, span) {
+      function ejesConstruir(lista, span, yaEnVisor) {
         const G = ejesGrupo.g; if (!G) return;
         G.children.slice().forEach((o) => { G.remove(o); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-        window.__ejesN = 0;
+        window.__ejesN = 0; window.__ejesFinal = [];
         const b = document.getElementById('btnEjesIfc');
         if (!lista || !lista.length) { if (b) { b.disabled = true; b.title = 'Este IFC no trae ejes (IfcGrid)'; } G.visible = false; needsRender = true; return; }
-        const o = modelCenterOffset, pos = [];
+        const o = yaEnVisor ? { x: 0, y: 0, z: 0 } : modelCenterOffset, pos = [];
+        window.__ejesFinal = lista.map((e) => Object.assign({}, e, { a: [e.a[0] + o.x, e.a[1] + o.y, e.a[2] + o.z], b: [e.b[0] + o.x, e.b[1] + o.y, e.b[2] + o.z] }));
+        if (!span) { const bb = new THREE.Box3(); expressIdBoxesMap.forEach((x) => { if (!x.isEmpty()) bb.union(x); }); span = bb.isEmpty() ? null : bb.getSize(new THREE.Vector3()); }
         lista.forEach((e) => { pos.push(e.a[0] + o.x, e.a[1] + o.y, e.a[2] + o.z, e.b[0] + o.x, e.b[1] + o.y, e.b[2] + o.z); });
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         const m = Math.max(span ? Math.max(span.x, span.z) : 10, 1);
@@ -17124,7 +17153,7 @@ window.__refreshVisibleKpis = function () {
   var badgeEl = $('manualPaintColor') ? $('manualPaintColor').closest('.sel-color-badge') : null;
   // ---- definición de la cinta: [grupo, [elementos]] · L = grande, S = chico (columna de 3), M = menú desplegable ----
   var G = [
-    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas'], ['L', 'rbDesel', 'desel', 'Deseleccionar']]],
+    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas']]],
     ['Navegación', [['L', 'nvxNavOrbit', 'orbita', 'Órbita'], ['L', 'nvxNavPan', 'mover', 'Desplazar'], ['L', 'nvxNavZoomWin', 'zoom', 'Zoom'], ['L', 'nvxNavWalk', 'caminar', 'Caminar'], ['L', 'nvxNavLook', 'ojo', 'Mirar'], ['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbVInf', 'rbFrontal', 'rbVPost', 'rbVDer', 'rbVIzq', 'rbLateral', 'nvxStdViewSel']], ['M', null, 'vistasG', 'Mis vistas', ['rbMisVistas', 'btnVistas'], null, 'rbMisVistasBtn'],
       ['S', 'rbEncuadrar', 'encuadrar', 'Encuadrar'], ['S', 'rbEnfocarSel', 'enfocarSel', 'Enfocar sel.'], ['S', 'nvxFocusSel', 'enfocar', 'Enfocar']]],
     ['Visibilidad', [['L', 'nvxHide', 'ocultar', 'Ocultar'], ['L', 'nvxIsolate', 'aislar', 'Aislar'], ['L', 'nvxShowAll', 'todo', 'Mostrar todo'], ['L', 'btnGhostOthers', 'fantasma', 'Fantasma'], ['L', 'btnToggleEdges', 'aristas', 'Aristas'],
@@ -17356,7 +17385,7 @@ window.__refreshVisibleKpis = function () {
   .rb-menu > button:hover { background: #f1f5f9 !important; }
   .rb-menu > button.active-toggle { background: #fef3c7 !important; }
   .rb-menu > button.rb-atajo { font-weight: 700; }
-  .rb-menu > #rbLateral, .rb-menu > #nvxStdViewSel { display: none !important; }
+  .rb-menu > #rbLateral, .rb-menu > #nvxStdViewSel, #rbBar #rbDesel { display: none !important; }
   .rb-menu > .rb-mv { display: flex; flex-direction: column; min-width: 15rem; max-height: 50vh; overflow: auto; }
   .rb-mv button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: #0f172a; cursor: pointer; font-size: 12.5px; }
   .rb-mv button:hover { background: #f1f5f9; }
@@ -20966,7 +20995,7 @@ function pvCompute(pieces, off) {
 <script type="text/plain" id="ejesSrc">
 // (V05.31) Ejes del IFC (IfcGrid → IfcGridAxis): web-ifc no los triangula porque son líneas, así que se leen aparte.
 // Devuelve [{t: rótulo, k: 'U'|'V'|'W', a: [x,y,z], b: [x,y,z]}] en las mismas coordenadas que las mallas (metros, Y arriba).
-function ejesIfc(api, id) {
+function ejesIfc(api, id, sinC) {
   const out = [], T_GRID = 3009204131, T_SI = 448429030, T_CONV = 2889183280;
   const val = (x) => (x && typeof x === 'object' && 'value' in x) ? x.value : x;
   let ids; try { ids = api.GetLineIDsWithType(id, T_GRID); } catch (e) { return out; }
@@ -20995,7 +21024,7 @@ function ejesIfc(api, id) {
   };
   const lp = (l, n) => (!l || n > 40) ? I : mul(lp(l.PlacementRelTo, n + 1), ax2(l.RelativePlacement));
   const YUP = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];   // IFC Z arriba → visor Y arriba (x, z, −y), igual que web-ifc
-  let C = I; try { const c = api.GetCoordinationMatrix(id); if (c && c.length === 16) C = Array.from(c); } catch (e) {}
+  let C = I; if (!sinC) try { const c = api.GetCoordinationMatrix(id); if (c && c.length === 16) C = Array.from(c); } catch (e) {}
   for (let g = 0; g < ids.size(); g++) {
     let G; try { G = api.GetLine(id, ids.get(g), true); } catch (e) { continue; }
     const M = mul(C, mul(YUP, lp(G.ObjectPlacement, 0)));

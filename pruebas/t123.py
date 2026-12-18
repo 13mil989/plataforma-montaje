@@ -56,5 +56,27 @@ with sync_playwright() as p:
     if pg.evaluate("localStorage.getItem('plat_ejes')")!='0': errs.append('no recuerda apagado')
     pg.click('#btnEjesIfc'); pg.wait_for_timeout(300)
     if not pg.evaluate("window.__ejesInfo().visible"): errs.append('no se volvieron a encender')
+    # --- (V05.33) reabrir: la malla sale de la copia local y los ejes también
+    pg.wait_for_timeout(1500); pg.evaluate("window.__geoPendiente")
+    def reabrir():
+        pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(2000)
+        if pg.is_visible('#clEmail'): pg.fill('#clEmail','x@x.mx'); pg.fill('#clPass','123456'); pg.click('#clFormLogin button[type=submit]'); pg.wait_for_timeout(2500)
+        abrir(pg); pg.wait_for_timeout(2500)
+    reabrir()
+    inf=pg.evaluate("window.__ejesInfo()"); print('desde copia local:', pg.evaluate("window.__geoDesdeCache"), inf['n'], inf['visible'])
+    if not pg.evaluate("window.__geoDesdeCache"): errs.append('no abrió desde la copia local')
+    if inf['n']!=3 or not inf['visible']: errs.append('ejes no se ven al abrir desde la copia local: %s'%inf['n'])
+    seg0=inf['seg']
+    # copia de antes (sin ejes guardados): se calculan aparte y quedan en el mismo lugar
+    pg.evaluate("""()=>new Promise(res=>{ const r=indexedDB.open('plataforma-malla',1); r.onsuccess=()=>{ const db=r.result, tx=db.transaction('modelos','readwrite'), st=tx.objectStore('modelos'); const q=st.openCursor(); q.onsuccess=()=>{ const c=q.result; if(!c){ return; } const v=c.value; if(v && v.fmt){ delete v.ej; c.update(v); } c.continue(); }; tx.oncomplete=()=>res(); }; })""")
+    reabrir(); pg.wait_for_timeout(2500)
+    inf=pg.evaluate("window.__ejesInfo()"); print('copia vieja:', pg.evaluate("window.__geoDesdeCache"), inf['n'])
+    if inf['n']!=3: errs.append('copia sin ejes: no se calcularon (%s)'%inf['n'])
+    elif max(abs(a-b) for a,b in zip(sorted(inf['seg']),sorted(seg0)))>0.01: errs.append('copia sin ejes: posición distinta %s vs %s'%(inf['seg'][:6],seg0[:6]))
+    ej=pg.evaluate("""()=>new Promise(res=>{ const r=indexedDB.open('plataforma-malla',1); r.onsuccess=()=>{ const st=r.result.transaction('modelos').objectStore('modelos'); const q=st.getAll(); q.onsuccess=()=>res(q.result.filter(v=>v&&v.fmt).map(v=>Array.isArray(v.ej)?v.ej.length:-1)); }; })""")
+    print('ejes anotados en la copia:', ej)
+    if 3 not in ej: errs.append('no se anotaron los ejes en la copia local')
+    # Deseleccionar ya no está en la cinta
+    if pg.is_visible('#rbBar #rbDesel'): errs.append('Deseleccionar sigue en la cinta')
     print('errors', errs)
     b.close()
