@@ -1,0 +1,61 @@
+# V05.32: pestaña 2 ordenada en 3 apartados (1 Fases · 2 Pasos de montaje · 3 Reproducir secuencia)
+# y la reproducción con 3 modos: fases completas, pasos de todo el proyecto, pasos de la fase elegida
+src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
+    pg=b.new_page(viewport={'width':1900,'height':900}); pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg.context.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
+    pg.evaluate("""()=>{ let k=0; const X=window.ifcIndex; const L=X.assemblies.size?X.assemblies:X.parts; L.forEach(a=>{ a.allProps=(a.allProps||[]).filter(p=>p.name!=='PHASE'); a.allProps.push({set:'T',name:'PHASE',value:String(k++%2?'15':'14')}); }); window.__faseReleer(); }""")
+    pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(1500)
+    # --- orden de la cinta: 3 apartados numerados, en una sola fila
+    tit=pg.evaluate("[...document.querySelectorAll('#fz2Bar > .mc-g > .mc-t')].map(t=>t.textContent.trim())"); print('apartados:', tit)
+    if len(tit)!=3 or not tit[0].startswith('1Fases') or not tit[1].startswith('2Pasos de montaje') or not tit[2].startswith('3Reproducir secuencia'): errs.append('apartados: %s'%tit)
+    tops=pg.evaluate("[...document.querySelectorAll('#fz2Bar > .mc-g')].map(g=>Math.round(g.getBoundingClientRect().top))"); print('tops', tops)
+    if len(set(tops))!=1: errs.append('los 3 apartados no quedan lado a lado: %s'%tops)
+    modos=pg.evaluate("[...document.querySelectorAll('#fz2SM button')].map(b=>b.textContent.trim())"); print('modos:', modos)
+    if modos!=['🏁 Fases completas','🔢 Pasos del proyecto','🎯 Pasos de la fase']: errs.append('modos: %s'%modos)
+    pg.screenshot(path='/tmp/t124a.png', clip={'x':0,'y':40,'width':1900,'height':200})
+    # --- pasos: 14-1 = u0, 14-2 = u1 + u2 (grupo); el resto de la Fase 14 sin paso; Fase 15 sin pasos
+    U=pg.evaluate("window.__mtUnidadesTodas().map(u=>({uid:u.uid,ids:u.ids,fase:window.__faseDe(u.ids[0])}))")
+    f14=[u for u in U if u['fase']=='Fase 14']; f15=[u for u in U if u['fase']=='Fase 15']
+    clic=lambda u, ctrl=False: pg.evaluate("([id,c])=>window.__mtClickHook({ctrlKey:c,metaKey:false,altKey:false}, id)", [u['ids'][0], ctrl])
+    pg.evaluate("fz2.elegir('Fase 14')"); pg.click('#fz2MAsig'); pg.wait_for_timeout(200)
+    clic(f14[0]); clic(f14[1]); clic(f14[2], ctrl=True)
+    pg.keyboard.press('Escape'); pg.evaluate("fz2.manVer(false)"); pg.wait_for_timeout(200)
+    est=lambda u: pg.evaluate("id=>{ const o=window.__capasColor[0](id); if(!o) return 'normal'; if(o.hide) return 'oculta'; if(o.ghost) return 'fantasma'; const c=o.rgb; return (c && c[0]>0.6 && c[1]<0.08 && c[2]<0.08) ? 'actual' : 'montada'; }", u['ids'][0])
+    # --- modo «Pasos del proyecto»
+    pg.click('#fz2SM button[data-m=pasos]'); pg.wait_for_timeout(150)
+    pg.evaluate("fz2.hasta(0)"); pg.wait_for_timeout(150)
+    S=pg.evaluate("fz2.secEstado()"); print('proyecto:', S['items'])
+    if S['items']!=['Paso 14-1 · Fase 14','Paso 14-2 · Fase 14','Fase 14 · piezas sin paso','Fase 15 (completa, sin pasos)']: errs.append('items proyecto: %s'%S['items'])
+    e0=[est(f14[0]),est(f14[1]),est(f14[3]),est(f15[0])]; print('paso 1:', e0)
+    if e0!=['actual','fantasma','fantasma','fantasma']: errs.append('paso 1: %s'%e0)
+    pg.click('#fz2Bar button[title="Siguiente"]'); pg.wait_for_timeout(150)
+    e1=[est(f14[0]),est(f14[1]),est(f14[2]),est(f14[3]),est(f15[0])]; print('paso 2:', e1)
+    if e1!=['montada','actual','actual','fantasma','fantasma']: errs.append('paso 2: %s'%e1)
+    print('rótulo:', pg.inner_text('#fz2Paso'))
+    if pg.inner_text('#fz2Paso')!='Paso 14-2 · Fase 14 (2/4)': errs.append('rótulo: %s'%pg.inner_text('#fz2Paso'))
+    pg.evaluate("fz2.hasta(3)"); pg.wait_for_timeout(150)
+    e3=[est(f14[3]),est(f15[0])]; print('paso 4:', e3)
+    if e3!=['montada','actual']: errs.append('fase sin pasos completa: %s'%e3)
+    # reproducir: llega al final solo
+    pg.evaluate("fz2.vel(200)"); pg.evaluate("fz2.hasta(-1)"); pg.click('#fz2Play'); pg.wait_for_timeout(1600)
+    S=pg.evaluate("fz2.secEstado()"); print('al terminar:', S['i'], '/', S['n'])
+    if S['i']!=3: errs.append('reproducir no llegó al final: %s'%S['i'])
+    # --- modo «Pasos de la fase»: solo la Fase 14, la 15 siempre en fantasma
+    pg.click('#fz2SM button[data-m=pasosFase]'); pg.wait_for_timeout(150)
+    pg.evaluate("fz2.hasta(2)"); pg.wait_for_timeout(150)
+    S=pg.evaluate("fz2.secEstado()"); print('fase:', S['items'])
+    if S['items']!=['Paso 14-1','Paso 14-2','Fase 14 · piezas sin paso']: errs.append('items fase: %s'%S['items'])
+    if est(f15[0])!='fantasma': errs.append('otra fase visible en «Pasos de la fase»')
+    # --- modo «Fases completas» sigue como antes
+    pg.click('#fz2SM button[data-m=fases]'); pg.wait_for_timeout(150)
+    pg.evaluate("fz2.hasta(0)"); pg.wait_for_timeout(150)
+    print('fases:', pg.inner_text('#fz2Paso'), [est(f14[3]),est(f15[0])])
+    if not pg.inner_text('#fz2Paso').startswith('Hasta: Fase 14') or est(f15[0])!='fantasma': errs.append('modo fases')
+    # ✕ sale de todo
+    pg.evaluate("fz2.salirSecuencia()"); pg.wait_for_timeout(150)
+    if est(f15[0]) in ('fantasma','oculta'): errs.append('✕ no muestra todo')
+    print('errors', errs)
+    b.close()

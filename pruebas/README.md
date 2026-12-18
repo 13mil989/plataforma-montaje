@@ -108,4 +108,5 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t121: Ctrl+Z / Ctrl+Y y arrastrar pasos; «Solo la fase» en pestañas 1 y 5; pestaña 5 «Montar por paso»; informe de suministro desde la pestaña 4 con vista 3D; etiquetas sin encimarse; pestañas angostas (ícono y número)
 - t122: menú «Vistas» con las 7 vistas sin repetidos; menú «Mis vistas» (cargar con un clic, propias y compartidas); la vista guarda y restaura la selección
 - t123: ejes del IFC (IfcGrid): posición sobre las columnas, globos con rótulo y botón «Ejes» para encender/apagar
+- t124: pestaña 2 en 3 apartados (Fases · Pasos de montaje · Reproducir secuencia) y reproducción por fases completas, pasos del proyecto o pasos de la fase
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)
