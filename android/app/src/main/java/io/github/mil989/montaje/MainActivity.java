@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
         raiz.setBackgroundColor(Color.WHITE);
         web = nuevoWeb(false);
         raiz.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        crearCarga();
         setContentView(raiz);
 
         CookieManager.getInstance().setAcceptCookie(true);
@@ -198,13 +199,13 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView v, String url) {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) v.evaluateJavascript(SCRIPT_DESCARGAS, null);
             if (hija) v.evaluateJavascript("window.print=function(){AndroidApp.imprimir()};", null);
-            if (!hija && url != null && esPlataforma(Uri.parse(url))) reintentos = 0;
+            if (!hija && url != null && esPlataforma(Uri.parse(url))) { reintentos = 0; revisarPagina(v); }
             CookieManager.getInstance().flush();
         }
 
         @Override
         public void onPageStarted(WebView v, String url, android.graphics.Bitmap fav) {
-            if (!hija && url != null && url.startsWith("https://")) enError = false;
+            if (!hija && url != null && url.startsWith("https://")) { enError = false; if (esPlataforma(Uri.parse(url))) mostrarCarga(); }
         }
 
         @Override
@@ -226,6 +227,7 @@ public class MainActivity extends Activity {
 
     private void mostrarError(WebView v, int cod, String desc, String url) {
         enError = true;
+        ocultarCarga();
         String det = ("Código " + cod + " · " + desc + "<br>" + url).replace("<script", "");
         String html = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>" +
             "<body style='font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90vh;color:#333;text-align:center;padding:0 18px'>" +
@@ -235,6 +237,86 @@ public class MainActivity extends Activity {
             "<p style='margin-top:28px;font-size:12px;color:#888'>Detalle para soporte:<br>" + det + "<br>WebView " + versionWebView() + " · app " + VERSION_PUENTE + "</p></body>";
         v.loadDataWithBaseURL("about:blank", html, "text/html", "utf-8", null);
         if (reintentos < 3) { hilo.postDelayed(reintento, new int[]{2000, 5000, 10000}[reintentos]); reintentos++; }
+    }
+
+    // ------------------------------------------------------------------ pantalla de carga (la primera vez la plataforma tarda en bajar)
+    private LinearLayout carga;
+    private TextView cargaTxt, cargaDet;
+    private LinearLayout cargaBotones;
+    private int cargaPct = 0;
+    private final List<String> erroresJs = new ArrayList<>();
+    private final Runnable cargaLenta = () -> { if (carga != null && carga.getVisibility() == View.VISIBLE) avisoCarga("La plataforma está tardando en abrir.", false); };
+
+    private void crearCarga() {
+        int marca = getResources().getColor(R.color.ic_fondo, getTheme());
+        float d = getResources().getDisplayMetrics().density;
+        carga = new LinearLayout(this);
+        carga.setOrientation(LinearLayout.VERTICAL);
+        carga.setGravity(Gravity.CENTER);
+        carga.setBackgroundColor(Color.WHITE);
+        carga.setPadding((int) (24 * d), 0, (int) (24 * d), 0);
+        carga.setClickable(true);
+        TextView tit = new TextView(this);
+        tit.setText(getString(R.string.app_name));
+        tit.setTextColor(marca); tit.setTextSize(22); tit.setTypeface(Typeface.DEFAULT_BOLD); tit.setGravity(Gravity.CENTER);
+        android.widget.ProgressBar rueda = new android.widget.ProgressBar(this);
+        rueda.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(marca));
+        cargaTxt = new TextView(this);
+        cargaTxt.setTextColor(0xFF444444); cargaTxt.setTextSize(16); cargaTxt.setGravity(Gravity.CENTER);
+        cargaBotones = new LinearLayout(this);
+        cargaBotones.setOrientation(LinearLayout.VERTICAL); cargaBotones.setGravity(Gravity.CENTER); cargaBotones.setVisibility(View.GONE);
+        android.widget.Button re = new android.widget.Button(this); re.setText("Reintentar"); re.setAllCaps(false);
+        re.setOnClickListener(x -> { reintentos = 0; erroresJs.clear(); web.clearCache(false); web.loadUrl(INICIO); });
+        android.widget.Button nav = new android.widget.Button(this); nav.setText("Abrir en el navegador"); nav.setAllCaps(false);
+        nav.setOnClickListener(x -> abrirFuera(Uri.parse(INICIO)));
+        android.widget.Button ver = new android.widget.Button(this); ver.setText("Ver la plataforma así"); ver.setAllCaps(false);
+        ver.setOnClickListener(x -> ocultarCarga());
+        cargaBotones.addView(re); cargaBotones.addView(nav); cargaBotones.addView(ver);
+        cargaDet = new TextView(this);
+        cargaDet.setTextColor(0xFF888888); cargaDet.setTextSize(11); cargaDet.setGravity(Gravity.CENTER); cargaDet.setTextIsSelectable(true);
+        carga.addView(tit); carga.addView(rueda); carga.addView(cargaTxt); carga.addView(cargaBotones); carga.addView(cargaDet);
+        raiz.addView(carga, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mostrarCarga();
+    }
+
+    private void mostrarCarga() {
+        if (carga == null) return;
+        cargaPct = 0;
+        cargaTxt.setText("Cargando la plataforma…\nLa primera vez puede tardar un poco.");
+        cargaBotones.setVisibility(View.GONE); cargaDet.setText("");
+        carga.setVisibility(View.VISIBLE);
+        hilo.removeCallbacks(cargaLenta); hilo.postDelayed(cargaLenta, 30000);
+    }
+
+    private void ocultarCarga() { if (carga != null) carga.setVisibility(View.GONE); hilo.removeCallbacks(cargaLenta); }
+
+    private void progresoCarga(int pct) {
+        cargaPct = pct;
+        if (carga != null && carga.getVisibility() == View.VISIBLE && cargaBotones.getVisibility() != View.VISIBLE)
+            cargaTxt.setText("Cargando la plataforma… " + pct + " %\nLa primera vez puede tardar un poco.");
+    }
+
+    /** Al terminar de cargar: si la página quedó vacía (sin texto en pantalla), se avisa con el detalle en lugar de dejar la pantalla en blanco. */
+    private void revisarPagina(WebView v) {
+        hilo.postDelayed(() -> v.evaluateJavascript(
+            "(function(){var b=document.body;return b?String((b.innerText||'').trim().length):'-1'})()",
+            r -> {
+                int n; try { n = Integer.parseInt(r.replace("\"", "")); } catch (Exception e) { n = -1; }
+                if (n > 20) ocultarCarga();
+                else avisoCarga("La página abrió vacía.", true);
+            }), 1200);
+    }
+
+    private void avisoCarga(String msg, boolean vacia) {
+        if (carga == null) return;
+        carga.setVisibility(View.VISIBLE);
+        cargaTxt.setText(msg + "\nToca Reintentar. Si sigue igual, manda captura de esta pantalla.");
+        cargaBotones.setVisibility(View.VISIBLE);
+        StringBuilder sb = new StringBuilder("\nDetalle para soporte:\n").append(web.getUrl() == null ? INICIO : web.getUrl())
+            .append("\nAvance ").append(cargaPct).append(" %").append(vacia ? " · vacía" : " · lenta")
+            .append("\nWebView ").append(versionWebView()).append(" · Android ").append(android.os.Build.VERSION.RELEASE).append(" · app ").append(VERSION_PUENTE);
+        synchronized (erroresJs) { for (String e : erroresJs) sb.append("\n• ").append(e); }
+        cargaDet.setText(sb.toString());
     }
 
     private String versionWebView() {
@@ -252,6 +334,19 @@ public class MainActivity extends Activity {
     }
 
     private class Cromo extends WebChromeClient {
+        @Override
+        public void onProgressChanged(WebView v, int pct) { if (v == web) progresoCarga(pct); }
+
+        @Override
+        public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+            if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                String t = m.message() + " (" + m.sourceId().replaceAll(".*/", "") + ":" + m.lineNumber() + ")";
+                if (t.length() > 220) t = t.substring(0, 220) + "…";
+                synchronized (erroresJs) { erroresJs.add(t); if (erroresJs.size() > 6) erroresJs.remove(0); }
+            }
+            return false;
+        }
+
         @Override
         public boolean onCreateWindow(WebView v, boolean dialogo, boolean gesto, android.os.Message msg) {
             WebView hija = nuevoWeb(true);

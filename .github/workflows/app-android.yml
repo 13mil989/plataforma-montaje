@@ -9,6 +9,11 @@ on:
     branches: [main, master]
     paths: ['android/**', '.github/workflows/app-android.yml']
   workflow_dispatch:
+    inputs:
+      usuarios:
+        description: 'Publicar también la app de los USUARIOS (PlataformaMontaje.apk). Sin marcar: solo la de PRUEBAS.'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -51,8 +56,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view app-android >/dev/null 2>&1 || gh release create app-android --title "App Android · Plataforma de Montaje" --notes "Descarga PlataformaMontaje.apk desde el teléfono e instálala (permite instalar apps de esta fuente)." --latest=false
-          gh release upload app-android "$RUNNER_TEMP/PlataformaMontaje.apk" "$RUNNER_TEMP/PlataformaMontaje-PRUEBAS.apk" --clobber
-          gh release edit app-android --notes "Versión 1.0.${{ github.run_number }} · $(date -u +%Y-%m-%d). PlataformaMontaje.apk = versión de los usuarios; PlataformaMontaje-PRUEBAS.apk = beta (base de pruebas), se instala junto a la otra. Descárgala desde el teléfono e instálala (permite instalar apps de esta fuente)."
+          # se trabaja en la beta: la app de los usuarios solo se reemplaza cuando se pide (Run workflow › usuarios)
+          gh release upload app-android "$RUNNER_TEMP/PlataformaMontaje-PRUEBAS.apk" --clobber
+          if [ "${{ inputs.usuarios }}" = "true" ]; then gh release upload app-android "$RUNNER_TEMP/PlataformaMontaje.apk" --clobber; echo "Publicada también la app de usuarios"; fi
+          if [ "${{ inputs.usuarios }}" = "true" ]; then gh release edit app-android --notes "Versión 1.0.${{ github.run_number }} · $(date -u +%Y-%m-%d). PlataformaMontaje.apk = versión de los usuarios; PlataformaMontaje-PRUEBAS.apk = beta (base de pruebas), se instala junto a la otra. Descárgala desde el teléfono e instálala (permite instalar apps de esta fuente)."; fi
       - name: Guardar el registro de la compilación (rama apk-registro)
         if: always()
         run: |
