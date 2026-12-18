@@ -99,5 +99,6 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t112: Reporte de avance en PDF (gerencial: resumen ejecutivo, planta de producción, dirección de montaje); con o sin pesos en el modelo, con la foto del visor
 - t113: Capas IFC «Por Fase (PHASE del IFC)»: ocultar, fantasma, aislar, identificar (seleccionar y encuadrar) y colorear cada fase
 - t114: pestaña 2 «Planeación por fases» (PHASE del IFC): la planeación anterior queda oculta; en la cinta, la fase en una lista desplegable con 👁 🎯 🔍 ✨ y color, y «Secuencia por fase»; el visor usa todo el ancho
-- t115: maniobras dentro de cada fase («fase-maniobra» 14-1, 14-2…): nueva con la selección, sumar (grupo), quitar, ⚡ Auto, más pesada / más larga (LENGTH), estructura ligera (< 500 kg) fuera, vista por maniobra con etiquetas 3D, reordenar y guardado con la obra
+- (t115 → `pruebas/retiradas/`, V05.18: se retiró de la cinta el apartado «Maniobras») maniobras dentro de cada fase («fase-maniobra» 14-1, 14-2…): nueva con la selección, sumar (grupo), quitar, ⚡ Auto, más pesada / más larga (LENGTH), estructura ligera (< 500 kg) fuera, vista por maniobra con etiquetas 3D, reordenar y guardado con la obra
+- t116: al abrir la obra el visor muestra siempre el modelo original (con remisiones aplicadas); «🎨 Pintado» sigue funcionando; letreros flotantes por fase (botón «Letreros fase» en la cinta del visor) en las pestañas con visor; fase oculta sin letrero
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)

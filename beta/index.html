@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218070533" />
+  <meta name="plataforma-build" content="20261218072028" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.16</title>
+  <title>PLATAFORMA DE MONTAJE V05.18</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2870,6 +2870,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <button type="button" class="btn-xs" onclick="clearManualTabPaint(false)" title="Quita el color puesto a mano (a la selección; sin selección, a toda la pestaña)">↺</button>
 <span class="nvx-sep"></span>
 <button type="button" id="btnToggleLayersPanel" class="btn-xs" title="Mostrar u ocultar la lista de capas y ensambles" onclick="toggleRightSubPanel('panelIfcLayers')">🗂️ Capas IFC</button>
+<button type="button" id="btnFaseEtq" class="btn-xs" onclick="faseLetreros()" title="Encender / apagar un letrero flotante por fase (PHASE del IFC) en el modelo">🏷 Letreros de fase</button>
 <div class="vmz-layers-group" id="vmzLayersGroup">
                   <span class="vmz-lbl">🗂️ Capas</span>
                   <select id="layerGroupModeSelect" onchange="renderIfcLayersPanel()" title="Agrupar las capas del modelo por">
@@ -3080,7 +3081,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.16 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.18 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -5466,8 +5467,12 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (window.remisionBlocks.length > 0) {
             // (V04.97) al abrir la obra, si el suministro guardado ya estaba al día, se repinta el modelo sin marcar «cambios sin aplicar»
             const alDia = !window.supplyDirty && window.montajeState && window.montajeState.supply;
-            await window.applyReconciliationAndGpuPaint(alDia ? true : undefined);
+            window.__cargaOriginal = true;   // (V05.17) el suministro se calcula, pero el visor queda en «Original»
+            try { await window.applyReconciliationAndGpuPaint(alDia ? true : undefined); } finally { window.__cargaOriginal = false; }
           }
+          // (V05.17) siempre se abre el modelo original con sus colores originales
+          { const bP = document.getElementById('btnViewPaintedModel'), bO = document.getElementById('btnViewOriginalModel'); if (bP && bO) { bP.classList.remove('active-mode'); bO.classList.add('active-mode'); } }
+          if (typeof window.updateGpuVertexColorsInstant === 'function') window.updateGpuVertexColorsInstant('original');
           setProgressBar(100, '¡Modelo listo!', false);
           window.__ifcLoadOk = true;
         } catch (err) {
@@ -6309,12 +6314,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 
       const btnP = document.getElementById('btnViewPaintedModel');
       const btnO = document.getElementById('btnViewOriginalModel');
+      // (V05.17) al abrir la obra el modelo siempre se ve original (sus colores); el pintado queda listo para «🎨 Pintado»
+      const alAbrir = !!window.__cargaOriginal;
       if (btnP && btnO) {
-        btnP.classList.add('active-mode');
-        btnO.classList.remove('active-mode');
+        btnP.classList.toggle('active-mode', !alAbrir);
+        btnO.classList.toggle('active-mode', alAbrir);
       }
 
-      if (typeof window.buildBatchedGpuModelFromString === 'function' && window.modifiedIfcText) {
+      if (alAbrir) {
+        if (typeof window.updateGpuVertexColorsInstant === 'function') window.updateGpuVertexColorsInstant('original');
+      } else if (typeof window.buildBatchedGpuModelFromString === 'function' && window.modifiedIfcText) {
         setProgressBar(92, 'Cargando y visualizando modelo pintado en visor 3D...', true);
         await window.buildBatchedGpuModelFromString(
           window.modifiedIfcText,
@@ -17092,7 +17101,7 @@ window.__refreshVisibleKpis = function () {
       ['L', 'btnToggleAutoDims', 'cotas', 'Cotas Auto'], ['M', 'nvxPenKind', 'lapiz', null, ['nvxPenKind', 'nvxPenColor', 'rbBorrarMarcas']], ['L', 'nvxPenBtn', 'marcar', 'Marcar'],
       ['M', 'nvxCutBtn', 'corte', 'Corte', ['nvxCutBtn', 'rbQuitarCortes'], 'Corte y caja de sección'], ['S', 'btnComentarios', 'comentario', 'Comentarios'], ['S', 'btnClash', 'choques', 'Choques']]],
     ['Modelo & Capas', [['M', 'btnToggleLayersPanel', 'capas', 'Capas IFC', ['vmzLayersGroup', 'btnToggleLayersPanel'], 'Lista de capas y ensambles'], ['L', tPint, 'pincel'], ['L', badgeEl, null], ['L', 'rbAplicar', 'aplicar', 'Aplicar'],
-      ['S', 'rbRestPint', 'restablecer', 'Quitar color'], ['S', 'btnVistas', 'vistasG', 'Vistas guardadas']]],
+      ['S', 'rbRestPint', 'restablecer', 'Quitar color'], ['S', 'btnVistas', 'vistasG', 'Vistas guardadas'], ['S', 'btnFaseEtq', 'categoria', 'Letreros fase']]],
     ['Obra', [['S', 'btnWalk3', 'recorrido', 'Recorrido'], ['S', 'btnLevels', 'niveles', 'Niveles'], ['S', 'btnToggleOrthoPanel', 'mapa', 'Ortofoto TIF'], ['S', 'btnToggleGpsPanel', 'satelite', 'Satélite GPS']]],
     ['Entorno & Sistema', [['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbFrontal', 'rbLateral', 'nvxStdViewSel']], ['M', null, 'fondo', 'Fondo', ['skyBgSelect', 'viewerBgColor']],
       ['L', 'btnRuedaNav', 'rueda', 'Ruedas N·M'], ['L', 'btnFsToolbar', 'pantalla', 'Pantalla completa'], ['L', 'btnExitFsToolbar', 'salirPantalla', 'Salir pantalla'], ['S', 'fsFireflyAccessWrap']]]
@@ -29345,7 +29354,8 @@ self.onmessage = async (ev) => {
 
   function renderMan(D) {
     var f = F.sel, hayF = !!(D && f && D.fases.has(f));
-    gM.style.display = hayF ? '' : 'none'; if (!hayF) return;
+    gM.style.display = 'none'; F.verMan = false; return;   // (V05.17) apartado «Maniobras» retirado de la cinta (el código y las maniobras guardadas se conservan)
+    if (!hayF) return;
     var R = resumenFase(f), t = function (kg) { return nf(kg / 1000, 2) + ' t'; }, L = R.I;
     if (F.manSel >= (F.man[f] || []).length) F.manSel = Math.max(0, (F.man[f] || []).length - 1);
     $('fz2MT').textContent = 'Maniobras · ' + f + ' · ' + L.length + ' maniobras · ' + R.asig.size + '/' + R.pes.length + ' ensambles';
@@ -29392,6 +29402,58 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN FASES DE SUMINISTRO ===================== -->
+
+<!-- ===================== (V05.17) LETREROS FLOTANTES POR FASE · en todos los visores ===================== -->
+<style>
+  .fz-letreros { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+  .fz-letreros span { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 0.3125rem; padding: 2px 8px 2px 6px; border-radius: 999px; background: rgba(15,23,42,.86); color: #fff; font: 700 12px Inter, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .fz-letreros span i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--c); border: 1px solid rgba(255,255,255,.6); }
+  .fz-letreros span small { color: #cbd5e1; font-weight: 600; font-size: 10.5px; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var LS = 'plat_fase_letreros', on = false; try { on = localStorage.getItem(LS) === '1'; } catch (e) {}
+  var capa = document.createElement('div'); capa.className = 'fz-letreros'; capa.id = 'fzLetreros';
+  var C = { sig: '', fases: [], vis: null, t: 0 };
+  var api = function () { return window.__mtViewerApi || null; };
+  function boton() { var b = document.getElementById('btnFaseEtq'); if (b) { b.classList.toggle('active-toggle', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
+  window.faseLetreros = function (v) { on = v === undefined ? !on : !!v; try { localStorage.setItem(LS, on ? '1' : '0'); } catch (e) {} boton(); C.sig = ''; if (!on) capa.innerHTML = ''; return on; };
+  window.faseLetrerosEstado = function () { return { on: on, fases: C.fases.map(function (f) { return f.nombre; }) }; };
+  // fases del modelo con su caja (letrero arriba, al centro)
+  function calcula() {
+    var a = api(); if (!a || !a.hasModel || !a.hasModel() || !window.__faseDe) return false;
+    var ids = a.allIds(), sig = (window.ifcFileName || '') + '|' + ids.length + '|' + (window.__ifcVer || 0);
+    if (sig === C.sig) return true;
+    var m = new Map(); ids.forEach(function (r) { var id = Number(r), f = window.__faseDe(id) || 'Sin fase'; var e = m.get(f); if (!e) { e = []; m.set(f, e); } e.push(id); });
+    var orden = Array.from(m.keys()).filter(function (f) { return f !== 'Sin fase'; }).sort(window.__faseOrden || undefined), pal = window.__fasePaleta || ['#2563EB'], col = window.__faseColores || {};
+    C.fases = orden.map(function (f, i) { var ls = m.get(f), b = a.boxLocal(ls); return { nombre: f, ids: ls, color: col[f] || pal[i % pal.length], p: b ? [(b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2] : null, muestra: ls.filter(function (x, k) { return k % Math.max(1, Math.floor(ls.length / 24)) === 0; }) }; });
+    capa.innerHTML = C.fases.map(function (f) { return '<span><i></i>' + f.nombre.replace(/[&<>]/g, '') + ' <small>' + f.ids.length + '</small></span>'; }).join('');
+    Array.prototype.forEach.call(capa.children, function (el, k) { el.style.setProperty('--c', C.fases[k].color); });
+    C.sig = sig; C.vis = null; return true;
+  }
+  function cuadro() {
+    requestAnimationFrame(cuadro);
+    if (!on) { if (capa.parentNode) capa.parentNode.removeChild(capa); return; }
+    var st = document.getElementById('viewerStage'), host = st && (st.querySelector('.viewer-canvas-wrap') || st);
+    if (!host || !host.offsetParent || !calcula()) { if (capa.parentNode) capa.parentNode.removeChild(capa); return; }
+    if (capa.parentNode !== host) host.appendChild(capa);
+    var a = api(), now = performance.now();
+    // una fase oculta (todas sus piezas apagadas) no lleva letrero; se revisa cada medio segundo
+    if (!C.vis || now - C.t > 500) { C.t = now; C.vis = C.fases.map(function (f) { return f.muestra.some(function (id) { var s = a.stateOf(id); return !s || s.state !== 0; }); }); var col = window.__faseColores || {}; C.fases.forEach(function (f, k) { if (col[f.nombre] && col[f.nombre] !== f.color) { f.color = col[f.nombre]; capa.children[k].style.setProperty('--c', f.color); } }); }
+    var r = host.getBoundingClientRect(), hijos = capa.children;
+    for (var k = 0; k < hijos.length; k++) {
+      var f = C.fases[k], q = f.p && C.vis[k] ? a.localToClient(f.p) : null, el = hijos[k];
+      if (!q) { el.style.display = 'none'; continue; }
+      el.style.display = ''; el.style.transform = 'translate(' + (q.x - r.left).toFixed(0) + 'px,' + (q.y - r.top).toFixed(0) + 'px) translate(-50%,-140%)';
+    }
+  }
+  boton(); requestAnimationFrame(cuadro);
+  // por si la cinta se arma después: mantiene el botón al día
+  setTimeout(boton, 1500);
+})();
+</script>
+<!-- ===================== FIN LETREROS POR FASE ===================== -->
 
 </body>
 </html>
