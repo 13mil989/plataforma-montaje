@@ -96,3 +96,4 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t109: al abrir la obra se ve el suministro del último «Actualizar» (antes la lista de GlobalId memorizada por nombre devolvía el suministro anterior); datos con GlobalId viejo no reemplazan las piezas
 - t110: Versiones del IFC sin comparación A/B: lista para cargar nueva versión, trabajar con otra y eliminar; en uso la más reciente
 - t111: con conexión lenta la versión nueva llega al volver a abrir (el service worker ya no abandona la descarga; el aviso de versión nueva la deja guardada)
+- t112: Reporte de avance en PDF (gerencial: resumen ejecutivo, planta de producción, dirección de montaje); con o sin pesos en el modelo, con la foto del visor

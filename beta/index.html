@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218042659" />
+  <meta name="plataforma-build" content="20261218044635" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.10</title>
+  <title>PLATAFORMA DE MONTAJE V05.11</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -1636,8 +1636,11 @@
     .mc-cinta .mc-k > .mc-ok-l { width: 100%; justify-content: center; height: 1.3125rem; font-size: 11px; }
     .mc-cinta .mc-o .mc-fecha, .mc-cinta .mc-o .mc-btn, .mc-cinta .mc-o .mc-sw-solo { height: 1.25rem; } .mc-cinta .mc-o .mc-btn { font-size: 10px; padding: 0 0.4375rem; } .mc-cinta .mc-o .mc-fecha { font-size: 10px; width: 7.25rem; min-width: 7.25rem; flex: none; padding: 0 0.25rem; }
     /* (V05.10) Reportes: botones en dos renglones, del mismo alto que las capas */
-    .mc-cinta .mc-rep { display: grid; grid-template-columns: auto auto; gap: 0.125rem 0.1875rem; }
+    .mc-cinta .mc-rep { display: grid; grid-template-columns: auto auto auto; grid-auto-flow: column; grid-template-rows: auto auto; gap: 0.125rem 0.1875rem; }
+    .mc-cinta .mc-rep .mc-rep-pdf { grid-row: span 2; height: auto; background: #b4532a; border-color: #d06a3d; color: #fff; font-weight: 700; line-height: 1.15; text-align: left; } .mc-cinta .mc-rep .mc-rep-pdf:hover { background: #c25e33; }
     .mc-cinta .mc-rep .mc-btn { height: 1.3125rem; font-size: 10.5px; padding: 0 0.5rem; justify-content: flex-start; }
+    .mc-cinta .mc-rep .mc-btn.mc-rep-pdf { height: auto; align-self: stretch; gap: 0.375rem; padding: 0 0.625rem; } .mc-rep-pdf i { font-style: normal; font-size: 15px; }
+    .mc-cinta.c3 .mc-rep .lg4 { display: none; } .mc-cinta.c3 .mc-rep .mc-btn { padding: 0 0.375rem; }
     .mc-cinta.c1 .mc-g-fechas { max-width: 13rem; } .mc-cinta.c1 .mt-status { max-width: 11rem; } .mc-cinta.c1 .mc-g { padding: 0 0.4375rem; }
     .mc-cinta.c2 .lg { display: none; } .mc-cinta.c2 .ct { display: inline; } .mc-cinta.c2 #mcResto .ct2 { display: inline; } .mc-cinta.c2 .mt-status { max-width: 8rem; }
     .mc-cinta.c3 .mc-b .ct2, .mc-cinta.c3 .lg2 { display: none; }
@@ -3071,7 +3074,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.10 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.11 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3252,10 +3255,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div class="mc-t">Reportes</div>
                 <div class="mc-f">
                   <div class="mc-rep">
+                    <button type="button" class="mc-btn mc-rep-pdf" onclick="mtReporteAvance()" title="Reporte de avance en PDF para gerencia, planta de producción y dirección de montaje: avance, curva acumulada, prioridades de suministro, patio y rendimiento"><i>📊</i><span><span class="lg4">Reporte de<br>avance </span>PDF</span></button>
                     <button type="button" class="mc-btn" onclick="mtExportCsv()" title="Reporte de piezas montadas y secuencia en CSV (abre en Excel)">📄 <span class="lg">Montadas CSV</span><span class="ct">CSV</span></button>
                     <button type="button" class="mc-btn vx-dl" data-tab="montadas" onclick="downloadViewIfc(this)" title="Descarga el .IFC como se ve ahora en este visor: colores, rayos X y piezas apagadas">🎨 <span class="lg">IFC pintado</span><span class="ct">IFC</span></button>
-                    <button type="button" class="mc-btn" onclick="mtExportJson()" title="Guardar montaje y secuencia en un archivo .json">💾 Guardar</button>
-                    <button type="button" class="mc-btn" onclick="document.getElementById('mtImportInput').click()" title="Cargar un archivo .json de montaje">📂 Cargar</button>
+                    <button type="button" class="mc-btn" onclick="mtExportJson()" title="Guardar montaje y secuencia en un archivo .json">💾<span class="lg4"> Guardar</span></button>
+                    <button type="button" class="mc-btn" onclick="document.getElementById('mtImportInput').click()" title="Cargar un archivo .json de montaje">📂<span class="lg4"> Cargar</span></button>
                   </div>
                 </div>
               </div>
@@ -3948,6 +3952,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         .trim();
     }
 
+    window.__normalizeMark = function (m) { return normalizeMark(m); };   // (V05.11) para el reporte de avance
     function normalizeMark(raw) {
       return preserveVerbatimMark(raw).toUpperCase();
     }
@@ -7960,6 +7965,248 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       MT.mounted.forEach(function (m) { if (!MT.seqOf.has(m.uid)) rows.push(['', '', '"' + m.mark + '"', m.weightKg.toFixed(1), '', 'SI', m.date].join(',')); });
       download('Montaje_' + baseName() + '.csv', new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
     };
+    /* ---------- (V05.11) Reporte de avance en PDF · nivel gerencial (dirección, planta de producción, dirección de montaje) ---------- */
+    window.mtReporteAvance = function () {
+      var api = API();
+      if (!api || !api.hasModel || !api.hasModel()) { status('Carga primero el .IFC en la pestaña 1 para generar el reporte.', true); return; }
+      var w = window.open('', '_blank');
+      if (!w) { status('El navegador bloqueó la ventana del reporte: permite ventanas emergentes para esta página.', true); return; }
+      try { w.document.write('<p style="font-family:Arial,sans-serif;padding:24px">Preparando el reporte de avance…</p>'); } catch (e) {}
+      var foto = null; try { foto = api.captura ? api.captura(1400) : null; } catch (e) {}
+      var html;
+      try { html = mtReporteHtml(foto); } catch (e) { html = '<p style="font-family:Arial,sans-serif;padding:24px;color:#b91c1c">No se pudo generar el reporte: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</p>'; console.error(e); }
+      w.document.open(); w.document.write(html); w.document.close();
+      status('Reporte de avance listo: usa «Imprimir / Guardar PDF» en la ventana del reporte.');
+    };
+    window.__mtReporteHtml = function () { return mtReporteHtml(null); };   // para las pruebas
+
+    function mtReporteHtml(foto) {
+      var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+      var usaPz = false, UN = 't';
+      var t = function (kg) { return usaPz ? nf(kg || 0, 0) : nf((kg || 0) / 1000, 2); };
+      var pc = function (a, b) { return b > 0 ? a / b * 100 : 0; };
+      var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      var fF = function (s) { var n = dayNum(s); if (n === null) return '—'; var d = new Date(n * 86400000); return pad2(d.getUTCDate()) + '-' + MES[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(2); };
+      var hoyS = todayStr(), hoy = dayNum(hoyS);
+      var lunes = function (n) { var dw = (new Date(n * 86400000).getUTCDay() + 6) % 7; return n - dw; };
+
+      // ---- unidades del modelo con su estado ----
+      var U = window.__mtUnidadesTodas();
+      var bloques = ((MT.supply && MT.supply.blocks) || []).slice().sort(function (a, b) { var x = a.date || '9999', y = b.date || '9999'; return x < y ? -1 : x > y ? 1 : 0; });
+      var remDe = new Map();
+      bloques.forEach(function (b) { b.ids.forEach(function (i) { i = Number(i); if (!remDe.has(i)) remDe.set(i, b); }); });
+      U.forEach(function (u) {
+        var b = null; for (var k = 0; k < u.ids.length && !b; k++) b = remDe.get(Number(u.ids[k])) || null;
+        u.rem = b; u.sum = !!b; u.fSum = b ? (b.date || '') : '';
+        var m = MT.mounted.get(u.uid); u.mont = !!m; u.fMont = m ? (m.date || '') : '';
+        var k2 = MT.seqOf.get(u.uid), st = k2 !== undefined ? MT.seq[k2] : null; u.fPlan = st ? (st.date || '') : '';
+      });
+      // si el modelo no trae pesos, todo se mide en piezas
+      if (!U.some(function (u) { return u.weightKg > 0; })) { usaPz = true; UN = 'pz'; U.forEach(function (u) { u.weightKg = 1; }); }
+      var sum = function (arr) { return arr.reduce(function (s, u) { return s + (u.weightKg || 0); }, 0); };
+      var T = { n: U.length, kg: sum(U) };
+      var Ssum = U.filter(function (u) { return u.sum || u.mont; }), Smont = U.filter(function (u) { return u.mont; });
+      var Spatio = U.filter(function (u) { return u.sum && !u.mont; }), Sfalta = U.filter(function (u) { return !u.sum && !u.mont; });
+      var K = { sum: sum(Ssum), mont: sum(Smont), patio: sum(Spatio), falta: sum(Sfalta) };
+
+      // ---- fechas: plan, suministro y montaje acumulados ----
+      var acum = function (lista, campo) { var m = new Map(); lista.forEach(function (u) { var n = dayNum(u[campo]); if (n === null) return; m.set(n, (m.get(n) || 0) + (u.weightKg || 0)); }); return m; };
+      var mPlan = acum(U.filter(function (u) { return u.fPlan; }), 'fPlan'), mSum = acum(U.filter(function (u) { return u.fSum; }), 'fSum'), mMont = acum(Smont, 'fMont');
+      var todas = [].concat(Array.from(mPlan.keys()), Array.from(mSum.keys()), Array.from(mMont.keys()));
+      var d0 = todas.length ? Math.min.apply(null, todas) : hoy - 30, d1 = Math.max(hoy, todas.length ? Math.max.apply(null, todas) : hoy);
+      if (d1 - d0 < 14) d0 = d1 - 14;
+      var planHoy = 0; mPlan.forEach(function (v, n) { if (n <= hoy) planHoy += v; });
+      var kgPlan = 0; mPlan.forEach(function (v) { kgPlan += v; });
+      var finPlan = mPlan.size ? Math.max.apply(null, Array.from(mPlan.keys())) : null;
+
+      // ---- rendimiento de montaje ----
+      var montEn = function (a, b) { var s = 0; mMont.forEach(function (v, n) { if (n > a && n <= b) s += v; }); return s; };
+      var r7 = montEn(hoy - 7, hoy), r28 = montEn(hoy - 28, hoy);
+      var diasM = mMont.size, prom = diasM ? K.mont / diasM : 0;
+      var ritmoSem = r28 / 4;                    // t por semana (últimas 4 semanas)
+      var resta = T.kg - K.mont, finEst = ritmoSem > 0 ? hoy + Math.ceil(resta / ritmoSem * 7) : null;
+      var desfase = K.mont - planHoy;            // + adelantado · − atrasado (kg)
+
+      // ---- semanas (suministro y montaje) ----
+      var sem = new Map();
+      var aSem = function (m, k) { m.forEach(function (v, n) { var l = lunes(n), e = sem.get(l) || { s: 0, m: 0 }; e[k] += v; sem.set(l, e); }); };
+      aSem(mSum, 's'); aSem(mMont, 'm');
+      var semanas = Array.from(sem.keys()).sort(function (a, b) { return a - b; }).slice(-14);
+
+      // ---- remisiones (estado contra el modelo) ----
+      var B = window.remisionBlocks || [], est = null; try { est = window.__remEstado ? window.__remEstado() : null; } catch (e) {}
+      var normM = function (m) { try { return window.__normalizeMark ? window.__normalizeMark(m) : String(m || '').toUpperCase().replace(/\s+/g, ''); } catch (e) { return String(m || ''); } };
+      var incid = [];
+      var filasRem = B.slice().sort(function (a, b) { var x = a.date || '9999', y = b.date || '9999'; return x < y ? -1 : x > y ? 1 : 0; }).map(function (b) {
+        var its = (b.items || []).filter(function (x) { return x.checked; }), pedidas = its.reduce(function (s, x) { return s + (Number(x.qty) || 0); }, 0);
+        var eb = est && est.blk[b.id], enc = eb ? eb.enc : null, noMod = 0;
+        if (est) its.forEach(function (x) { var r = est.it[b.id + '|' + normM(x.mark)]; if (r && !r.enModelo) { noMod += Number(x.qty) || 0; incid.push({ rem: b.name, fecha: b.date, marca: x.mark, n: Number(x.qty) || 0, tipo: 'No está en el modelo' }); } });
+        var sb = bloques.filter(function (z) { return z.name === b.name; })[0], uR = sb ? U.filter(function (u) { return u.rem === sb; }) : [];
+        var kgR = sum(uR), kgRM = sum(uR.filter(function (u) { return u.mont; }));
+        var faltan = enc !== null ? Math.max(0, pedidas - enc - noMod) : 0;
+        if (faltan) incid.push({ rem: b.name, fecha: b.date, marca: '—', n: faltan, tipo: 'Piezas de más (el modelo no tiene tantas)' });
+        if (!b.validada) incid.push({ rem: b.name, fecha: b.date, marca: '—', n: pedidas, tipo: 'Remisión sin validar' });
+        var estado = !its.length ? 'Vacía' : noMod ? 'No en modelo: ' + noMod : faltan ? 'Revisar: ' + faltan : 'Completa';
+        return { b: b, pz: pedidas, kg: kgR || (est && est.kg[b.id]) || 0, estado: estado, ok: estado === 'Completa', val: !!b.validada, pm: pc(kgRM, kgR) };
+      });
+
+      // ---- por suministrar: prioridad por fecha planeada de montaje ----
+      var porMarca = new Map();
+      Sfalta.forEach(function (u) { var e = porMarca.get(u.mark); if (!e) { e = { mark: u.mark, n: 0, kg: 0, plan: null }; porMarca.set(u.mark, e); } e.n++; e.kg += u.weightKg || 0; var n = dayNum(u.fPlan); if (n !== null && (e.plan === null || n < e.plan)) e.plan = n; });
+      var prio = function (e) { if (e.plan === null) return [4, 'Sin fecha', 'g']; var d = e.plan - hoy; return d < 0 ? [0, 'Atrasada ' + (-d) + ' d', 'r'] : d <= 7 ? [1, 'Urgente · ' + d + ' d', 'n'] : d <= 21 ? [2, 'Próxima · ' + d + ' d', 'a'] : [3, 'Programada · ' + d + ' d', 'v']; };
+      var falta = Array.from(porMarca.values()).sort(function (a, b) { var x = prio(a)[0], y = prio(b)[0]; return x - y || (a.plan || 0) - (b.plan || 0) || b.kg - a.kg; });
+      var resPrio = [0, 1, 2, 3, 4].map(function (k) { var l = falta.filter(function (e) { return prio(e)[0] === k; }); return { n: l.reduce(function (s, e) { return s + e.n; }, 0), kg: l.reduce(function (s, e) { return s + e.kg; }, 0) }; });
+
+      // ---- piezas en patio (llegaron, no montadas): antigüedad ----
+      var patioRem = new Map();
+      Spatio.forEach(function (u) { var b = u.rem, e = patioRem.get(b); if (!e) { e = { b: b, n: 0, kg: 0 }; patioRem.set(b, e); } e.n++; e.kg += u.weightKg || 0; });
+      var edad = function (b) { var n = dayNum(b && b.date); return n === null ? null : hoy - n; };
+      var patio = Array.from(patioRem.values()).sort(function (a, b) { return (edad(b.b) || 0) - (edad(a.b) || 0); });
+      var cub = [[0, 7, '0–7 días'], [8, 15, '8–15 días'], [16, 30, '16–30 días'], [31, 1e9, 'Más de 30 días']].map(function (c) { var l = patio.filter(function (e) { var d = edad(e.b); return d !== null && d >= c[0] && d <= c[1]; }); return { l: c[2], n: l.reduce(function (s, e) { return s + e.n; }, 0), kg: l.reduce(function (s, e) { return s + e.kg; }, 0) }; });
+
+      // ---- próximas 2 semanas de la planeación: ¿hay material? ----
+      var prox = U.filter(function (u) { var n = dayNum(u.fPlan); return !u.mont && n !== null && n <= hoy + 14; });
+      var proxL = prox.filter(function (u) { return u.sum; }), proxF = prox.filter(function (u) { return !u.sum; });
+
+      // ---- últimos días de montaje ----
+      var diasRec = Array.from(mMont.keys()).sort(function (a, b) { return b - a; }).slice(0, 12).map(function (n) { return { n: n, kg: mMont.get(n), pz: Smont.filter(function (u) { return dayNum(u.fMont) === n; }).length }; });
+
+      // =============== gráficas (SVG) ===============
+      var C = { plan: '#F59E0B', sum: '#2563EB', mont: '#16A34A', patio: '#60A5FA', falta: '#CBD5E1', tot: '#0F172A' };
+      // escala de las gráficas: con pocas toneladas usa decimales para no repetir valores
+      var eje = function (v, max) { if (usaPz) return nf(v, max < 8 ? 1 : 0); var m = max / 1000; return nf(v / 1000, m < 4 ? 2 : m < 40 ? 1 : 0); };
+      function curvaS() {
+        var W = 700, H = 250, L = 46, R = 26, Tp = 12, Bt = 30, iw = W - L - R, ih = H - Tp - Bt;
+        var max = Math.max(T.kg, 1), x = function (n) { return L + (n - d0) / Math.max(1, d1 - d0) * iw; }, y = function (kg) { return Tp + ih - kg / max * ih; };
+        var linea = function (m, col, dash) { var ks = Array.from(m.keys()).sort(function (a, b) { return a - b; }); if (!ks.length) return ''; var a = 0, pts = [[x(d0), y(0)]]; ks.forEach(function (n) { pts.push([x(n), y(a)]); a += m.get(n); pts.push([x(n), y(a)]); }); var fin = m === mPlan ? ks[ks.length - 1] : Math.min(hoy, d1); pts.push([x(Math.max(fin, ks[ks.length - 1])), y(a)]);
+          return '<polyline fill="none" stroke="' + col + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="6 4"' : '') + ' points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>'; };
+        var g = '';
+        for (var i = 0; i <= 4; i++) { var v = max * i / 4; g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E2E8F0"/><text x="' + (L - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end" font-size="9" fill="#64748B">' + eje(v, max) + ' ' + UN + '</text>'; }
+        var paso = Math.max(1, Math.ceil((d1 - d0) / 8));
+        for (var n = d0; n <= d1; n += paso) g += '<text x="' + x(n) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9" fill="#64748B">' + fF(fmtDay(n)) + '</text>';
+        g += '<line x1="' + x(hoy) + '" x2="' + x(hoy) + '" y1="' + Tp + '" y2="' + (Tp + ih) + '" stroke="#DC2626" stroke-dasharray="3 3"/><text x="' + (x(hoy) - 4) + '" y="' + (Tp + 10) + '" text-anchor="end" font-size="9" fill="#DC2626" font-weight="700">Hoy</text>';
+        g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(T.kg) + '" y2="' + y(T.kg) + '" stroke="#0F172A" stroke-dasharray="2 3"/><text x="' + (W - R) + '" y="' + (y(T.kg) - 4) + '" text-anchor="end" font-size="9" fill="#0F172A">Total del modelo ' + t(T.kg) + ' ' + UN + '</text>';
+        g += linea(mPlan, C.plan, true) + linea(mSum, C.sum) + linea(mMont, C.mont);
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' + g + '</svg>';
+      }
+      function barrasSem(solo) {
+        if (!semanas.length) return '<p class="m">Sin registros de suministro ni de montaje con fecha.</p>';
+        var W = solo ? 380 : 700, H = solo ? 200 : 190, L = 40, R = 8, Tp = 10, Bt = 30, iw = W - L - R, ih = H - Tp - Bt, n = semanas.length, bw = iw / n;
+        var max = Math.max.apply(null, semanas.map(function (k) { var e = sem.get(k); return solo ? e.m : Math.max(e.s, e.m); }).concat([1]));
+        var g = '';
+        for (var i = 0; i <= 3; i++) { var v = max * i / 3, yy = Tp + ih - v / max * ih; g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#E2E8F0"/><text x="' + (L - 5) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="9" fill="#64748B">' + eje(v, max) + ' ' + UN + '</text>'; }
+        semanas.forEach(function (k, i) {
+          var e = sem.get(k), x0 = L + i * bw + bw * (solo ? 0.2 : 0.14), b = bw * (solo ? 0.6 : 0.34);
+          (solo ? [[e.m, C.mont, 0]] : [[e.s, C.sum, 0], [e.m, C.mont, 1]]).forEach(function (q) { var h = q[0] / max * ih; if (h > 0) g += '<rect x="' + (x0 + q[2] * b).toFixed(1) + '" y="' + (Tp + ih - h).toFixed(1) + '" width="' + (b - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + q[1] + '" rx="1.5"/>'; });
+          g += '<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="8.5" fill="#64748B">' + fF(fmtDay(k)).slice(0, 6) + '</text>';
+        });
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' + g + '</svg>';
+      }
+      var barra = function () {
+        var p = [[K.mont, C.mont, 'Montado'], [K.patio, C.patio, 'En patio'], [K.falta, C.falta, 'Por suministrar']];
+        return '<div class="bar">' + p.map(function (q) { var v = pc(q[0], T.kg); return v > 0 ? '<i style="width:' + v.toFixed(2) + '%;background:' + q[1] + '" title="' + q[2] + '">' + (v >= 7 ? nf(v, 1) + '%' : '') + '</i>' : ''; }).join('') + '</div>' +
+          '<div class="ley">' + p.map(function (q) { return '<span><b style="background:' + q[1] + '"></b>' + q[2] + ' · ' + t(q[0]) + ' ' + UN + ' (' + nf(pc(q[0], T.kg), 1) + '%)</span>'; }).join('') + '</div>';
+      };
+      var kpi = function (tit, val, sub, col) { return '<div class="k" style="border-top-color:' + col + '"><small>' + tit + '</small><b>' + val + '</b><span>' + sub + '</span></div>'; };
+      var semaf = function (c, txt) { return '<span class="s s-' + c + '">' + txt + '</span>'; };
+
+      // =============== datos de la obra ===============
+      var o = null; try { o = window.__cloudObra ? window.__cloudObra() : null; } catch (e) {}
+      var obraN = o && o.nombre ? o.nombre : (window.ifcFileName || 'Obra').replace(/\.ifc$/i, ''), ubic = o && o.ubicacion ? o.ubicacion : '';
+      var ifcN = window.ifcFileName || '';
+      var gen = new Date().toLocaleString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      var enc = function (sub) { return '<div class="hd"><div><div class="tt">REPORTE DE AVANCE · SUMINISTRO Y MONTAJE</div><div class="ob">' + E(obraN) + '</div><div class="m">' + E([ubic, ifcN && 'Modelo: ' + ifcN].filter(Boolean).join(' · ')) + '</div></div><div class="hr"><div class="sub">' + sub + '</div><div>Corte: <b>' + fF(hoyS) + '</b></div><div class="m">Generado: ' + E(gen) + '</div></div></div>'; };
+      var tabla = function (cab, filas, vacio) { return filas.length ? '<table><thead><tr>' + cab.map(function (c) { return '<th' + (c[1] ? ' class="r"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + filas.join('') + '</tbody></table>' : '<p class="m">' + vacio + '</p>'; };
+      var td = function (v, r) { return '<td' + (r ? ' class="r"' : '') + '>' + v + '</td>'; };
+
+      // ---- lectura ejecutiva automática ----
+      var notas = [];
+      notas.push('Avance de montaje: <b>' + nf(pc(K.mont, T.kg), 1) + '%</b> del peso total (' + t(K.mont) + ' de ' + t(T.kg) + ' ' + UN + ').');
+      if (kgPlan > 0) notas.push(desfase >= 0 ? 'Montaje <b>adelantado</b> ' + t(desfase) + ' ' + UN + ' respecto a la planeación a la fecha (' + t(planHoy) + ' ' + UN + ' planeadas).' : 'Montaje <b>atrasado</b> ' + t(-desfase) + ' ' + UN + ' respecto a la planeación a la fecha (' + t(planHoy) + ' ' + UN + ' planeadas; ' + nf(pc(K.mont, planHoy), 0) + '% cumplido).');
+      notas.push('Suministro recibido: <b>' + nf(pc(K.sum, T.kg), 1) + '%</b> (' + t(K.sum) + ' ' + UN + ' en ' + bloques.length + ' remisiones); en patio sin montar: <b>' + t(K.patio) + ' ' + UN + '</b> (' + Spatio.length + ' pz).');
+      if (resPrio[0].n || resPrio[1].n) notas.push('Planta de producción: <b>' + (resPrio[0].n + resPrio[1].n) + ' pz (' + t(resPrio[0].kg + resPrio[1].kg) + ' ' + UN + ')</b> por suministrar están atrasadas o se montan en los próximos 7 días.');
+      if (ritmoSem > 0) notas.push('Ritmo de montaje (últimas 4 semanas): <b>' + t(ritmoSem) + ' ' + UN + '/semana</b>; a este ritmo el montaje termina aprox. el <b>' + fF(fmtDay(finEst)) + '</b>' + (finPlan !== null ? ' (planeado: ' + fF(fmtDay(finPlan)) + (finEst > finPlan ? ', ' + (finEst - finPlan) + ' días después' : '') + ')' : '') + '.');
+      else if (K.mont < T.kg) notas.push('Sin montaje registrado en las últimas 4 semanas: no se puede proyectar la fecha de término.');
+      if (proxF.length) notas.push('De lo planeado para las próximas 2 semanas, <b>' + proxF.length + ' pz (' + t(sum(proxF)) + ' ' + UN + ') aún no llegan a obra</b>.');
+      var sinVal = filasRem.filter(function (r) { return !r.val; }).length; if (sinVal) notas.push(sinVal + ' remisión(es) sin validar.');
+
+      var css = '@page{size:letter;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#0F172A;margin:0;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+        '.pg{padding:14px 18px;page-break-after:always}.pg:last-of-type{page-break-after:auto}' +
+        '.hd{display:flex;justify-content:space-between;gap:14px;border-bottom:3px solid #0F172A;padding-bottom:8px;margin-bottom:10px}.tt{font-size:10px;letter-spacing:1.5px;color:#b4532a;font-weight:700}.ob{font-size:19px;font-weight:800;margin:2px 0}' +
+        '.hr{text-align:right;font-size:11px}.sub{display:inline-block;background:#0F172A;color:#fff;font-weight:700;padding:3px 10px;border-radius:3px;margin-bottom:4px;font-size:10.5px;letter-spacing:.5px}.m{color:#64748B}' +
+        'h2{page-break-after:avoid;break-after:avoid;font-size:12.5px;margin:14px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #CBD5E1;text-transform:uppercase;letter-spacing:.6px}' +
+        '.ks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.k{border:1px solid #E2E8F0;border-top:4px solid;border-radius:4px;padding:6px 8px}.k small{display:block;color:#64748B;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px}.k b{display:block;font-size:19px;margin:2px 0}.k span{font-size:10px;color:#334155}' +
+        '.bar{display:flex;height:20px;border-radius:4px;overflow:hidden;background:#E2E8F0;margin-top:8px}.bar i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:700;font-size:10px}' +
+        '.ley{display:flex;gap:16px;flex-wrap:wrap;margin-top:5px;font-size:10px}.ley b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}' +
+        '.dos{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}.nota{background:#F8FAFC;border-left:4px solid #b4532a;padding:7px 10px;margin:0}.nota li{margin:3px 0}.foto{width:100%;border:1px solid #CBD5E1;border-radius:4px}' +
+        'table{width:100%;border-collapse:collapse;font-size:10px}tr{page-break-inside:avoid}.mini,.ks,.dos>div{page-break-inside:avoid}th,td{border-bottom:1px solid #E2E8F0;padding:3.5px 5px;text-align:left;vertical-align:top}th{background:#F1F5F9;font-size:9.5px;text-transform:uppercase;letter-spacing:.3px}td.r,th.r{text-align:right}tbody tr:nth-child(even) td{background:#FAFBFC}' +
+        '.s{display:inline-block;padding:1px 6px;border-radius:9px;font-size:9.5px;font-weight:700;white-space:nowrap}.s-r{background:#FEE2E2;color:#991B1B}.s-n{background:#FFEDD5;color:#9A3412}.s-a{background:#FEF9C3;color:#854D0E}.s-v{background:#DCFCE7;color:#166534}.s-g{background:#F1F5F9;color:#475569}' +
+        '.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}.mini div{border:1px solid #E2E8F0;border-radius:4px;padding:5px 7px}.mini small{display:block;color:#64748B;font-size:9px}.mini b{font-size:14px}' +
+        '.ley2{font-size:10px;margin:2px 0 0}.ley2 b{display:inline-block;width:14px;height:3px;margin:0 4px 3px 10px;vertical-align:middle}' +
+        '.firmas{display:flex;gap:28px;margin-top:34px}.firmas div{flex:1;border-top:1px solid #0F172A;text-align:center;padding-top:4px;font-size:10px}' +
+        '.np{position:sticky;top:0;background:#0F172A;color:#fff;padding:8px 18px;display:flex;gap:10px;align-items:center;z-index:2}.np button{font-size:13px;padding:6px 14px;border:0;border-radius:5px;background:#b4532a;color:#fff;cursor:pointer}' +
+        '@media print{.np{display:none}.pg{padding:0}}';
+
+      var lim = function (arr, n) { return arr.length > n ? arr.slice(0, n) : arr; };
+      var h = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reporte de avance · ' + E(obraN) + ' · ' + fF(hoyS) + '</title><style>' + css + '</style></head><body>' +
+        '<div class="np"><button onclick="print()">🖨 Imprimir / Guardar PDF</button><span>Reporte de avance · ' + E(obraN) + '</span></div>';
+
+      // ---------- Hoja 1: resumen ejecutivo ----------
+      h += '<section class="pg">' + enc('RESUMEN EJECUTIVO') +
+        (usaPz ? '<p class="m" style="margin:0 0 6px">⚠ El modelo IFC no trae pesos: el avance se mide en piezas.</p>' : '') + '<div class="ks">' +
+        kpi('Modelo', t(T.kg) + ' ' + UN, nf(T.n) + ' piezas', C.tot) +
+        kpi('Suministrado', nf(pc(K.sum, T.kg), 1) + '%', t(K.sum) + ' ' + UN + ' · ' + nf(Ssum.length) + ' pz', C.sum) +
+        kpi('Montado', nf(pc(K.mont, T.kg), 1) + '%', t(K.mont) + ' ' + UN + ' · ' + nf(Smont.length) + ' pz', C.mont) +
+        kpi('En patio', t(K.patio) + ' ' + UN, nf(Spatio.length) + ' pz sin montar', C.patio) +
+        kpi('Por suministrar', t(K.falta) + ' ' + UN, nf(Sfalta.length) + ' pz', '#94A3B8') +
+        '</div>' + barra() +
+        '<h2>Curva de avance acumulado (' + (usaPz ? 'piezas' : 'toneladas') + ')</h2>' + curvaS() +
+        '<div class="ley2"><b style="background:' + C.plan + '"></b>Planeado<b style="background:' + C.sum + '"></b>Suministrado<b style="background:' + C.mont + '"></b>Montado</div>' +
+        '<div class="dos"><div><h2>Lectura ejecutiva</h2><ul class="nota">' + notas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+        '<h2>Indicadores de montaje</h2><div class="mini">' +
+        '<div><small>Planeado a la fecha</small><b>' + t(planHoy) + ' ' + UN + '</b></div>' +
+        '<div><small>Cumplimiento del plan</small><b>' + (planHoy > 0 ? nf(pc(K.mont, planHoy), 0) + '%' : '—') + '</b></div>' +
+        '<div><small>Últimos 7 días</small><b>' + t(r7) + ' ' + UN + '</b></div>' +
+        '<div><small>Ritmo 4 semanas</small><b>' + t(ritmoSem) + ' ' + UN + '/sem</b></div>' +
+        '<div><small>Promedio por día con montaje</small><b>' + t(prom) + ' ' + UN + '</b></div>' +
+        '<div><small>Días con montaje</small><b>' + diasM + '</b></div>' +
+        '<div><small>Término planeado</small><b>' + (finPlan !== null ? fF(fmtDay(finPlan)) : '—') + '</b></div>' +
+        '<div><small>Término estimado</small><b>' + (finEst !== null ? fF(fmtDay(finEst)) : '—') + '</b></div>' +
+        '</div></div><div><h2>Estado en el modelo 3D</h2>' + (foto ? '<img class="foto" src="' + foto + '">' : '<p class="m">Vista 3D no disponible (abre el visor en la pestaña Montaje antes de generar el reporte).</p>') + '<p class="m" style="margin:3px 0 0">Vista del visor al generar el reporte, con los colores de «Ver y colores».</p></div></div>' +
+        '</section>';
+
+      // ---------- Hoja 2: planta de producción ----------
+      h += '<section class="pg">' + enc('PLANTA DE PRODUCCIÓN') +
+        '<h2>Prioridad de suministro (lo que falta, según la fecha planeada de montaje)</h2><div class="mini">' +
+        [['Atrasado', 0, 'r'], ['Urgente ≤ 7 días', 1, 'n'], ['Próximo ≤ 21 días', 2, 'a'], ['Programado / sin fecha', 3, 'v']].map(function (q) { var r = q[1] === 3 ? { n: resPrio[3].n + resPrio[4].n, kg: resPrio[3].kg + resPrio[4].kg } : resPrio[q[1]]; return '<div>' + semaf(q[2], q[0]) + '<br><b>' + nf(r.n) + ' pz</b> · ' + t(r.kg) + ' ' + UN + '</div>'; }).join('') + '</div>' +
+        tabla([['Marca'], ['Piezas', 1], ['Peso ' + UN, 1], ['Montaje planeado'], ['Prioridad']], lim(falta, 32).map(function (e) { var p = prio(e); return '<tr>' + td(E(e.mark)) + td(nf(e.n), 1) + td(t(e.kg), 1) + td(e.plan !== null ? fF(fmtDay(e.plan)) : '—') + td(semaf(p[2], p[1])) + '</tr>'; }), 'Todo el modelo ya está suministrado.') +
+        (falta.length > 32 ? '<p class="m">… y ' + (falta.length - 32) + ' marcas más (' + t(falta.slice(32).reduce(function (s, e) { return s + e.kg; }, 0)) + ' ' + UN + ').</p>' : '') +
+        '<h2>Embarques por semana (' + UN + ')</h2>' + barrasSem() + '<div class="ley2"><b style="background:' + C.sum + ';height:8px"></b>Suministrado<b style="background:' + C.mont + ';height:8px"></b>Montado</div>' +
+        '<h2>Remisiones recibidas</h2>' +
+        tabla([['Remisión'], ['Fecha'], ['Piezas', 1], ['Peso ' + UN, 1], ['Estado'], ['Validada'], ['Montado', 1]], filasRem.map(function (r) { return '<tr>' + td(E(r.b.name)) + td(fF(r.b.date)) + td(nf(r.pz), 1) + td(t(r.kg), 1) + td(semaf(r.ok ? 'v' : 'n', E(r.estado))) + td(r.val ? semaf('v', 'Sí') : semaf('g', 'No')) + td(nf(r.pm, 0) + '%', 1) + '</tr>'; }), 'No hay remisiones cargadas.') +
+        (incid.length ? '<h2>Aclaraciones con el fabricante</h2>' + tabla([['Remisión'], ['Fecha'], ['Marca'], ['Piezas', 1], ['Observación']], lim(incid, 25).map(function (x) { return '<tr>' + td(E(x.rem)) + td(fF(x.fecha)) + td(E(x.marca)) + td(nf(x.n), 1) + td(E(x.tipo)) + '</tr>'; }), '') + (incid.length > 25 ? '<p class="m">… y ' + (incid.length - 25) + ' observaciones más.</p>' : '') : '') +
+        '</section>';
+
+      // ---------- Hoja 3: dirección de montaje ----------
+      h += '<section class="pg">' + enc('DIRECCIÓN DE MONTAJE') +
+        '<h2>Material para las próximas 2 semanas (según planeación)</h2><div class="mini">' +
+        '<div><small>Planeado ≤ 14 días (sin montar)</small><b>' + nf(prox.length) + ' pz</b> · ' + t(sum(prox)) + ' ' + UN + '</div>' +
+        '<div><small>Ya en obra · listo para montar</small><b style="color:#166534">' + nf(proxL.length) + ' pz</b> · ' + t(sum(proxL)) + ' ' + UN + '</div>' +
+        '<div><small>Aún no llega</small><b style="color:#991B1B">' + nf(proxF.length) + ' pz</b> · ' + t(sum(proxF)) + ' ' + UN + '</div>' +
+        '<div><small>Disponibilidad</small><b>' + (prox.length ? nf(pc(proxL.length, prox.length), 0) + '%' : '—') + '</b></div></div>' +
+        '<h2>Piezas en patio (llegaron y no se han montado)</h2><div class="mini">' + cub.map(function (c, i) { return '<div><small>' + c.l + ' en obra</small><b' + (i === 3 && c.n ? ' style="color:#991B1B"' : '') + '>' + nf(c.n) + ' pz</b> · ' + t(c.kg) + ' ' + UN + '</div>'; }).join('') + '</div>' +
+        tabla([['Remisión'], ['Llegó'], ['Días en obra', 1], ['Piezas', 1], ['Peso ' + UN, 1]], lim(patio, 20).map(function (e) { var d = edad(e.b); return '<tr>' + td(E(e.b ? e.b.name : '—')) + td(fF(e.b && e.b.date)) + td(d === null ? '—' : (d > 30 ? semaf('r', d) : d > 15 ? semaf('a', d) : nf(d)), 1) + td(nf(e.n), 1) + td(t(e.kg), 1) + '</tr>'; }), 'No hay piezas en patio.') +
+        '<div class="dos"><div><h2>Montaje por semana (' + UN + ')</h2>' + barrasSem(true) + '</div><div><h2>Últimos días con montaje</h2>' +
+        tabla([['Fecha'], ['Piezas', 1], ['Peso ' + UN, 1]], diasRec.map(function (d) { return '<tr>' + td(fF(fmtDay(d.n))) + td(nf(d.pz), 1) + td(t(d.kg), 1) + '</tr>'; }), 'Aún no hay montaje registrado.') + '</div></div>' +
+        '<div class="firmas"><div>Gerencia de proyecto</div><div>Planta de producción</div><div>Dirección de montaje</div></div>' +
+        '<p class="m" style="margin-top:10px;font-size:9px">Pesos del modelo IFC; suministro según remisiones aplicadas al modelo; montaje según lo marcado en la plataforma. Generado por la Plataforma de Montaje.</p>' +
+        '</section>';
+
+      h += '<script>window.onload=function(){setTimeout(function(){try{print()}catch(e){}},500)}<\/script></body></html>';
+      return h;
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
       var inp = $('mtImportInput');
       if (inp) inp.addEventListener('change', function (e) {
@@ -11315,6 +11562,9 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
+        // (V05.11) foto de lo que muestra el visor ahora (para los reportes): se dibuja y se lee en el mismo paso
+        captura: (ancho) => { try { if (!renderer || !renderer.domElement.offsetParent) return null; drawNow(); const c = renderer.domElement; if (!ancho || c.width <= ancho) return c.toDataURL('image/jpeg', 0.86);
+          const k = ancho / c.width, o = document.createElement('canvas'); o.width = ancho; o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', 0.86); } catch (e) { return null; } },
         // (V04.42) firma de forma: piezas idénticas (mismo número de vértices y mismas medidas) dan la misma firma aunque cambie su nombre
         shapeSig: (id) => {
           const e = elemById.get(Number(id)); if (!e) return '';
