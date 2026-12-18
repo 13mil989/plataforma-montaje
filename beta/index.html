@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218035045" />
+  <meta name="plataforma-build" content="20261218035940" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.07</title>
+  <title>PLATAFORMA DE MONTAJE V05.08</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3065,7 +3065,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.07 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.08 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -3227,17 +3227,17 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div class="mc-f">
                   <div class="mc-k mc-k-sum" title="Lo SUMINISTRADO (lo que ya llegó a obra)">
                     <button type="button" class="mc-b" id="mcSum" onclick="mtCapa('sum')" title="Encender / apagar lo SUMINISTRADO (lo que ya llegó a obra)"><i>🚚</i><span class="lg2">Suministro</span></button>
-                    <div class="mc-o"><div class="mc-seg"><button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Suministro: cada remisión con su color">🎨 <span class="lg">Por remisión</span><span class="ct">Remisión</span></button><button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Suministro: todo de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
-                    <label class="mc-sw" title="Color del suministro («Un color»)"><input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" /><span></span></label></div>
+                    <div class="mc-o"><div class="mc-seg"><button type="button" id="mcColRem" onclick="mtCapaColor('rem')" title="Suministro por remisiones: cada remisión con su color">🎨 <span class="lg">Por remisiones</span><span class="ct">Remisiones</span></button><button type="button" id="mcColUno" onclick="mtCapaColor('uno')" title="Suministro en conjunto: todo de un solo color">● <span class="lg">En conjunto</span><span class="ct">Conjunto</span></button></div>
+                    <label class="mc-sw" title="Color del suministro en conjunto"><input type="color" id="mcColor" value="#2563EB" onchange="mtCapaColor('uno', this.value)" /><span></span></label></div>
                   </div>
                   <div class="mc-k mc-k-mont" title="Lo MONTADO">
                     <button type="button" class="mc-b" id="mcMont" onclick="mtCapa('mont')" title="Encender / apagar lo MONTADO"><i>🏗</i><span class="lg2">Montaje</span></button>
-                    <div class="mc-o"><div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Montaje: cada fecha con su color (el que se registró al marcarla)">📅 <span class="lg">Por fecha</span><span class="ct">Fecha</span></button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Montaje: todo de un solo color">● <span class="lg">Un color</span><span class="ct">Uno</span></button></div>
-                    <label class="mc-sw" title="Color del montaje («Un color»)"><input type="color" id="mcMColor" value="#16A34A" onchange="mtCapaMont('uno', this.value)" /><span></span></label></div>
+                    <div class="mc-o"><div class="mc-seg"><button type="button" id="mcMColFecha" onclick="mtCapaMont('fecha')" title="Montaje por fechas de montaje: cada fecha con su color (el que se registró al marcarla)">📅 <span class="lg">Por fechas de montaje</span><span class="ct">Por fechas</span></button><button type="button" id="mcMColUno" onclick="mtCapaMont('uno')" title="Montaje en conjunto: todo de un solo color">● <span class="lg">En conjunto</span><span class="ct">Conjunto</span></button></div>
+                    <label class="mc-sw" title="Color del montaje en conjunto"><input type="color" id="mcMColor" value="#16A34A" onchange="mtCapaMont('uno', this.value)" /><span></span></label></div>
                   </div>
                   <div class="mc-k mc-k-resto" title="Lo POR SUMINISTRAR (aún no llega a obra)">
                     <button type="button" class="mc-b" id="mcResto" onclick="mtCapa('resto')" title="Encender / apagar lo POR SUMINISTRAR (aún no llega a obra)"><i>⬜</i><span class="lg3">Por suministrar</span></button>
-                    <div class="mc-o"><span class="mc-ol">Color</span><label class="mc-sw" title="Color de lo por suministrar"><input type="color" id="mcRColor" value="#D9DCE1" onchange="mtCapaResto(this.value)" /><span></span></label></div>
+                    <div class="mc-o"><span class="mc-ol">En conjunto</span><label class="mc-sw" title="Color de lo por suministrar"><input type="color" id="mcRColor" value="#D9DCE1" onchange="mtCapaResto(this.value)" /><span></span></label></div>
                   </div>
                 </div>
               </div>
@@ -3252,7 +3252,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
             </div>
 
             <div class="mt-hint">
-              <b>Ver y colores:</b> cada capa tiene su botón y sus colores — 🚚 Suministro (por remisión o un color), 🏗 Montaje (por fecha o un color) y ⬜ Por suministrar; los botones se encienden o apagan y se combinan: por ejemplo, solo 🏗 aísla lo montado y 🚚 + 🏗 muestra ambos sin el resto. El suministro se pinta por remisión o de un solo color.<br>
+              <b>Ver y colores:</b> cada capa tiene su botón y sus colores — 🚚 Suministro (por remisiones o en conjunto), 🏗 Montaje (por fechas de montaje o en conjunto) y ⬜ Por suministrar (en conjunto); los botones se encienden o apagan y se combinan: por ejemplo, solo 🏗 aísla lo montado y 🚚 + 🏗 muestra ambos sin el resto. El suministro se pinta por remisión o de un solo color.<br>
               <b>Montadas:</b> selecciona piezas en el modelo (clic, Ctrl + clic o ventana), elige color y fecha, y pulsa «Marcar selección como montada». <b>Solo se pueden montar piezas ya suministradas</b> (actualiza el suministro en su pestaña).
               Las herramientas del visor (capas, cortes, medición, vistas…) son las mismas de la pestaña 1.
             </div>
@@ -7764,7 +7764,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       if (!ks.length) { box.innerHTML = '<span class="mc-vacio">Sin montajes</span>'; return; }
       box.innerHTML = ks.map(function (f) {
         var c = porFecha ? colorFecha({ date: f === 'sin fecha' ? '' : f, color: (Array.from(MT.mounted.values()).find(function (m) { return (m.date || 'sin fecha') === f; }) || {}).color }) : (C.mhex || '#16A34A');
-        return '<label class="mc-fc' + (porFecha ? '' : ' fijo') + '" style="--c:' + c + '" title="' + (porFecha ? 'Cambia el color de lo montado el ' + f : 'Con «Un color» todas las fechas usan el mismo') + '"><input type="color" value="' + c + '" data-f="' + f + '"' + (porFecha ? '' : ' disabled') + '><b>' + f + '</b><small>' + fs[f] + ' pz</small></label>';
+        return '<label class="mc-fc' + (porFecha ? '' : ' fijo') + '" style="--c:' + c + '" title="' + (porFecha ? 'Cambia el color de lo montado el ' + f : 'En conjunto todas las fechas usan el mismo color') + '"><input type="color" value="' + c + '" data-f="' + f + '"' + (porFecha ? '' : ' disabled') + '><b>' + f + '</b><small>' + fs[f] + ' pz</small></label>';
       }).join('');
       box.querySelectorAll('input[data-f]').forEach(function (i) { i.onchange = function () { MT.capa.fechas[i.dataset.f] = i.value; i.parentNode.style.setProperty('--c', i.value); guardaCapas(); applyView(); }; });
     }
