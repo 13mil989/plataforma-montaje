@@ -1,4 +1,4 @@
-# V04.93: pestaña Montaje — botones combinables: Suministro / Montaje / No suministrado (encender-apagar)
+# V04.93 · V05.06: pestaña Montaje — botones combinables: Suministro / Montaje / Por suministrar (encender-apagar), con sus colores en un solo apartado
 # y color del suministro por remisión o de un solo color
 import json
 src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
