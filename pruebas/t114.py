@@ -7,9 +7,14 @@ with sync_playwright() as p:
     pg.context.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
     pg.evaluate("""()=>{ let k=0; const X=window.ifcIndex; const L=X.assemblies.size?X.assemblies:X.parts; L.forEach(a=>{ a.allProps=(a.allProps||[]).filter(p=>p.name!=='PHASE'); if(k%10!==9) a.allProps.push({set:'Tekla Assembly',name:'PHASE',value:String(1+(k%3)*6)}); k++; }); window.__faseReleer && window.__faseReleer(); }""")
     pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(1500)
-    vis=pg.evaluate("""()=>({vieja: getComputedStyle(document.getElementById('mtArmar')).display, ladoViejo: getComputedStyle(document.querySelector('#tabPaneSecuencia .mt-side:not(.fz2-side)')).display, cinta: !!document.getElementById('fz2Bar').offsetParent, lado: !!document.getElementById('fz2Side').offsetParent})""")
+    vis=pg.evaluate("""()=>({vieja: getComputedStyle(document.getElementById('mtArmar')).display, ladoViejo: getComputedStyle(document.querySelector('#tabPaneSecuencia .mt-side:not(.fz2-side)')).display, cinta: !!document.getElementById('fz2Bar').offsetParent, lado: !!document.getElementById('fz2Side'),
+      margen: getComputedStyle(document.querySelector('#tabPaneSecuencia .viewer-canvas-wrap')).marginRight, drop: document.getElementById('fz2DropN').textContent})""")
     print('pantalla:', vis)
-    if vis['vieja']!='none' or vis['ladoViejo']!='none' or not vis['cinta'] or not vis['lado']: errs.append('la planeación vieja debe ocultarse y verse el módulo nuevo')
+    if vis['vieja']!='none' or vis['ladoViejo']!='none' or not vis['cinta'] or vis['lado']: errs.append('la planeación vieja debe ocultarse; la lista va en la cinta (sin panel lateral)')
+    if vis['margen'] not in ('0px',): errs.append('el visor debe usar todo el ancho: '+vis['margen'])
+    if vis['drop']!='Fase 1': errs.append('la fase inicial en la cinta debe ser la primera')
+    pg.click('#fz2Drop'); pg.wait_for_timeout(300)
+    if pg.evaluate("document.getElementById('fz2Pop').hidden"): errs.append('la lista desplegable no abre')
     E=pg.evaluate("fz2.estado()"); print('fases:', [(f['fase'],f['elementos'],f['piezas']) for f in E['fases']])
     if E['orden'][:3]!=['Fase 1','Fase 7','Fase 13']: errs.append('orden de fases')
     filas=pg.evaluate("document.querySelectorAll('#fz2Lista .fz2-f').length"); print('filas:', filas)
@@ -19,14 +24,21 @@ with sync_playwright() as p:
     col={f['fase']:f['color'] for f in E['fases']}
     a=look(por['Fase 7'][0]); print('Fase 7 por color:', a, col['Fase 7'])
     if a['look']!=lin(col['Fase 7']): errs.append('color por fase')
-    # ocultar / aislar / resto oculto
+    # desde la lista: ocultar
     pg.click('.fz2-f[data-f="Fase 1"] [data-a="ver"]'); pg.wait_for_timeout(200)
     if look(por['Fase 1'][0])['state']!=0: errs.append('ocultar fase')
-    pg.click('.fz2-f[data-f="Fase 1"] [data-a="ver"]'); pg.click('.fz2-f[data-f="Fase 13"] [data-a="ais"]'); pg.wait_for_timeout(200)
+    pg.click('.fz2-f[data-f="Fase 1"] [data-a="ver"]')
+    # elegir la Fase 13 en la lista (cierra la lista) y trabajarla con los botones de la cinta
+    pg.click('.fz2-f[data-f="Fase 13"] b[data-a="eleg"]'); pg.wait_for_timeout(200)
+    print('cinta:', pg.inner_text('#fz2DropN'), pg.inner_text('#fz2DropI'), '| lista abierta:', not pg.evaluate("document.getElementById('fz2Pop').hidden"))
+    if pg.inner_text('#fz2DropN')!='Fase 13' or not pg.evaluate("document.getElementById('fz2Pop').hidden"): errs.append('elegir fase en la lista')
+    pg.click('#fz2BAis'); pg.wait_for_timeout(200)
     s13,s1=look(por['Fase 13'][0])['state'],look(por['Fase 1'][0])['state']; print('aislar 13:', s13, s1)
     if s13!=1 or s1!=2: errs.append('aislar en fantasma')
     if pg.evaluate("!!document.getElementById('fz2Resto') || !!document.getElementById('fz2BtnAislar')"): errs.append('«Lo apagado» y «Fases marcadas» ya no van en la cinta')
     pg.evaluate("fz2.verTodas()")
+    pg.click('#fz2BSel'); n13=pg.evaluate("window.__mtViewerApi.getSelection().raw.length")
+    if n13!=len(por['Fase 13']): errs.append('🔍 de la cinta')
     # marcadas: aislar varias y seleccionar
     pg.evaluate("fz2.marcar('Fase 1', true); fz2.marcar('Fase 7', true); fz2.aislar()"); pg.wait_for_timeout(200)
     if look(por['Fase 13'][0])['state']!=2 or look(por['Fase 7'][0])['state']!=1: errs.append('aislar varias')
