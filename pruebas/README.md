@@ -106,4 +106,5 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t119: en «Asignar pasos» la fase sigue aislada (sin paso = color de la fase, otras fases en fantasma), la pieza asignada cambia de color (amarillo; el paso elegido en rojo) y lleva su etiqueta; una pieza solo puede tener un paso; al salir, el aislado sigue
 - t120: pestaña 3 · «📊 Informe PDF» de suministro: para el cliente (sin aclaraciones, firmas entrega/recibe) o gerencial (con aclaraciones con el fabricante); anexo opcional con el detalle de cada remisión; avance por fase; en piezas si el modelo no trae pesos
 - t121: Ctrl+Z / Ctrl+Y y arrastrar pasos; «Solo la fase» en pestañas 1 y 5; pestaña 5 «Montar por paso»; informe de suministro desde la pestaña 4 con vista 3D; etiquetas sin encimarse; pestañas angostas (ícono y número)
+- t122: menú «Vistas» con las 7 vistas sin repetidos; menú «Mis vistas» (cargar con un clic, propias y compartidas); la vista guarda y restaura la selección
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)
