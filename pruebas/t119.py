@@ -1,0 +1,35 @@
+# V05.22: en «Asignar pasos» la fase sigue aislada (sin paso = color de la fase; otras fases en fantasma), la pieza
+# asignada cambia de color y lleva su etiqueta; una pieza no puede tener 2 pasos; al salir, el aislado sigue
+src=open('pruebas/t28.py').read().split('with sync_playwright() as p:')[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
+    pg=b.new_page(viewport={'width':1500,'height':900}); pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg.context.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
+    pg.evaluate("""()=>{ let k=0; const X=window.ifcIndex; const L=X.assemblies.size?X.assemblies:X.parts; L.forEach(a=>{ a.allProps=(a.allProps||[]).filter(p=>p.name!=='PHASE'); a.allProps.push({set:'T',name:'PHASE',value:String(k++%2?'11':'10')}); }); window.__faseReleer(); }""")
+    pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(1500)
+    U=pg.evaluate("window.__mtUnidadesTodas().map(u=>({uid:u.uid,ids:u.ids,fase:window.__faseDe(u.ids[0])}))")
+    f10=[u for u in U if u['fase']=='Fase 10']; f11=[u for u in U if u['fase']=='Fase 11']
+    st=lambda i: pg.evaluate("(i)=>{ window.__mtViewerApi.render&&window.__mtViewerApi.render(); return window.__mtViewerApi.stateOf(i) }", i)
+    lin=lambda h: pg.evaluate("(h)=>window.__mtViewerApi.hexToRgb(h).map(v=>Math.round(v*255))", h)
+    clic=lambda u, ctrl=False: pg.evaluate("([id,c])=>window.__mtClickHook({ctrlKey:c,metaKey:false,altKey:false}, id)", [u['ids'][0], ctrl])
+    col10=pg.evaluate("fz2.estado().fases.find(f=>f.fase==='Fase 10').color")
+    pg.evaluate("fz2.elegir('Fase 10'); fz2.aislar('Fase 10')"); pg.click('#fz2MAsig'); pg.wait_for_timeout(300)
+    a=st(f10[4]['ids'][0]); g=st(f11[0]['ids'][0]); print('sin paso:', a, '· otra fase:', g['state'])
+    if a['look']!=lin(col10): errs.append('en «Asignar pasos», sin paso = color de la fase')
+    if g['state']!=2: errs.append('otras fases en fantasma')
+    clic(f10[0]); clic(f10[1]); pg.wait_for_timeout(500)
+    if st(f10[0]['ids'][0])['look']!=lin('#FACC15'): errs.append('la pieza asignada cambia de color (amarillo)')
+    if st(f10[1]['ids'][0])['look']!=lin('#DC2626'): errs.append('el paso elegido en rojo')
+    et=pg.evaluate("[...document.querySelectorAll('#fz2Etq span')].filter(s=>s.style.display!=='none').map(s=>s.textContent)"); print('etiquetas:', et)
+    if et!=['10-1','10-2']: errs.append('etiquetas')
+    # la misma pieza otra vez, y con Ctrl: no se duplica ni cambia de paso
+    clic(f10[0]); clic(f10[0], ctrl=True); pg.evaluate("fz2.manElegir(1)"); clic(f10[0], ctrl=True)
+    E=pg.evaluate("fz2.manEstado('Fase 10')"); r=[(m['nom'], m['uids']) for m in E['maniobras']]; print('pasos:', [(n,len(x)) for n,x in r])
+    todos=sum([x for n,x in r],[])
+    if len(todos)!=len(set(todos)) or [len(x) for n,x in r]!=[1,1]: errs.append('una pieza, un paso')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    if pg.evaluate("fz2.estado().aislar")!=['Fase 10'] or st(f11[0]['ids'][0])['state']!=2: errs.append('al salir de «Asignar pasos» la fase sigue aislada')
+    if st(f10[0]['ids'][0])['look']!=lin('#FACC15'): errs.append('fuera de «Asignar», la pieza con paso conserva su color')
+    b.close()
+print('errors', errs)

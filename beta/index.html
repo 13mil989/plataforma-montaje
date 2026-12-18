@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218074520" />
+  <meta name="plataforma-build" content="20261218075102" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.21</title>
+  <title>PLATAFORMA DE MONTAJE V05.22</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3085,7 +3085,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.21 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.22 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -27182,6 +27182,7 @@ self.onmessage = async (ev) => {
     g.innerHTML = '<button type="button" id="tabBtnBim" class="xp-tab-btn" role="tab" aria-selected="false" title="Dimensiones BIM: 4D tiempo, 5D costo, 6D sustentabilidad y seguridad, 7D as-built y mantenimiento"><span class="tab-lbl">📈 10. Gestión BIM</span></button>';
     v9.parentNode.parentNode.insertBefore(g, v9.parentNode.nextSibling);
     g.firstChild.addEventListener('click', function () { abrir(); });
+    g.classList.add('oculta-v522');   // (V05.22) pestaña 10 retirada de la barra (el módulo sigue en el código)
   })();
 })();
 </script>
@@ -29213,17 +29214,17 @@ self.onmessage = async (ev) => {
   // umbral de peso, 500 kg por omisión) queda fuera de las maniobras y de su clasificación.
   // =====================================================================================
   F.man = {}; F.umbral = 500; F.verMan = false; F.manSel = 0; F.manOrden = 'num';
-  var PAL_M = ['#2563EB', '#16A34A', '#F59E0B', '#DC2626', '#7C3AED', '#0891B2', '#DB2777', '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#B45309'];
+  var PAL_M = ['#FACC15', '#22D3EE', '#F472B6', '#A3E635', '#FB923C', '#A78BFA', '#34D399', '#F87171', '#60A5FA', '#E879F9', '#FCD34D', '#2DD4BF'];   // (V05.22) tonos vivos, distintos a los de las fases
   var numFase = function (f) { var m = String(f).match(/-?\d+(\.\d+)?/); return m ? m[0] : String(f); };
   var nomMan = function (f, k) { return numFase(f) + '-' + (k + 1); };
   var cambio = function () { F.manVer = (F.manVer || 0) + 1; F.cenCache = null; if (window.__mwChanged) try { window.__mwChanged(); } catch (e) {} };
   // guardado con la obra (montajeState › serialize / loadState)
   // (V05.21) cada paso guarda sus piezas y su fecha: [uid…] o { u: [uid…], d: 'aaaa-mm-dd' }
-  F.pColor = 'uno'; F.pHex = '#F59E0B'; F.fechaNueva = '';
+  F.pColor = 'uno'; F.pHex = '#FACC15'; F.fechaNueva = '';
   var paso = function (uids, fecha) { var g = uids.slice(); g.fecha = fecha || ''; return g; };
   window.__fz2ManGet = function () { var o = {}; Object.keys(F.man).forEach(function (f) { var L = F.man[f].filter(function (g) { return g.length; }).map(function (g) { return g.fecha ? { u: g.slice(), d: g.fecha } : g.slice(); }); if (L.length) o[f] = L; });
-    return Object.keys(o).length || F.umbral !== 500 || F.pColor !== 'uno' || F.pHex !== '#F59E0B' ? { umbral: F.umbral, color: F.pColor, hex: F.pHex, fases: o } : undefined; };
-  window.__fz2ManSet = function (d) { F.man = {}; F.umbral = 500; F.pColor = 'uno'; F.pHex = '#F59E0B';
+    return Object.keys(o).length || F.umbral !== 500 || F.pColor !== 'uno' || F.pHex !== '#FACC15' ? { umbral: F.umbral, color: F.pColor, hex: F.pHex, fases: o } : undefined; };
+  window.__fz2ManSet = function (d) { F.man = {}; F.umbral = 500; F.pColor = 'uno'; F.pHex = '#FACC15';
     if (d && typeof d === 'object') { if (Number(d.umbral) >= 0) F.umbral = Number(d.umbral); if (/^(uno|paso|fecha)$/.test(d.color)) F.pColor = d.color; if (/^#[0-9a-f]{6}$/i.test(d.hex || '')) F.pHex = d.hex;
       var fs = d.fases || {}; Object.keys(fs).forEach(function (f) { if (Array.isArray(fs[f])) F.man[f] = fs[f].map(function (g) { return Array.isArray(g) ? paso(g.map(String), '') : g && Array.isArray(g.u) ? paso(g.u.map(String), g.d || '') : null; }).filter(Boolean); }); }
     F.manSel = 0; F.cenCache = null; F.manVer = (F.manVer || 0) + 1; if (activa()) { render(); pinta(); } };
@@ -29310,10 +29311,14 @@ self.onmessage = async (ev) => {
 
   // ---- cómo se ve la fase en «Ver maniobras» ----
   function vistaMan(id, f) {
-    if (f !== F.sel) return F.ghostOv || (F.ghostOv = fantasma());
-    var D = F.datos; unidades(D); var uid = D.idUid.get(id); if (!uid) return { rgb: rgb('#CBD5E1'), alpha: 1 };
+    var D = F.datos; unidades(D); var uid = D.idUid.get(id);
+    if (f !== F.sel) {   // (V05.22) otras fases: en fantasma, salvo las que estén aisladas junto con la elegida
+      if (F.aislar && F.aislar.has(f)) { var c0 = uid && colorPasoDe(uid, f); return c0 || { rgb: rgb(colorDe(f)), alpha: 1 }; }
+      return F.ghostOv || (F.ghostOv = fantasma());
+    }
+    if (!uid) return { rgb: rgb(colorDe(f)), alpha: 1 };
     var c = colorPasoDe(uid, f); if (c) return c;
-    return { rgb: rgb('#E2E8F0'), alpha: 1 };   // sin paso
+    return { rgb: rgb(colorDe(f)), alpha: 1 };   // sin paso: con el color de su fase (la fase sigue «aislada»)
   }
   F.vistaMan = vistaMan;
 
@@ -29371,7 +29376,7 @@ self.onmessage = async (ev) => {
     if (en >= 0 && !(ev.ctrlKey || ev.metaKey)) { F.manSel = en; render(); pinta(); aviso('«' + u.mark + '» ya está en el paso ' + nomMan(f, en) + ' (Alt + clic para quitarla).'); return true; }
     if ((ev.ctrlKey || ev.metaKey) && L.length) {
       var k = Math.min(F.manSel, L.length - 1); if (en === k) return true;
-      if (en >= 0) L[en].splice(L[en].indexOf(uid), 1);
+      if (en >= 0) { aviso('«' + u.mark + '» ya está en el paso ' + nomMan(f, en) + ': una pieza solo puede tener un paso (Alt + clic para quitarla).'); F.manSel = en; render(); pinta(); return true; }
       L[k].push(uid); limpia(f); F.manSel = Math.max(0, F.man[f].indexOf(L[k])); aviso('«' + u.mark + '» agrupada en el paso ' + nomMan(f, F.manSel) + ' (' + F.man[f][F.manSel].length + ' piezas).');
     } else {
       L.push(paso([uid], F.fechaNueva)); F.manSel = L.length - 1; aviso('Paso ' + nomMan(f, F.manSel) + ': ' + u.mark + (F.fechaNueva ? ' · ' + F.fechaNueva : ''));
@@ -29569,7 +29574,7 @@ self.onmessage = async (ev) => {
   .xp-tabs-strip .xp-tab-btn .tab-lbl { flex: 1 1 auto; min-width: 0; max-width: none !important; display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .xp-tabs-strip .xp-tab-btn .tab-counter-pill { flex: none; }
   .xp-tabs-strip .xp-tab-btn.active-tab { height: 2.375rem; }
-  .xp-tabs-strip > .xp-tabs-spacer { display: none !important; }
+  .xp-tabs-strip > .xp-tabs-spacer, .xp-tabs-strip > .xp-tab-group.oculta-v522 { display: none !important; }
   .xp-tabs-strip > .ws-btn, .xp-tabs-strip > #wsBtn, .xp-tabs-strip > #mwMenuBtn { flex: none !important; height: 2.125rem; align-self: flex-end; zoom: 1 !important; }
   /* menos espacio a la izquierda para que se lean las pestañas */
   .xp-tabs-strip #wsBtn { font-size: 0 !important; min-width: 0 !important; padding: 0 0.625rem !important; } .xp-tabs-strip #wsBtn::before { content: "☰ ▾"; font-size: 0.8125rem; }
@@ -29602,9 +29607,16 @@ self.onmessage = async (ev) => {
   // contadores en cero: no ocupan lugar
   var ceros = function () { st.querySelectorAll('.tab-counter-pill').forEach(function (p) { p.classList.toggle('cero', p.textContent.trim() === '0' || p.textContent.trim() === ''); }); };
   new MutationObserver(ceros).observe(st, { subtree: true, childList: true, characterData: true }); ceros();
-  var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'mwMenuBtn'; btn.className = 'ws-btn'; btn.title = 'Abrir pestañas en otras ventanas (otro monitor o lado a lado)';
-  btn.innerHTML = '🪟 Ventanas <b id="mwMenuN" hidden>0</b> ▾';
+  // (V05.22) sin menú «Ventanas»: doble clic en una pestaña la abre en otra ventana
+  var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'mwMenuBtn'; btn.hidden = true; btn.style.display = 'none';
+  btn.innerHTML = '<b id="mwMenuN" hidden>0</b>';
   st.appendChild(btn);
+  st.querySelectorAll('.xp-tab-group').forEach(function (g) {
+    var pop = g.querySelector('.xp-tab-pop'), tb = g.querySelector('.xp-tab-btn'); if (!pop || !tb) return;
+    var m = (pop.getAttribute('onclick') || '').match(/togglePopOutTab\('([^']+)'\)/); if (!m) return;
+    // (el doble clic para abrir en otra ventana ya existía desde la V04; aquí solo se avisa en la ayuda)
+    tb.title = (tb.title ? tb.title + ' · ' : '') + 'Doble clic: abrir en otra ventana';
+  });
   var menu = document.createElement('div'); menu.id = 'mwMenu'; menu.hidden = true; document.body.appendChild(menu);
   var grupos = function () { return Array.prototype.filter.call(st.querySelectorAll('.xp-tab-group'), function (g) { return g.querySelector('.xp-tab-pop'); }); };
   var claveDe = function (g) { var m = (g.querySelector('.xp-tab-pop').getAttribute('onclick') || '').match(/togglePopOutTab\('([^']+)'\)/); return m ? m[1] : null; };
