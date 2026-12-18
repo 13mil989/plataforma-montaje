@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218073209" />
+  <meta name="plataforma-build" content="20261218073839" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.19</title>
+  <title>PLATAFORMA DE MONTAJE V05.20</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2526,9 +2526,13 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       Object.keys(TITLES).forEach(function (k) {
         var b = document.getElementById('tabPop' + k.charAt(0).toUpperCase() + k.slice(1)); if (!b) return;
         var on = alive(kids[k]);
-        b.classList.toggle('is-on', on); b.title = on ? 'Ver la ventana abierta de esta pestaña' : 'Abrir esta pestaña en otra ventana';
+        b.classList.toggle('is-on', on); b.title = on ? 'Esta pestaña está abierta en otra ventana: clic para traerla al frente' : 'Abrir esta pestaña en otra ventana (por ejemplo, en otro monitor)';
       });
+      if (window.__mwMenuRender) window.__mwMenuRender();
     }
+    // (V05.20) para el menú «🪟 Ventanas»
+    window.__mwAbiertas = function () { return Object.keys(kids).filter(function (k) { return alive(kids[k]); }); };
+    window.__mwCerrar = function (k) { try { if (kids[k]) kids[k].close(); } catch (e) {} delete kids[k]; mark(); };
     window.popOutTab = window.togglePopOutTab = function (key) {
       if (!TITLES[key]) return;
       if (alive(kids[key])) { try { kids[key].focus(); } catch (e) {} return; }
@@ -3081,7 +3085,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.19 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.20 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -16644,6 +16648,7 @@ window.__refreshVisibleKpis = function () {
   }
   function fit() {
     pend = 0;
+    st.classList.remove('tabs-c', 'tabs-s'); st.style.setProperty('--tz', '1'); return;   // (V05.20) las pestañas se reparten todo el ancho (CSS); ya no se abrevian
     if (!st.clientWidth) return;
     st.classList.remove('tabs-c', 'tabs-s'); st.style.setProperty('--tz', '1');
     if (!over()) return;
@@ -29474,6 +29479,89 @@ self.onmessage = async (ev) => {
 })();
 </script>
 <!-- ===================== FIN LETREROS POR FASE ===================== -->
+
+<!-- ===================== (V05.20) BARRA DE PESTAÑAS · todo el ancho, nombres completos, menú «🪟 Ventanas» ===================== -->
+<style>
+  .xp-tabs-strip { gap: 0.1875rem !important; padding: 0.25rem 0.375rem 0 !important; align-items: flex-end !important; flex-wrap: nowrap !important; }
+  .xp-tabs-strip > .xp-tab-group { flex: 1 1 auto !important; min-width: 2.75rem; max-width: 17rem; zoom: 1 !important; position: relative; display: flex !important; align-items: stretch !important; }
+  .xp-tabs-strip > .xp-tab-group > .xp-tab-btn { flex: 1 1 auto !important; min-width: 0 !important; height: 2.125rem; box-sizing: border-box; padding: 0 0.5rem !important; justify-content: flex-start !important; gap: 0.3125rem !important; border-radius: 0.5rem 0.5rem 0 0 !important; overflow: hidden; font-size: 0.75rem !important; }
+  .xp-tabs-strip .tab-counter-pill.cero { display: none !important; }
+  .xp-tabs-strip > .xp-tab-group:has(> .xp-tab-btn.active-tab) { flex-shrink: 0 !important; }   /* la pestaña activa siempre con su nombre completo */
+  #mwMenuBtn b[hidden] { display: none !important; }
+  .xp-tabs-strip > .xp-tab-group > .xp-tab-btn.active-tab:has(+ .xp-tab-pop), .xp-tabs-strip > .xp-tab-group > .xp-tab-btn:has(+ .xp-tab-pop.is-on) { padding-right: 1.875rem !important; }
+  .xp-tabs-strip > .xp-tab-group > .xp-tab-pop { background: var(--t-tab-hover, #FFFDF5) !important; border: 1px solid var(--t-tab-bd, #C9C5B2) !important; color: var(--t-accent, #003399) !important; }
+  .xp-tabs-strip .xp-tab-btn .tab-lbl { flex: 1 1 auto; min-width: 0; max-width: none !important; display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .xp-tabs-strip .xp-tab-btn .tab-counter-pill { flex: none; }
+  .xp-tabs-strip .xp-tab-btn.active-tab { height: 2.375rem; }
+  .xp-tabs-strip > .xp-tabs-spacer { display: none !important; }
+  .xp-tabs-strip > .ws-btn, .xp-tabs-strip > #wsBtn, .xp-tabs-strip > #mwMenuBtn { flex: none !important; height: 2.125rem; align-self: flex-end; zoom: 1 !important; }
+  /* menos espacio a la izquierda para que se lean las pestañas */
+  .xp-tabs-strip #wsBtn { font-size: 0 !important; min-width: 0 !important; padding: 0 0.625rem !important; } .xp-tabs-strip #wsBtn::before { content: "☰ ▾"; font-size: 0.8125rem; }
+  .xp-tabs-strip #cloudBtn { max-width: 10.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: 2.125rem; padding-top: 0 !important; padding-bottom: 0 !important; }
+  .xp-tabs-strip #homeBtn { padding-left: 0.625rem !important; padding-right: 0.625rem !important; font-size: 0 !important; } .xp-tabs-strip #homeBtn::before { content: "🏠"; font-size: 0.875rem; }
+  .xp-tabs-strip { gap: 0.1875rem !important; }
+  /* ⧉ dentro de cada pestaña: se ve en la activa, al pasar el mouse y si ya está en otra ventana */
+  .xp-tabs-strip > .xp-tab-group > .xp-tab-pop { position: absolute; right: 0.3125rem; top: 50%; transform: translateY(-50%); width: 1.375rem; height: 1.375rem; padding: 0 !important; margin: 0 !important; border-radius: 0.3125rem !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 0.8rem !important; line-height: 1; opacity: 0; transition: opacity .12s; z-index: 2; box-shadow: none !important; }
+  .xp-tabs-strip > .xp-tab-group:hover > .xp-tab-pop, .xp-tabs-strip > .xp-tab-group > .xp-tab-btn.active-tab + .xp-tab-pop, .xp-tabs-strip > .xp-tab-group > .xp-tab-pop.is-on { opacity: 1; }
+  .xp-tabs-strip > .xp-tab-group > .xp-tab-pop.is-on { background: #b4532a !important; color: #fff !important; border-color: #b4532a !important; }
+  /* menú de ventanas */
+  #mwMenuBtn { display: inline-flex; align-items: center; gap: 0.3125rem; font-weight: 700; }
+  #mwMenuBtn b { display: inline-flex; min-width: 1.125rem; height: 1.125rem; align-items: center; justify-content: center; border-radius: 999px; background: #b4532a; color: #fff; font-size: 0.6875rem; padding: 0 0.25rem; }
+  #mwMenu { position: fixed; z-index: 100060; width: 23rem; max-width: calc(100vw - 12px); background: #fff; color: #111827; border: 1px solid #CBD5E1; border-radius: 0.625rem; box-shadow: 0 14px 34px rgba(15,23,42,.28); padding: 0.625rem; font: 12px Inter, system-ui, sans-serif; }
+  #mwMenu[hidden] { display: none; }
+  #mwMenu h4 { margin: 0 0 0.25rem; font-size: 13px; } #mwMenu p { margin: 0 0 0.5rem; color: #6B7280; font-size: 11.5px; }
+  #mwMenu .mw-r { display: flex; align-items: center; gap: 0.5rem; padding: 0.3125rem 0.375rem; border-radius: 0.375rem; }
+  #mwMenu .mw-r:hover { background: #F1F5F9; } #mwMenu .mw-r span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mwMenu .mw-r em { font-style: normal; font-size: 10.5px; color: #166534; background: #DCFCE7; border-radius: 999px; padding: 0 0.4375rem; }
+  #mwMenu .mw-r button, #mwMenu .mw-pie button { font-size: 11.5px; padding: 0.1875rem 0.625rem; border-radius: 0.375rem; border: 1px solid #CBD5E1; background: #F8FAFC; cursor: pointer; white-space: nowrap; }
+  #mwMenu .mw-r button.ab { background: #b4532a !important; color: #fff !important; border-color: #b4532a; }
+  #mwMenu .mw-pie { display: flex; justify-content: flex-end; gap: 0.375rem; margin-top: 0.5rem; border-top: 1px solid #E5E7EB; padding-top: 0.5rem; }
+  html[data-dark] #mwMenu { background: #111827; color: #e5e7eb; border-color: #374151; } html[data-dark] #mwMenu .mw-r:hover { background: #1f2937; } html[data-dark] #mwMenu .mw-r button, html[data-dark] #mwMenu .mw-pie button { background: #1f2937; color: #e5e7eb; border-color: #4b5563; }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__MW) return;
+  var st = document.querySelector('.xp-tabs-strip'); if (!st) return;
+  // contadores en cero: no ocupan lugar
+  var ceros = function () { st.querySelectorAll('.tab-counter-pill').forEach(function (p) { p.classList.toggle('cero', p.textContent.trim() === '0' || p.textContent.trim() === ''); }); };
+  new MutationObserver(ceros).observe(st, { subtree: true, childList: true, characterData: true }); ceros();
+  var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'mwMenuBtn'; btn.className = 'ws-btn'; btn.title = 'Abrir pestañas en otras ventanas (otro monitor o lado a lado)';
+  btn.innerHTML = '🪟 Ventanas <b id="mwMenuN" hidden>0</b> ▾';
+  st.appendChild(btn);
+  var menu = document.createElement('div'); menu.id = 'mwMenu'; menu.hidden = true; document.body.appendChild(menu);
+  var grupos = function () { return Array.prototype.filter.call(st.querySelectorAll('.xp-tab-group'), function (g) { return g.querySelector('.xp-tab-pop'); }); };
+  var claveDe = function (g) { var m = (g.querySelector('.xp-tab-pop').getAttribute('onclick') || '').match(/togglePopOutTab\('([^']+)'\)/); return m ? m[1] : null; };
+  function pinta() {
+    var abiertas = window.__mwAbiertas ? window.__mwAbiertas() : [], n = abiertas.length, nb = document.getElementById('mwMenuN');
+    if (nb) { nb.textContent = n; nb.hidden = !n; }
+    if (menu.hidden) return;
+    menu.innerHTML = '<h4>🪟 Multiventana</h4><p>Abre una pestaña en otra ventana para tenerla en otro monitor o lado a lado. Lo que cambies en cualquier ventana se ve en todas.</p>' +
+      grupos().map(function (g) {
+        var k = claveDe(g), lbl = (g.querySelector('.tab-lbl') || g).textContent.replace(/\s+/g, ' ').trim(), on = abiertas.indexOf(k) >= 0;
+        return '<div class="mw-r" data-k="' + k + '"><span>' + lbl.replace(/[&<>]/g, '') + '</span>' + (on ? '<em>abierta</em><button type="button" data-a="ver">Traer al frente</button><button type="button" data-a="cerrar">Regresar aquí</button>' : '<button type="button" class="ab" data-a="abrir">⧉ Abrir aparte</button>') + '</div>';
+      }).join('') +
+      '<div class="mw-pie">' + (n ? '<button type="button" data-a="todas">Regresar todas (' + n + ')</button>' : '') + '<button type="button" data-a="cerrarMenu">Cerrar</button></div>';
+  }
+  window.__mwMenuRender = pinta;
+  function ubica() { var r = btn.getBoundingClientRect(); menu.style.top = (r.bottom + 4) + 'px'; menu.style.left = Math.max(6, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 6)) + 'px'; }
+  function abre(on) { menu.hidden = on === undefined ? !menu.hidden : !on; btn.classList.toggle('active-toggle', !menu.hidden); if (!menu.hidden) { pinta(); ubica(); } }
+  btn.onclick = function (e) { e.stopPropagation(); abre(); };
+  document.addEventListener('mousedown', function (e) { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) abre(false); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) abre(false); });
+  window.addEventListener('resize', function () { if (!menu.hidden) ubica(); });
+  menu.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return; var a = b.dataset.a, r = b.closest('.mw-r'), k = r && r.dataset.k;
+    if (a === 'abrir' || a === 'ver') { if (window.togglePopOutTab) window.togglePopOutTab(k); setTimeout(pinta, 300); }
+    else if (a === 'cerrar') { if (window.__mwCerrar) window.__mwCerrar(k); pinta(); }
+    else if (a === 'todas') { (window.__mwAbiertas ? window.__mwAbiertas() : []).forEach(function (x) { window.__mwCerrar(x); }); pinta(); }
+    else if (a === 'cerrarMenu') abre(false);
+  });
+  setInterval(function () { var n = window.__mwAbiertas ? window.__mwAbiertas().length : 0, nb = document.getElementById('mwMenuN'); if (nb && String(n) !== nb.textContent) pinta(); }, 1500);
+  pinta();
+})();
+</script>
+<!-- ===================== FIN BARRA DE PESTAÑAS ===================== -->
 
 </body>
 </html>
