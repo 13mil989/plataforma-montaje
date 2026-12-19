@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261218235512" />
+  <meta name="plataforma-build" content="20261219001724" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.35</title>
+  <title>PLATAFORMA DE MONTAJE V05.36</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.35 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.36 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29035,6 +29035,54 @@ window.__despejar = function (L, dy) {
   body.fz2-act #mtLabelsOverlay, #tabBadgeSecuencia { display: none !important; }
   .fz2-bar .mc-btn.is-on:hover { background: #c25e33; color: #fff; }
   .fz2-bar { margin-bottom: 0.3125rem; }
+  /* (V05.36) organizador */
+  .fz2-orgb { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .fz2-orgb .btn-xs { background: #b4532a; color: #fff; border-color: #b4532a; font-weight: 700; }
+  .fz2-org { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15,23,42,.45); display: grid; place-items: center; font: 13px Inter, system-ui, sans-serif; }
+  .fz2-org[hidden] { display: none; }
+  .fz2-org .fo-win { width: min(96vw, 1500px); height: min(90vh, 920px); background: #f8fafc; border-radius: 0.875rem; box-shadow: 0 24px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; }
+  .fz2-org .fo-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: #2b3039; color: #fff; }
+  .fz2-org .fo-head b { font-size: 15px; }
+  .fz2-org .fo-sub { color: #cbd5e1; font-size: 12px; margin-right: auto; }
+  .fz2-org .fo-head input { height: 2rem; width: 12rem; border-radius: 0.5rem; border: 1px solid #586172; background: #3a414d; color: #fff; padding: 0 0.625rem; }
+  .fz2-org .fo-head button { height: 2rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid #586172; background: #3a414d; color: #fff; cursor: pointer; font-weight: 600; }
+  .fz2-org .fo-head button.pri { background: #b4532a; border-color: #d06a3d; }
+  .fz2-org .fo-tip { padding: 0.5rem 1rem; background: #fff7ed; color: #7c2d12; font-size: 12px; border-bottom: 1px solid #fed7aa; }
+  .fz2-org .fo-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 26rem; min-height: 0; }
+  .fz2-org .fo-board { display: flex; gap: 0.75rem; padding: 0.875rem; overflow: auto; align-items: flex-start; }
+  .fz2-org .fo-col { flex: 0 0 15rem; background: #eef2f7; border: 1px solid #dbe2ea; border-radius: 0.75rem; display: flex; flex-direction: column; max-height: 100%; border-top: 4px solid #b4532a; }
+  .fz2-org .fo-col.libre { border-top-color: #94a3b8; }
+  .fz2-org .fo-col.nueva { border: 2px dashed #cbd5e1; background: transparent; cursor: pointer; border-top-width: 2px; }
+  .fz2-org .fo-col.drop { outline: 3px solid #b4532a; outline-offset: -1px; background: #fdf2ec; }
+  .fz2-org .fo-ch { padding: 0.5rem 0.625rem 0.375rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; }
+  .fz2-org .fo-ch b { font-size: 13.5px; } .fz2-org .fo-ch small { color: #64748b; font-size: 11.5px; } .fz2-org .fo-ch small.w { width: 100%; }
+  .fz2-org .fo-ch input { flex: 1; min-width: 0; font: 700 13.5px Inter, system-ui, sans-serif; border: 1px solid transparent; background: transparent; border-radius: 0.375rem; padding: 0.1875rem 0.3125rem; }
+  .fz2-org .fo-ch input:hover, .fz2-org .fo-ch input:focus { border-color: #cbd5e1; background: #fff; }
+  .fz2-org .fo-ch .bt { display: flex; gap: 2px; } .fz2-org .fo-ch .bt button { width: 1.5rem; height: 1.5rem; border: 1px solid #d6dbe3; background: #fff; border-radius: 0.3125rem; cursor: pointer; font-size: 10.5px; }
+  .fz2-org .fo-cards { padding: 0 0.5rem 0.5rem; overflow: auto; display: flex; flex-direction: column; gap: 0.375rem; min-height: 3rem; }
+  .fz2-org .fo-card { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid var(--c); border-radius: 0.5rem; padding: 0.4375rem 0.5rem; cursor: grab; user-select: none; }
+  .fz2-org .fo-card:hover { box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+  .fz2-org .fo-card.sel { background: #fff7ed; border-color: #fdba74; border-left-color: var(--c); }
+  .fz2-org .fo-card.cur { box-shadow: 0 0 0 2px #b4532a; }
+  .fz2-org .fo-card .r1 { display: flex; align-items: center; gap: 0.375rem; } .fz2-org .fo-card .dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--c); font-style: normal; flex: none; }
+  .fz2-org .fo-card .n { margin-left: auto; font-size: 11px; color: #b4532a; font-weight: 700; }
+  .fz2-org .fo-card .r2 { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; } .fz2-org .fo-card small { color: #64748b; font-size: 11px; white-space: nowrap; }
+  .fz2-org .fo-card .bar { flex: 1; height: 0.3125rem; background: #e2e8f0; border-radius: 1rem; overflow: hidden; } .fz2-org .fo-card .bar i { display: block; height: 100%; background: #b4532a; }
+  .fz2-org .fo-vacio { color: #94a3b8; text-align: center; padding: 0.875rem 0.5rem; font-size: 12px; } .fz2-org .fo-vacio.grande { padding: 2.5rem 1rem; font-size: 13px; }
+  .fz2-org .fo-steps { border-left: 1px solid #e2e8f0; background: #fff; overflow: auto; padding: 0.75rem; }
+  .fz2-org .fo-sh { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem; border-left: 4px solid var(--c); background: #f8fafc; border-radius: 0.5rem; margin-bottom: 0.5rem; }
+  .fz2-org .fo-sh small { color: #64748b; margin-right: auto; } .fz2-org .fo-sh button { border: 0; background: #b4532a; color: #fff; border-radius: 0.375rem; padding: 0.3125rem 0.625rem; font-weight: 700; cursor: pointer; }
+  .fz2-org .fo-plist { display: flex; flex-direction: column; gap: 0.3125rem; }
+  .fz2-org .fo-step { display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: "h b tg dat" "h mk mk mk" "h fe sep ver"; align-items: center; gap: 0.125rem 0.5rem; padding: 0.4375rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff; cursor: grab; position: relative; }
+  .fz2-org .fo-step .h { grid-area: h; color: #cbd5e1; letter-spacing: -2px; } .fz2-org .fo-step b { grid-area: b; } .fz2-org .fo-step .tg { grid-area: tg; justify-self: start; font-style: normal; font-size: 10.5px; background: #fef3c7; color: #92400e; border-radius: 1rem; padding: 0 0.4375rem; }
+  .fz2-org .fo-step small { grid-area: mk; color: #64748b; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fz2-org .fo-step .dat { grid-area: dat; color: #475569; font-size: 11px; white-space: nowrap; }
+  .fz2-org .fo-step input { grid-area: fe; font-size: 11px; height: 1.5rem; } .fz2-org .fo-step [data-o=sep] { grid-area: sep; justify-self: start; } .fz2-org .fo-step [data-o=ver] { grid-area: ver; justify-self: end; }
+  .fz2-org .fo-step button { border: 1px solid #d6dbe3; background: #fff; border-radius: 0.3125rem; height: 1.5rem; padding: 0 0.5rem; cursor: pointer; font-size: 11.5px; }
+  .fz2-org .fo-step.ins-a { box-shadow: 0 -3px 0 #b4532a; } .fz2-org .fo-step.ins-b { box-shadow: 0 3px 0 #b4532a; }
+  .fz2-org .fo-step.unir { outline: 2px dashed #b4532a; background: #fff7ed; } .fz2-org .fo-step.unir::after { content: '＋ Unir aquí'; position: absolute; right: 0.5rem; top: 0.375rem; color: #b4532a; font-weight: 700; font-size: 11px; }
+  html[data-dark] .fz2-org .fo-win { background: #1a1f27; color: #e5e7eb; } html[data-dark] .fz2-org .fo-col { background: #232a34; border-color: #343c48; } html[data-dark] .fz2-org .fo-card, html[data-dark] .fz2-org .fo-steps, html[data-dark] .fz2-org .fo-step { background: #2b3039; border-color: #3d4552; color: #e5e7eb; }
+  html[data-dark] .fz2-org .fo-sh { background: #232a34; } html[data-dark] .fz2-org .fo-ch input { color: #e5e7eb; } html[data-dark] .fz2-org .fo-ch input:focus { background: #2b3039; } html[data-dark] .fz2-org .fo-tip { background: #3a2a22; color: #fed7aa; border-color: #5c3b2a; }
+  html[data-dark] .fz2-org .fo-card.sel { background: #3a2a22; } html[data-dark] .fz2-org .fo-step button, html[data-dark] .fz2-org .fo-ch .bt button { background: #343c48; color: #e5e7eb; border-color: #4a5260; }
   /* (V05.35) árbol del proyecto en el panel lateral */
   .fz2-side .fz2-tr { display: flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.375rem; border-radius: 0.375rem; font: 12.5px Inter, system-ui, sans-serif; }
   .fz2-side .fz2-tr b { white-space: nowrap; flex: none; }
@@ -29348,6 +29396,7 @@ window.__despejar = function (L, dy) {
   $('fz2BCol').onchange = function () { if (selF()) A.color(selF(), this.value); };
 
   function render() {
+    if (F.orgRefresh) F.orgRefresh();
     var D = datos(), t = function (kg) { return nf(kg / 1000, 2) + ' t'; };
     $('fz2Vel').value = String(F.vel);
     $('fz2Play').textContent = F.play ? '⏸ Pausa' : '▶ Reproducir'; $('fz2Play').classList.toggle('is-on', !!F.play);
@@ -29611,6 +29660,7 @@ window.__despejar = function (L, dy) {
   var gM = document.createElement('div'); gM.className = 'mc-g fz2-gm';
   gM.innerHTML = '<div class="mc-t"><i class="fz2-n">2</i><span id="fz2MT">Pasos de montaje</span></div><div class="mc-f fz2-2f"><div class="fz2-fila">' +
     '<button type="button" class="mc-btn" id="fz2MAsig" title="Clic en una pieza: siguiente paso de su fase · Ctrl + clic: la suma al paso actual (grupo) · Alt + clic: la quita · Esc: salir">🔢 Asignar pasos</button>' +
+    '<button type="button" class="mc-btn" onclick="fz2.organizar(true)" title="Tablero para acomodar etapas, fases y pasos arrastrando">🌳 Organizar</button>' +
     '<button type="button" class="mc-btn" onclick="fz2.manBorrar()" title="Borra los pasos de esta fase">🗑 Borrar pasos</button>' +
     '<button type="button" class="mc-btn" onclick="fz2.deshacer()" title="Deshacer (Ctrl + Z)">↶</button><button type="button" class="mc-btn" onclick="fz2.rehacer()" title="Rehacer (Ctrl + Y)">↷</button>' +
     '<button type="button" class="mc-btn" id="fz2Solo" title="Con fases aisladas, el clic y la ventana solo seleccionan piezas de la fase: lo que está en fantasma encima se atraviesa">🎯 Solo la fase</button>' +
@@ -29658,7 +29708,7 @@ window.__despejar = function (L, dy) {
   side.className = 'mt-side fz2-side'; side.id = 'fz2Side';
   side.innerHTML =
     '<div class="mt-kpis"><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KPas" style="color:#B45309;">0</div><div class="p4-kpi-lbl">Pasos</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KEns">0/0</div><div class="p4-kpi-lbl">Ensambles</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KKg">0.00 t</div><div class="p4-kpi-lbl">Peso con paso</div></div></div>' +
-    '<strong style="color:#003399;">🧮 Secuencia de montaje (fase-paso)</strong>' +
+    '<div class="fz2-orgb"><strong style="color:#003399;">🧮 Secuencia de montaje (fase-paso)</strong><button type="button" class="btn-xs" onclick="fz2.organizar(true)" title="Tablero para acomodar etapas, fases y pasos arrastrando">🌳 Organizar</button></div>' +
     '<div class="fz2-ord" id="fz2Alc">Ver: <button type="button" data-v="fase">Fase elegida</button><button type="button" data-v="todas" title="Proyecto › etapas › fases › pasos">🌳 Árbol del proyecto</button></div>' +
     '<div class="fz2-ord" id="fz2Agr">Agrupar: <button type="button" data-g="paso">Por paso</button><button type="button" data-g="fecha">Por fecha</button></div>' +
     '<div class="fz2-lista" id="fz2Pasos"></div>' +
@@ -29739,6 +29789,138 @@ window.__despejar = function (L, dy) {
     pasoUnir: function (f, k) { var L = F.man[f] || []; if (k < 1 || !L[k]) return; L[k].forEach(function (u) { L[k - 1].push(u); }); L.splice(k, 1); F.manSel = k - 1; cambio(); pinta(); render(); aviso('Paso unido a ' + nomMan(f, k - 1) + ' (mismo grupo).'); },
     pasoSeparar: function (f, k) { var L = F.man[f] || [], g = L[k]; if (!g || g.length < 2) return; var nuevos = g.map(function (u) { return paso([u], g.fecha); }); L.splice.apply(L, [k, 1].concat(nuevos)); F.manSel = k; cambio(); pinta(); render(); aviso('Grupo separado: ' + nuevos.length + ' pasos (' + nomMan(f, k) + ' a ' + nomMan(f, k + nuevos.length - 1) + ').'); },
     arbol: function () { var D = datos(); return D ? { etapas: F.etapas.map(function (e) { return { n: e.n, f: D.orden.filter(function (x) { return e.f.indexOf(x) >= 0; }) }; }), sueltas: D.orden.filter(function (x) { return etapaDe(x) < 0; }), orden: arbolOrden(D) } : null; }
+  });
+
+
+  // ---- (V05.36) ORGANIZADOR: tablero para acomodar el árbol con arrastrar y soltar ----
+  // columnas = etapas (más «Sin etapa»); tarjetas = fases; a la derecha, los pasos de la fase elegida
+  F.orgSel = new Set(); F.orgFase = null; F.orgQ = '';
+  var org = document.createElement('div'); org.className = 'fz2-org'; org.id = 'fz2Org'; org.hidden = true;
+  org.innerHTML =
+    '<div class="fo-win" role="dialog" aria-label="Organizar el proyecto">' +
+      '<div class="fo-head"><b>🌳 Organizar el proyecto</b><span class="fo-sub" id="foSub"></span>' +
+        '<input type="search" id="foQ" placeholder="Buscar fase…" />' +
+        '<button type="button" data-o="undo" title="Deshacer (Ctrl + Z)">↶</button><button type="button" data-o="redo" title="Rehacer (Ctrl + Y)">↷</button>' +
+        '<button type="button" class="pri" data-o="new" title="Nueva etapa vacía">＋ Etapa</button>' +
+        '<button type="button" data-o="close" title="Cerrar (Esc)">✕ Cerrar</button></div>' +
+      '<div class="fo-tip">Arrastra las <b>fases</b> entre columnas para agruparlas en etapas (Ctrl + clic para mover varias). Clic en una fase para ver sus <b>pasos</b> a la derecha: arrástralos al borde de otro paso para <b>cambiar el orden</b> o al centro para <b>unirlos</b> en un grupo.</div>' +
+      '<div class="fo-body"><div class="fo-board" id="foBoard"></div><div class="fo-steps" id="foSteps"></div></div>' +
+    '</div>';
+  document.body.appendChild(org);
+  var drag = null;   // { tipo: 'fase', fs: [...] } | { tipo: 'paso', f, k }
+  function orgCard(D, f) {
+    var I = infoMan(f).filter(function (m) { return m.pz; }), R = resumenFase(f), n = D.fases.get(f).u.length, kg = 0; I.forEach(function (m) { kg += m.kg; });
+    var pct = n ? Math.round(R.asigTodo / n * 100) : 0;
+    return '<div class="fo-card' + (F.orgSel.has(f) ? ' sel' : '') + (F.orgFase === f ? ' cur' : '') + '" draggable="true" data-f="' + E(f) + '" style="--c:' + colorDe(f) + '">' +
+      '<div class="r1"><i class="dot"></i><b>' + E(f) + '</b><span class="n">' + I.length + ' paso' + (I.length === 1 ? '' : 's') + '</span></div>' +
+      '<div class="r2"><span class="bar"><i style="width:' + pct + '%"></i></span><small>' + R.asigTodo + '/' + n + ' ens.' + (D.conPeso && kg ? ' · ' + nf(kg / 1000, 1) + ' t' : '') + '</small></div></div>';
+  }
+  function orgCol(D, i, nombre, fs) {
+    var kg = 0, p = 0; fs.forEach(function (f) { infoMan(f).forEach(function (m) { if (m.pz) { p++; kg += m.kg; } }); });
+    var q = F.orgQ.toLowerCase(), vis = q ? fs.filter(function (f) { return f.toLowerCase().indexOf(q) >= 0; }) : fs;
+    var cab = i < 0 ? '<div class="fo-ch"><b>Sin etapa</b><small>' + fs.length + (fs.length === 1 ? ' fase' : ' fases') + '</small></div>'
+      : '<div class="fo-ch"><input value="' + E(nombre) + '" data-e="' + i + '" title="Nombre de la etapa" /><span class="bt"><button type="button" data-o="izq" data-e="' + i + '" title="Mover la etapa a la izquierda (antes)">◀</button><button type="button" data-o="der" data-e="' + i + '" title="Mover la etapa a la derecha (después)">▶</button><button type="button" data-o="del" data-e="' + i + '" title="Quitar la etapa (sus fases pasan a «Sin etapa»)">🗑</button></span>' +
+        '<small class="w">' + fs.length + ' fase' + (fs.length === 1 ? '' : 's') + ' · ' + p + ' pasos' + (D.conPeso && kg ? ' · ' + nf(kg / 1000, 1) + ' t' : '') + '</small></div>';
+    return '<div class="fo-col' + (i < 0 ? ' libre' : '') + '" data-e="' + i + '">' + cab + '<div class="fo-cards">' + (vis.length ? vis.map(function (f) { return orgCard(D, f); }).join('') : '<div class="fo-vacio">' + (q ? 'Sin coincidencias' : 'Suelta aquí las fases') + '</div>') + '</div></div>';
+  }
+  function orgSteps(D) {
+    var f = F.orgFase, box = $('foSteps');
+    if (!f || !D.fases.has(f)) { box.innerHTML = '<div class="fo-vacio grande">Clic en una fase para ver y acomodar sus pasos.</div>'; return; }
+    var I = infoMan(f).filter(function (m) { return m.pz; }), R = resumenFase(f);
+    box.innerHTML = '<div class="fo-sh" style="--c:' + colorDe(f) + '"><b>' + E(f) + '</b><small>' + I.length + ' pasos · ' + R.asigTodo + '/' + D.fases.get(f).u.length + ' ens.</small>' +
+      '<button type="button" data-o="trabajar" title="Trabajar esta fase en la cinta (asignar pasos)">🔢 Asignar pasos</button></div>' +
+      (I.length ? '<div class="fo-plist">' + I.map(function (m) {
+        return '<div class="fo-step" draggable="true" data-k="' + m.k + '"><span class="h">⋮⋮</span><b>' + E(m.nom) + '</b>' + (m.pz > 1 ? '<i class="tg">grupo · ' + m.pz + '</i>' : '') +
+          '<small>' + E(m.marcas) + '</small><span class="dat">' + (D.conPeso ? nf(m.kg / 1000, 2) + ' t · ' : '') + 'L ' + nf(m.len, 2) + ' m</span>' +
+          '<input type="date" value="' + E(m.fecha) + '" data-o="fecha" title="Fecha del paso" />' +
+          (m.pz > 1 ? '<button type="button" data-o="sep" title="Separar: cada pieza a su propio paso">⇤ Separar</button>' : '') +
+          '<button type="button" data-o="ver" title="Ver en el modelo">🔍</button></div>';
+      }).join('') + '</div>' : '<div class="fo-vacio grande">Sin pasos todavía. Pulsa <b>🔢 Asignar pasos</b> y da clic en las piezas en orden de montaje.</div>');
+  }
+  function orgRender() {
+    if (org.hidden) return; var D = datos(); if (!D) { $('foBoard').innerHTML = '<div class="fo-vacio grande">Carga un .IFC en la pestaña 1.</div>'; $('foSteps').innerHTML = ''; return; }
+    var usadas = new Set(), cols = F.etapas.map(function (e, i) { var fs = D.orden.filter(function (f) { return e.f.indexOf(f) >= 0 && !usadas.has(f); }); fs.forEach(function (f) { usadas.add(f); }); return orgCol(D, i, e.n, fs); });
+    var libres = D.orden.filter(function (f) { return !usadas.has(f); });
+    var sc = $('foBoard').scrollLeft;
+    $('foBoard').innerHTML = orgCol(D, -1, '', libres) + cols.join('') + '<div class="fo-col nueva" data-e="new"><div class="fo-cards"><div class="fo-vacio">＋ Nueva etapa<br><small>suelta aquí fases para crearla con ellas, o da clic</small></div></div></div>';
+    $('foBoard').scrollLeft = sc;
+    var tp = 0; D.orden.forEach(function (f) { tp += infoMan(f).filter(function (m) { return m.pz; }).length; });
+    $('foSub').textContent = F.etapas.length + ' etapa' + (F.etapas.length === 1 ? '' : 's') + ' · ' + D.orden.length + ' fases · ' + tp + ' pasos';
+    orgSteps(D);
+  }
+  var orgPend = false;
+  F.orgRefresh = function () { if (org.hidden || orgPend) return; orgPend = true; requestAnimationFrame(function () { orgPend = false; var a = document.activeElement; if (a && org.contains(a) && a.tagName === 'INPUT' && a.type !== 'search') return; orgRender(); }); };
+  A.organizar = function (on) {
+    org.hidden = on === undefined ? !org.hidden : !on;
+    if (!org.hidden) { if (!F.orgFase) F.orgFase = F.sel; $('foQ').value = F.orgQ; orgRender(); }
+  };
+  // --- clics
+  org.addEventListener('click', function (ev) {
+    if (ev.target === org) return A.organizar(false);
+    var b = ev.target.closest('[data-o]'), o = b && b.dataset.o, card = ev.target.closest('.fo-card');
+    if (o === 'close') return A.organizar(false);
+    if (o === 'undo') return A.deshacer(); if (o === 'redo') return A.rehacer();
+    if (o === 'new' || ev.target.closest('.fo-col.nueva')) { A.etNueva('Etapa ' + (F.etapas.length + 1)); orgRender(); var inp = org.querySelector('.fo-col[data-e="' + (F.etapas.length - 1) + '"] input'); if (inp) { inp.focus(); inp.select(); } return; }
+    if (o === 'izq' || o === 'der') return A.etMover(Number(b.dataset.e), o === 'izq' ? -1 : 1);
+    if (o === 'del') return A.etBorrar(Number(b.dataset.e));
+    if (o === 'trabajar') { F.sel = F.orgFase; A.organizar(false); render(); if (!F.verMan) A.manVer(true); return; }
+    var st = ev.target.closest('.fo-step');
+    if (st && o === 'sep') return A.pasoSeparar(F.orgFase, Number(st.dataset.k));
+    if (st && o === 'ver') { F.sel = F.orgFase; A.organizar(false); A.manSeleccionar(Number(st.dataset.k)); return; }
+    if (card) {
+      var f = card.dataset.f;
+      if (ev.ctrlKey || ev.metaKey) { if (F.orgSel.has(f)) F.orgSel.delete(f); else F.orgSel.add(f); }
+      else { F.orgSel = new Set([f]); F.orgFase = f; }
+      orgRender();
+    }
+  });
+  org.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.matches('.fo-ch input')) return A.etRenombrar(Number(t.dataset.e), t.value);
+    if (t.dataset.o === 'fecha') return A.pasoFecha(Number(t.closest('.fo-step').dataset.k), t.value, F.orgFase);
+  });
+  org.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.matches('.fo-ch input')) ev.target.blur(); });
+  $('foQ').addEventListener('input', function () { F.orgQ = this.value.trim(); orgRender(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !org.hidden && !/INPUT|TEXTAREA/.test(ev.target.tagName)) A.organizar(false); });
+  // --- arrastrar y soltar
+  org.addEventListener('dragstart', function (ev) {
+    var card = ev.target.closest && ev.target.closest('.fo-card'), st = ev.target.closest && ev.target.closest('.fo-step');
+    if (card) { var f = card.dataset.f; if (!F.orgSel.has(f)) F.orgSel = new Set([f]); drag = { tipo: 'fase', fs: Array.from(F.orgSel) }; }
+    else if (st) drag = { tipo: 'paso', f: F.orgFase, k: Number(st.dataset.k) };
+    else return;
+    try { ev.dataTransfer.setData('text/plain', 'fz2'); ev.dataTransfer.effectAllowed = 'move'; } catch (e) {}
+    org.classList.add('arrastrando-' + drag.tipo);
+  });
+  var limpiaMarcas = function () { org.querySelectorAll('.drop, .ins-a, .ins-b, .unir').forEach(function (x) { x.classList.remove('drop', 'ins-a', 'ins-b', 'unir'); }); };
+  var zona = function (ev, st) { var r = st.getBoundingClientRect(), y = (ev.clientY - r.top) / r.height; return y < 0.28 ? 'a' : y > 0.72 ? 'b' : 'u'; };
+  org.addEventListener('dragover', function (ev) {
+    if (!drag) return; limpiaMarcas();
+    if (drag.tipo === 'fase') { var col = ev.target.closest('.fo-col'); if (col) { ev.preventDefault(); col.classList.add('drop'); } return; }
+    var st = ev.target.closest('.fo-step'); if (!st || Number(st.dataset.k) === drag.k) return;
+    ev.preventDefault(); var z = zona(ev, st); st.classList.add(z === 'a' ? 'ins-a' : z === 'b' ? 'ins-b' : 'unir');
+  });
+  org.addEventListener('dragleave', function (ev) { if (ev.target === org) limpiaMarcas(); });
+  org.addEventListener('dragend', function () { drag = null; limpiaMarcas(); org.classList.remove('arrastrando-fase', 'arrastrando-paso'); });
+  org.addEventListener('drop', function (ev) {
+    if (!drag) return; ev.preventDefault(); var d = drag; drag = null; limpiaMarcas(); org.classList.remove('arrastrando-fase', 'arrastrando-paso');
+    if (d.tipo === 'fase') {
+      var col = ev.target.closest('.fo-col'); if (!col) return; var e = col.dataset.e;
+      if (e === 'new') A.etNueva('Etapa ' + (F.etapas.length + 1));
+      var i = e === 'new' ? F.etapas.length - 1 : Number(e);
+      A.fasesAEtapa(d.fs, i); F.orgSel = new Set(); orgRender(); return;
+    }
+    var st = ev.target.closest('.fo-step'); if (!st) return; var t = Number(st.dataset.k); if (t === d.k) return;
+    var z = zona(ev, st);
+    if (z === 'u') A.pasoUnirCon(d.f, d.k, t);
+    else A.pasoMoverA(d.f, d.k, z === 'a' ? t : t + 1);
+  });
+  Object.assign(A, {
+    fasesAEtapa: function (fs, i) {
+      fs.forEach(function (f) { F.etapas.forEach(function (e) { var k = e.f.indexOf(f); if (k >= 0) e.f.splice(k, 1); }); if (i >= 0 && F.etapas[i]) F.etapas[i].f.push(f); });
+      cambio(); render(); aviso(fs.length + ' fase' + (fs.length === 1 ? '' : 's') + (i >= 0 && F.etapas[i] ? ' → etapa «' + F.etapas[i].n + '».' : ' sin etapa.'));
+    },
+    pasoMoverA: function (f, k, j) { var L = F.man[f] || []; if (!L[k]) return; var g = L.splice(k, 1)[0]; if (j > k) j--; j = Math.max(0, Math.min(L.length, j)); L.splice(j, 0, g); F.manSel = j; cambio(); pinta(); render(); aviso('Ahora es el paso ' + nomMan(f, j) + '.'); },
+    pasoUnirCon: function (f, k, t) { var L = F.man[f] || []; if (!L[k] || !L[t] || k === t) return; L[k].forEach(function (u) { L[t].push(u); }); L.splice(k, 1); if (t > k) t--; F.manSel = t; cambio(); pinta(); render(); aviso('Unido al paso ' + nomMan(f, t) + ' (grupo de ' + L[t].length + ').'); }
   });
 
   function renderMan(D) {
