@@ -167,7 +167,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
     pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
     pg.context.route('**/*', handle)
-    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(1500)
+    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(1500); pg.evaluate("document.documentElement.classList.remove('sin-subs')")
     pg.fill('#clEmail','x@x.mx'); pg.fill('#clPass','123456'); pg.click('#clFormLogin button[type=submit]'); pg.wait_for_timeout(3500)
     pg.evaluate("window.__portal.hide(); document.getElementById('cloudBtn').click()"); pg.wait_for_timeout(600)
     pg.click('#cloudModal [data-tab=obra]'); pg.wait_for_timeout(1000)

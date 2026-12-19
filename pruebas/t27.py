@@ -113,7 +113,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1440,'height':900})
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
     pg.context.route('**/*', handle)
-    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(1500)
+    pg.goto('http://localhost:8766/beta/index.html'); pg.wait_for_timeout(1500); pg.evaluate("document.documentElement.classList.remove('sin-subs')")
     pg.fill('#clEmail','x@x.mx'); pg.fill('#clPass','123456'); pg.click('#clFormLogin button[type=submit]'); pg.wait_for_timeout(2500)
     pg.evaluate("document.querySelector('#pList [data-id=\"o1\"]').click()"); pg.wait_for_timeout(600)
     pg.evaluate("document.getElementById('pGo').click()"); pg.wait_for_timeout(9000)
