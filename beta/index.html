@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219030432" />
+  <meta name="plataforma-build" content="20261219040912" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.41</title>
+  <title>PLATAFORMA DE MONTAJE V05.42</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.41 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.42 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29040,7 +29040,7 @@ window.__despejar = function (L, dy) {
   .fz2-orgb .btn-xs { background: #b4532a; color: #fff; border-color: #b4532a; font-weight: 700; }
   .fz2-org { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15,23,42,.45); display: grid; place-items: center; font: 13px Inter, system-ui, sans-serif; }
   .fz2-org[hidden] { display: none; }
-  .fz2-org .fo-win { width: min(96vw, 1500px); height: min(90vh, 920px); background: #f8fafc; border-radius: 0.875rem; box-shadow: 0 24px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; }
+  .fz2-org .fo-win { width: 100vw; height: 100vh; height: 100dvh; background: #f8fafc; border-radius: 0; box-shadow: 0 24px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; }
   .fz2-org .fo-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: #2b3039; color: #fff; }
   .fz2-org .fo-head b { font-size: 15px; }
   .fz2-org .fo-sub { color: #cbd5e1; font-size: 12px; margin-right: auto; }
@@ -29148,6 +29148,8 @@ window.__despejar = function (L, dy) {
   .fz2-org .fo-ch input:hover, .fz2-org .fo-ch input:focus { border-color: #cbd5e1; background: #fff; }
   .fz2-org .fo-ch .bt { display: flex; gap: 2px; } .fz2-org .fo-ch .bt button { width: 1.5rem; height: 1.5rem; border: 1px solid #d6dbe3; background: #fff; border-radius: 0.3125rem; cursor: pointer; font-size: 10.5px; }
   .fz2-org .fo-cards { padding: 0 0.5rem 0.5rem; overflow: auto; display: flex; flex-direction: column; gap: 0.375rem; min-height: 3rem; }
+  .fz2-org .fo-card b, .fz2-org .fo-ch b, .fz2-org .fo-step b, .fz2-org .fo-sh b { color: #0f172a; }
+  html[data-dark] .fz2-org .fo-card b, html[data-dark] .fz2-org .fo-ch b, html[data-dark] .fz2-org .fo-step b, html[data-dark] .fz2-org .fo-sh b { color: #f1f5f9; }
   .fz2-org .fo-card { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid var(--c); border-radius: 0.5rem; padding: 0.4375rem 0.5rem; cursor: grab; user-select: none; }
   .fz2-org .fo-card:hover { box-shadow: 0 2px 8px rgba(15,23,42,.12); }
   .fz2-org .fo-card.sel { background: #fff7ed; border-color: #fdba74; border-left-color: var(--c); }
@@ -29978,6 +29980,7 @@ window.__despejar = function (L, dy) {
         '<button type="button" data-o="undo" title="Deshacer (Ctrl + Z)">↶</button><button type="button" data-o="redo" title="Rehacer (Ctrl + Y)">↷</button>' +
         '<div class="fo-vista"><button type="button" data-o="vtab" title="Tablero para acomodar">▦ Tablero</button><button type="button" data-o="vdia" title="Diagrama de ramificaciones: proyecto › etapas › fases › pasos">🌿 Ramificaciones</button><button type="button" data-o="vgan" title="Diagrama de Gantt con las fechas de los pasos">📊 Gantt</button></div>' +
         '<button type="button" class="pri" data-o="new" title="Nueva etapa vacía">＋ Etapa</button>' +
+        '<button type="button" data-o="fs" id="foFs" title="Pantalla completa (oculta también las barras del navegador)">⛶ Pantalla completa</button>' +
         '<button type="button" data-o="close" title="Cerrar (Esc)">✕ Cerrar</button></div>' +
       '<div class="fo-tip">Arrastra las <b>fases</b> entre columnas para agruparlas en etapas (Ctrl + clic para mover varias). Clic en una fase para ver sus <b>pasos</b> a la derecha: arrástralos al borde de otro paso para <b>cambiar el orden</b> o al centro para <b>unirlos</b> en un grupo.</div>' +
       '<div class="fo-body"><div class="fo-left"><div class="fo-proj" title="Rango principal: agrupa todas las etapas"><span>🏗 Proyecto</span><input id="foProj" placeholder="Nombre del proyecto (ej. AQUIPSA)" /><small id="foProjI"></small></div><div class="fo-board" id="foBoard"></div><div class="fo-diag" id="foDiag" hidden></div><div class="fo-diag fo-gantt" id="foGantt" hidden></div></div><div class="fo-steps" id="foSteps"></div></div>' +
@@ -30143,8 +30146,10 @@ window.__despejar = function (L, dy) {
     w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ramificaciones · ' + E(nomProyecto()) + '</title><style>' + css + ' body{font:12px Inter,system-ui,sans-serif;margin:16px} .fz2-org .dz-tree{overflow:visible}</style></head><body class="fz2-org-print"><div class="fz2-org"><h2 style="margin:0 0 10px">Ramificaciones del proyecto · ' + E(nomProyecto()) + '</h2>' + diaHtml(D).replace(/<div class="dz-bar">[\s\S]*?<\/div>/, '') + '</div></body></html>');
     w.document.close(); setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
   };
+  document.addEventListener('fullscreenchange', function () { var b = $('foFs'); if (b) b.textContent = document.fullscreenElement === org ? '🗗 Salir de pantalla completa' : '⛶ Pantalla completa'; });
   A.organizar = function (on) {
     org.hidden = on === undefined ? !org.hidden : !on;
+    if (org.hidden && document.fullscreenElement === org) { try { document.exitFullscreen(); } catch (e) {} }
     if (!org.hidden) { if (!F.orgFase) F.orgFase = F.sel; $('foQ').value = F.orgQ; orgRender(); }
   };
   // --- clics
@@ -30152,6 +30157,7 @@ window.__despejar = function (L, dy) {
     if (ev.target === org) return A.organizar(false);
     var b = ev.target.closest('[data-o]'), o = b && b.dataset.o, card = ev.target.closest('.fo-card');
     if (o === 'close') return A.organizar(false);
+    if (o === 'fs') { try { if (document.fullscreenElement) document.exitFullscreen(); else org.requestFullscreen(); } catch (e) {} return; }
     if (o === 'undo') return A.deshacer(); if (o === 'redo') return A.rehacer();
     if (o === 'vtab' || o === 'vdia' || o === 'vgan') { F.orgVista = o === 'vdia' ? 'diagrama' : o === 'vgan' ? 'gantt' : 'tablero'; return orgRender(); }
     if (o === 'gzoom') { F.ganEsc = b.dataset.z; return orgRender(); }

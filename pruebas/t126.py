@@ -19,6 +19,12 @@ with sync_playwright() as p:
     # abrir desde la cinta
     pg.click('#fz2Bar button:has-text("Organizar")'); pg.wait_for_timeout(300)
     if not pg.is_visible('#fz2Org .fo-win'): errs.append('no abrió el organizador')
+    # (V05.42) ocupa toda la ventana y tiene botón de pantalla completa
+    wb=pg.locator('#fz2Org .fo-win').bounding_box(); print('ventana:', wb)
+    if wb['width']<1690 or wb['height']<940: errs.append('el organizador no ocupa toda la ventana: %s'%wb)
+    if not pg.is_visible('#foFs'): errs.append('falta el botón de pantalla completa')
+    col=pg.evaluate("getComputedStyle(document.querySelector('#foBoard .fo-card b')).color"); print('color nombre fase:', col)
+    if col!='rgb(15, 23, 42)': errs.append('nombre de fase poco legible: %s'%col)
     cols=pg.evaluate("[...document.querySelectorAll('#foBoard .fo-col')].map(c=>c.dataset.e)"); print('columnas:', cols)
     if cols!=['-1','new']: errs.append('columnas iniciales: %s'%cols)
     # arrastrar Fase 15 a «Nueva etapa» → crea Etapa 1 con ella
