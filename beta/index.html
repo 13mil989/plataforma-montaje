@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219040912" />
+  <meta name="plataforma-build" content="20261219043102" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.42</title>
+  <title>PLATAFORMA DE MONTAJE V05.43</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2561,6 +2561,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
   };
   window.__bootDone = function () { var c = document.getElementById('bootCover'); if (!c || c.dataset.done) return; c.dataset.done = '1'; c.style.opacity = '0'; c.style.pointerEvents = 'none'; setTimeout(function () { if (c.dataset.done) c.remove(); }, 300); };
   setTimeout(function () { window.__bootDone(); }, 20000);   // respaldo: nunca dejar la pantalla tapada
+  if (window.__MW) { window.__bootShow = function () {}; setTimeout(window.__bootDone, 0); }   // (V05.43) la ventana separada no inicia sesión: la principal ya lo hizo
 </script>
   <div id="wsHelp" class="ws-help" onclick="if(event.target===this)window.__wsHelp(false)">
     <div class="ws-help-box" role="dialog" aria-modal="true">
@@ -3082,7 +3083,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.42 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.43 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -17518,11 +17519,15 @@ if (window.__MW) {
 </script>
 <script>
 if (window.__mwSrc) {
-  window.__mwSrc.nodes = [];
-  for (var __n = document.getElementById('mwMark').nextElementSibling; __n && __n !== document.currentScript; __n = __n.nextElementSibling) if (__n.nodeName === 'SCRIPT' || __n.id === 'mtImportInput') window.__mwSrc.nodes.push(__n.outerHTML);
+  // (V05.43) el código de la ventana separada se toma completo AL ABRIRLA: antes solo se copiaban los programas escritos hasta este punto
+  // del archivo y todo lo agregado después (planeación por fases, organizador, Gantt, montaje por paso, vistas…) no llegaba a la ventana.
   window.__mwSrc.rest = function (key) {   // (V04.46) la pestaña 5 lleva también sus sub-pestañas (Destajos, Partidas, Seguimiento, Incidencias, Almacén)
-    var extra = key === 'montadas' ? Array.prototype.map.call(document.querySelectorAll('style[data-mw], script[data-mw]'), function (n) { return n.outerHTML; }) : [];
-    return window.__mwSrc.nodes.concat(extra).join('\n');
+    var out = [];
+    for (var n = document.getElementById('mwMark').nextElementSibling; n; n = n.nextElementSibling) {
+      if (n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE') { if (n.hasAttribute('data-mw') && key !== 'montadas') continue; out.push(n.outerHTML); }   // programas y estilos (los de sub-pestañas, solo en la 5)
+      else if (n.id === 'mtImportInput') out.push(n.outerHTML);
+    }
+    return out.join('\n');
   };
 }
 </script>
@@ -26853,6 +26858,7 @@ self.onmessage = async (ev) => {
 <script>
 (function () {
   'use strict';
+  if (window.__MW && !document.getElementById('bimPaintBar')) return;   // (V05.43) ventana separada sin el marcado de Gestión BIM (pestaña 10, oculta)
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var nf = function (v, d) { return (Number(v) || 0).toLocaleString('es-MX', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: d || 0 }); };
@@ -27045,9 +27051,9 @@ self.onmessage = async (ev) => {
     $('bimPaintLeg').innerHTML = '<b>' + esc(nombre) + '</b> ' + leyenda.map(function (l) { return '<span><i style="background:' + l[1] + '"></i>' + esc(l[0]) + '</span>'; }).join(' ');
     $('bimPaintBar').classList.add('on');
   }
-  function quitarPintura() { PAINT = null; $('bimPaintBar').classList.remove('on'); refrescar(); }
-  $('bimPaintOff').addEventListener('click', quitarPintura);
-  $('bimPaintBack').addEventListener('click', function () { quitarPintura(); abrir(); });
+  function quitarPintura() { PAINT = null; var pb = $('bimPaintBar'); if (pb) pb.classList.remove('on'); refrescar(); }
+  if ($('bimPaintOff')) $('bimPaintOff').addEventListener('click', quitarPintura);   // (V05.43) en una ventana separada esta barra no existe
+  if ($('bimPaintBack')) $('bimPaintBack').addEventListener('click', function () { quitarPintura(); abrir(); });
 
   /* ---------- interfaz ---------- */
   var TAB = 'tab', F7 = { q: '', est: 'todas' };
@@ -27990,7 +27996,8 @@ self.onmessage = async (ev) => {
     if (r[0].error) throw r[0].error; if (r[1].error) throw r[1].error;
     return { cortes: r[0].data || [], ants: r[1].data || [] };
   }
-  window.__pagos = { cargar: cargar, cuenta: cuenta, FORMA: FORMA, EST: EST,
+  // (V05.43) en la ventana separada de Montaje se usa el de la ventana principal (puente de solo lectura): no se reemplaza
+  if (!(window.__MW && Object.getOwnPropertyDescriptor(window, '__pagos'))) window.__pagos = { cargar: cargar, cuenta: cuenta, FORMA: FORMA, EST: EST,
     // el supervisor o residente manda el corte de la semana desde Destajos; si ya lo mandó y nadie lo ha decidido, se actualiza
     enviar: async function (row) {
       var sb = N().sb(), u = N().usuario();
@@ -29328,7 +29335,12 @@ window.__despejar = function (L, dy) {
   }
   var colorDe = function (f) { var C = window.__faseColores || {}, D = F.datos; return C[f] || (D && D.def[f]) || '#94A3B8'; };
   var rgbCache = {};
-  var rgb = function (hex) { var a = API(); return rgbCache[hex] || (rgbCache[hex] = a.hexToRgb(hex)); };
+  var rgb = function (hex) {   // (V05.43) si el visor aún no existe (ventana separada recién abierta) se calcula aquí, igual que el visor: sRGB → lineal
+    if (rgbCache[hex]) return rgbCache[hex]; var a = API();
+    if (a && a.hexToRgb) return (rgbCache[hex] = a.hexToRgb(hex));
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '') || [0, '94a3b8'], n = parseInt(m[1], 16), lin = function (c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    return [lin(n >> 16 & 255), lin(n >> 8 & 255), lin(n & 255)];
+  };
 
   // ---------- cómo se ve cada pieza (capa de color de esta pestaña) ----------
   var OV = { hide: { hide: true }, orig: {} };
