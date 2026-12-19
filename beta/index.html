@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219043102" />
+  <meta name="plataforma-build" content="20261219043716" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.43</title>
+  <title>PLATAFORMA DE MONTAJE V05.44</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2896,6 +2896,11 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <div class="viewer-toolbar nvx-selbar">
 <button type="button" id="btnToggleGrid" class="btn-xs active-toggle" onclick="toggleGroundGrid()">⊞ Rejilla</button>
 <button type="button" id="btnEjesIfc" class="btn-xs active-toggle" onclick="toggleEjesIfc()" disabled title="Este IFC no trae ejes (IfcGrid)">Ejes</button>
+<button type="button" id="btnExplode" class="btn-xs" onclick="window.__explotarBoton()" title="Separa las piezas para seleccionarlas fácil: con selección separa lo seleccionado; sin selección, los montenes (techo arriba, muros hacia fuera). Otra vez: juntar">💥 Separar</button>
+<button type="button" id="btnExplodeAuto" class="btn-xs" onclick="window.__explotar({modo:'auto'})" title="Correas de techo hacia arriba y largueros de muro hacia fuera (piezas ligeras y horizontales)">🏗 Separar montenes (automático)</button>
+<button type="button" id="btnExplodeSel" class="btn-xs" onclick="window.__explotar({modo:'sel'})" title="Separa lo seleccionado: lo del perímetro hacia fuera y lo demás hacia arriba">🎯 Separar la selección</button>
+<label id="explodeDistWrap" class="btn-xs" title="Distancia de separación">↔ Distancia <input type="number" id="explodeDist" min="0.5" max="20" step="0.5" value="3" style="width:3.5rem"> m</label>
+<button type="button" id="btnExplodeReset" class="btn-xs" onclick="window.__juntar()" title="Regresa todas las piezas a su lugar">↩ Juntar todo</button>
 <button type="button" id="btnGhostOthers" class="btn-xs" onclick="toggleGhostUnpainted()" title="Modo Rayos X: vuelve translúcido el resto de la nave mientras resalta las piezas pintadas">👻 Fantasma</button>
 <button type="button" id="btnOnlyPainted" class="btn-xs" onclick="toggleOnlyPainted()">🎯 Solo Pintadas</button>
 <button type="button" id="btnToggleEdges" class="btn-xs" onclick="toggleEdges()">📐 Aristas</button>
@@ -3083,7 +3088,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.43 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.44 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -10680,6 +10685,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
         wkReset(); lvReset(); if (CL.ver !== -1) { if (CL.busy) clStop(); CL.ver = -1; setTimeout(clRender, 0); }
         gpuBatches.length = 0; elems = []; elemById.clear(); selMarks = []; builtIfcVer = -1;
         try { ejesConstruir([], null); } catch (e) {}
+        try { if (window.__explotarReset) window.__explotarReset(); } catch (e) {}
         if (modelSt) { modelSt.dispose(); modelSt = null; }
         expressIdRanges.clear();
         expressIdBoxesMap.clear();
@@ -11731,6 +11737,77 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       // ---- API para la pestaña Modelo (montaje) ----
       const __mtVec = new THREE.Vector3();
       const __v9Anim = (t, p) => { if (window.__v9AnimImpl) window.__v9AnimImpl(t, p); };
+      // ---- (V05.44) VISTA SEPARADA (explosionada): mueve piezas en el modelo para seleccionarlas fácil ----
+      // Mueve los vértices de cada pieza en su lote (dibujo, fantasma, selección y clic usan el mismo arreglo) y su caja; las aristas, aparte.
+      const EX = { off: new Map(), propios: new Set() };
+      const exAviso = (m) => { try { nvxToast(m); } catch (e) {} };     // id → [dx, dy, dz] aplicado
+      function exPropio(b) {   // el lote comparte memoria con otras ventanas o con la copia local: se copia antes de moverlo
+        if (EX.propios.has(b)) return; EX.propios.add(b);
+        const pos = new Float32Array(b.basePositions); b.basePositions = pos;
+        const at = new THREE.BufferAttribute(pos, 3); b.geo.setAttribute('position', at); b.subG.forEach(g => g && g.setAttribute('position', at));
+        [b.mesh, b.ghost, b.sel].forEach(m => { if (m) m.frustumCulled = false; });
+        if (b.edges) { const ep = new Float32Array(b.edges.geometry.attributes.position.array); b.edges.geometry.setAttribute('position', new THREE.BufferAttribute(ep, 3)); b.edges.frustumCulled = false; }
+      }
+      function exMover(ids, deltaDe) {   // deltaDe(e) → [dx,dy,dz]
+        const porLote = new Map();
+        ids.forEach(id => {
+          const e = elemById.get(id); if (!e) return; const d = deltaDe(e); if (!d || (!d[0] && !d[1] && !d[2])) return;
+          e.ranges.forEach(r => { const b = gpuBatches[r.batchIdx]; if (!b) return; let L = porLote.get(b); if (!L) porLote.set(b, L = []); L.push([r, d]); });
+          e.box.translate(new THREE.Vector3(d[0], d[1], d[2]));
+          const o = EX.off.get(id) || [0, 0, 0]; o[0] += d[0]; o[1] += d[1]; o[2] += d[2];
+          if (Math.abs(o[0]) + Math.abs(o[1]) + Math.abs(o[2]) < 1e-6) EX.off.delete(id); else EX.off.set(id, o);
+        });
+        porLote.forEach((L, b) => {
+          exPropio(b); const p = b.basePositions, porSlot = new Map();
+          L.forEach(([r, d]) => { for (let v = r.startVert * 3, e = (r.startVert + r.vertCount) * 3; v < e; v += 3) { p[v] += d[0]; p[v + 1] += d[1]; p[v + 2] += d[2]; } porSlot.set(r.slot, d); });
+          b.geo.attributes.position.needsUpdate = true;
+          if (b.edges) { const ep = b.edges.geometry.attributes.position.array, es = b.edges.geometry.attributes.aSlot.array; for (let k = 0; k < es.length; k++) { const d = porSlot.get(es[k]); if (d) { ep[k * 3] += d[0]; ep[k * 3 + 1] += d[1]; ep[k * 3 + 2] += d[2]; } } b.edges.geometry.attributes.position.needsUpdate = true; }
+        });
+        needsRender = true;
+      }
+      const exInfo = (id) => { const X = window.ifcIndex || {}; return (X.parts && X.parts.get(id)) || (X.assemblies && X.assemblies.get(id)) || null; };
+      window.__juntar = function (silencio) {
+        if (!EX.off.size) { if (!silencio) exAviso('Todo está en su lugar.'); return 0; }
+        const n = EX.off.size; exMover(Array.from(EX.off.keys()), e => { const o = EX.off.get(e.id); return o ? [-o[0], -o[1], -o[2]] : null; });
+        EX.off.clear(); document.getElementById('btnExplode')?.classList.remove('active-toggle');
+        if (!silencio) exAviso('Piezas juntas otra vez (' + n + ').');
+        return n;
+      };
+      window.__explotar = function (o) {
+        o = o || {}; if (!gpuBatches.length) return 0;
+        window.__juntar(true); EX.ult = o.modo === 'sel' ? 'sel' : 'auto';
+        const dist = Math.max(0.1, Number(o.dist || document.getElementById('explodeDist')?.value) || 3);
+        // caja de lo que está a la vista (sólido): referencia de perímetro y altura
+        const vis = elems.filter(e => e.state === 1), box = new THREE.Box3(); vis.forEach(e => box.union(e.box)); if (box.isEmpty()) return 0;
+        const sz = box.getSize(new THREE.Vector3()), banda = Math.max(0.6, Math.min(sz.x, sz.z) * 0.06), alto = box.min.y + sz.y * 0.82;
+        let ids;
+        if (o.modo === 'sel' || (o.modo !== 'auto' && o.ids)) ids = (o.ids || Array.from(selectedRawExpressIds)).map(Number);
+        else {
+          const umbral = Number(o.umbral) || 500;
+          ids = vis.filter(e => {
+            const b = e.box, dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z, L = Math.max(dx, dz), t = Math.min(dx, dz);
+            if (L < 1.5 || dy > L * 0.45) return false;                     // horizontal y largo
+            const inf = exInfo(e.id), kg = inf && inf.weightKg ? inf.weightKg : 0, tipo = inf ? String(inf.type || '') : '';
+            if (/COLUMN|PLATE|FOOTING|SLAB|WALL|FASTENER|MECHANICAL/i.test(tipo)) return false;
+            return kg ? kg < umbral : Math.max(t, dy) < 0.35;               // ligero (o, sin pesos, de poco peralte)
+          }).map(e => e.id);
+        }
+        if (!ids.length) { exAviso(o.modo === 'sel' ? 'Selecciona primero las piezas a separar.' : 'No encontré montenes (piezas ligeras y horizontales) a la vista.'); return 0; }
+        let nT = 0, nM = 0;
+        exMover(ids, e => {
+          const c = e.box.getCenter(new THREE.Vector3());
+          const dW = [[c.x - box.min.x, -1, 0], [box.max.x - c.x, 1, 0], [c.z - box.min.z, 0, -1], [box.max.z - c.z, 0, 1]].sort((a, b) => a[0] - b[0])[0];
+          if (dW[0] <= banda && c.y < alto) { nM++; return [dW[1] * dist, 0, dW[2] * dist]; }     // muro: hacia fuera
+          nT++; return [0, dist, 0];                                                                  // techo/lo demás: hacia arriba
+        });
+        document.getElementById('btnExplode')?.classList.toggle('active-toggle', EX.off.size > 0);
+        exAviso('Separadas ' + EX.off.size + ' piezas: ' + nT + ' hacia arriba, ' + nM + ' hacia fuera (' + dist + ' m). «Juntar todo» las regresa.');
+        return EX.off.size;
+      };
+      window.__explotarBoton = function () { if (EX.off.size) return window.__juntar(); return window.__explotar({ modo: selectedRawExpressIds.size ? 'sel' : 'auto' }); };
+      window.__explotadas = () => EX.off.size;
+      window.__explotarReset = () => { EX.off.clear(); EX.propios.clear(); document.getElementById('btnExplode')?.classList.remove('active-toggle'); };   // el modelo se volvió a armar
+      document.getElementById('explodeDist')?.addEventListener('change', () => { if (EX.off.size) window.__explotar({ modo: EX.ult || 'auto' }); });
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
         // (V05.11) foto de lo que muestra el visor ahora (para los reportes): se dibuja y se lee en el mismo paso
@@ -17086,6 +17163,7 @@ window.__refreshVisibleKpis = function () {
     rejilla: 'M3 3h18v18H3z M3 9h18 M3 15h18 M9 3v18 M15 3v18',
     ejes: 'M8 7v14 M16 7v14 M5 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M13 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M4 14h16',
     pintadas: 'M12 3a9 9 0 1 0 0.01 0 M12 7a5 5 0 1 0 0.01 0 M12 11a1 1 0 1 0 0.01 0',
+    separar: 'M4 4h6v3H4z M14 4h6v3h-6z M4 17h6v3H4z M14 17h6v3h-6z M12 9v6 M9 12h6 M7 7l2 2 M17 7l-2 2 M7 17l2-2 M17 17l-2-2',
     regla: 'M3 16.5L16.5 3 21 7.5 7.5 21z M7 12.5l2 2 M10 9.5l2 2 M13 6.5l2 2',
     cotas: 'M4 7v10 M20 7v10 M4 12h16 M7.5 9L4 12l3.5 3 M16.5 9l3.5 3-3.5 3',
     angulo: 'M3 20h18 M3 20L15 6 M9.5 20a6.5 6.5 0 0 0-1.6-4.3',
@@ -17154,7 +17232,7 @@ window.__refreshVisibleKpis = function () {
   var badgeEl = $('manualPaintColor') ? $('manualPaintColor').closest('.sel-color-badge') : null;
   // ---- definición de la cinta: [grupo, [elementos]] · L = grande, S = chico (columna de 3), M = menú desplegable ----
   var G = [
-    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas']]],
+    ['Selección', [['L', 'nvxSelArrow', 'cursor', 'Seleccionar'], ['L', 'nvxSelBox', 'ventana', 'Ventana'], ['L', tModo, 'piezas'], ['M', 'btnExplode', 'separar', 'Separar', ['btnExplodeAuto', 'btnExplodeSel', 'explodeDistWrap', 'btnExplodeReset']]]],
     ['Navegación', [['L', 'nvxNavOrbit', 'orbita', 'Órbita'], ['L', 'nvxNavPan', 'mover', 'Desplazar'], ['L', 'nvxNavZoomWin', 'zoom', 'Zoom'], ['L', 'nvxNavWalk', 'caminar', 'Caminar'], ['L', 'nvxNavLook', 'ojo', 'Mirar'], ['M', null, 'cubo', 'Vistas', ['rbIso', 'rbPlanta', 'rbVInf', 'rbFrontal', 'rbVPost', 'rbVDer', 'rbVIzq', 'rbLateral', 'nvxStdViewSel']], ['M', null, 'vistasG', 'Mis vistas', ['rbMisVistas', 'btnVistas'], null, 'rbMisVistasBtn'],
       ['S', 'rbEncuadrar', 'encuadrar', 'Encuadrar'], ['S', 'rbEnfocarSel', 'enfocarSel', 'Enfocar sel.'], ['S', 'nvxFocusSel', 'enfocar', 'Enfocar']]],
     ['Visibilidad', [['L', 'nvxHide', 'ocultar', 'Ocultar'], ['L', 'nvxIsolate', 'aislar', 'Aislar'], ['L', 'nvxShowAll', 'todo', 'Mostrar todo'], ['L', 'btnGhostOthers', 'fantasma', 'Fantasma'], ['L', 'btnToggleEdges', 'aristas', 'Aristas'],
