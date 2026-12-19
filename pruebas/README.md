@@ -113,5 +113,5 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t126: organizador (tablero): fases arrastradas entre etapas (varias con Ctrl), nueva etapa al soltar, renombrar; pasos: reordenar y unir arrastrando, separar, deshacer, Esc; nombre del proyecto, ⇧ etapa a principal, sub-etapas (⇥, ⇤, arrastrar encabezado, sin ciclos); diagrama de ramificaciones
 - t127: apartado 4 (Organizar · Ramificaciones · Gantt); panel = estructura interactiva (clic en etapa/fase/proyecto la ve en el modelo, 👁 🎯 🔍 ✨ por nodo, nombre del proyecto editable); Gantt: filas, fecha por clic, arrastrar, escalas
 - t128: la ventana separada lleva todo el programa (planeación por fases, organizador, Gantt) y sincroniza etapas y proyecto con la principal
-- t129: «💥 Separar» (vista separada): montenes arriba/afuera, sin mover columnas; la pieza separada se selecciona en su nuevo lugar; separar la selección; «Juntar» regresa exacto
+- t129: «💥 Separar» (vista separada): correas de cubierta arriba y largueros de faldón hacia fuera (mapa de alturas con la geometría real), barra de distancia en vivo, sin mover columnas; la pieza separada se selecciona en su nuevo lugar; separar la selección; «Juntar» regresa exacto
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219051610" />
+  <meta name="plataforma-build" content="20261219052239" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.45</title>
+  <title>PLATAFORMA DE MONTAJE V05.46</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -2899,7 +2899,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
 <button type="button" id="btnExplode" class="btn-xs" onclick="window.__explotarBoton()" title="Separa las piezas para seleccionarlas fácil: con selección separa lo seleccionado; sin selección, los montenes (techo arriba, muros hacia fuera). Otra vez: juntar">💥 Separar</button>
 <button type="button" id="btnExplodeAuto" class="btn-xs" onclick="window.__explotar({modo:'auto'})" title="Correas de techo hacia arriba y largueros de muro hacia fuera (piezas ligeras y horizontales)">🏗 Separar montenes (automático)</button>
 <button type="button" id="btnExplodeSel" class="btn-xs" onclick="window.__explotar({modo:'sel'})" title="Separa lo seleccionado: lo del perímetro hacia fuera y lo demás hacia arriba">🎯 Separar la selección</button>
-<label id="explodeDistWrap" class="btn-xs" title="Distancia de separación">↔ Distancia <input type="number" id="explodeDist" min="0.5" max="20" step="0.5" value="3" style="width:3.5rem"> m</label>
+<label id="explodeDistWrap" class="btn-xs ex-dist" title="Qué tan lejos de su lugar quedan las piezas separadas">↔ Distancia <input type="range" id="explodeDist" min="0.5" max="15" step="0.5" value="3"> <b id="explodeDistV">3.0 m</b></label>
 <button type="button" id="btnExplodeReset" class="btn-xs" onclick="window.__juntar()" title="Regresa todas las piezas a su lugar">↩ Juntar todo</button>
 <button type="button" id="btnGhostOthers" class="btn-xs" onclick="toggleGhostUnpainted()" title="Modo Rayos X: vuelve translúcido el resto de la nave mientras resalta las piezas pintadas">👻 Fantasma</button>
 <button type="button" id="btnOnlyPainted" class="btn-xs" onclick="toggleOnlyPainted()">🎯 Solo Pintadas</button>
@@ -3088,7 +3088,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.45 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.46 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -11769,17 +11769,16 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
       window.__juntar = function (silencio) {
         if (!EX.off.size) { if (!silencio) exAviso('Todo está en su lugar.'); return 0; }
         const n = EX.off.size; exMover(Array.from(EX.off.keys()), e => { const o = EX.off.get(e.id); return o ? [-o[0], -o[1], -o[2]] : null; });
-        EX.off.clear(); document.getElementById('btnExplode')?.classList.remove('active-toggle');
+        EX.off.clear(); if (EX.dir) EX.dir.clear(); exUI();
         if (!silencio) exAviso('Piezas juntas otra vez (' + n + ').');
         return n;
       };
       window.__explotar = function (o) {
         o = o || {}; if (!gpuBatches.length) return 0;
-        window.__juntar(true); EX.ult = o.modo === 'sel' ? 'sel' : 'auto';
-        const dist = Math.max(0.1, Number(o.dist || document.getElementById('explodeDist')?.value) || 3);
-        // caja de lo que está a la vista (sólido): referencia de perímetro y altura
+        window.__juntar(true); EX.ult = o.modo === 'sel' ? 'sel' : 'auto'; EX.dir = new Map();
+        const dist = Math.max(0, Number(o.dist != null ? o.dist : document.getElementById('explodeDist')?.value) || 3);
         const vis = elems.filter(e => e.state === 1), box = new THREE.Box3(); vis.forEach(e => box.union(e.box)); if (box.isEmpty()) return 0;
-        const sz = box.getSize(new THREE.Vector3()), banda = Math.max(0.6, Math.min(sz.x, sz.z) * 0.06), alto = box.min.y + sz.y * 0.82;
+        const sz = box.getSize(new THREE.Vector3()), banda = Math.max(0.6, Math.min(sz.x, sz.z) * 0.06);
         let ids;
         if (o.modo === 'sel' || (o.modo !== 'auto' && o.ids)) ids = (o.ids || Array.from(selectedRawExpressIds)).map(Number);
         else {
@@ -11793,21 +11792,65 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           }).map(e => e.id);
         }
         if (!ids.length) { exAviso(o.modo === 'sel' ? 'Selecciona primero las piezas a separar.' : 'No encontré montenes (piezas ligeras y horizontales) a la vista.'); return 0; }
-        let nT = 0, nM = 0;
-        exMover(ids, e => {
-          const c = e.box.getCenter(new THREE.Vector3());
-          const dW = [[c.x - box.min.x, -1, 0], [box.max.x - c.x, 1, 0], [c.z - box.min.z, 0, -1], [box.max.z - c.z, 0, 1]].sort((a, b) => a[0] - b[0])[0];
-          if (dW[0] <= banda && c.y < alto) { nM++; return [dW[1] * dist, 0, dW[2] * dist]; }     // muro: hacia fuera
-          nT++; return [0, dist, 0];                                                                  // techo/lo demás: hacia arriba
+        // (V05.46) MAPA DE ALTURAS DE LA ESTRUCTURA con la geometría real (no con cajas: la caja de un rafter inclinado o curvo
+        // llega hasta la cumbrera en todo su claro). Se muestrean los bordes de cada triángulo de lo que NO se separa.
+        const cand = new Set(ids), cel = Math.max(0.4, Math.max(sz.x, sz.z) / 150), nx = Math.ceil(sz.x / cel) + 2, nz = Math.ceil(sz.z / cel) + 2;
+        const H = new Float32Array(nx * nz).fill(-Infinity);
+        const ix = x => Math.max(0, Math.min(nx - 1, Math.floor((x - box.min.x) / cel))), iz = z => Math.max(0, Math.min(nz - 1, Math.floor((z - box.min.z) / cel)));
+        const marca = (x, y, z) => { const k = ix(x) * nz + iz(z); if (y > H[k]) H[k] = y; };
+        const seg = (p, a, b) => { const dx = p[b] - p[a], dz = p[b + 2] - p[a + 2], n = Math.min(400, Math.ceil(Math.hypot(dx, dz) / cel)); for (let s = 0; s <= n; s++) { const t = n ? s / n : 0; marca(p[a] + dx * t, p[a + 1] + (p[b + 1] - p[a + 1]) * t, p[a + 2] + dz * t); } };
+        vis.forEach(e => {
+          if (cand.has(e.id)) return; const b = e.box; if (b.max.distanceTo(b.min) < 0.3) return;   // tornillería fuera
+          e.ranges.forEach(r => { const bt = gpuBatches[r.batchIdx]; if (!bt) return; const p = bt.basePositions; for (let k = r.startVert * 3, end = (r.startVert + r.vertCount) * 3; k + 8 < end; k += 9) { seg(p, k, k + 3); seg(p, k + 3, k + 6); seg(p, k + 6, k); } });
         });
-        document.getElementById('btnExplode')?.classList.toggle('active-toggle', EX.off.size > 0);
-        exAviso('Separadas ' + EX.off.size + ' piezas: ' + nT + ' hacia arriba, ' + nM + ' hacia fuera (' + dist + ' m). «Juntar todo» las regresa.');
-        return EX.off.size;
+        const techoEn = (b) => { let m = -Infinity; for (let a = ix(b.min.x), a1 = ix(b.max.x); a <= a1; a++) for (let c = iz(b.min.z), c1 = iz(b.max.z); c <= c1; c++) m = Math.max(m, H[a * nz + c]); return m; };
+        const tol = Math.max(0.25, Math.min(0.6, sz.y * 0.03));
+        // dirección: cubierta (descansa sobre lo más alto de la estructura en su punto) → arriba · faldón (hay estructura más alta, junto a un muro) → hacia fuera
+        // · por dentro y abajo de la cubierta (contraventeos, puntales) → hacia abajo, para no mezclarse con ninguno de los dos
+        let nT = 0, nM = 0, nB = 0;
+        ids.forEach(id => {
+          const e = elemById.get(id); if (!e) return; const b = e.box, c = b.getCenter(new THREE.Vector3()), top = techoEn(b);
+          if (!isFinite(top) || b.min.y >= top - tol) { nT++; EX.dir.set(id, [0, 1, 0]); return; }
+          const dW = [[c.x - box.min.x, -1, 0], [box.max.x - c.x, 1, 0], [c.z - box.min.z, 0, -1], [box.max.z - c.z, 0, 1]].sort((a, b2) => a[0] - b2[0])[0];
+          if (dW[0] <= banda) { nM++; EX.dir.set(id, [dW[1], 0, dW[2]]); return; }
+          nB++; EX.dir.set(id, [0, -1, 0]);
+        });
+        EX.dist = dist; EX.n = { t: nT, m: nM, b: nB };
+        exMover(Array.from(EX.dir.keys()), e => { const d = EX.dir.get(e.id); return d ? [d[0] * dist, d[1] * dist, d[2] * dist] : null; });
+        exUI();
+        exAviso('Separadas ' + EX.dir.size + ' piezas: ' + nT + ' de cubierta hacia arriba, ' + nM + ' de faldón hacia fuera' + (nB ? ', ' + nB + ' interiores hacia abajo' : '') + '. Ajusta la distancia con la barra.');
+        return EX.dir.size;
       };
+      // barra en vivo: solo mueve la diferencia (no vuelve a clasificar)
+      window.__explotarDist = function (nd) {
+        nd = Math.max(0, Number(nd) || 0); if (!EX.dir || !EX.dir.size) { EX.dist = nd; exUI(); return; }
+        const dd = nd - (EX.dist || 0); EX.dist = nd; if (!dd) return exUI();
+        exMover(Array.from(EX.dir.keys()), e => { const d = EX.dir.get(e.id); return d ? [d[0] * dd, d[1] * dd, d[2] * dd] : null; });
+        exUI();
+      };
+      function exUI() {
+        const on = EX.off.size > 0, v = (EX.dist != null ? EX.dist : Number(document.getElementById('explodeDist')?.value) || 3);
+        document.getElementById('btnExplode')?.classList.toggle('active-toggle', on);
+        ['explodeDist', 'exFlotR'].forEach(id => { const x = document.getElementById(id); if (x && document.activeElement !== x) x.value = String(v); });
+        ['explodeDistV', 'exFlotV'].forEach(id => { const x = document.getElementById(id); if (x) x.textContent = v.toFixed(1) + ' m'; });
+        let f = document.getElementById('exFlot');
+        if (!f) {
+          const host = document.querySelector('#tabPaneVisor .viewer-canvas-wrap') || document.querySelector('.viewer-canvas-wrap'); if (!host) return;
+          f = document.createElement('div'); f.id = 'exFlot'; f.className = 'ex-flot';
+          f.innerHTML = '<span>💥 Separación</span><input type="range" id="exFlotR" min="0" max="15" step="0.25" title="Más o menos lejos de su lugar"><b id="exFlotV"></b><button type="button" id="exFlotJ" title="Regresa todas las piezas a su lugar">↩ Juntar</button>';
+          host.appendChild(f);
+          f.querySelector('#exFlotR').addEventListener('input', ev => window.__explotarDist(ev.target.value));
+          f.querySelector('#exFlotJ').addEventListener('click', () => window.__juntar());
+          return exUI();
+        }
+        f.hidden = !on;
+        if (on) { const host = (window.__mtViewerApi && document.querySelector('.xp-tab-pane.active-pane .viewer-canvas-wrap')) || null; if (host && f.parentNode !== host) host.appendChild(f); }
+      }
       window.__explotarBoton = function () { if (EX.off.size) return window.__juntar(); return window.__explotar({ modo: selectedRawExpressIds.size ? 'sel' : 'auto' }); };
       window.__explotadas = () => EX.off.size;
-      window.__explotarReset = () => { EX.off.clear(); EX.propios.clear(); document.getElementById('btnExplode')?.classList.remove('active-toggle'); };   // el modelo se volvió a armar
-      document.getElementById('explodeDist')?.addEventListener('change', () => { if (EX.off.size) window.__explotar({ modo: EX.ult || 'auto' }); });
+      window.__explotarReset = () => { EX.off.clear(); EX.propios.clear(); if (EX.dir) EX.dir.clear(); exUI(); };
+      window.__explotarInfo = () => ({ n: EX.off.size, dist: EX.dist, dirs: EX.dir ? Array.from(EX.dir.entries()) : [] });   // el modelo se volvió a armar
+      document.getElementById('explodeDist')?.addEventListener('input', (ev) => window.__explotarDist(ev.target.value));
       window.__mtViewerApi = {
         hasModel: () => gpuBatches.length > 0,
         // (V05.11) foto de lo que muestra el visor ahora (para los reportes): se dibuja y se lee en el mismo paso
@@ -21476,6 +21519,11 @@ self.onmessage = async (ev) => {
   #mtSubBar button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font: 600 13px/1.2 Inter, system-ui, sans-serif; color: var(--t-muted, #334155); display: inline-flex; gap: 6px; align-items: center; }
   #mtSubBar button.on { background: var(--t-card, #fff); color: var(--t-text, #0f172a); box-shadow: 0 1px 3px rgba(15,23,42,.15); }
   #mtSubBar button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+  /* (V05.46) separar: barra de distancia */
+  .ex-dist { display: inline-flex; align-items: center; gap: 0.375rem; } .ex-dist input[type=range] { width: 8rem; accent-color: #b4532a; } .ex-dist b { min-width: 3rem; }
+  .ex-flot { position: absolute; left: 50%; bottom: 3.5rem; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; background: rgba(15,23,42,.88); color: #fff; border-radius: 2rem; font: 600 12.5px Inter, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .ex-flot[hidden] { display: none; } .ex-flot input { width: 14rem; accent-color: #f97316; } .ex-flot b { min-width: 3.25rem; text-align: right; }
+  .ex-flot button { border: 0; border-radius: 1rem; background: #b4532a; color: #fff; font: 700 12px Inter, system-ui, sans-serif; padding: 0.25rem 0.75rem; cursor: pointer; }
   /* (V05.45) Destajos, Partidas, Seguimiento de obra, Incidencias y Almacén fuera de la vista (sus datos se conservan en la obra) */
   html.sin-subs #mtSubBar button[data-sub=destajos], html.sin-subs #mtSubBar button[data-sub=partidas], html.sin-subs #mtSubBar button[data-sub=seguimiento], html.sin-subs #mtSubBar button[data-sub=incidencias], html.sin-subs #mtSubBar button[data-sub=almacen] { display: none !important; }
   #albCount:not(:empty) { background: #9a3b1f; color: #fff; border-radius: 99px; padding: 0 7px; font-size: 11px; line-height: 18px; }
