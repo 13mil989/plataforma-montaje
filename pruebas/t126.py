@@ -58,6 +58,45 @@ with sync_playwright() as p:
     # deshacer desde el organizador
     pg.click('#fz2Org [data-o=undo]'); pg.wait_for_timeout(150)
     if [len(x) for x in uids()]!=[2,1,1]: errs.append('deshacer en el organizador')
+    # (V05.37) rango principal: nombre del proyecto, y «⇧» convierte una etapa en el proyecto
+    pg.fill('#foProj', 'OBRA X'); pg.press('#foProj', 'Enter'); pg.wait_for_timeout(150)
+    if pg.evaluate("window.__fz2ManGet().proyecto")!='OBRA X': errs.append('nombre del proyecto no se guarda')
+    pg.evaluate("fz2.etNueva('AQUIPSA')"); pg.wait_for_timeout(150)
+    i=pg.evaluate("fz2.arbol().etapas.findIndex(e=>e.n==='AQUIPSA')")
+    pg.click('#foBoard .fo-col[data-e="%d"] [data-o=principal]'%i); pg.wait_for_timeout(150)
+    A=pg.evaluate("fz2.arbol()"); pj=pg.input_value('#foProj'); print('principal:', pj, [e['n'] for e in A['etapas']])
+    if pj!='AQUIPSA' or 'AQUIPSA' in [e['n'] for e in A['etapas']]: errs.append('⇧ subir etapa a principal')
+    pg.keyboard.press('Escape'); pg.evaluate("fz2.organizar(false)"); pg.click('#fz2Alc button[data-v=todas]'); pg.wait_for_timeout(150)
+    if 'AQUIPSA' not in pg.inner_text('#fz2Pasos .fz2-tr-p'): errs.append('el árbol no muestra el proyecto')
+    pg.evaluate("fz2.organizar(true)"); pg.wait_for_timeout(150)
+    # (V05.38) sub-etapas: ⇥ en la columna la vuelve sub-etapa de la anterior; arrastrar su encabezado también
+    pg.evaluate("fz2.etNueva('Etapa 2')"); pg.wait_for_timeout(150)
+    i2=pg.evaluate("fz2.arbol().etapas.findIndex(e=>e.n==='Etapa 2')")
+    pg.click('#foBoard .fo-col[data-e="%d"] > .fo-ch [data-o=ein]'%i2); pg.wait_for_timeout(150)
+    A=pg.evaluate("fz2.arbol()"); print('sub-etapa:', A['etapas'])
+    if [e.get('p') for e in A['etapas'] if e['n']=='Etapa 2']!=['Cubierta']: errs.append('⇥ sub-etapa')
+    if not pg.evaluate("!!document.querySelector('#foBoard .fo-col.padre .fo-sub .fo-col.hija')"): errs.append('la sub-etapa no se ve dentro de su etapa')
+    # una fase a la sub-etapa: cuenta en la etapa padre y sigue el orden del árbol
+    pg.drag_and_drop('#foBoard .fo-card[data-f="Fase 16"]', '#foBoard .fo-col[data-e="%d"]'%i2); pg.wait_for_timeout(150)
+    A=pg.evaluate("fz2.arbol()"); print('orden:', A['orden'])
+    if A['orden'][-1]!='Fase 16' or A['sueltas']: errs.append('fase en sub-etapa: %s'%A)
+    pg.screenshot(path='/tmp/t126c.png')
+    # ⇤ la regresa al nivel de arriba
+    pg.click('#foBoard .fo-col[data-e="%d"] > .fo-ch [data-o=eout]'%i2); pg.wait_for_timeout(150)
+    if [e.get('p') for e in pg.evaluate("fz2.arbol()")['etapas'] if e['n']=='Etapa 2']!=[None]: errs.append('⇤ salir de la etapa')
+    # arrastrar el encabezado de Etapa 2 sobre Cubierta → sub-etapa otra vez
+    pg.drag_and_drop('#foBoard .fo-col[data-e="%d"] > .fo-ch .h'%i2, '#foBoard .fo-col[data-e="0"] > .fo-cards'); pg.wait_for_timeout(150)
+    if [e.get('p') for e in pg.evaluate("fz2.arbol()")['etapas'] if e['n']=='Etapa 2']!=['Cubierta']: errs.append('arrastrar encabezado → sub-etapa')
+    # no se puede meter una etapa dentro de su propia sub-etapa
+    pg.evaluate("i=>fz2.etPadre(0, fz2.arbol && (window.__fz2ManGet().etapas.find(e=>e.n==='Etapa 2')||{}).id)")
+    if [e.get('p') for e in pg.evaluate("fz2.arbol()")['etapas'] if e['n']=='Cubierta']!=[None]: errs.append('ciclo de etapas permitido')
+    # se guarda y vuelve igual
+    G=pg.evaluate("window.__fz2ManGet()"); pg.evaluate("g=>{ window.__fz2ManSet(null); window.__fz2ManSet(g); }", G)
+    if [e.get('p') for e in pg.evaluate("fz2.arbol()")['etapas'] if e['n']=='Etapa 2']!=['Cubierta']: errs.append('sub-etapas no se guardan')
+    # árbol lateral: la sub-etapa dentro de su etapa
+    pg.evaluate("fz2.organizar(false)"); pg.wait_for_timeout(150)
+    if not pg.evaluate("!!document.querySelector('#fz2Pasos .fz2-tr-e.sub')"): errs.append('el árbol no muestra la sub-etapa')
+    if '24/' in pg.evaluate("fz2.organizar(true), document.querySelector('#foSteps .fo-sh small')?.textContent || ''"): errs.append('sigue el conteo de ensambles')
     # Esc cierra
     pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
     if pg.is_visible('#fz2Org .fo-win'): errs.append('Esc no cerró')
