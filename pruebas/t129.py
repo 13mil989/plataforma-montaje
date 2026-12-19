@@ -221,6 +221,43 @@ with sync_playwright() as p:
 #9302=IFCSHAPEREPRESENTATION(#5,'Body','SweptSolid',(#9301));
 #9303=IFCPRODUCTDEFINITIONSHAPE($,$,(#9302));
 #9304=IFCBEAM('0000000000000000009304',$,'I1',$,$,#9297,#9303,'I1',$);
+#9500=IFCRECTANGLEPROFILEDEF(.AREA.,'C',$,60.,200.);
+#9501=IFCCARTESIANPOINT((24500.,0.,5100.));
+#9502=IFCDIRECTION((0.,1.,0.));
+#9503=IFCDIRECTION((1.,0.,0.));
+#9504=IFCAXIS2PLACEMENT3D(#9501,#9502,#9503);
+#9505=IFCLOCALPLACEMENT(#10,#9504);
+#9506=IFCCARTESIANPOINT((0.,0.,0.));
+#9507=IFCAXIS2PLACEMENT3D(#9506,$,$);
+#9508=IFCDIRECTION((0.,0.,1.));
+#9509=IFCEXTRUDEDAREASOLID(#9500,#9507,#9508,56000.0);
+#9510=IFCSHAPEREPRESENTATION(#5,'Body','SweptSolid',(#9509));
+#9511=IFCPRODUCTDEFINITIONSHAPE($,$,(#9510));
+#9512=IFCBEAM('0000000000000000009512',$,'CV1',$,$,#9505,#9511,'CV1',$);
+#9513=IFCCARTESIANPOINT((-130.,0.,8700.));
+#9514=IFCDIRECTION((0.,1.,0.));
+#9515=IFCDIRECTION((0.,0.,1.));
+#9516=IFCAXIS2PLACEMENT3D(#9513,#9514,#9515);
+#9517=IFCLOCALPLACEMENT(#10,#9516);
+#9518=IFCCARTESIANPOINT((0.,0.,0.));
+#9519=IFCAXIS2PLACEMENT3D(#9518,$,$);
+#9520=IFCDIRECTION((0.,0.,1.));
+#9521=IFCEXTRUDEDAREASOLID(#9500,#9519,#9520,56000.0);
+#9522=IFCSHAPEREPRESENTATION(#5,'Body','SweptSolid',(#9521));
+#9523=IFCPRODUCTDEFINITIONSHAPE($,$,(#9522));
+#9524=IFCBEAM('0000000000000000009524',$,'GH1',$,$,#9517,#9523,'GH1',$);
+#9525=IFCCARTESIANPOINT((24250.,0.,8700.));
+#9526=IFCDIRECTION((0.,1.,0.));
+#9527=IFCDIRECTION((0.,0.,1.));
+#9528=IFCAXIS2PLACEMENT3D(#9525,#9526,#9527);
+#9529=IFCLOCALPLACEMENT(#10,#9528);
+#9530=IFCCARTESIANPOINT((0.,0.,0.));
+#9531=IFCAXIS2PLACEMENT3D(#9530,$,$);
+#9532=IFCDIRECTION((0.,0.,1.));
+#9533=IFCEXTRUDEDAREASOLID(#9500,#9531,#9532,56000.0);
+#9534=IFCSHAPEREPRESENTATION(#5,'Body','SweptSolid',(#9533));
+#9535=IFCPRODUCTDEFINITIONSHAPE($,$,(#9534));
+#9536=IFCBEAM('0000000000000000009536',$,'GH2',$,$,#9529,#9535,'GH2',$);
 '''
     STORE['modelos-ifc/o1/333/parte-000.gz']=gzip.compress(ifc.replace('ENDSEC;\nEND-ISO', GIRT+'ENDSEC;\nEND-ISO').encode())
     pg.context.route('**/*', handle); login(pg); abrir(pg); pg.wait_for_timeout(1500)
@@ -245,7 +282,7 @@ with sync_playwright() as p:
         n_=nom(i); bx=B0[i]
         if n_.startswith('L') and d!=[0,3,0]: errs.append('correa de cubierta %s (%s) no fue arriba: %s'%(n_,i,d))
     # (V05.47) cubierta escalonada: anexo a un agua a la derecha
-    ESP={'G1':[-3,0,0],'G2':[0,-3,0],'I1':[0,-3,0],'F1':[3,0,0],'F2':[3,0,0],'F3':[3,0,0],'P1':[0,3,0],'P2':[0,3,0],'P3':[0,3,0]}
+    ESP={'CV1':[0,3,0],'GH1':[-3,0,0],'GH2':[3,0,0],'G1':[-3,0,0],'G2':[0,-3,0],'I1':[0,-3,0],'F1':[3,0,0],'F2':[3,0,0],'F3':[3,0,0],'P1':[0,3,0],'P2':[0,3,0],'P3':[0,3,0]}
     got={nom(i):[round(x,3) for x in d] for i,d in movidas}
     print('cubierta escalonada:', {k:got.get(k) for k in ESP})
     for k,v in ESP.items():
