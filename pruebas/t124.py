@@ -10,9 +10,9 @@ with sync_playwright() as p:
     pg.evaluate("switchMainTab('secuencia')"); pg.wait_for_timeout(1500)
     # --- orden de la cinta: 3 apartados numerados, en una sola fila
     tit=pg.evaluate("[...document.querySelectorAll('#fz2Bar > .mc-g > .mc-t')].map(t=>t.textContent.trim())"); print('apartados:', tit)
-    if len(tit)!=3 or not tit[0].startswith('1Fases') or not tit[1].startswith('2Pasos de montaje') or not tit[2].startswith('3Reproducir secuencia'): errs.append('apartados: %s'%tit)
+    if len(tit)!=4 or not tit[0].startswith('1Fases') or not tit[1].startswith('2Pasos de montaje') or not tit[2].startswith('3Reproducir secuencia') or not tit[3].startswith('4Organizar y diagramas'): errs.append('apartados: %s'%tit)
     tops=pg.evaluate("[...document.querySelectorAll('#fz2Bar > .mc-g')].map(g=>Math.round(g.getBoundingClientRect().top))"); print('tops', tops)
-    if len(set(tops))!=1: errs.append('los 3 apartados no quedan lado a lado: %s'%tops)
+    if len(set(tops))!=1: errs.append('los apartados no quedan lado a lado: %s'%tops)
     modos=pg.evaluate("[...document.querySelectorAll('#fz2SM button')].map(b=>b.textContent.trim())"); print('modos:', modos)
     if modos!=['🏁 Fases completas','🔢 Pasos del proyecto','🎯 Pasos de la fase']: errs.append('modos: %s'%modos)
     pg.screenshot(path='/tmp/t124a.png', clip={'x':0,'y':40,'width':1900,'height':200})

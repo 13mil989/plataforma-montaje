@@ -34,9 +34,7 @@ with sync_playwright() as p:
     if look(f14[0]['ids'][0])==look(f14[1]['ids'][0]): errs.append('color por paso')
     # cambiar la fecha de un paso desde el panel y agrupar por fecha
     pg.fill('#fz2Pasos .fz2-m[data-k="1"] input[data-a=fe]', '2026-12-22'); pg.dispatch_event('#fz2Pasos .fz2-m[data-k="1"] input[data-a=fe]','change'); pg.wait_for_timeout(200)
-    pg.click('#fz2Agr button[data-g="fecha"]'); pg.wait_for_timeout(200)
-    cab=pg.evaluate("[...document.querySelectorAll('#fz2Pasos .fz2-ps-h b')].map(b=>b.textContent)"); print('agrupar por fecha:', cab)
-    if cab!=['📅 2026-12-20','📅 2026-12-21','📅 2026-12-22']: errs.append('agrupar por fecha')
+    # (V05.40) «Agrupar por fecha» salió del panel: las fechas se ven en el Gantt
     pg.screenshot(path='/tmp/pasos2.png')
     man=pg.evaluate("window.__cloudBody().mt.maniobras"); print('guardado:', man['color'], [g.get('d') for g in man['fases']['Fase 14']])
     if [g.get('d') for g in man['fases']['Fase 14']]!=['2026-12-20','2026-12-22','2026-12-21'] or man['color']!='paso': errs.append('guardado de fechas/color')

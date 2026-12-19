@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219010026" />
+  <meta name="plataforma-build" content="20261219023532" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.39</title>
+  <title>PLATAFORMA DE MONTAJE V05.40</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.39 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.40 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29049,6 +29049,48 @@ window.__despejar = function (L, dy) {
   .fz2-org .fo-head button.pri { background: #b4532a; border-color: #d06a3d; }
   .fz2-org .fo-tip { padding: 0.5rem 1rem; background: #fff7ed; color: #7c2d12; font-size: 12px; border-bottom: 1px solid #fed7aa; }
   .fz2-org .fo-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 26rem; min-height: 0; }
+  /* (V05.40) diagrama de Gantt */
+  .fz2-org .gn { position: relative; width: calc(var(--w) + 17rem); font-size: 11.5px; }
+  .fz2-org .gn-head { position: sticky; top: 2.6rem; z-index: 3; display: flex; background: #fff; border-bottom: 1px solid #cbd5e1; }
+  .fz2-org .gn-nom { position: sticky; left: 0; z-index: 2; flex: 0 0 17rem; width: 17rem; display: flex; align-items: center; gap: 0.375rem; padding: 0 0.5rem; background: #fff; border-right: 1px solid #e2e8f0; overflow: hidden; white-space: nowrap; box-sizing: border-box; }
+  .fz2-org .gn-nom small { color: #64748b; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+  .fz2-org .gn-nom.h { font-weight: 700; color: #475569; }
+  .fz2-org .gn-esc { position: relative; width: var(--w); height: 2.5rem; flex: none; }
+  .fz2-org .gn-m, .fz2-org .gn-d { position: absolute; left: 0; right: 0; height: 1.25rem; } .fz2-org .gn-d { top: 1.25rem; }
+  .fz2-org .gn-esc span { position: absolute; top: 0; height: 1.25rem; line-height: 1.25rem; text-align: center; border-left: 1px solid #e2e8f0; color: #475569; overflow: hidden; white-space: nowrap; font-size: 10.5px; box-sizing: border-box; }
+  .fz2-org .gn-m span { font-weight: 700; text-align: left; padding-left: 0.375rem; color: #0f172a; text-transform: capitalize; } .fz2-org .gn-d span.fs { color: #b4532a; }
+  .fz2-org .gn-body { position: relative; }
+  .fz2-org .gn-fondo { position: absolute; left: 17rem; top: 0; bottom: 0; width: var(--w); pointer-events: none; z-index: 1; }
+  .fz2-org .gn-fondo i { position: absolute; top: 0; bottom: 0; background: rgba(148,163,184,.14); }
+  .fz2-org .gn-hoy { position: absolute; top: 0; bottom: 0; border-left: 2px solid #dc2626; }
+  .fz2-org .gn-row { display: flex; height: 1.75rem; border-bottom: 1px solid #f1f5f9; }
+  .fz2-org .gn-row.pr, .fz2-org .gn-row.pr .gn-nom { background: #0f172a; color: #fff; } .fz2-org .gn-row.pr { height: 2rem; } .fz2-org .gn-row.pr small { color: #cbd5e1; }
+  .fz2-org .gn-row.et, .fz2-org .gn-row.et .gn-nom { background: #fff7ed; } .fz2-org .gn-row.et.sub, .fz2-org .gn-row.et.sub .gn-nom { background: #fffbf5; } .fz2-org .gn-row.libre, .fz2-org .gn-row.libre .gn-nom { background: #f1f5f9; }
+  .fz2-org .gn-row.fase .gn-nom { cursor: pointer; } .fz2-org .gn-row.fase .dot { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--c); font-style: normal; flex: none; }
+  .fz2-org .gn-row.paso .gn-nom b { font-weight: 600; } .fz2-org .gn-row.paso .gn-pista { cursor: copy; }
+  .fz2-org .gn-pista { position: relative; width: var(--w); flex: none; z-index: 2; }
+  .fz2-org .gn-bar { position: absolute; top: 0.4375rem; height: 0.875rem; border-radius: 0.25rem; background: #475569; }
+  .fz2-org .gn-bar.p { background: #b4532a; top: 0.5rem; height: 1rem; } .fz2-org .gn-bar.e { background: #d97745; } .fz2-org .gn-bar.f { background: #94a3b8; }
+  .fz2-org .gn-paso { position: absolute; top: 0.25rem; height: 1.25rem; border-radius: 0.3125rem; background: var(--c); color: #fff; font: 700 10px/1.25rem Inter, system-ui, sans-serif; text-align: center; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,.25); touch-action: none; overflow: hidden; }
+  .fz2-org .gn-paso.arr { cursor: grabbing; outline: 2px solid #0f172a; z-index: 3; }
+  .fz2-org .gn-sin { position: absolute; left: 0.5rem; top: 0.375rem; color: #94a3b8; font-size: 10.5px; font-style: italic; pointer-events: none; }
+  .fz2-org .gn-z { display: flex; border: 1px solid #d6dbe3; border-radius: 0.375rem; overflow: hidden; } .fz2-org .gn-z button { margin: 0 !important; border: 0 !important; border-radius: 0 !important; padding: 0.1875rem 0.5rem; background: #fff; cursor: pointer; } .fz2-org .gn-z button.on { background: #b4532a !important; color: #fff !important; font-weight: 700; }
+  .fz2-org .gn-ay { flex: 1; }
+  .fz2-org.modo-gantt .fo-body { grid-template-columns: minmax(0, 1fr) 22rem; }
+  html[data-dark] .fz2-org .gn-nom, html[data-dark] .fz2-org .gn-head { background: #2b3039; border-color: #3d4552; color: #e5e7eb; } html[data-dark] .fz2-org .gn-row.et, html[data-dark] .fz2-org .gn-row.et .gn-nom { background: #3a2a22; }
+  /* (V05.40) árbol del panel: nodo que se está viendo y nombre del proyecto editable */
+  .fz2-side .fz2-tr.vis { box-shadow: inset 0 0 0 2px #b4532a; }
+  .fz2-side .fz2-tr-e > b[data-t], .fz2-side .fz2-tr-p > b[data-t] { cursor: pointer; }
+  .fz2-side .fz2-tr-e > b[data-t]:hover, .fz2-side .fz2-tr-f > b[data-t]:hover, .fz2-side .fz2-tr-p > b[data-t]:hover { text-decoration: underline; }
+  .fz2-side .fz2-tr .hv { display: flex; gap: 2px; flex: none; }
+  .fz2-side .fz2-tr .hv button { width: 1.5rem; height: 1.5rem; padding: 0; border: 1px solid #d6dbe3; background: #fff; border-radius: 0.3125rem; cursor: pointer; font-size: 11px; line-height: 1; }
+  .fz2-side .fz2-tr .hv button.on { background: #fdf2ec; border-color: #b4532a; } .fz2-side .fz2-tr .hv button.off { opacity: .4; }
+  html[data-dark] .fz2-side .fz2-tr .hv button { background: #2b3039; border-color: #454c59; }
+  .fz2-side .fz2-tr-p .pren { border: 0 !important; background: transparent !important; color: #cbd5e1 !important; cursor: pointer; font-size: 12px; padding: 0 0.25rem; min-width: 0 !important; width: auto !important; height: auto !important; box-shadow: none !important; }
+  .fz2-side .fz2-tr { flex-wrap: wrap; row-gap: 0.25rem; }
+  .fz2-side .fz2-tr .hv { margin-left: auto; }
+  .fz2-side .fz2-tr .hv + .bt { margin-left: 0; }
+  .fz2-side .fz2-tr-p .pren:hover { color: #fff; }
   .fz2-org .fo-vista { display: flex; border: 1px solid #586172; border-radius: 0.5rem; overflow: hidden; }
   .fz2-org .fo-vista button { border: 0 !important; border-radius: 0 !important; background: #3a414d; }
   .fz2-org .fo-vista button.on { background: #b4532a !important; }
@@ -29310,7 +29352,7 @@ window.__despejar = function (L, dy) {
 
   // ---------- acciones ----------
   var idsDe = function (fs) { var D = datos(), out = []; if (!D) return out; fs.forEach(function (f) { var e = D.fases.get(f); if (e) out = out.concat(e.ids); }); return out; };
-  var objetivo = function (f) { return f ? [f] : Array.from(F.marcadas); };
+  var objetivo = function (f) { return Array.isArray(f) ? f.slice() : f ? [f] : Array.from(F.marcadas); };
   function aviso(m) { if (typeof window.nvxToast === 'function') window.nvxToast(m); var s = $('fz2Estado'); if (s) { s.textContent = m; s.title = m; } }
   var A = window.fz2 = {
     modo: function (m) { F.modo = m; guarda(); pinta(); render(); },
@@ -29406,6 +29448,12 @@ window.__despejar = function (L, dy) {
       '<span class="fz2-paso" id="fz2Paso">Todas</span>' +
       '<select id="fz2Vel" onchange="fz2.vel(this.value)" title="Velocidad"><option value="1600">0.5x</option><option value="900">1x</option><option value="450">2x</option><option value="200">5x</option></select>' +
       '<button type="button" class="mc-btn" onclick="fz2.salirSecuencia()" title="Sale de la secuencia y muestra todo">✕</button>' +
+    '</div></div></div>' +
+    '<div class="mc-g fz2-go"><div class="mc-t"><i class="fz2-n">4</i>Organizar y diagramas</div><div class="mc-f fz2-2f"><div class="fz2-fila">' +
+      '<button type="button" class="mc-btn" onclick="fz2.organizar(true)" title="Tablero para acomodar etapas, fases y pasos arrastrando">🌳 Organizar</button>' +
+      '<button type="button" class="mc-btn" onclick="fz2.ramas()" title="Diagrama de ramificaciones: proyecto › etapas › fases › pasos">🌿 Ramificaciones</button>' +
+      '</div><div class="fz2-fila">' +
+      '<button type="button" class="mc-btn" onclick="fz2.gantt()" title="Diagrama de Gantt con las fechas de los pasos">📊 Diagrama de Gantt</button>' +
     '</div></div></div>';
   var hint = document.createElement('div');
   hint.className = 'mt-hint fz2-hint';
@@ -29442,6 +29490,7 @@ window.__despejar = function (L, dy) {
   $('fz2BCol').onchange = function () { if (selF()) A.color(selF(), this.value); };
 
   function render() {
+    F.alcance = 'todas'; F.agrupar = 'paso';   // (V05.40) el panel siempre muestra la estructura
     if (F.orgRefresh) F.orgRefresh();
     var D = datos(), t = function (kg) { return nf(kg / 1000, 2) + ' t'; };
     $('fz2Vel').value = String(F.vel);
@@ -29708,8 +29757,6 @@ window.__despejar = function (L, dy) {
   var gM = document.createElement('div'); gM.className = 'mc-g fz2-gm';
   gM.innerHTML = '<div class="mc-t"><i class="fz2-n">2</i><span id="fz2MT">Pasos de montaje</span></div><div class="mc-f fz2-2f"><div class="fz2-fila">' +
     '<button type="button" class="mc-btn" id="fz2MAsig" title="Clic en una pieza: siguiente paso de su fase · Ctrl + clic: la suma al paso actual (grupo) · Alt + clic: la quita · Esc: salir">🔢 Asignar pasos</button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.organizar(true)" title="Tablero para acomodar etapas, fases y pasos arrastrando">🌳 Organizar</button>' +
-    '<button type="button" class="mc-btn" onclick="fz2.ramas()" title="Diagrama de ramificaciones: proyecto › etapas › fases › pasos">🌿 Ramificaciones</button>' +
     '<button type="button" class="mc-btn" onclick="fz2.manBorrar()" title="Borra los pasos de esta fase">🗑 Borrar pasos</button>' +
     '<button type="button" class="mc-btn" onclick="fz2.deshacer()" title="Deshacer (Ctrl + Z)">↶</button><button type="button" class="mc-btn" onclick="fz2.rehacer()" title="Rehacer (Ctrl + Y)">↷</button>' +
     '<button type="button" class="mc-btn" id="fz2Solo" title="Con fases aisladas, el clic y la ventana solo seleccionan piezas de la fase: lo que está en fantasma encima se atraviesa">🎯 Solo la fase</button>' +
@@ -29757,9 +29804,6 @@ window.__despejar = function (L, dy) {
   side.className = 'mt-side fz2-side'; side.id = 'fz2Side';
   side.innerHTML =
     '<div class="mt-kpis"><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KPas" style="color:#B45309;">0</div><div class="p4-kpi-lbl">Pasos</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KEns">0/0</div><div class="p4-kpi-lbl">Ensambles</div></div><div class="p4-kpi-box"><div class="p4-kpi-num" id="fz2KKg">0.00 t</div><div class="p4-kpi-lbl">Peso con paso</div></div></div>' +
-    '<div class="fz2-orgb"><strong style="color:#003399;">🧮 Secuencia de montaje (fase-paso)</strong><span><button type="button" class="btn-xs" onclick="fz2.organizar(true)" title="Tablero para acomodar etapas, fases y pasos arrastrando">🌳 Organizar</button> <a href="#" class="fz2-liga" onclick="fz2.ramas(); return false;" title="Diagrama de ramificaciones del proyecto">🌿 Ver ramificaciones</a></span></div>' +
-    '<div class="fz2-ord" id="fz2Alc">Ver: <button type="button" data-v="fase">Fase elegida</button><button type="button" data-v="todas" title="Proyecto › etapas › fases › pasos">🌳 Árbol del proyecto</button></div>' +
-    '<div class="fz2-ord" id="fz2Agr">Agrupar: <button type="button" data-g="paso">Por paso</button><button type="button" data-g="fecha">Por fecha</button></div>' +
     '<div class="fz2-lista" id="fz2Pasos"></div>' +
     '<div class="mt-foot"><button type="button" class="btn-xs" onclick="fz2.manCsv()" title="Todos los pasos de todas las fases: ensambles, peso, longitud y marcas">📄 Secuencia (CSV)</button></div>';
   var ws = pane.querySelector('.mt-workspace'); if (ws) ws.appendChild(side);
@@ -29767,8 +29811,20 @@ window.__despejar = function (L, dy) {
   side.querySelectorAll('#fz2Alc button').forEach(function (b) { b.onclick = function () { F.alcance = b.dataset.v; render(); }; });
   side.querySelectorAll('#fz2Agr button').forEach(function (b) { b.onclick = function () { A.agrupar(b.dataset.g); }; });
   $('fz2Pasos').addEventListener('change', function (ev) { var i = ev.target; if (i.dataset.a !== 'fe') return; var row = i.closest('.fz2-m'); A.pasoFecha(Number(row.dataset.k), i.value, row.dataset.f); });
+  $('fz2Pasos').addEventListener('dblclick', function (ev) { if (ev.target.closest('[data-t="pvis"]')) { ev.preventDefault(); A.proyectoRenombrar(); } });
   $('fz2Pasos').addEventListener('change', function (ev) { var sl = ev.target; if (sl.dataset.t !== 'fet') return; A.faseAEtapa(sl.closest('.fz2-tr-f').dataset.f, Number(sl.value)); });
   $('fz2Pasos').addEventListener('click', function (ev) {
+    var hb = ev.target.closest('.fz2-tr [data-h]');
+    if (hb) {
+      var tr0 = hb.closest('.fz2-tr'), D8 = datos(); if (!D8) return; var fs8 = tr0.dataset.f ? [tr0.dataset.f] : tr0.dataset.e !== undefined ? fasesBajo(D8, F.etapas[Number(tr0.dataset.e)]) : [];
+      if (!fs8.length) { aviso('Este nodo todavía no tiene fases.'); return; }
+      var h = hb.dataset.h; F.trVis = null;
+      if (h === 'ver') { var oc = fs8.every(function (f) { return F.ocultas.has(f); }); fs8.forEach(function (f) { if (oc) F.ocultas.delete(f); else F.ocultas.add(f); }); if (!oc && F.aislar) fs8.forEach(function (f) { F.aislar.delete(f); }); pinta(); render(); return aviso((oc ? 'Visibles: ' : 'Ocultas: ') + fs8.length + (fs8.length === 1 ? ' fase.' : ' fases.')); }
+      if (h === 'ais') return A.aislar(fs8);
+      if (h === 'sel') return A.seleccionar(fs8, ev.ctrlKey || ev.metaKey);
+      if (h === 'res') return A.resaltar(fs8);
+      return;
+    }
     var tb = ev.target.closest('[data-t]'), tr = ev.target.closest('.fz2-tr');
     if (tr && tb && tb.tagName !== 'SELECT') {
       var t = tb.dataset.t, fx = tr.dataset.f, ix = Number(tr.dataset.e);
@@ -29777,7 +29833,10 @@ window.__despejar = function (L, dy) {
       if (t === 'ein') return A.etDentroAnterior(ix); if (t === 'eout') return A.etSalir(ix);
       if (t === 'eup') return A.etMover(ix, -1); if (t === 'edn') return A.etMover(ix, 1); if (t === 'eren') return A.etRenombrar(ix); if (t === 'edel') return A.etBorrar(ix);
       if (t === 'tog') { var abierta = F.trAbiertas.has(fx) || (fx === F.sel && F.trCerrSel !== fx); if (abierta) { F.trAbiertas.delete(fx); if (fx === F.sel) F.trCerrSel = fx; } else { F.trAbiertas.add(fx); if (F.trCerrSel === fx) F.trCerrSel = null; } return render(); }
-      if (t === 'elige') { F.sel = fx; F.trCerrSel = null; F.trAbiertas.add(fx); return render(); }
+      if (t === 'elige') { F.sel = fx; F.trCerrSel = null; F.trAbiertas.add(fx); return A.visualizar([fx], 'f:' + fx, ev.ctrlKey || ev.metaKey); }
+      if (t === 'evis') { var et = F.etapas[ix]; var D9 = datos(); if (et && D9) return A.visualizar(fasesBajo(D9, et), 'e:' + et.id, ev.ctrlKey || ev.metaKey, et.n); return; }
+      if (t === 'pvis') { F.trVis = null; A.verTodas(); return A.encuadrar(); }
+      if (t === 'pren') return A.proyectoRenombrar();
       if (t === 'fsal') return A.faseSalir(fx); if (t === 'fune') return A.faseUnirArriba(fx);
       return;
     }
@@ -29819,6 +29878,12 @@ window.__despejar = function (L, dy) {
     (function rec(pid, d) { hijas(pid).forEach(function (e) { var i = porId(e.id); h += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + '\u00a0\u00a0'.repeat(d) + (d ? '↳ ' : '') + E(e.n) + '</option>'; rec(e.id, d + 1); }); })('', 0);
     return h;
   }
+  // (V05.40) herramientas de visualización en cada nodo del árbol (actúan sobre todas sus fases)
+  function herrNodo(fs) {
+    var todasOc = fs.length && fs.every(function (f) { return F.ocultas.has(f); }), ais = F.aislar && fs.length && F.aislar.size === fs.length && fs.every(function (f) { return F.aislar.has(f); });
+    return '<span class="hv"><button type="button" data-h="ver" class="' + (todasOc ? 'off' : '') + '" title="' + (todasOc ? 'Mostrar' : 'Ocultar') + '">👁</button><button type="button" data-h="ais" class="' + (ais ? 'on' : '') + '" title="Aislar (lo demás en fantasma)">🎯</button><button type="button" data-h="sel" title="Seleccionar y enfocar">🔍</button><button type="button" data-h="res" title="Resaltar (parpadeo)">✨</button></span>';
+  }
+  F.herrNodo = herrNodo;
   function arbolHtml(D, fSel, filaPaso) {
     F.etIds();
     var t = function (kg) { return nf(kg / 1000, 2) + ' t'; };
@@ -29827,8 +29892,8 @@ window.__despejar = function (L, dy) {
       var I = infoMan(x).filter(function (m) { return m.pz; }), Rx = resumenFase(x), ab = F.trAbiertas.has(x) || (x === fSel && F.trCerrSel !== x), ei = etapaDe(x);
       I.forEach(function (m) { tot.p++; tot.kg += m.kg; });
       var sel = '<select data-t="fet" title="Unirse a una etapa (o quedar suelta en el proyecto)"><option value="-1">— sin etapa —</option>' + opcionesEtapa(ei) + '</select>';
-      var h = '<div class="fz2-tr fz2-tr-f' + (x === fSel ? ' sel' : '') + '" data-f="' + E(x) + '" style="--c:' + colorDe(x) + '"><button type="button" class="tg" data-t="tog">' + (ab ? '▾' : '▸') + '</button><b data-t="elige">' + E(x) + '</b><small>' + I.length + (I.length === 1 ? ' paso · ' : ' pasos · ') + Rx.asigTodo + '/' + D.fases.get(x).u.length + ' ens.</small>' +
-        '<span class="bt">' + (ei >= 0 ? '<button type="button" data-t="fsal" title="Salir de la etapa «' + E(F.etapas[ei].n) + '» (queda directo en el proyecto)">⇤</button>' : '<button type="button" data-t="fune" title="Unirse a la etapa de arriba">⇥</button>') + sel + '</span></div>';
+      var h = '<div class="fz2-tr fz2-tr-f' + (x === fSel ? ' sel' : '') + (F.trVis === 'f:' + x ? ' vis' : '') + '" data-f="' + E(x) + '" style="--c:' + colorDe(x) + '"><button type="button" class="tg" data-t="tog">' + (ab ? '▾' : '▸') + '</button><b data-t="elige" title="Clic: ver esta fase en el modelo y trabajarla (Ctrl + clic: sumar)">' + E(x) + '</b><small>' + I.length + (I.length === 1 ? ' paso · ' : ' pasos · ') + Rx.asigTodo + '/' + D.fases.get(x).u.length + ' ens.</small>' +
+        herrNodo([x]) + '<span class="bt">' + (ei >= 0 ? '<button type="button" data-t="fsal" title="Salir de la etapa «' + E(F.etapas[ei].n) + '» (queda directo en el proyecto)">⇤</button>' : '<button type="button" data-t="fune" title="Unirse a la etapa de arriba">⇥</button>') + sel + '</span></div>';
       if (!ab) return h;
       return h + '<div class="fz2-tr-in">' + (I.length ? I.map(function (m) { return filaPaso(x, m); }).join('') : '<div class="fz2-vacio">Sin pasos. Elige la fase y usa <b>🔢 Asignar pasos</b>.</div>') + '</div>';
     };
@@ -29836,8 +29901,8 @@ window.__despejar = function (L, dy) {
     function etHtml(e) {
       var i = porId(e.id), fs = fasesDe(D, e), todas = fasesBajo(D, e), sub = hijas(e.id), cerr = F.etCerradas.has(i), pz = 0, hs = hermanas(i), pos = hs.indexOf(i);
       todas.forEach(function (f) { pz += infoMan(f).filter(function (m) { return m.pz; }).length; });
-      var h = '<div class="fz2-tr fz2-tr-e' + (e.p ? ' sub' : '') + '" data-e="' + i + '"><button type="button" class="tg" data-t="etog">' + (cerr ? '▸' : '▾') + '</button><b>' + (e.p ? '📁 ' : '🗂 ') + E(e.n) + '</b><small>' + (sub.length ? sub.length + ' sub · ' : '') + todas.length + (todas.length === 1 ? ' fase · ' : ' fases · ') + pz + (pz === 1 ? ' paso' : ' pasos') + '</small>' +
-        '<span class="bt">' + (e.p ? '<button type="button" data-t="eout" title="Subir de rango: sale de «' + E((F.etapas[porId(e.p)] || {}).n || '') + '»">⇤</button>' : '') + (pos > 0 ? '<button type="button" data-t="ein" title="Bajar de rango: pasa a ser sub-etapa de «' + E(F.etapas[hs[pos - 1]].n) + '»">⇥</button>' : '') +
+      var h = '<div class="fz2-tr fz2-tr-e' + (e.p ? ' sub' : '') + (F.trVis === 'e:' + e.id ? ' vis' : '') + '" data-e="' + i + '"><button type="button" class="tg" data-t="etog">' + (cerr ? '▸' : '▾') + '</button><b data-t="evis" title="Clic: ver esta etapa en el modelo (Ctrl + clic: sumar)">' + (e.p ? '📁 ' : '🗂 ') + E(e.n) + '</b><small>' + (sub.length ? sub.length + ' sub · ' : '') + todas.length + (todas.length === 1 ? ' fase · ' : ' fases · ') + pz + (pz === 1 ? ' paso' : ' pasos') + '</small>' +
+        herrNodo(todas) + '<span class="bt">' + (e.p ? '<button type="button" data-t="eout" title="Subir de rango: sale de «' + E((F.etapas[porId(e.p)] || {}).n || '') + '»">⇤</button>' : '') + (pos > 0 ? '<button type="button" data-t="ein" title="Bajar de rango: pasa a ser sub-etapa de «' + E(F.etapas[hs[pos - 1]].n) + '»">⇥</button>' : '') +
         '<button type="button" data-t="eup" title="Subir la etapa">↑</button><button type="button" data-t="edn" title="Bajar la etapa">↓</button><button type="button" data-t="eren" title="Cambiar el nombre">✏</button><button type="button" data-t="edel" title="Quitar la etapa (sus fases y sub-etapas suben un nivel)">🗑</button></span></div>';
       if (cerr) { cuenta(todas); return h; }
       var dentro = fs.map(fila).join('') + sub.map(etHtml).join('');
@@ -29846,7 +29911,7 @@ window.__despejar = function (L, dy) {
     var cuerpo = hijas('').map(etHtml).join(''), usadas = new Set(); F.etapas.forEach(function (e) { fasesDe(D, e).forEach(function (f) { usadas.add(f); }); });
     var sueltas = D.orden.filter(function (f) { return !usadas.has(f); });
     cuerpo += sueltas.map(fila).join('');
-    var cab = '<div class="fz2-tr fz2-tr-p"><b>🏗 ' + E(nomProyecto()) + '</b><small>' + F.etapas.length + (F.etapas.length === 1 ? ' etapa · ' : ' etapas · ') + D.orden.length + ' fases · ' + tot.p + (tot.p === 1 ? ' paso' : ' pasos') + (D.conPeso ? ' · ' + t(tot.kg) : '') + '</small><span class="bt"><button type="button" data-t="enew" title="Nueva etapa (agrupa fases)">＋ Etapa</button></span></div>';
+    var cab = '<div class="fz2-tr fz2-tr-p' + (!F.trVis ? ' vis' : '') + '"><b data-t="pvis" title="Clic: ver todo el proyecto · doble clic: cambiar el nombre">🏗 ' + E(nomProyecto()) + '</b><button type="button" class="pren" data-t="pren" title="Cambiar el nombre del proyecto">✏</button><small>' + F.etapas.length + (F.etapas.length === 1 ? ' etapa · ' : ' etapas · ') + D.orden.length + ' fases · ' + tot.p + (tot.p === 1 ? ' paso' : ' pasos') + (D.conPeso ? ' · ' + t(tot.kg) : '') + '</small><span class="bt"><button type="button" data-t="enew" title="Nueva etapa (agrupa fases)">＋ Etapa</button></span></div>';
     return cab + '<div class="fz2-tr-in">' + cuerpo + '</div>';
   }
   Object.assign(A, {
@@ -29864,6 +29929,25 @@ window.__despejar = function (L, dy) {
     },
     etDentroAnterior: function (i) { var hs = hermanas(i), k = hs.indexOf(i); if (k < 1) return; A.etPadre(i, F.etapas[hs[k - 1]].id); },
     etSalir: function (i) { var e = F.etapas[i]; if (!e || !e.p) return; var pa = F.etapas[porId(e.p)]; A.etPadre(i, pa ? pa.p || '' : ''); },
+    // (V05.40) visualizar un nodo del árbol: aísla sus fases y encuadra la cámara
+    visualizar: function (fs, clave, sumar, nombre) {
+      var D = datos(); if (!D) return; fs = fs.filter(function (f) { return D.fases.has(f); });
+      if (!fs.length) { aviso('Esta etapa todavía no tiene fases.'); return; }
+      pararPlay(); F.hasta = null; F.sp = null;
+      var set = sumar && F.aislar ? new Set(Array.from(F.aislar).concat(fs)) : new Set(fs);
+      F.aislar = set; fs.forEach(function (x) { F.ocultas.delete(x); }); F.trVis = sumar ? null : clave;
+      pinta(); render(); A.encuadrar(Array.from(set));
+      aviso((nombre ? '«' + nombre + '»: ' : '') + set.size + (set.size === 1 ? ' fase visible' : ' fases visibles') + ' (las demás en fantasma).');
+    },
+    encuadrar: function (fs) {
+      var api = API(); if (!api) return; var ids = fs ? idsDe(fs) : (api.allIds ? api.allIds() : []);
+      if (!ids.length) return; var prev = api.getSelection ? api.getSelection().raw.map(Number) : [];
+      try { api.select(ids); api.focus(); } finally { setTimeout(function () { api.select(prev); }, 60); }
+    },
+    proyectoRenombrar: async function (n) {
+      if (n === undefined) { n = window.__dlg ? await window.__dlg.pedir('Nombre del proyecto:', F.proyecto || '') : F.proyecto; if (n == null) return; }
+      A.proyectoNombre(n); aviso('Proyecto: «' + nomProyecto() + '».');
+    },
     proyectoNombre: function (n) { F.proyecto = String(n || '').trim(); cambio(); render(); },
     etAPrincipal: function (i) {
       var e = F.etapas[i]; if (!e) return; F.etIds(); F.proyecto = e.n; F.etapas.forEach(function (x) { if (x.p === e.id) x.p = e.p || ''; }); F.etapas.splice(i, 1); F.etCerradas.clear(); cambio(); render();
@@ -29888,11 +29972,11 @@ window.__despejar = function (L, dy) {
       '<div class="fo-head"><b>🌳 Organizar el proyecto</b><span class="fo-sub" id="foSub"></span>' +
         '<input type="search" id="foQ" placeholder="Buscar fase…" />' +
         '<button type="button" data-o="undo" title="Deshacer (Ctrl + Z)">↶</button><button type="button" data-o="redo" title="Rehacer (Ctrl + Y)">↷</button>' +
-        '<div class="fo-vista"><button type="button" data-o="vtab" title="Tablero para acomodar">▦ Tablero</button><button type="button" data-o="vdia" title="Diagrama de ramificaciones: proyecto › etapas › fases › pasos">🌿 Ver ramificaciones</button></div>' +
+        '<div class="fo-vista"><button type="button" data-o="vtab" title="Tablero para acomodar">▦ Tablero</button><button type="button" data-o="vdia" title="Diagrama de ramificaciones: proyecto › etapas › fases › pasos">🌿 Ramificaciones</button><button type="button" data-o="vgan" title="Diagrama de Gantt con las fechas de los pasos">📊 Gantt</button></div>' +
         '<button type="button" class="pri" data-o="new" title="Nueva etapa vacía">＋ Etapa</button>' +
         '<button type="button" data-o="close" title="Cerrar (Esc)">✕ Cerrar</button></div>' +
       '<div class="fo-tip">Arrastra las <b>fases</b> entre columnas para agruparlas en etapas (Ctrl + clic para mover varias). Clic en una fase para ver sus <b>pasos</b> a la derecha: arrástralos al borde de otro paso para <b>cambiar el orden</b> o al centro para <b>unirlos</b> en un grupo.</div>' +
-      '<div class="fo-body"><div class="fo-left"><div class="fo-proj" title="Rango principal: agrupa todas las etapas"><span>🏗 Proyecto</span><input id="foProj" placeholder="Nombre del proyecto (ej. AQUIPSA)" /><small id="foProjI"></small></div><div class="fo-board" id="foBoard"></div><div class="fo-diag" id="foDiag" hidden></div></div><div class="fo-steps" id="foSteps"></div></div>' +
+      '<div class="fo-body"><div class="fo-left"><div class="fo-proj" title="Rango principal: agrupa todas las etapas"><span>🏗 Proyecto</span><input id="foProj" placeholder="Nombre del proyecto (ej. AQUIPSA)" /><small id="foProjI"></small></div><div class="fo-board" id="foBoard"></div><div class="fo-diag" id="foDiag" hidden></div><div class="fo-diag fo-gantt" id="foGantt" hidden></div></div><div class="fo-steps" id="foSteps"></div></div>' +
     '</div>';
   document.body.appendChild(org);
   var drag = null;   // { tipo: 'fase', fs: [...] } | { tipo: 'paso', f, k }
@@ -29951,14 +30035,92 @@ window.__despejar = function (L, dy) {
     return '<div class="dz-bar"><label><input type="checkbox" id="dzPasos"' + (F.diaPasos ? ' checked' : '') + '> Mostrar pasos</label><span>Clic en una fase: ver sus pasos a la derecha · clic en un paso: verlo en el modelo</span><button type="button" data-o="dzimp" title="Imprimir o guardar como PDF">🖨 Imprimir</button></div>' +
       '<div class="dz-tree"><ul><li><div class="dz-n dz-p"><b>🏗 ' + E(nomProyecto()) + '</b><small>' + F.etapas.length + ' etapas · ' + D.orden.length + ' fases · ' + tot.n + ' pasos' + (D.conPeso && tot.kg ? ' · ' + t(tot.kg) : '') + '</small></div>' + (ramas ? '<ul>' + ramas + '</ul>' : '') + '</li></ul></div>';
   }
+  // (V05.40) DIAGRAMA DE GANTT: filas proyecto › etapas › fases › pasos; cada paso en su fecha (se arrastra para cambiarla)
+  F.ganEsc = 'dia';
+  var DIA = 86400000, ESC = { dia: 30, semana: 12, mes: 4 };
+  var aFecha = function (t) { var d = new Date(t); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+  var deFecha = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
+  var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function ganDia(pista, clientX) { var r = pista.getBoundingClientRect(), g = F.ganG; return aFecha(g.t0 + Math.floor((clientX - r.left) / g.px) * DIA); }
+  function ganttHtml(D) {
+    F.etIds();
+    var px = ESC[F.ganEsc] || 30, hoy = deFecha(aFecha(Date.now()));
+    var pasosDe = function (f) { return infoMan(f).filter(function (m) { return m.pz; }); };
+    var tmin = Infinity, tmax = -Infinity;
+    D.orden.forEach(function (f) { pasosDe(f).forEach(function (m) { var t = deFecha(m.fecha); if (t !== null) { tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); } }); });
+    var hayFechas = isFinite(tmin);
+    if (!hayFechas) { tmin = hoy; tmax = hoy + 30 * DIA; }
+    var t0 = Math.min(tmin, hoy) - 3 * DIA, t1 = Math.max(tmax, hoy) + 14 * DIA;
+    var dow = new Date(t0).getUTCDay(); t0 -= ((dow + 6) % 7) * DIA;   // empieza en lunes
+    var nd = Math.round((t1 - t0) / DIA) + 1, W = nd * px; F.ganG = { t0: t0, px: px };
+    var x = function (t) { return (t - t0) / DIA * px; };
+    var meses = '', dias = '', fondo = '';
+    for (var k = 0; k < nd; k++) {
+      var t = t0 + k * DIA, d = new Date(t), dd = d.getUTCDate(), wd = d.getUTCDay();
+      if (dd === 1 || k === 0) { var fin = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); meses += '<span style="left:' + x(t) + 'px;width:' + (Math.min(x(fin), W) - x(t)) + 'px">' + MES[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + '</span>'; }
+      if (F.ganEsc === 'dia') dias += '<span class="' + (wd === 0 || wd === 6 ? 'fs' : '') + '" style="left:' + x(t) + 'px;width:' + px + 'px">' + dd + '</span>';
+      else if (wd === 1) dias += '<span style="left:' + x(t) + 'px;width:' + (7 * px) + 'px">' + (F.ganEsc === 'mes' ? '' : 'sem ') + dd + '</span>';
+      if (wd === 0 || wd === 6) fondo += '<i style="left:' + x(t) + 'px;width:' + px + 'px"></i>';
+    }
+    var filas = [];
+    var resumen = function (fs) { var a = Infinity, b = -Infinity, n = 0, sin = 0; fs.forEach(function (f) { pasosDe(f).forEach(function (m) { n++; var t = deFecha(m.fecha); if (t === null) sin++; else { a = Math.min(a, t); b = Math.max(b, t); } }); }); return { a: a, b: b, n: n, sin: sin }; };
+    var barra = function (R, cls) { return isFinite(R.a) ? '<div class="gn-bar ' + cls + '" style="left:' + x(R.a) + 'px;width:' + Math.max(px, x(R.b) - x(R.a) + px) + 'px" title="' + aFecha(R.a) + ' → ' + aFecha(R.b) + '"></div>' : ''; };
+    var info = function (R) { return R.n + (R.n === 1 ? ' paso' : ' pasos') + (R.sin ? ' · ' + R.sin + ' sin fecha' : '') + (isFinite(R.a) ? ' · ' + Math.round((R.b - R.a) / DIA + 1) + ' d' : ''); };
+    function fase(f, nv) {
+      var I = pasosDe(f), R = resumen([f]);
+      filas.push('<div class="gn-row fase" data-f="' + E(f) + '" style="--c:' + colorDe(f) + '"><div class="gn-nom" data-f="' + E(f) + '" style="padding-left:' + (0.5 + nv) + 'rem"><i class="dot"></i><b>' + E(f) + '</b><small>' + info(R) + '</small></div><div class="gn-pista">' + barra(R, 'f') + '</div></div>');
+      if (!F.diaPasos) return;
+      I.forEach(function (m) {
+        var t = deFecha(m.fecha);
+        filas.push('<div class="gn-row paso" data-f="' + E(f) + '" data-k="' + m.k + '"><div class="gn-nom" style="padding-left:' + (1.25 + nv) + 'rem"><b>' + E(m.nom) + '</b><small>' + E(m.marcas) + '</small></div><div class="gn-pista" title="' + (t === null ? 'Sin fecha: da clic en el día para ponérsela' : 'Arrastra el paso para cambiar la fecha, o da clic en otro día') + '">' +
+          (t === null ? '<span class="gn-sin">sin fecha · clic en el día</span>' : '<div class="gn-paso" data-f="' + E(f) + '" data-k="' + m.k + '" style="left:' + x(t) + 'px;width:' + px + 'px;--c:' + colorDe(f) + '" title="' + E(m.nom) + ' · ' + m.fecha + (m.pz > 1 ? ' · ' + m.pz + ' piezas' : '') + '">' + (px >= 24 ? E(m.nom.split('-').pop()) : '') + '</div>') + '</div></div>');
+      });
+    }
+    function etapa(e, nv) {
+      var R = resumen(fasesBajo(D, e));
+      filas.push('<div class="gn-row et' + (e.p ? ' sub' : '') + '"><div class="gn-nom" style="padding-left:' + (0.5 + nv) + 'rem"><b>' + (e.p ? '📁 ' : '🗂 ') + E(e.n) + '</b><small>' + info(R) + '</small></div><div class="gn-pista">' + barra(R, 'e') + '</div></div>');
+      fasesDe(D, e).forEach(function (f) { fase(f, nv + 0.75); });
+      hijas(e.id).forEach(function (h) { etapa(h, nv + 0.75); });
+    }
+    var Rp = resumen(D.orden);
+    filas.push('<div class="gn-row pr"><div class="gn-nom"><b>🏗 ' + E(nomProyecto()) + '</b><small>' + info(Rp) + '</small></div><div class="gn-pista">' + barra(Rp, 'p') + '</div></div>');
+    hijas('').forEach(function (e) { etapa(e, 0.75); });
+    var usadas = new Set(); F.etapas.forEach(function (e) { fasesDe(D, e).forEach(function (f) { usadas.add(f); }); });
+    var sueltas = D.orden.filter(function (f) { return !usadas.has(f); });
+    if (sueltas.length && F.etapas.length) filas.push('<div class="gn-row et libre"><div class="gn-nom" style="padding-left:1.25rem"><b>Sin etapa</b><small>' + sueltas.length + (sueltas.length === 1 ? ' fase' : ' fases') + '</small></div><div class="gn-pista"></div></div>');
+    sueltas.forEach(function (f) { fase(f, F.etapas.length ? 1.5 : 0.75); });
+    var z = function (k, t) { return '<button type="button" data-o="gzoom" data-z="' + k + '" class="' + (F.ganEsc === k ? 'on' : '') + '">' + t + '</button>'; };
+    return '<div class="dz-bar gn-bar0"><label><input type="checkbox" id="gnPasos"' + (F.diaPasos ? ' checked' : '') + '> Mostrar pasos</label><span class="gn-z">' + z('dia', 'Días') + z('semana', 'Semanas') + z('mes', 'Meses') + '</span><span class="gn-ay">' +
+      (hayFechas ? 'Arrastra un paso para cambiar su fecha · clic en el día de un paso sin fecha para ponérsela' : 'Los pasos aún no tienen fechas: da clic en el día de cada paso para ponérsela (o ponla en el panel)') + '</span><button type="button" data-o="gimp" title="Imprimir o guardar como PDF">🖨 Imprimir</button></div>' +
+      '<div class="gn" style="--w:' + W + 'px"><div class="gn-head"><div class="gn-nom h">Proyecto › etapa › fase › paso</div><div class="gn-esc"><div class="gn-m">' + meses + '</div><div class="gn-d">' + dias + '</div></div></div>' +
+      '<div class="gn-body"><div class="gn-fondo">' + fondo + '<b class="gn-hoy" style="left:' + (x(hoy) + px / 2) + 'px" title="Hoy"></b></div>' + filas.join('') + '</div></div>';
+  }
+  // arrastrar un paso en el Gantt = cambiar su fecha
+  org.addEventListener('pointerdown', function (ev) {
+    var b = ev.target.closest('.gn-paso'); if (!b || ev.button !== 0) return;
+    var g = F.ganG, x0 = ev.clientX, l0 = parseFloat(b.style.left), mov = 0; b.dataset.movido = '';
+    try { b.setPointerCapture(ev.pointerId); } catch (e) {} b.classList.add('arr');
+    var mv = function (e) { mov = Math.round((e.clientX - x0) / g.px); b.style.left = (l0 + mov * g.px) + 'px'; b.title = aFecha(g.t0 + Math.round(l0 / g.px + mov) * DIA); };
+    var up = function () { b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up); b.classList.remove('arr');
+      if (mov) { b.dataset.movido = '1'; var f = b.dataset.f, k = Number(b.dataset.k), fe = aFecha(g.t0 + Math.round(l0 / g.px + mov) * DIA); setTimeout(function () { A.pasoFecha(k, fe, f); aviso('Paso ' + nomMan(f, k) + ' → ' + fe + '.'); }, 0); } };
+    b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); ev.preventDefault();
+  });
+  A.ganttImprimir = function () {
+    var D = datos(); if (!D) return; var w = window.open('', '_blank'); if (!w) { aviso('Permite las ventanas emergentes para imprimir.'); return; }
+    var css = Array.from(document.querySelectorAll('style')).map(function (x) { return x.textContent; }).filter(function (c) { return c.indexOf('.gn-row') >= 0; }).join('\n');
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Gantt · ' + E(nomProyecto()) + '</title><style>' + css + ' body{font:11px Inter,system-ui,sans-serif;margin:12px} @page{size:landscape} .fz2-org .gn-head{position:static}</style></head><body><div class="fz2-org"><h2 style="margin:0 0 8px">Diagrama de Gantt · ' + E(nomProyecto()) + '</h2>' + ganttHtml(D).replace(/<div class="dz-bar gn-bar0">[\s\S]*?<\/div>/, '') + '</div></body></html>');
+    w.document.close(); setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  };
   function orgRender() {
     if (org.hidden) return; var D = datos(); if (!D) { $('foBoard').innerHTML = '<div class="fo-vacio grande">Carga un .IFC en la pestaña 1.</div>'; $('foSteps').innerHTML = ''; return; }
     F.etIds(); var usadas = new Set(); F.etapas.forEach(function (e) { fasesDe(D, e).forEach(function (f) { usadas.add(f); }); });
     var cols = hijas('').map(function (e) { return orgCol(D, porId(e.id), e.n, fasesDe(D, e)); });
     var libres = D.orden.filter(function (f) { return !usadas.has(f); });
     var sc = $('foBoard').scrollLeft;
-    var dia = F.orgVista === 'diagrama'; $('foBoard').hidden = dia; $('foDiag').hidden = !dia;
-    org.querySelectorAll('.fo-vista button').forEach(function (b) { b.classList.toggle('on', (b.dataset.o === 'vdia') === dia); });
+    var dia = F.orgVista === 'diagrama', gan = F.orgVista === 'gantt'; $('foBoard').hidden = dia || gan; $('foDiag').hidden = !dia; $('foGantt').hidden = !gan;
+    org.querySelectorAll('.fo-vista button').forEach(function (b) { b.classList.toggle('on', b.dataset.o === (gan ? 'vgan' : dia ? 'vdia' : 'vtab')); });
+    org.classList.toggle('modo-gantt', gan);
+    if (gan) { var gx = $('foGantt'), gl = gx.scrollLeft, gt = gx.scrollTop, prim = !gx.dataset.ok; gx.innerHTML = ganttHtml(D); gx.dataset.ok = '1'; if (prim) { var hoy = gx.querySelector('.gn-hoy'); gx.scrollLeft = hoy ? Math.max(0, parseFloat(hoy.style.left) - 120) : 0; } else { gx.scrollLeft = gl; } gx.scrollTop = gt; }
     if (dia) { var dx = $('foDiag'), sl = dx.scrollLeft, st0 = dx.scrollTop; dx.innerHTML = diaHtml(D); dx.scrollLeft = sl; dx.scrollTop = st0; }
     $('foBoard').innerHTML = orgCol(D, -1, '', libres) + cols.join('') + '<div class="fo-col nueva" data-e="new"><div class="fo-cards"><div class="fo-vacio">＋ Nueva etapa<br><small>suelta aquí fases para crearla con ellas, o da clic</small></div></div></div>';
     $('foBoard').scrollLeft = sc;
@@ -29970,6 +30132,7 @@ window.__despejar = function (L, dy) {
   var orgPend = false;
   F.orgRefresh = function () { if (org.hidden || orgPend) return; orgPend = true; requestAnimationFrame(function () { orgPend = false; var a = document.activeElement; if (a && org.contains(a) && a.tagName === 'INPUT' && a.type !== 'search') return; orgRender(); }); };
   A.ramas = function () { F.orgVista = 'diagrama'; A.organizar(true); };
+  A.gantt = function () { F.orgVista = 'gantt'; A.organizar(true); };
   A.ramasImprimir = function () {
     var D = datos(); if (!D) return; var w = window.open('', '_blank'); if (!w) { aviso('Permite las ventanas emergentes para imprimir.'); return; }
     var css = Array.from(document.querySelectorAll('style')).map(function (x) { return x.textContent; }).filter(function (c) { return c.indexOf('.dz-tree') >= 0; }).join('\n');
@@ -29986,7 +30149,12 @@ window.__despejar = function (L, dy) {
     var b = ev.target.closest('[data-o]'), o = b && b.dataset.o, card = ev.target.closest('.fo-card');
     if (o === 'close') return A.organizar(false);
     if (o === 'undo') return A.deshacer(); if (o === 'redo') return A.rehacer();
-    if (o === 'vtab' || o === 'vdia') { F.orgVista = o === 'vdia' ? 'diagrama' : 'tablero'; return orgRender(); }
+    if (o === 'vtab' || o === 'vdia' || o === 'vgan') { F.orgVista = o === 'vdia' ? 'diagrama' : o === 'vgan' ? 'gantt' : 'tablero'; return orgRender(); }
+    if (o === 'gzoom') { F.ganEsc = b.dataset.z; return orgRender(); }
+    if (o === 'gimp') return A.ganttImprimir();
+    var gbar = ev.target.closest('.gn-paso'); if (gbar) { if (gbar.dataset.movido !== '1') { F.orgFase = gbar.dataset.f; orgSteps(datos()); } return; }
+    var gcel = ev.target.closest('.gn-row.paso .gn-pista'); if (gcel) { A.pasoFecha(Number(gcel.parentNode.dataset.k), ganDia(gcel, ev.clientX), gcel.parentNode.dataset.f); return; }
+    var gnom = ev.target.closest('.gn-nom[data-f]'); if (gnom) { F.orgFase = gnom.dataset.f; orgSteps(datos()); return; }
     if (o === 'dzimp') return A.ramasImprimir();
     var dzc = ev.target.closest('.dz-chip'); if (dzc) { F.sel = dzc.dataset.f; F.orgFase = dzc.dataset.f; A.organizar(false); A.manSeleccionar(Number(dzc.dataset.k)); return; }
     var dzf = ev.target.closest('.dz-f'); if (dzf) { F.orgFase = dzf.dataset.f; F.orgSel = new Set([dzf.dataset.f]); return orgRender(); }
@@ -30010,7 +30178,7 @@ window.__despejar = function (L, dy) {
     var t = ev.target;
     if (t.matches('.fo-ch input')) return A.etRenombrar(Number(t.dataset.e), t.value);
     if (t.id === 'foProj') return A.proyectoNombre(t.value);
-    if (t.id === 'dzPasos') { F.diaPasos = t.checked; return orgRender(); }
+    if (t.id === 'dzPasos' || t.id === 'gnPasos') { F.diaPasos = t.checked; return orgRender(); }
     if (t.dataset.o === 'fecha') return A.pasoFecha(Number(t.closest('.fo-step').dataset.k), t.value, F.orgFase);
   });
   org.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.target.matches('.fo-ch input') || ev.target.id === 'foProj')) ev.target.blur(); });

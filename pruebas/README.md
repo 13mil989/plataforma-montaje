@@ -111,4 +111,5 @@ En las pruebas automáticas los diálogos de confirmación se aceptan solos (igu
 - t124: pestaña 2 en 3 apartados (Fases · Pasos de montaje · Reproducir secuencia) y reproducción por fases completas, pasos del proyecto o pasos de la fase
 - t125: árbol Proyecto › Etapas › Fases › Pasos; fase ⇤/⇥/lista de etapas; paso ⇥ (unir al anterior) y ⇤ (separar grupo); se guarda y se deshace
 - t126: organizador (tablero): fases arrastradas entre etapas (varias con Ctrl), nueva etapa al soltar, renombrar; pasos: reordenar y unir arrastrando, separar, deshacer, Esc; nombre del proyecto, ⇧ etapa a principal, sub-etapas (⇥, ⇤, arrastrar encabezado, sin ciclos); diagrama de ramificaciones
+- t127: apartado 4 (Organizar · Ramificaciones · Gantt); panel = estructura interactiva (clic en etapa/fase/proyecto la ve en el modelo, 👁 🎯 🔍 ✨ por nodo, nombre del proyecto editable); Gantt: filas, fecha por clic, arrastrar, escalas
 - (t66, t92, t94–t98 → `pruebas/retiradas/`: usaban la planeación anterior de la pestaña 2)

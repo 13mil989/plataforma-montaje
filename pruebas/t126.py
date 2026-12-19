@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.click('#foBoard .fo-col[data-e="%d"] [data-o=principal]'%i); pg.wait_for_timeout(150)
     A=pg.evaluate("fz2.arbol()"); pj=pg.input_value('#foProj'); print('principal:', pj, [e['n'] for e in A['etapas']])
     if pj!='AQUIPSA' or 'AQUIPSA' in [e['n'] for e in A['etapas']]: errs.append('⇧ subir etapa a principal')
-    pg.keyboard.press('Escape'); pg.evaluate("fz2.organizar(false)"); pg.click('#fz2Alc button[data-v=todas]'); pg.wait_for_timeout(150)
+    pg.keyboard.press('Escape'); pg.evaluate("fz2.organizar(false)"); pg.wait_for_timeout(150)
     if 'AQUIPSA' not in pg.inner_text('#fz2Pasos .fz2-tr-p'): errs.append('el árbol no muestra el proyecto')
     pg.evaluate("fz2.organizar(true)"); pg.wait_for_timeout(150)
     # (V05.38) sub-etapas: ⇥ en la columna la vuelve sub-etapa de la anterior; arrastrar su encabezado también
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     pg.evaluate("fz2.organizar(false)"); pg.wait_for_timeout(150)
     if not pg.evaluate("!!document.querySelector('#fz2Pasos .fz2-tr-e.sub')"): errs.append('el árbol no muestra la sub-etapa')
     # (V05.39) ramificaciones: diagrama con proyecto › etapas › sub-etapas › fases › pasos
-    pg.evaluate("fz2.organizar(false)"); pg.click('#fz2Side .fz2-liga'); pg.wait_for_timeout(300)
+    pg.evaluate("fz2.organizar(false)"); pg.click('#fz2Bar button:has-text("Ramificaciones")'); pg.wait_for_timeout(300)
     if not pg.is_visible('#foDiag .dz-tree'): errs.append('la liga no abre las ramificaciones')
     if pg.is_visible('#foBoard'): errs.append('el tablero sigue visible en el diagrama')
     niv=pg.evaluate("[...document.querySelectorAll('#foDiag .dz-n')].map(n=>n.className.replace('dz-n ','').split(' ')[0]+':'+n.querySelector('b').textContent.trim())"); print('ramas:', niv)

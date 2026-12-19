@@ -17,8 +17,8 @@ with sync_playwright() as p:
     nombres=lambda: [(m['nom'],m['pz']) for m in pg.evaluate("fz2.manEstado('Fase 14')")['maniobras']]
     print('pasos:', nombres())
     # --- árbol
-    pg.click('#fz2Alc button[data-v=todas]'); pg.wait_for_timeout(150)
-    if pg.inner_text('#fz2Alc button[data-v=todas]')!='🌳 Árbol del proyecto': errs.append('botón del árbol')
+    pg.wait_for_timeout(150)   # (V05.40) el panel siempre muestra el árbol
+    if pg.is_visible('#fz2Alc') or pg.is_visible('#fz2Agr'): errs.append('siguen Ver/Agrupar en el panel')
     raiz=pg.inner_text('#fz2Pasos .fz2-tr-p'); print('raíz:', raiz.replace('\\n',' '))
     if 'Proyecto' not in raiz or '3 fases' not in raiz: errs.append('raíz: %s'%raiz)
     # etapas: crear dos (sin diálogo)
