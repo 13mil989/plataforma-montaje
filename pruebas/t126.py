@@ -96,6 +96,21 @@ with sync_playwright() as p:
     # árbol lateral: la sub-etapa dentro de su etapa
     pg.evaluate("fz2.organizar(false)"); pg.wait_for_timeout(150)
     if not pg.evaluate("!!document.querySelector('#fz2Pasos .fz2-tr-e.sub')"): errs.append('el árbol no muestra la sub-etapa')
+    # (V05.39) ramificaciones: diagrama con proyecto › etapas › sub-etapas › fases › pasos
+    pg.evaluate("fz2.organizar(false)"); pg.click('#fz2Side .fz2-liga'); pg.wait_for_timeout(300)
+    if not pg.is_visible('#foDiag .dz-tree'): errs.append('la liga no abre las ramificaciones')
+    if pg.is_visible('#foBoard'): errs.append('el tablero sigue visible en el diagrama')
+    niv=pg.evaluate("[...document.querySelectorAll('#foDiag .dz-n')].map(n=>n.className.replace('dz-n ','').split(' ')[0]+':'+n.querySelector('b').textContent.trim())"); print('ramas:', niv)
+    if 'dz-p:🏗 AQUIPSA' not in niv or 'dz-e:🗂 Cubierta' not in niv or 'dz-e:📁 Etapa 2' not in niv or 'dz-f:Fase 16' not in niv: errs.append('ramas: %s'%niv)
+    chips=pg.evaluate("[...document.querySelectorAll('#foDiag .dz-chip')].map(c=>c.textContent)"); print('pasos:', chips)
+    if not chips or not chips[0].startswith('14-1'): errs.append('pasos en el diagrama: %s'%chips)
+    # Etapa 2 cuelga de Cubierta (rama anidada)
+    if not pg.evaluate("!!document.evaluate(\"//div[contains(@class,'dz-e') and contains(.,'Cubierta')]/following-sibling::ul//div[contains(@class,'dz-e') and contains(.,'Etapa 2')]\", document, null, 9, null).singleNodeValue"): errs.append('Etapa 2 no cuelga de Cubierta')
+    pg.screenshot(path='/tmp/t126d.png')
+    pg.uncheck('#dzPasos'); pg.wait_for_timeout(150)
+    if pg.evaluate("document.querySelectorAll('#foDiag .dz-chip').length"): errs.append('ocultar pasos')
+    pg.click('#fz2Org [data-o=vtab]'); pg.wait_for_timeout(150)
+    if not pg.is_visible('#foBoard') or pg.is_visible('#foDiag'): errs.append('volver al tablero')
     if '24/' in pg.evaluate("fz2.organizar(true), document.querySelector('#foSteps .fo-sh small')?.textContent || ''"): errs.append('sigue el conteo de ensambles')
     # Esc cierra
     pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
