@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219023532" />
+  <meta name="plataforma-build" content="20261219030432" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.40</title>
+  <title>PLATAFORMA DE MONTAJE V05.41</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3082,7 +3082,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.40 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.41 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -29336,12 +29336,12 @@ window.__despejar = function (L, dy) {
     var f = D.porId.get(id); if (f === undefined) return undefined;
     if (F.verMan && F.vistaMan) return F.vistaMan(id, f);
     if (F.sp && F.vistaSec) { var vsq = F.vistaSec(id, f); if (vsq) return vsq; }   // (V05.32) secuencia por pasos
-    if (F.colorPaso) { var cp = F.colorPaso(id, f); if (cp) return cp; }   // (V05.21) las piezas con paso toman su color
     var fuera = function () { return F.resto === 'hide' ? OV.hide : (F.ghostOv || (F.ghostOv = fantasma())); };
     if (F.ocultas.has(f)) return OV.hide;
     if (F.aislar && F.aislar.size && !F.aislar.has(f)) return fuera();
     if (F.hasta !== null) { var i = D.idx.get(f); if (i > F.hasta) return fuera(); if (i === F.hasta && F.play) return { rgb: rgb('#DC2626'), alpha: 1 }; }
     if (F.brillo && F.brillo.fases.has(f)) return F.brillo.on ? { rgb: rgb('#FACC15'), alpha: 1 } : { rgb: rgb('#F97316'), alpha: 1 };
+    if (F.colorPaso) { var cp = F.colorPaso(id, f); if (cp) return cp; }   // (V05.21) las piezas con paso toman su color (V05.41: solo si su fase está a la vista)
     if (F.modo === 'orig') return OV.orig;
     if (F.modo === 'uno') return { rgb: rgb(F.hex), alpha: 1 };
     if (F.modo === 'estado') { var e = D.estado.get(id); return e === 'm' ? { rgb: rgb('#16A34A'), alpha: 1 } : e === 's' ? { rgb: rgb('#2563EB'), alpha: 1 } : { rgb: rgb('#D9DCE1'), alpha: 1 }; }
@@ -29734,6 +29734,10 @@ window.__despejar = function (L, dy) {
   var etqVivo = false, etqSig = '';
   function etiquetas() {
     var host = pane.querySelector('.viewer-canvas-wrap'), on = (F.verMan || F.num) && activa() && host && F.datos && (F.man[F.sel] || []).length;
+    if (on && !F.verMan) {   // (V05.41) sin números si la fase está oculta, fuera del aislamiento o de la secuencia
+      var fv = F.sel, ix = F.datos.idx.get(fv);
+      if (F.ocultas.has(fv) || (F.aislar && F.aislar.size && !F.aislar.has(fv)) || (F.hasta !== null && ix > F.hasta) || F.sp) on = false;
+    }
     if (!on) { if (etq.childNodes.length) etq.innerHTML = ''; etqVivo = false; etqSig = ''; return; }
     requestAnimationFrame(etiquetas);
     if (etq.parentNode !== host) host.appendChild(etq);
