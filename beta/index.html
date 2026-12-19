@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="plataforma-build" content="20261219052239" />
+  <meta name="plataforma-build" content="20261219054439" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     /* (V04.83) Dos entornos con el MISMO archivo: /plataforma-montaje/ = versión autorizada (base de datos de producción);
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Montaje" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PLATAFORMA DE MONTAJE V05.46</title>
+  <title>PLATAFORMA DE MONTAJE V05.47</title>
 
   <script>
     // Rueda del ratón igual con cualquier ratón: cada ratón (y cada ajuste de Windows o del navegador) manda saltos distintos
@@ -3088,7 +3088,7 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
                 <div id="nvxToast" class="nvx-toast"></div>
 
                 <div id="viewerPlaceholder" class="viewer-placeholder">
-                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.46 en espera de modelo .IFC</strong>
+                  <strong style="font-size:0.875rem;color:#003399;">PLATAFORMA DE MONTAJE V05.47 en espera de modelo .IFC</strong>
                   <span style="font-size:0.7188rem;max-width:35rem;">Carga un archivo .IFC arriba para triangulación única con colores nativos + pintado instantáneo (<5 ms) por remisiones, control de capas y ensambles sin rastros, zoom milimétrico hasta 3 mm, cotas automáticas, medición con snap y ortofotos GeoTIFF de hasta 5 GB.</span>
                 </div>
 
@@ -11803,16 +11803,34 @@ html[data-theme="vista"] .xp-tab-btn.active-tab { color:#0B2A55; }
           if (cand.has(e.id)) return; const b = e.box; if (b.max.distanceTo(b.min) < 0.3) return;   // tornillería fuera
           e.ranges.forEach(r => { const bt = gpuBatches[r.batchIdx]; if (!bt) return; const p = bt.basePositions; for (let k = r.startVert * 3, end = (r.startVert + r.vertCount) * 3; k + 8 < end; k += 9) { seg(p, k, k + 3); seg(p, k + 3, k + 6); seg(p, k + 6, k); } });
         });
-        const techoEn = (b) => { let m = -Infinity; for (let a = ix(b.min.x), a1 = ix(b.max.x); a <= a1; a++) for (let c = iz(b.min.z), c1 = iz(b.max.z); c <= c1; c++) m = Math.max(m, H[a * nz + c]); return m; };
         const tol = Math.max(0.25, Math.min(0.6, sz.y * 0.03));
-        // dirección: cubierta (descansa sobre lo más alto de la estructura en su punto) → arriba · faldón (hay estructura más alta, junto a un muro) → hacia fuera
-        // · por dentro y abajo de la cubierta (contraventeos, puntales) → hacia abajo, para no mezclarse con ninguno de los dos
+        // (V05.47) celdas a lo largo de la pieza (eje largo) y, opcionalmente, corridas de lado (perpendicular)
+        const celdas = (b, lado, d) => {
+          const out = [], largoX = (b.max.x - b.min.x) >= (b.max.z - b.min.z);
+          const fueraZ = z => z < box.min.z || z > box.max.z, fueraX = x => x < box.min.x || x > box.max.x;   // fuera del modelo = espacio abierto
+          if (largoX) { const z = (lado ? (lado > 0 ? b.max.z + d : b.min.z - d) : null); for (let a = ix(b.min.x), a1 = ix(b.max.x); a <= a1; a++) { if (z === null) { for (let c = iz(b.min.z), c1 = iz(b.max.z); c <= c1; c++) out.push(H[a * nz + c]); } else out.push(fueraZ(z) ? -1e9 : H[a * nz + iz(z)]); } }
+          else { const x = (lado ? (lado > 0 ? b.max.x + d : b.min.x - d) : null); for (let c = iz(b.min.z), c1 = iz(b.max.z); c <= c1; c++) { if (x === null) { for (let a = ix(b.min.x), a1 = ix(b.max.x); a <= a1; a++) out.push(H[a * nz + c]); } else out.push(fueraX(x) ? -1e9 : H[ix(x) * nz + c]); } }
+          return { v: out, largoX: largoX };
+        };
+        // fracción de la pieza que tiene estructura más alta que «y» encima (o a un lado)
+        const fracAlto = (vals, y) => { let n = 0, a = 0; vals.forEach(h => { if (h > -Infinity) { n++; if (h > y) a++; } }); return n ? a / n : 0; };
+        const fracLado = (b, lado, y) => { const r1 = celdas(b, lado, cel * 1.5).v, r2 = celdas(b, lado, cel * 4).v; return Math.max(fracAlto(r1, y), fracAlto(r2, y)); };
+        // dirección: cubierta (en la mayor parte de su largo no hay estructura encima) → arriba
+        // · faldón (hay estructura más alta en su recorrido) → hacia el lado ABIERTO (vacío o cubierta más baja): sirve igual en muros exteriores
+        //   que en los muros intermedios de una cubierta escalonada · rodeada de estructura más alta por ambos lados (puntales, contraventeos) → abajo
         let nT = 0, nM = 0, nB = 0;
         ids.forEach(id => {
-          const e = elemById.get(id); if (!e) return; const b = e.box, c = b.getCenter(new THREE.Vector3()), top = techoEn(b);
-          if (!isFinite(top) || b.min.y >= top - tol) { nT++; EX.dir.set(id, [0, 1, 0]); return; }
-          const dW = [[c.x - box.min.x, -1, 0], [box.max.x - c.x, 1, 0], [c.z - box.min.z, 0, -1], [box.max.z - c.z, 0, 1]].sort((a, b2) => a[0] - b2[0])[0];
-          if (dW[0] <= banda) { nM++; EX.dir.set(id, [dW[1], 0, dW[2]]); return; }
+          const e = elemById.get(id); if (!e) return; const b = e.box, c = b.getCenter(new THREE.Vector3());
+          const arriba = fracAlto(celdas(b, 0).v, b.min.y + tol);
+          if (arriba < 0.35) { nT++; EX.dir.set(id, [0, 1, 0]); return; }
+          const largoX = (b.max.x - b.min.x) >= (b.max.z - b.min.z), y = b.min.y + tol;
+          const fN = fracLado(b, -1, y), fP = fracLado(b, 1, y);
+          let dirL = 0;
+          if (Math.abs(fN - fP) >= 0.25) dirL = fN < fP ? -1 : 1;                  // sale hacia donde hay menos estructura alta
+          else if (fN < 0.25 && fP < 0.25) {                                       // libre de ambos lados: al borde más cercano del modelo
+            const m = largoX ? (c.z - box.min.z <= box.max.z - c.z ? -1 : 1) : (c.x - box.min.x <= box.max.x - c.x ? -1 : 1); dirL = m;
+          }
+          if (dirL) { nM++; EX.dir.set(id, largoX ? [0, 0, dirL] : [dirL, 0, 0]); return; }
           nB++; EX.dir.set(id, [0, -1, 0]);
         });
         EX.dist = dist; EX.n = { t: nT, m: nM, b: nB };
